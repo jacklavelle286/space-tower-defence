@@ -5,25 +5,21 @@
 // it through the ordinary routes (R23, then R25), so it opens in the editor like any other draft: nothing reaches a
 // child until the owner publishes it with the review checklist. Drafts the model wrote that failed a check are listed
 // with their problem names, never saved.
-import { bandName, LIMITS, TOPICS, type Topic } from "@scd/shared";
+import { bandName, LIMITS } from "@scd/shared";
 import { useEffect, useRef, useState } from "react";
 import { describeError, type AdminApi, type Definition, type DraftJob, type RejectedDraft } from "../api";
-import { nextActivityId, subjectName } from "../editor/identity";
+import { subjectName } from "../editor/identity";
+import { BulkDraft } from "./BulkDraft";
+import { MAX_DRAFTS, POLL_MS, saveDraft, topicsFor } from "./draftSave";
+
+export { MAX_DRAFTS, POLL_MS, topicsFor };
 import { hrefOf } from "../routes";
 
-/** How often the page asks R64 while a job runs. */
-export const POLL_MS = 3000;
-export const MAX_DRAFTS = 5;
 const TYPES = [
   { value: "MULTIPLE_CHOICE", label: "Multiple choice (four options)" },
   { value: "TYPED", label: "Typed answer (a number or a word)" },
 ] as const;
 type DraftType = (typeof TYPES)[number]["value"];
-
-/** The topics of one band, in registry order. */
-export function topicsFor(band: number): Topic[] {
-  return TOPICS.filter((t) => t.ages.includes(band));
-}
 
 type Saved = { readonly activityId: string } | { readonly error: string };
 
@@ -92,25 +88,14 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
 
   const save = async (index: number, draft: Definition) => {
     if (taken === null) return;
-    const subject = String(draft.subject);
-    const activityId = nextActivityId(subject, taken);
+    const known = [...taken];
     try {
-      const view = await api.createActivity({
-        activityId,
-        title: String(draft.title),
-        subject,
-        topicId: String(draft.topicId),
-        rewardCategory: String(draft.rewardCategory),
-        interactionType: String(draft.interactionType),
-        authoringMode: "FIXED",
-        minAge: Number(draft.minAge),
-        maxAge: Number(draft.maxAge),
-      });
-      await api.saveActivity(activityId, { draftRevision: view.draft.draftRevision, definition: { ...draft, activityId } });
-      setTaken([...taken, activityId]);
+      const activityId = await saveDraft(api, draft, known);
       setSaved((s) => ({ ...s, [index]: { activityId } }));
     } catch (error) {
       setSaved((s) => ({ ...s, [index]: { error: describeError(error) } }));
+    } finally {
+      setTaken(known);
     }
   };
 
@@ -226,6 +211,8 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
           {job.rejected.length > 0 && <Rejected items={job.rejected} />}
         </section>
       )}
+      <hr />
+      <BulkDraft api={api} newJobId={newJobId} pollMs={pollMs} />
     </div>
   );
 }
