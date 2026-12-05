@@ -115,6 +115,11 @@ until then it was `release.yml` then `apply.yml`, and older rows still say "disp
 | YG2 | Grammar, and topics for Years 3 to 5 | YG | — | Topic tables for Years 3–5 (maths, grammar and punctuation, spelling); bands 8+ rotate maths, grammar, spelling | Review the topic tables |
 | YG3 | AI drafting in the admin | YG | — | A year, a subject and a topic give OpenAI drafts that pass the activity checks; nothing reaches children unapproved | Release; draft and approve a few |
 | YG4 | The first Year 3–5 questions | YG | — | Years 3, 4 and 5 each have enough approved questions for a game (bank status: not Blocked) | Draft and approve; play Year 2 Hard and Year 4 |
+| AB1 | Alien abilities in the alien maker | AB | — | A made alien with armour and a heal plays in a preview and passes publish | Release; make and approve an alien with abilities |
+| AB2 | The Boss picture kind and per-phase art | AB | — | A boss drawn and redrawn for each phase, with its walks, approved | Release; draw a boss |
+| AB3 | Made bosses in the game | AB | — | A made boss plays in a preview with its phases, art and releases | — |
+| AB4 | The boss maker and its balance check | AB | — | A boss that fails the C17.4 check is refused; one that passes is published | Release; make, check and publish a boss |
+| AB5 | Made aliens and bosses in waves and on screen | AB | — | A level with a made boss and an alien with abilities is published and played | Release; play a boss wave |
 | 57 | Local database | M5 | M5-01 | Upgrade keeps queued ops | — |
 | 58 | Offline queue | M5 | M5-02 | Playwright: offline then flush in order | Release |
 | 59 | Offline preparation and audio cache | M5 | M5-03 | Network cut after "Ready offline": play continues | Release; try it |
@@ -2836,6 +2841,98 @@ them in the editor, and approves the good ones.
 | In scope | Drafting runs per topic; the bank status page shows each year not Blocked |
 | Depends on | YG3 |
 | Owner actions | Draft and approve; play as each child |
+
+## Stage AB — Alien abilities and the boss maker (owner 2026-12-05)
+
+The owner, 2026-12-05: "plan the boss maker and alien abilities so we have it completely ready"
+([ADR-0057](decisions/0057-alien-abilities-and-boss-maker.md), Proposed). What exists [VERIFIED]: the game runs
+mechanics 4, whose simulation applies every ability of C6.1 and every boss behaviour of C7; ability cues are drawn
+from the rules, so any alien with an ability shows it; bounds come from the ruleset through game-core, and the
+publisher rebuilds them when a ruleset changes. What is missing: the alien maker writes `traits: {}`; there is no
+boss item, maker or Boss picture kind; the renderer draws only the five built-in bosses as bosses.
+
+Order: AB1 is useful on its own and smallest. AB2-AB4 build a boss from the art up (art, then the game drawing it,
+then the maker that publishes it). AB5 puts both into levels and checks the whole on screen.
+
+### Phase AB1 — Alien abilities in the alien maker
+
+**Goal.** A made alien can have up to two of the game's abilities, inside bounds that keep every alien beatable
+without a particular astronaut.
+
+| Field | Detail |
+|---|---|
+| In scope | limits.json `alienMaker.traits` (armour 1-5; flying; bubbles 1-4; cluster; healer amount 2-8, radius 1-2, period 2-5; splitter or carrier with 1-4 children of a plain alien, made ones included; at most two; never splitter and carrier together; a carrier's health up to 120 as the Craft's). `api/shared/aliens.py`: the item's `traits`, checked; published as the ruleset entry's `traits` (today always `{}`). game-core already parses and runs them. Admin Aliens page: an Abilities section (toggles and sliders, each with its plain-words rule from C6.1), the "what it does" card text made from the abilities. Publish (`publishAlien`): bounds rebuilt as today; plus the competent player (C17.2) beats the alien's test wave (12 of it at wave 20's multipliers) with a margin of at least 1.15 |
+| Out of scope | New ability behaviours; abilities on the nine catalogue aliens |
+| Files | `contracts/limits.json`, `api/shared/aliens.py`, `api/shared/gd_publish.py`, `web/game-data-check/` (the trial), `web/admin/src/levels/aliens/` |
+| Depends on | AM1 |
+| Owner actions | Release; make an alien with abilities, approve it, use it in a wave |
+| Tests and how to run | Bounds and shape tests in Python and TypeScript (each ability, each limit, the forbidden pairs, children of a splitter refused); a published ruleset with an armoured healer parses and its bounds build; the trial refuses an alien made too strong; admin tests for the Abilities section |
+| Exit criteria | A made alien with armour and a heal plays in a previewed wave and publishes; one past the bounds is refused with the reason |
+| Risks | A pairing the bounds allow that is still too strong: the publish trial is the backstop |
+
+### Phase AB2 — The Boss picture kind and per-phase art
+
+**Goal.** A boss can be drawn, and redrawn for each of its phases, with a walk made for each phase.
+
+| Field | Detail |
+|---|---|
+| In scope | A `boss` picture kind (contracts/limits.json picture kinds, picture-gen's kind file and example drawings: a giant alien on a 384 canvas, feet on the baseline, no text, one clear silhouette per phase); Draw with AI for it; Redraw with a change note per phase (the existing previousJobId + change); the shared animator's walk for each phase drawing (six frames); approval with the kind checklist |
+| Out of scope | Hand-drawn boss art; animated phase one-shots per boss (a generic burst plays instead) |
+| Files | `contracts/limits.json`, `api/functions/picture_gen/kinds/boss.md` and examples, `api/shared/pictures.py`, `web/admin/src/pictures/`, the animator |
+| Depends on | AB1 is not needed; AM0 (the animator) |
+| Owner actions | Release; draw a boss and its phases |
+| Tests and how to run | Kind and canvas tests; the redraw keeps the kind; the animator's frames for a 384 drawing |
+| Exit criteria | Two to four approved drawings of one boss, each with its walk |
+| Risks | A redraw that changes the boss too much to read as the same boss: the change notes ask for one visible change |
+
+### Phase AB3 — Made bosses in the game
+
+**Goal.** The game draws and plays a boss that has no art of its own: its phase walks from the manifest, the phase
+change with the generic burst, the arrival ring, bubbles and releases as for built-in bosses.
+
+| Field | Detail |
+|---|---|
+| In scope | `web/player/src/game/assets.ts` `bossArt`: for a boss without its own art, `boss-<id>-p<n>-walk` from the manifest (each phase's), the phase burst and arrival ring shared, the built-in bosses unchanged; BattleScene uses it; the bridge's new-alien card for a made boss (its name and phases in words); the level designer's preview and the local battlefield play it |
+| Out of scope | The maker (AB4) |
+| Files | `web/player/src/game/assets.ts`, `BattleScene.ts`, the announcement card copy |
+| Depends on | AB2 |
+| Tests and how to run | assets tests (a made boss's phases resolve to manifest assets; a missing frame falls back as made aliens do); a scene test with a test ruleset holding a made boss; the C7 rules (releases before defeat, a leaked boss releases nothing) unchanged |
+| Exit criteria | A test ruleset's made boss plays through its phases in the preview |
+
+### Phase AB4 — The boss maker and its balance check
+
+**Goal.** Make a boss in the admin and publish it only when a normal defence can beat it.
+
+| Field | Detail |
+|---|---|
+| In scope | `BOSS` / <bossId> items (name, health 300-4000, speed 0.3-0.6, leak 5-20, bounty 30-150, 2-4 phases with thresholds falling from 100%, speed x1.0-1.4, armour 0-5, on entering: own bubbles 0-10, a one-layer bubble gift within 2 tiles, releases of up to 8 aliens in all; releases on defeat; the phase drawings), checked in Python and TypeScript; routes for drafts, check and publish (as aliens, R57-R61); the publisher's `publishBoss`: a ruleset version with `bosses.<id>`, the manifest with each phase's walk, bounds rebuilt; the balance trial: the competent player at 0% learning beats a standard test wave (the boss at wave 30 with escorts of its releases' kinds) with a margin of at least 1.15, and again with each single class removed (C17.4). Admin Maps -> Bosses: the form, a phase editor with each phase's drawing, Preview in the real renderer, Check (the trial's result in words), Publish |
+| Out of scope | Bosses that harm astronauts or pads, or fire (C7, prompt.md:403); boss music |
+| Files | `api/shared/bosses.py`, `api/shared/boss_admin.py`, `api/shared/gd_publish.py`, `contracts/routes.json` (new routes), `contracts/limits.json` `bossMaker`, `web/game-data-check/`, `web/admin/src/levels/bosses/` |
+| Depends on | AB3 |
+| Owner actions | Release; make a boss, check it, publish it |
+| Tests and how to run | Bounds and phase-order tests; the trial refuses a boss made too strong and passes a fair one; publish writes the ruleset, manifest and bounds create-only; admin tests for the form, Check and Publish |
+| Exit criteria | A made boss is published; a too-strong one is refused with the reason |
+| Risks | The trial's time: each check plays several waves on the simulation (seconds); it runs in the publisher's check function, not the browser |
+
+### Phase AB5 — Made aliens and bosses in waves and on screen
+
+**Goal.** Both reach a child's game: in waves the owner builds, with their cards, and checked end to end.
+
+| Field | Detail |
+|---|---|
+| In scope | The Waves tab offers published made bosses beside the five (by name); the wave maker keeps the built-in bosses unless the owner picks made ones; Make it all again keeps a chosen boss; endless mode's boss waves stay the built-in five; a deployed check: a level with a made boss and an alien with abilities published and played to the boss's defeat; accessibility (the cards' text, keyboard) and the performance budget with a boss's releases at the object caps (C6.4) |
+| Depends on | AB1, AB4 |
+| Owner actions | Release; publish a level with your boss; play it |
+| Exit criteria | A child's game plays a made boss wave with a made alien with abilities, inside the performance budget |
+
+### Decisions for the owner (recommendations in ADR-0057)
+
+1. Abilities: the seven the game has, as above; no new behaviours. Recommended.
+2. Ability bounds and "at most two abilities": as above. Recommended (keeps C6.5 and C17.4).
+3. Boss limits and phase effects: as in AB4, the effects of C7 only. Recommended.
+4. Boss art: one AI drawing per phase, each redrawn from the last with a change. Recommended.
+5. The publish balance check (margin 1.15, also with each class removed). Recommended.
+6. Made bosses only where the owner puts them; endless mode keeps the five. Recommended.
 
 ## Stage F — Robust persistence and offline, M5 (phases 57–63)
 
