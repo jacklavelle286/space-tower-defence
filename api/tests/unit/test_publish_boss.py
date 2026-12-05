@@ -110,6 +110,8 @@ def test_a_fair_boss_is_tried_then_published_as_a_new_ruleset_and_manifest(made:
         "onDefeatRelease": [{"type": "blob", "count": 2}],
     }
     assert {"boss1", "boss5"} <= set(ruleset["bosses"])
+    # Endless mode keeps the five (AB5, ADR-0057 decision 6): a made boss never joins its boss cycle.
+    assert ruleset["endless"]["bossCycle"] == ["boss1", "boss2", "boss3", "boss4", "boss5"]
 
     assets = made.get("asset-manifest/m2.json")["assets"]
     for n, walk in enumerate(WALKS, start=1):

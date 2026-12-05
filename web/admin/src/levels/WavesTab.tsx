@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { AdminApi, LevelFile, LevelGroup, LevelWave, LevelWaveBody } from "../api";
 import { CopyWaves } from "./CopyWaves";
 import { CurvePanel } from "./curves/CurvePanel";
-import { currentRuleset, liveBase, problemText, routeTiles as routeTilesOf, type LevelProblem } from "./levelFile";
+import { currentRuleset, liveBase, problemText, REPO_RULESET, routeTiles as routeTilesOf, type LevelProblem } from "./levelFile";
+import type { Cast } from "./maker/cast";
 import { WaveMaker } from "./WaveMaker";
 
 // The Waves tab (Gate M, LD4; scope-level-designer.md §3.1 step 8 and §3.1a). A campaign level edits the 50 campaign
@@ -20,6 +21,8 @@ type Props = {
   readonly onEdit: (level: LevelFile) => void;
   /** For Copy from another level (LD17); without it the panel is not shown. */
   readonly api?: Pick<AdminApi, "listLevels" | "getLevel">;
+  /** The owner's published bosses, for Make the waves for me (AB5). */
+  readonly cast?: Cast;
 };
 
 const R = LIMITS.levelDesigner;
@@ -28,7 +31,8 @@ const aliens = () =>
   Object.entries(currentRuleset().aliens)
     .filter(([, a]) => !a.descendantOnly)
     .map(([id, a]) => ({ id, name: a.name }));
-const bosses = () => Object.entries(currentRuleset().bosses).map(([id, b]) => ({ id, name: b.name }));
+// AB5: a made boss (published here, so in the live ruleset) is offered beside the five, marked as the owner's.
+const bosses = () => Object.entries(currentRuleset().bosses).map(([id, b]) => ({ id, name: Object.hasOwn(REPO_RULESET.bosses, id) ? b.name : `${b.name} (yours)` }));
 
 function num(value: string, lo: number, hi: number, fallback: number): number {
   const v = Number(value);
@@ -134,7 +138,7 @@ function WaveEditor({
   );
 }
 
-export function WavesTab({ level, problems, onEdit, api }: Props) {
+export function WavesTab({ level, problems, onEdit, api, cast }: Props) {
   const [curve, setCurve] = useState<Curve>("linear");
   const [range, setRange] = useState({ from: 1, to: 50, pct: 10 });
   const [rolls, setRolls] = useState<Record<number, { seed: number; body: LevelWaveBody }>>({});
@@ -154,7 +158,7 @@ export function WavesTab({ level, problems, onEdit, api }: Props) {
 
   return (
     <div className="waves-tab">
-      <WaveMaker level={level} onEdit={onEdit} />
+      <WaveMaker level={level} onEdit={onEdit} {...(cast === undefined ? {} : { cast })} />
       {api !== undefined && <CopyWaves api={api} level={level} onEdit={onEdit} />}
       {waves.length === 0 ? (
         <p>

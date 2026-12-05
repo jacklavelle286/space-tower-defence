@@ -3,12 +3,15 @@
 // the test player tunes each wave's health to the difficulty target (curves/tune.ts). The result goes in as one edit,
 // so Ctrl+Z puts back the waves there were. On a level without the campaign, it also gives the level the campaign
 // card (the live campaign's credits, colony health, classes and pads), so this map becomes the planet's campaign map.
+// AB5: the bosses are the five unless the owner picks their own (a published made boss, for the wave it was tried in).
 import { generateWaves, introductionOrder, MARGIN_PRESETS, type MarginPreset } from "@scd/game-core";
 import { useEffect, useId, useRef, useState } from "react";
 import type { LevelFile, LevelWave } from "../api";
 import type { CurveWorker } from "./curves/measure";
 import { tuneWaves, type TuneProgress, type TuneRun } from "./curves/tune";
 import { campaignCard, currentRuleset, routeTiles } from "./levelFile";
+import { BUILT_IN_CHOICE, bossesFor, NO_CAST, type Cast, type CastChoice } from "./maker/cast";
+import { CastPicker } from "./maker/LevelMaker";
 
 type Props = {
   readonly level: LevelFile;
@@ -16,11 +19,13 @@ type Props = {
   /** The first number (tests); otherwise a random one. */
   readonly firstSeed?: number;
   readonly makeWorker?: () => CurveWorker;
+  /** The owner's published bosses (cast.ts loadCast). */
+  readonly cast?: Cast;
 };
 
 const SEED_MAX = 999_999;
 
-export function WaveMaker({ level, onEdit, firstSeed, makeWorker }: Props) {
+export function WaveMaker({ level, onEdit, firstSeed, makeWorker, cast = NO_CAST }: Props) {
   const id = useId();
   const ruleset = currentRuleset();
   const order = introductionOrder(ruleset);
@@ -28,6 +33,7 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker }: Props) {
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [presetId, setPresetId] = useState(MARGIN_PRESETS[0]?.id ?? "campaign");
   const [tune, setTune] = useState(true);
+  const [choice, setChoice] = useState<CastChoice>(BUILT_IN_CHOICE);
   const [progress, setProgress] = useState<TuneProgress | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const run = useRef<TuneRun | null>(null);
@@ -39,7 +45,7 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker }: Props) {
 
   const make = async (n: number) => {
     setSeed(n);
-    const result = generateWaves({ seed: n, ruleset, routeTiles: routeTiles(level), aliens, preset });
+    const result = generateWaves({ seed: n, ruleset, routeTiles: routeTiles(level), aliens, preset, bosses: bossesFor(ruleset, cast, choice, n) });
     if ("reason" in result) {
       setMessage(result.reason);
       return;
@@ -106,6 +112,7 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker }: Props) {
           </label>
         ))}
       </fieldset>
+      <CastPicker cast={cast} choice={choice} disabled={busy} onChange={setChoice} backdrop={false} hint="The five bosses unless you pick one of yours (each is offered for the boss wave it was checked in)." />
       <label htmlFor={`${id}-preset`}>Difficulty</label>
       <select id={`${id}-preset`} value={presetId} disabled={busy} onChange={(e) => setPresetId(e.target.value)}>
         {MARGIN_PRESETS.map((p) => (

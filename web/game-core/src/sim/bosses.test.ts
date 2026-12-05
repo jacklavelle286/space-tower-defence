@@ -667,3 +667,52 @@ describe("a boss wave is deterministic: the same wave and board give the same ev
     expect(run()).toEqual(a);
   });
 });
+
+describe("a made boss at the boss maker's limits (AB5, C6.4): 14 releases, carriers among them, on a full route", () => {
+  // The most a made boss may release (LIMITS.bossMaker: two kinds per phase, 14 in all), as carriers and splitters
+  // whose own releases are generation 2. The route holds 59 Moon Blobs and the boss (60, the hard cap) when one Orion
+  // shot takes the boss from 10 health through both release phases: every release waits for room, none is dropped,
+  // and no cap is passed while they come out and split.
+  const raw = structuredClone(R3_RAW) as { bosses: Record<string, unknown> };
+  raw.bosses["maxed"] = {
+    name: "Maxed",
+    hp: 4000,
+    speed: 0.6,
+    leak: 20,
+    bounty: 150,
+    slowFactorPct: 50,
+    phases: [
+      { fromPct: 100, name: "Calm", speedFactor: 1, armour: 0 },
+      { fromPct: 60, name: "Open", speedFactor: 1.2, armour: 0, onEnter: { release: [{ type: "craft", count: 4 }, { type: "slime", count: 3 }] } },
+      { fromPct: 30, name: "Burst", speedFactor: 1.4, armour: 5, onEnter: { giveBubbles: { layers: 1, radius: 2 }, release: [{ type: "craft", count: 4 }, { type: "slime", count: 3 }] } },
+    ],
+  };
+  const cfg = testConfig(parseRuleset(raw), [QUIET_WAVE]);
+
+  it("never more than 60 aliens, 24 descendants or generation 2, and all 14 come out", () => {
+    const blobs = Array.from({ length: 59 }, (_, i) => alien(i + 2, "blob", 2 + (i % 14) * 0.1, {}, cfg));
+    const battle = fight([place("p04", "orion", 3)], [alien(1, "maxed", 5, { hp: 10 }, cfg), ...blobs], cfg, 10_000);
+    const released = new Map<number, { type: string; depth: number }>();
+    let worst = { aliens: 0, descendants: 0, depth: 0 };
+    const events: BattleEvent[] = [];
+    while (battle.status === "IN_WAVE") {
+      if (battle.tick > 60_000) throw new Error("the wave did not end");
+      step(battle);
+      events.push(...drainEvents(battle));
+      worst = {
+        aliens: Math.max(worst.aliens, battle.aliens.length),
+        descendants: Math.max(worst.descendants, battle.aliens.filter((a) => a.depth > 0).length),
+        depth: Math.max(worst.depth, ...battle.aliens.map((a) => a.depth)),
+      };
+      for (const a of battle.aliens) if (a.depth > 0) released.set(a.id, { type: a.type, depth: a.depth });
+    }
+    expect(ofKind(events, "bossPhase").map((e) => e.phase)).toEqual([1, 2]);
+    expect(worst.aliens).toBe(cfg.caps.maxActiveAliens); // reached, never passed
+    expect(worst.descendants).toBeLessThanOrEqual(cfg.caps.maxLiveDescendants);
+    expect(worst.depth).toBeLessThanOrEqual(cfg.caps.maxDescendantDepth);
+    const fromBoss = [...released.values()].filter((a) => a.depth === 1);
+    expect(fromBoss.filter((a) => a.type === "craft")).toHaveLength(8);
+    expect(fromBoss.filter((a) => a.type === "slime")).toHaveLength(6);
+    expect([...released.values()].some((a) => a.depth === 2)).toBe(true); // the carriers and splitters released in turn
+  });
+});

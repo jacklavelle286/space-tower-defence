@@ -202,6 +202,10 @@ export function BossesPage({ api, walkTools = browserWalkTools, delay = pollDela
           </table>
 
           <h3>Made here</h3>
+          <p className="muted">
+            A published boss goes into a map&apos;s boss wave for the wave it was made for: Make it all for me (or again) picks it there on its own, and Make
+            the waves for me and the Waves tab offer it. See it in the game on the map shows it walking.
+          </p>
           {list.bosses.length === 0 ? (
             <p className="muted">None yet.</p>
           ) : (

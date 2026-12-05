@@ -3,14 +3,19 @@
 // number, so the same number and choices make the same level. Everything else is a sensible default drawn from the
 // number: how much the route turns (gentle to twisty), 13 to 15 pads, 6 to 10 Moon decorations.
 //
+// AB5 (owner 2026-12-05): the bosses for waves 10 to 50 and the backdrop come from the maker's choices (cast.ts: by
+// default one of the owner's own for each, picked by the number); without them, the five and Moonbeam ground. Made
+// aliens are in the waves as every alien is; one that finds no introduction wave left is named in the notes.
+//
 // A level with the campaign becomes the planet's campaign map when it is published (the Make the waves panel says the
 // same). A level without it still gets waves made and tuned on its own map, but only as its challenges' own waves.
-import { generateMap, generateWaves, planChallenges, TWISTS, type MarginPreset, type Twist } from "@scd/game-core";
+import { generateMap, generateWaves, introductionOrder, planChallenges, TWISTS, type MarginPreset, type Twist } from "@scd/game-core";
 import { DECORATIONS } from "@scd/shared/map";
 import type { LevelFile, LevelWave } from "../../api";
 import type { CurveWorker } from "../curves/measure";
 import { tuneWaves, type TuneRun } from "../curves/tune";
 import { campaignCard, currentRuleset, newLevel, padId, routeTiles } from "../levelFile";
+import { bossNotes, builtInBosses, madeAliens } from "./cast";
 import { makeLevelChallenges, type ChallengeRun, type ChallengeWorker } from "./challenges";
 
 export interface WholeLevelOptions {
@@ -23,6 +28,10 @@ export interface WholeLevelOptions {
   readonly challenges: number;
   readonly preset: MarginPreset;
   readonly tune: boolean;
+  /** The bosses for waves 10, 20, 30, 40 and 50 (cast.ts bossesFor). Default: the five. */
+  readonly bosses?: readonly string[];
+  /** The backdrop's picture ID, or null for Moonbeam ground (the default). */
+  readonly backdrop?: string | null;
 }
 
 export interface WholeLevelResult {
@@ -63,7 +72,7 @@ function withMap(options: WholeLevelOptions): { level: LevelFile; mapSeed: numbe
         ...start.map,
         route: route.map(([x, y]): [number, number] => [x, y]),
         pads: pads.map((p, i) => ({ ...p, id: padId(options.levelId, i + 1) })), // already in route order
-        art: { ...start.map.art, decorations: decorations.map((d) => ({ ...d })) },
+        art: { ...start.map.art, backdrop: options.backdrop ?? null, decorations: decorations.map((d) => ({ ...d })) },
       },
     };
     return { level, mapSeed };
@@ -90,8 +99,17 @@ export function makeWholeLevel(options: WholeLevelOptions, onProgress: (text: st
     const notes = [`Map ${mapped.mapSeed}: ${mapped.level.map.pads.length} pads, ${mapped.level.map.art.decorations.length} decorations.`];
 
     onProgress("Making the 50 waves…");
-    const made = generateWaves({ seed: options.seed, ruleset: currentRuleset(), routeTiles: routeTiles(mapped.level), preset: options.preset });
+    const ruleset = currentRuleset();
+    const bosses = options.bosses ?? builtInBosses(ruleset);
+    const made = generateWaves({ seed: options.seed, ruleset, routeTiles: routeTiles(mapped.level), preset: options.preset, bosses });
     if ("reason" in made) throw new Error(made.reason);
+    notes.push(`Bosses: ${bossNotes(ruleset, bosses)}.`);
+    const met = new Set(made.waves.flatMap((w) => w.groups.map((g) => g.type)));
+    const mine = madeAliens(ruleset);
+    const used = mine.filter((id) => met.has(id));
+    if (used.length > 0) notes.push(`Your aliens: ${used.map((id) => ruleset.aliens[id]?.name ?? id).join(", ")}.`);
+    const left = introductionOrder(ruleset).filter((id) => !met.has(id));
+    if (left.length > 0) notes.push(`No wave left to bring in: ${left.map((id) => ruleset.aliens[id]?.name ?? id).join(", ")}.`);
     let campaign: LevelFile = {
       ...mapped.level,
       waves: made.waves as unknown as LevelWave[],

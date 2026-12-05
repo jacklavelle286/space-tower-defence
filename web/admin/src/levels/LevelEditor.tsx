@@ -53,6 +53,7 @@ import {
   liveBase,
   liveBaseLoaded,
   OPENS_AFTER,
+  currentRuleset,
   problemText,
   type LevelProblem,
 } from "./levelFile";
@@ -60,6 +61,7 @@ import { loadLiveBase } from "./liveBase";
 import { MapMaker } from "./MapMaker";
 import { ownsCampaign } from "./copyLevel";
 import { MOON } from "./maps";
+import { choiceFromLevel, loadCast, NO_CAST, type Cast } from "./maker/cast";
 import { LevelMaker } from "./maker/LevelMaker";
 import type { WholeLevelWorkers } from "./maker/wholeLevel";
 import { PublishTab } from "./publish/PublishTab";
@@ -238,6 +240,11 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
     decorations: PictureSummary[];
   }>({ backgrounds: [], decorations: [] });
   const [state, dispatch] = useReducer(loadedReducer, null);
+  // AB5: the owner's published bosses and approved backgrounds, for Make it all again and Make the waves for me.
+  const [cast, setCast] = useState<Cast>(NO_CAST);
+  useEffect(() => {
+    loadCast(api).then(setCast, () => undefined); // without it, the five and Moonbeam ground
+  }, [api]);
   const otherTab = useSecondTabWarning(levelId);
   const canvas = useRef<SVGSVGElement>(null);
 
@@ -618,6 +625,7 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
           {tab === "waves" && (
             <WavesTab
               api={api}
+              cast={cast}
               level={level}
               problems={problems}
               onEdit={(next) => dispatch({ type: "edit", level: next })}
@@ -897,13 +905,15 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
               name={level.name}
               ready={!busy}
               ownsCampaign={ownsCampaign(level) || planetId !== MOON}
+              cast={cast}
+              firstChoice={choiceFromLevel(currentRuleset(), level)}
               firstChallenges={Object.keys(level.waveSets).filter((k) => k !== "campaign").length}
               {...(maker?.firstSeed === undefined ? {} : { firstSeed: maker.firstSeed })}
               {...(maker?.workers === undefined ? {} : { workers: maker.workers })}
               onMade={(made, notes) => {
-                // The name, the map's name and the backdrop are the level's; the rest is new.
-                const art = { ...made.map.art, backdrop: level.map.art.backdrop };
-                dispatch({ type: "edit", level: { ...made, name: level.name, map: { ...made.map, name: level.map.name, art } } });
+                // The name and the map's name are the level's; the rest is new (the backdrop as the maker chose,
+                // starting from this level's).
+                dispatch({ type: "edit", level: { ...made, name: level.name, map: { ...made.map, name: level.map.name } } });
                 setMessage(`Made it all again (not saved yet; Ctrl+Z puts back what you had). ${notes.join(" ")}`);
               }}
             />

@@ -6,10 +6,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LevelFile } from "../api";
 import type { CurveReply, CurveRequest, CurveWorker } from "./curves/measure";
-import { newLevel } from "./levelFile";
+import { newBossFields, rulesetBoss } from "./bosses/bossForm";
+import { currentRulesetRaw, newLevel, resetLiveBase, setLiveRuleset } from "./levelFile";
+import type { Cast } from "./maker/cast";
 import { WaveMaker } from "./WaveMaker";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetLiveBase();
+});
 
 /** A worker answering each wave with `factor(request number)` x the target margin; `hold` never answers. */
 function workers(factor: (request: number) => number, hold = false) {
@@ -73,6 +78,24 @@ describe("WaveMaker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Make the waves" }));
     expect(onEdit).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("Choose at least one alien.");
+  });
+
+  it("keeps the five bosses unless I pick one of mine for the wave it was made for (AB5)", () => {
+    const raw = currentRulesetRaw() as { bosses: Record<string, unknown> };
+    setLiveRuleset({ ...raw, bosses: { ...raw.bosses, grumble: rulesetBoss({ ...newBossFields("Grumble"), hp: 300 }) } });
+    const cast: Cast = { madeBosses: [{ bossId: "grumble", name: "Grumble", wave: 30 }], backgrounds: [] };
+    const onEdit = vi.fn<(level: LevelFile) => void>();
+    render(<WaveMaker level={newLevel("zig", "Zig", "zigzag")} onEdit={onEdit} firstSeed={3} cast={cast} />);
+    fireEvent.click(screen.getByText("Make the waves for me"));
+    fireEvent.click(screen.getByLabelText(/Tune with the test player/u));
+    const bossAt = (level: LevelFile | undefined, wave: number) => level?.waves?.find((w) => w.wave === wave)?.groups.find((g) => /^boss\d$|^grumble$/u.test(g.type))?.type;
+    fireEvent.click(screen.getByRole("button", { name: "Make the waves" }));
+    expect([10, 20, 30, 40, 50].map((w) => bossAt(onEdit.mock.calls[0]?.[0], w))).toEqual(["boss1", "boss2", "boss3", "boss4", "boss5"]);
+    fireEvent.click(screen.getByText("Bosses"));
+    expect(screen.queryByLabelText(/^Backdrop/u)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Wave 30/u), { target: { value: "grumble" } });
+    fireEvent.click(screen.getByRole("button", { name: "Make the waves" }));
+    expect([10, 20, 30, 40, 50].map((w) => bossAt(onEdit.mock.calls[1]?.[0], w))).toEqual(["boss1", "boss2", "grumble", "boss4", "boss5"]);
   });
 
   it("Stop leaves the waves as they were", async () => {

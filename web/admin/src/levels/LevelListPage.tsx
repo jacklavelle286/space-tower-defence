@@ -5,6 +5,7 @@ import { clearFlash, peekFlash, setFlash } from "../flash";
 import { hrefOf } from "../routes";
 import { LEVEL_ID, NAME_MAX, newLevel, readLevelFile, TEMPLATES } from "./levelFile";
 import { loadLiveBase } from "./liveBase";
+import { loadCast, NO_CAST, type Cast } from "./maker/cast";
 import { LevelMaker } from "./maker/LevelMaker";
 import { MapList } from "./MapList";
 import { createMap, emptyPlanet, MAP_ID, MAP_ID_MAX } from "./maps";
@@ -51,6 +52,11 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
   const [template, setTemplate] = useState(MAKE);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  // AB5: the owner's published bosses and approved backgrounds, which Make it all for me uses.
+  const [cast, setCast] = useState<Cast>(NO_CAST);
+  useEffect(() => {
+    loadCast(api).then(setCast, () => undefined); // without it, the five and Moonbeam ground
+  }, [api]);
   const deleteTrigger = useRef<HTMLButtonElement | null>(null);
   useFocusReturn(deleting !== null, deleteTrigger);
 
@@ -185,7 +191,7 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
           </select>
         </label>
         {template === MAKE ? (
-          <LevelMaker levelId={id} name={name.trim()} ready={idOk && nameOk && !busy} onMade={(level, notes) => create(level, notes.join(" "))} {...maker} />
+          <LevelMaker levelId={id} name={name.trim()} ready={idOk && nameOk && !busy} onMade={(level, notes) => create(level, notes.join(" "))} cast={cast} {...maker} />
         ) : (
           <>
             <p className="muted">A map that starts without waves of its own gets the Moon&apos;s 50 (Make it all again on its Map tab makes new ones).</p>

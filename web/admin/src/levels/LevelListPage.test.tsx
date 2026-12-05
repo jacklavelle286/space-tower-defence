@@ -6,7 +6,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearFlash, peekFlash } from "../flash";
 import { FakeAdminApi } from "../testing/fakeApi";
-import { levelFileDownload, mergedLevel, newLevel } from "./levelFile";
+import { newBossFields, rulesetBoss } from "./bosses/bossForm";
+import { currentRulesetRaw, levelFileDownload, mergedLevel, newLevel, resetLiveBase, setLiveRuleset } from "./levelFile";
 import type { CurveWorker } from "./curves/measure";
 import type { ChallengeReply, ChallengeRequest, ChallengeWorker } from "./maker/challenges";
 import { LevelListPage, slugOf } from "./LevelListPage";
@@ -29,7 +30,10 @@ beforeEach(() => {
   fake = new FakeAdminApi();
   clearFlash();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetLiveBase();
+});
 
 describe("LevelListPage (Maps, LD22)", () => {
   it("suggests a map ID from the name: a letter first", () => {
@@ -111,6 +115,32 @@ describe("LevelListPage (Maps, LD22)", () => {
     expect(stored?.level.waveSets["campaign"]?.mapId).toBe("fire-pit");
     expect(Object.keys(stored?.level.waveSets ?? {}).filter((k) => k !== "campaign")).toHaveLength(1);
     expect(peekFlash()).toMatch(/^Map 4: .* Challenges: .+\.$/u);
+  });
+
+  it("one click uses my boss for the wave it was made for and one of my backgrounds (AB5)", { timeout: 60_000 }, async () => {
+    const raw = currentRulesetRaw() as { bosses: Record<string, unknown> };
+    const fields = { ...newBossFields("Grumble"), hp: 300 };
+    const live = { ...raw, bosses: { ...raw.bosses, grumble: rulesetBoss(fields) } };
+    setLiveRuleset(live);
+    fake.gameData.ruleset = live;
+    fake.bosses.set("grumble", { ...fields, bossId: "grumble", wave: 30, onDefeatRelease: [], art: [[], []], status: "PUBLISHED" });
+    const hills = fake.seedPicture("Red hills", "APPROVED", "UPLOAD", "background");
+    const navigate = vi.fn();
+    render(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
+    await screen.findByText("No maps of your own yet.");
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Boss Hill" } });
+    fireEvent.click(screen.getByLabelText(/Tune the waves/u));
+    fireEvent.change(screen.getByLabelText("Challenges"), { target: { value: "0" } });
+    expect(await screen.findByText("Bosses and backdrop")).toBeTruthy();
+    expect((screen.getByLabelText(/^Wave 30/u) as HTMLSelectElement).value).toBe("auto");
+    expect((screen.getByLabelText(/^Wave 10/u) as HTMLSelectElement).value).toBe("built-in"); // none of mine for wave 10
+    fireEvent.click(screen.getByRole("button", { name: "Make the map" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("#levels/boss-hill"), { timeout: 30_000 });
+    const level = fake.levels.get("boss-hill")!.level;
+    const bossAt = (wave: number) => level.waves?.find((w) => w.wave === wave)?.groups.find((g) => g.type.startsWith("boss") || g.type === "grumble")?.type;
+    expect([10, 20, 30, 40, 50].map(bossAt)).toEqual(["boss1", "boss2", "grumble", "boss4", "boss5"]);
+    expect(level.map.art.backdrop).toBe(hills.id);
+    expect(peekFlash()).toMatch(/Bosses: King Wobble, Captain Clank, Grumble \(yours\), The Mothership, The Great Glorp\..* Backdrop: Red hills\.$/u);
   });
 
   it("Stop while tuning makes no map", async () => {
