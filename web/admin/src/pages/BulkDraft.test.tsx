@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ApiError, type Definition } from "../api";
 import { FakeAdminApi } from "../testing/fakeApi";
-import { BulkDraft, bestType, needsSound } from "./BulkDraft";
+import { BulkDraft, bestType, needsSound, pairsFor } from "./BulkDraft";
 
 function draft(topicId: string, n: number): Definition {
   const topic = TOPICS.find((t) => t.topicId === topicId)!;
@@ -54,10 +54,30 @@ function open(keep: number) {
 const year4 = TOPICS.filter((t) => t.ages.includes(9));
 
 describe("Draft a whole year (YG3)", () => {
+  it("All years lists every year's topics, and drafts a topic of two years once for each", async () => {
+    render(<BulkDraft api={fake.api} newJobId={newJobId} pollMs={1} />);
+    fireEvent.change(screen.getByLabelText("Whole year to draft"), { target: { value: "all" } });
+    const all = pairsFor("all");
+    expect(new Set(all.map((p) => p.band))).toEqual(new Set([5, 6, 7, 8, 9, 10]));
+    const sound = all.filter((p) => needsSound(p.topic)).length;
+    expect(screen.getByText(`Topics: ${all.length - sound} of ${all.length} ticked`)).toBeTruthy();
+    // Keep only the Year 3-4 spelling topic that both years share.
+    const region = screen.getByRole("region", { name: "Draft a whole year" });
+    for (const box of within(region).getAllByRole("checkbox")) if ((box as HTMLInputElement).checked) fireEvent.click(box);
+    const shared = within(region).getAllByRole("checkbox", { name: /^Suffixes doubling/u });
+    expect(shared).toHaveLength(2);
+    shared.forEach((box) => fireEvent.click(box));
+    fake.nextDraftScripts.push([{ state: "READY", drafts: [], rejected: [] }], [{ state: "READY", drafts: [], rejected: [] }]);
+    fireEvent.click(screen.getByRole("button", { name: /^Draft 6 questions for all years/u }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("2 of 2 topics done"));
+    const starts = fake.callsNamed("startDraftJob").map((c) => c.args[0] as { topicId: string; band: number });
+    expect(starts.map((s) => [s.topicId, s.band])).toEqual([["spelling-suffixes-doubling", 8], ["spelling-suffixes-doubling", 9]]);
+  });
+
   it("offers Reception to Year 5, with topics that need a sound left unticked", () => {
     render(<BulkDraft api={fake.api} />);
     const years = within(screen.getByLabelText("Whole year to draft")).getAllByRole("option").map((o) => o.textContent);
-    expect(years).toEqual(["Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"]);
+    expect(years).toEqual(["All years (Reception to Year 5)", "Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"]);
     fireEvent.change(screen.getByLabelText("Whole year to draft"), { target: { value: "5" } });
     const reception = TOPICS.filter((t) => t.ages.includes(5));
     const sound = reception.filter(needsSound);

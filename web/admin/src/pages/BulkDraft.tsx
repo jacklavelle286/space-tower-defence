@@ -20,6 +20,9 @@ type RunState = "waiting" | "running" | "saving" | "done" | "failed";
 
 export type TopicRun = {
   readonly topicId: string;
+  /** The year's band this topic is drafted for (a topic can belong to two years). Absent in a run saved before
+   *  "All years": then it is the batch's band. */
+  readonly band?: number;
   readonly type: DraftType;
   state: RunState;
   jobId?: string;
@@ -29,7 +32,21 @@ export type TopicRun = {
   error?: string;
 };
 
-export type Batch = { band: number; perTopic: number; runs: TopicRun[] };
+export type Batch = { band: number | "all"; perTopic: number; runs: TopicRun[] };
+
+/** "All years": every year from Reception to Year 5, one after another (owner 2026-12-05). */
+export const ALL = "all" as const;
+type Choice = number | typeof ALL;
+
+/** A run's year, and its key in the batch (a topic in two years is drafted once for each). */
+const bandOf = (run: TopicRun, batch: Batch): number => run.band ?? (typeof batch.band === "number" ? batch.band : 0);
+const keyOf = (band: number, topicId: string) => `${band}:${topicId}`;
+
+/** The (year, topic) pairs a choice covers, in year order. */
+export function pairsFor(choice: Choice): { band: number; topic: Topic }[] {
+  const bands = choice === ALL ? [...BULK_BANDS] : [choice];
+  return bands.flatMap((band) => topicsFor(band).map((topic) => ({ band, topic })));
+}
 
 /** A topic whose questions depend on hearing a sound (C19 Audio "Required..."): an AI draft is text only, so these
  *  start unticked and are better written by hand with a clip. */
@@ -40,7 +57,9 @@ export function needsSound(topic: Topic): boolean {
 /** The years a whole-year run can draft: Reception (band 5) to Year 5 (band 10). */
 export const BULK_BANDS = [5, 6, 7, 8, 9, 10] as const;
 
-const defaultSkips = (band: number) => new Set(topicsFor(band).filter(needsSound).map((t) => t.topicId));
+const defaultSkips = (choice: Choice) =>
+  new Set(pairsFor(choice).filter((p) => needsSound(p.topic)).map((p) => keyOf(p.band, p.topic.topicId)));
+const choiceName = (choice: Choice) => (choice === ALL ? "all years" : bandName(choice));
 
 /** Multiple choice works for every kind of topic; typed only where the topic is not marked for multiple choice. */
 export function bestType(topic: Topic): DraftType {
@@ -70,9 +89,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Props = { readonly api: AdminApi; readonly newJobId?: () => string; readonly pollMs?: number };
 
 export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = POLL_MS }: Props) {
-  const [band, setBand] = useState(9);
+  const [band, setBand] = useState<Choice>(9);
   const [perTopic, setPerTopic] = useState(3);
-  const topics = topicsFor(band);
+  const pairs = pairsFor(band);
   const [skipped, setSkipped] = useState<Set<string>>(() => defaultSkips(9));
   const [batch, setBatch] = useState<Batch | null>(load);
   const [running, setRunning] = useState(false);
@@ -84,27 +103,29 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
     stop.current = true; // leaving the page stops starting new jobs; running ones finish on the server
   }, []);
 
-  const update = (topicId: string, change: Partial<TopicRun>) => {
+  const update = (key: string, change: Partial<TopicRun>) => {
     const current = live.current;
     if (current === null) return;
-    const next: Batch = { ...current, runs: current.runs.map((r) => (r.topicId === topicId ? { ...r, ...change } : r)) };
+    const next: Batch = { ...current, runs: current.runs.map((r) => (keyOf(bandOf(r, current), r.topicId) === key ? { ...r, ...change } : r)) };
     live.current = next;
     keep(next);
     setBatch(next);
   };
 
   const runOne = async (run: TopicRun, settings: Batch, taken: string[]): Promise<"ok" | "cap"> => {
+    const runBand = bandOf(run, settings);
+    const key = keyOf(runBand, run.topicId);
     let jobId = run.jobId;
     if (jobId === undefined) {
       jobId = newJobId();
       try {
-        await api.startDraftJob({ jobId, topicId: run.topicId, band: settings.band, interactionType: run.type, count: settings.perTopic });
+        await api.startDraftJob({ jobId, topicId: run.topicId, band: runBand, interactionType: run.type, count: settings.perTopic });
       } catch (error) {
         if (error instanceof ApiError && error.code === "PICTURE_CAP_REACHED") return "cap";
-        update(run.topicId, { state: "failed", error: describeError(error) });
+        update(key, { state: "failed", error: describeError(error) });
         return "ok";
       }
-      update(run.topicId, { state: "running", jobId });
+      update(key, { state: "running", jobId });
     }
     for (;;) {
       if (stop.current) return "ok";
@@ -116,11 +137,11 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
         continue;
       }
       if (job.state === "FAILED") {
-        update(run.topicId, { state: "failed", error: job.message ?? job.error });
+        update(key, { state: "failed", error: job.message ?? job.error });
         return "ok";
       }
       if (job.state === "READY") {
-        update(run.topicId, { state: "saving", rejected: job.rejected.length });
+        update(key, { state: "saving", rejected: job.rejected.length });
         const saved = [...run.saved];
         const indexes = [...run.savedIndexes];
         for (const [index, draft] of job.drafts.entries()) {
@@ -128,13 +149,13 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
           try {
             saved.push(await saveDraft(api, draft, taken));
             indexes.push(index);
-            update(run.topicId, { saved: [...saved], savedIndexes: [...indexes] });
+            update(key, { saved: [...saved], savedIndexes: [...indexes] });
           } catch (error) {
-            update(run.topicId, { state: "failed", error: `Saving: ${describeError(error)}`, saved, savedIndexes: indexes });
+            update(key, { state: "failed", error: `Saving: ${describeError(error)}`, saved, savedIndexes: indexes });
             return "ok";
           }
         }
-        update(run.topicId, { state: "done" });
+        update(key, { state: "done" });
         return "ok";
       }
       await sleep(pollMs);
@@ -163,7 +184,8 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
         if (stop.current || capped) return;
         const run = pending.shift();
         if (run === undefined) return;
-        const latest = live.current?.runs.find((r) => r.topicId === run.topicId) ?? run;
+        const key = keyOf(bandOf(run, settings), run.topicId);
+        const latest = live.current?.runs.find((r) => keyOf(bandOf(r, settings), r.topicId) === key) ?? run;
         if ((await runOne(latest, settings, taken)) === "cap") {
           capped = true;
           setMessage("The daily drawing limit is reached. Press Resume tomorrow to draft the topics left.");
@@ -175,15 +197,15 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
   };
 
   const start = () => {
-    const runs: TopicRun[] = topics
-      .filter((t) => !skipped.has(t.topicId))
-      .map((t) => ({ topicId: t.topicId, type: bestType(t), state: "waiting", saved: [], savedIndexes: [], rejected: 0 }));
+    const runs: TopicRun[] = pairs
+      .filter((p) => !skipped.has(keyOf(p.band, p.topic.topicId)))
+      .map((p) => ({ topicId: p.topic.topicId, band: p.band, type: bestType(p.topic), state: "waiting", saved: [], savedIndexes: [], rejected: 0 }));
     void go({ band, perTopic, runs });
   };
 
   const unfinished = batch?.runs.some((r) => r.state !== "done" && r.state !== "failed") ?? false;
   const savedCount = batch?.runs.reduce((n, r) => n + r.saved.length, 0) ?? 0;
-  const chosen = topics.filter((t) => !skipped.has(t.topicId));
+  const chosen = pairs.filter((p) => !skipped.has(keyOf(p.band, p.topic.topicId)));
 
   return (
     <section aria-labelledby="bulk-heading">
@@ -203,11 +225,12 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
                 id="bulk-band"
                 value={band}
                 onChange={(e) => {
-                  const next = Number(e.target.value);
+                  const next: Choice = e.target.value === ALL ? ALL : Number(e.target.value);
                   setBand(next);
                   setSkipped(defaultSkips(next));
                 }}
               >
+                <option value={ALL}>All years (Reception to Year 5)</option>
                 {BULK_BANDS.map((b) => (
                   <option key={b} value={b}>
                     {bandName(b)}
@@ -228,35 +251,44 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
           </div>
           <details>
             <summary>
-              Topics: {chosen.length} of {topics.length} ticked
+              Topics: {chosen.length} of {pairs.length} ticked
             </summary>
-            {[...new Set(topics.map((t) => t.subject))].map((subject) => (
-              <fieldset key={subject}>
-                <legend>{subjectName(subject)}</legend>
-                {topics
-                  .filter((t) => t.subject === subject)
-                  .map((t) => (
-                    <label key={t.topicId} className="check">
-                      <input
-                        type="checkbox"
-                        checked={!skipped.has(t.topicId)}
-                        onChange={(e) => {
-                          const next = new Set(skipped);
-                          if (e.target.checked) next.delete(t.topicId);
-                          else next.add(t.topicId);
-                          setSkipped(next);
-                        }}
-                      />{" "}
-                      {t.title}
-                      {needsSound(t) ? <span className="muted"> (needs a sound clip: better written by hand)</span> : null}
-                    </label>
-                  ))}
-              </fieldset>
-            ))}
+            {[...new Set(pairs.map((p) => `${p.band}|${p.topic.subject}`))].map((group) => {
+              const [groupBand, subject] = group.split("|") as [string, string];
+              return (
+                <fieldset key={group}>
+                  <legend>
+                    {band === ALL ? `${bandName(Number(groupBand))} · ` : ""}
+                    {subjectName(subject)}
+                  </legend>
+                  {pairs
+                    .filter((p) => String(p.band) === groupBand && p.topic.subject === subject)
+                    .map(({ band: b, topic: t }) => {
+                      const key = keyOf(b, t.topicId);
+                      return (
+                        <label key={key} className="check">
+                          <input
+                            type="checkbox"
+                            checked={!skipped.has(key)}
+                            onChange={(e) => {
+                              const next = new Set(skipped);
+                              if (e.target.checked) next.delete(key);
+                              else next.add(key);
+                              setSkipped(next);
+                            }}
+                          />{" "}
+                          {t.title}
+                          {needsSound(t) ? <span className="muted"> (needs a sound clip: better written by hand)</span> : null}
+                        </label>
+                      );
+                    })}
+                </fieldset>
+              );
+            })}
           </details>
           <p>
             <button type="button" className="primary" disabled={chosen.length === 0} onClick={start}>
-              Draft {chosen.length * perTopic} questions for {bandName(band)}
+              Draft {chosen.length * perTopic} questions for {choiceName(band)}
             </button>{" "}
             <span className="muted">
               {chosen.length} topics × {perTopic}
@@ -296,7 +328,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
       {batch !== null && (
         <>
           <p role="status">
-            {bandName(batch.band)}: {batch.runs.filter((r) => r.state === "done").length} of {batch.runs.length} topics done, {savedCount}{" "}
+            {choiceName(batch.band)}: {batch.runs.filter((r) => r.state === "done").length} of {batch.runs.length} topics done, {savedCount}{" "}
             draft{savedCount === 1 ? "" : "s"} saved.
             {!unfinished && savedCount > 0 ? (
               <>
@@ -308,6 +340,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
           <table className="bulk-runs">
             <thead>
               <tr>
+                <th>Year</th>
                 <th>Topic</th>
                 <th>State</th>
                 <th>Saved</th>
@@ -315,7 +348,8 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
             </thead>
             <tbody>
               {batch.runs.map((r) => (
-                <tr key={r.topicId}>
+                <tr key={keyOf(bandOf(r, batch), r.topicId)}>
+                  <td>{bandName(bandOf(r, batch))}</td>
                   <td>{topicById(r.topicId)?.title ?? r.topicId}</td>
                   <td>
                     {r.state}
