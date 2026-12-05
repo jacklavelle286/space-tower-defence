@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compileBattleConfig, initialRunState, parsePlanet, parseRuleset, type RunState } from "@scd/game-core";
 import { describe, expect, it } from "vitest";
-import { GameBridge, HUD_INTERVAL_MS, type BridgeEvents } from "./GameBridge";
+import { canStartWave, GameBridge, HUD_INTERVAL_MS, type BridgeEvents } from "./GameBridge";
 import { LocalRun } from "./localRun";
 
 const GAME_DATA = join(import.meta.dirname, "..", "..", "..", "..", "game-data");
@@ -75,6 +75,33 @@ describe("GameBridge", () => {
     frames(bridge, 16, 200);
     expect(sentAt.length).toBe(before);
     expect(bridge.hud().paused).toBe(true);
+  });
+
+  it("a game left mid-wave and opened again shows Ready, and the wave starts again (bug 2026-12-05)", () => {
+    const { run, bridge } = setUp();
+    for (const padId of ["p02", "p04", "p05"]) bridge.place(padId, "nova");
+    bridge.startWave();
+    frames(bridge, 1000 / 60, 30); // part of the wave, then the child signs out: the run stays IN_WAVE
+    expect(run.state.phase).toBe("IN_WAVE");
+
+    // Signing in again opens the same run in a new page: a new bridge over the saved state.
+    const again = new GameBridge(config, new LocalRun(run.state, () => "00000000-0000-4000-8000-000000000099", () => "2026-11-15T10:05:00Z"), "test-seed", { announceNewAliens: false });
+    again.loadRun();
+    const hud = again.hud();
+    expect([hud.battle, hud.runPhase]).toEqual(["PREP", "IN_WAVE"]);
+    expect(canStartWave(hud)).toBe(true); // Ready shows (it needed BUILD before the fix)
+    again.startWave();
+    expect(again.battle?.status).toBe("IN_WAVE");
+    frames(again, 1000 / 60, 5000, () => again.hud().runPhase !== "IN_WAVE");
+    expect(again.hud().runPhase).toBe("ACTIVITY"); // the wave was played to the end
+  });
+
+  it("Ready is offered only while a battle is being prepared, in BUILD or a resumed IN_WAVE", () => {
+    expect(canStartWave({ battle: "PREP", runPhase: "BUILD" })).toBe(true);
+    expect(canStartWave({ battle: "PREP", runPhase: "IN_WAVE" })).toBe(true);
+    expect(canStartWave({ battle: "IN_WAVE", runPhase: "IN_WAVE" })).toBe(false);
+    expect(canStartWave({ battle: "PREP", runPhase: "ACTIVITY" })).toBe(false);
+    expect(canStartWave({ battle: "PREP", runPhase: null })).toBe(false);
   });
 
   it("plays the two-wave run: wave 1 -> activity -> wave 2 -> COMPLETED, all through the reducer", () => {

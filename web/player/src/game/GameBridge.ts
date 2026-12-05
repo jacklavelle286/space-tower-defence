@@ -78,6 +78,16 @@ export interface HudState {
 }
 
 /** A shop card (D4): its price, and why it cannot be placed now (game-core's rules, checked without a pad). */
+/**
+ * Whether Ready can start the wave: the battle is being prepared, and the run is in BUILD, or in IN_WAVE when a game
+ * left mid-wave is opened again (the wave starts again from its wave-start snapshot, spine S3.2; START_WAVE is
+ * accepted in both phases by the reducer and by the server). Before this, a resumed mid-wave game showed no Ready
+ * and could not go on (owner bug report 2026-12-05).
+ */
+export function canStartWave(hud: Pick<HudState, "battle" | "runPhase">): boolean {
+  return hud.battle === "PREP" && (hud.runPhase === "BUILD" || hud.runPhase === "IN_WAVE");
+}
+
 export interface ShopCard {
   readonly classId: string;
   readonly name: string;

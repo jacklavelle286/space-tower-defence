@@ -4,10 +4,10 @@
 // The speed toggle shows only during a wave (the only time speed matters), so the sole button beside Ready! is
 // Ready! itself; a pre-reader could otherwise take its chevron for "go". It carries a "1x"/"2x" badge so it does not
 // read as a second play arrow next to pause. The chosen speed is kept between waves by the bridge.
-import type { GameBridge, HudState } from "../game/GameBridge";
+import { canStartWave, type GameBridge, type HudState } from "../game/GameBridge";
 
 export function Hud({ bridge, hud }: { bridge: GameBridge; hud: HudState }) {
-  const preparing = hud.battle === "PREP" && hud.runPhase === "BUILD";
+  const preparing = canStartWave(hud);
   const fighting = hud.battle === "IN_WAVE";
   return (
     <div className="bf-hud" role="status" aria-live="off">

@@ -5,7 +5,7 @@
 // React re-renders only on the bridge's throttled events (hud, selectionChanged: at most 10 a second, spine S10); the
 // key handler reads the latest values through refs, so it never re-subscribes per event.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { GameBridge, HudState } from "../game/GameBridge";
+import { canStartWave, type GameBridge, type HudState } from "../game/GameBridge";
 import { PadPanel } from "../battlefield/PadPanel";
 import { keyAction } from "./battlefieldKeys";
 import { KeysDialog, SendHomeDialog } from "./Dialogs";
@@ -126,7 +126,7 @@ export function BattlefieldControls({
           bridge.setSpeed(now.speed === 2 ? 1 : 2);
           return;
         case "ready":
-          if (now.runPhase === "BUILD") bridge.startWave();
+          if (canStartWave(now)) bridge.startWave();
           return;
         case "keys":
           actions.current.openKeys();

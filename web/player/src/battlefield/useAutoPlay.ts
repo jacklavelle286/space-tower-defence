@@ -3,7 +3,7 @@
 // "play" buys Novas on open pads (it usually wins, even from ?colony=1); "lose" places nothing, so every alien
 // reaches the colony and the run ends on the defeat screen.
 import { useEffect } from "react";
-import type { GameBridge, HudState } from "../game/GameBridge";
+import { canStartWave, type GameBridge, type HudState } from "../game/GameBridge";
 import type { LocalRun } from "../game/localRun";
 import { PLACEHOLDER_ANSWER } from "./ActivityPlaceholder";
 
@@ -21,7 +21,7 @@ export function useAutoPlay(bridge: GameBridge, run: LocalRun, hud: HudState, mo
       run.submitAttempt(PLACEHOLDER_ANSWER);
       return;
     }
-    if (hud.runPhase !== "BUILD" || hud.battle !== "PREP") return;
+    if (!canStartWave(hud)) return;
     const battle = bridge.battle;
     if (battle === null) return;
     const cost = bridge.config.classes["nova"]?.levels[0]?.cost ?? Infinity;
