@@ -152,6 +152,11 @@ KIND_EXAMPLES: Mapping[str, tuple[Path, ...]] = {
         Path("art/svg/aliens/alien-blob-walk-01.svg"),
         Path("art/svg/aliens/alien-slime-walk-01.svg"),
     ),
+    # AB2: a boss is drawn like an alien, on the same canvas, so the same walk animator moves it.
+    "boss": (
+        Path("art/svg/aliens/alien-blob-walk-01.svg"),
+        Path("art/svg/aliens/alien-slime-walk-01.svg"),
+    ),
     "astronaut": (
         Path("art/svg/astronauts/nova-l1-idle-01.svg"),  # the only 256 x 256 full standing frame (nova-card is a bust)
     ),

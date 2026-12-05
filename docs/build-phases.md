@@ -2876,7 +2876,7 @@ without a particular astronaut.
 
 | Field | Detail |
 |---|---|
-| In scope | A `boss` picture kind (contracts/limits.json picture kinds, picture-gen's kind file and example drawings: a giant alien on a 384 canvas, feet on the baseline, no text, one clear silhouette per phase); Draw with AI for it; Redraw with a change note per phase (the existing previousJobId + change); the shared animator's walk for each phase drawing (six frames); approval with the kind checklist |
+| In scope | A `boss` picture kind (contracts/limits.json picture kinds, picture-gen's kind file and example drawings: a giant alien on the Alien kind's 256 canvas, so the same walk animator and PNG pipeline make its frames, and the game shows a made boss at 256 px, twice an alien [decided while building, 2026-12-05: the built-in bosses' 768 drawings at 384 would need a second animator canvas], feet on the baseline, no text, one clear silhouette per phase); Draw with AI for it; Redraw with a change note per phase (the existing previousJobId + change); the shared animator's walk for each phase drawing (six frames); approval with the kind checklist |
 | Out of scope | Hand-drawn boss art; animated phase one-shots per boss (a generic burst plays instead) |
 | Files | `contracts/limits.json`, `api/functions/picture_gen/kinds/boss.md` and examples, `api/shared/pictures.py`, `web/admin/src/pictures/`, the animator |
 | Depends on | AB1 is not needed; AM0 (the animator) |

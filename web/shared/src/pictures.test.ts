@@ -47,6 +47,7 @@ describe("picture kinds", () => {
       "activity-scene",
       "avatar",
       "alien",
+      "boss",
       "astronaut",
       "decoration",
       "planet",
@@ -60,7 +61,7 @@ describe("picture kinds", () => {
 
   it("splits the kinds into activity ones and later ones", () => {
     expect(ACTIVITY_PICTURE_KINDS.map((k) => k.id)).toEqual(["activity-object", "activity-scene"]);
-    expect(LATER_PICTURE_KINDS.map((k) => k.id)).toEqual(["avatar", "alien", "astronaut", "decoration", "planet", "badge", "background", "route-tile"]);
+    expect(LATER_PICTURE_KINDS.map((k) => k.id)).toEqual(["avatar", "alien", "boss", "astronaut", "decoration", "planet", "badge", "background", "route-tile"]);
     expect(isActivityPictureKind("activity-scene")).toBe(true);
     expect(isActivityPictureKind("avatar")).toBe(false);
     expect(isActivityPictureKind("background")).toBe(false); // library only until Gate M
@@ -69,7 +70,7 @@ describe("picture kinds", () => {
   it("reads a missing or unknown kind as the default, activity-object", () => {
     expect(DEFAULT_PICTURE_KIND).toBe("activity-object");
     expect(pictureKindOf(undefined)).toBe("activity-object");
-    expect(pictureKindOf("boss")).toBe("activity-object");
+    expect(pictureKindOf("tower")).toBe("activity-object");
     expect(pictureKindOf("avatar")).toBe("avatar");
     expect(isPictureKind("planet")).toBe(true);
     expect(isPictureKind("Planet")).toBe(false);

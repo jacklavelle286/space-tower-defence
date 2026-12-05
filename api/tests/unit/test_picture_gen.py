@@ -551,7 +551,7 @@ def test_a_message_without_a_kind_is_an_activity_object(h: Harness) -> None:
     assert h.logger.lines()[-1]["kind"] == "activity-object"
 
 
-@pytest.mark.parametrize("kind", ["boss", "backdrop", "", 7, None])
+@pytest.mark.parametrize("kind", ["tower", "backdrop", "", 7, None])
 def test_an_unknown_kind_is_answered_bad_request_without_a_call(h: Harness, kind: Any) -> None:
     h.run(kind=kind)
     assert h.bedrock.calls == []

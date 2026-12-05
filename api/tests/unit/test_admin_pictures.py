@@ -1031,7 +1031,7 @@ def test_a_start_without_a_known_kind_is_refused_before_the_cap_is_counted(api: 
     api.config = PictureConfig(bucket=PICTURES, queue_url=api.queue_url, daily_cap=100, monthly_cap=100)
     missing = api.pcall(START, {"jobId": job_id(1), "description": "a friendly yellow sun"})
     assert (missing[0], rules(missing[1])) == (400, {("kind", "required")})
-    for kind in ("boss", "backdrop", "Avatar", "", 3, None):
+    for kind in ("tower", "backdrop", "Avatar", "", 3, None):
         status, body = start(api, 1, kind=kind)
         assert (status, rules(body)) == (400, {("kind", "unknown_kind")}), kind
     assert api.counters() == (100, 100)
@@ -1087,7 +1087,7 @@ def test_an_upload_takes_an_optional_kind(api: Pictures) -> None:
     status, body = api.upload(other_png(), kind="planet")
     assert (status, body["picture"]["kind"]) == (201, "planet")
     assert api.table.get_item("PIC", body["picture"]["id"])["kind"] == "planet"  # type: ignore[index]
-    for kind in ("boss", 1, None):
+    for kind in ("tower", 1, None):
         status, body = api.upload(other_png(), kind=kind)
         assert (status, rules(body)) == (400, {("kind", "unknown_kind")}), kind
 
@@ -1127,7 +1127,7 @@ def test_pictures_saved_before_kinds_read_as_activity_objects_and_r33_filters_by
     assert [p["id"] for p in list_query(api, kind="avatar")[1]["pictures"]] == [avatar]
     assert list_query(api, kind="badge")[1]["pictures"] == []
     assert [p["id"] for p in list_query(api, kind="avatar", state="DRAFT")[1]["pictures"]] == [avatar]
-    status, body = list_query(api, kind="boss")
+    status, body = list_query(api, kind="tower")
     assert (status, rules(body)) == (400, {("kind", "unknown_kind")})
 
 
