@@ -120,13 +120,13 @@ until then it was `release.yml` then `apply.yml`, and older rows still say "disp
 | AB3 | Made bosses in the game | AB | — | A made boss plays in a preview with its phases, art and releases | — |
 | AB4 | The boss maker and its balance check | AB | — | A boss that fails the C17.4 check is refused; one that passes is published | Release; make, check and publish a boss |
 | AB5 | Made aliens and bosses in waves and on screen | AB | — | A level with a made boss and an alien with abilities is published and played | Release; play a boss wave |
-| 57 | Local database | M5 | M5-01 | Upgrade keeps queued ops | — |
-| 58 | Offline queue | M5 | M5-02 | Playwright: offline then flush in order | Release |
-| 59 | Offline preparation and audio cache | M5 | M5-03 | Network cut after "Ready offline": play continues | Release; try it |
-| 60 | Divergence and recovery | M5 | M5-04 | F §11.3 scenario end to end | Release |
-| 61 | Takeover and lease timing | M5 | M5-05 | "Play here instead?" only after a lapse | Release; two browsers |
-| 62 | Version compatibility | M5 | M5-06 | `PROTOCOL_UNSUPPORTED` keeps the queue | Release |
-| 63 | Hard-case scenarios | M5 | M5-07 | Every automatable I §I.4 case green in CI | — |
+| 57 | Local database (**deferred**, ADR-0058) | M5 | M5-01 | Upgrade keeps queued ops | — |
+| 58 | Offline queue (**deferred**, ADR-0058) | M5 | M5-02 | Playwright: offline then flush in order | Release |
+| 59 | Offline preparation and audio cache (**deferred**, ADR-0058) | M5 | M5-03 | Network cut after "Ready offline": play continues | Release; try it |
+| 60 | Divergence and recovery (**deferred**, ADR-0058) | M5 | M5-04 | F §11.3 scenario end to end | Release |
+| 61 | Takeover and lease timing (**deferred**, ADR-0058) | M5 | M5-05 | "Play here instead?" only after a lapse | Release; two browsers |
+| 62 | Version compatibility (after YG4, without the offline queue; ADR-0058) | M5 | M5-06 | `PROTOCOL_UNSUPPORTED` keeps the queue | Release |
+| 63 | Hard-case scenarios (**deferred**, ADR-0058) | M5 | M5-07 | Every automatable I §I.4 case green in CI | — |
 | 64 | Asset pipeline and manifest | M6 | M6-01a | The existing art loads through the manifest | Release |
 | 65 | Battlefield art | M6 | M6-01b | Every D10.2–D10.7 row integrated and polished | Review art in the game |
 | 66 | Interface art and combat sounds | M6 | M6-01c | Every D10.8–D10.10 row final, sounds and app icons made | Review art; approve sounds and font |
@@ -2935,6 +2935,11 @@ change with the generic burst, the arrival ring, bubbles and releases as for bui
 6. Made bosses only where the owner puts them; endless mode keeps the five. Recommended.
 
 ## Stage F — Robust persistence and offline, M5 (phases 57–63)
+
+**Deferred except Phase 62 (owner, 2026-12-05, [ADR-0058](decisions/0058-offline-deferred-order-to-production.md)).**
+The order to production is AB4, AB5, YG4, then Phase 62 (without the offline queue: a client on an old protocol is
+told to refresh, and nothing is queued), then Stage G (64–74). Phases 57–61 and 63 wait until offline play is wanted
+(for example by schools with unreliable wifi). The freeze follows Phase 74, not the end of this stage.
 
 Goal of the milestone: local packs and audio caching, attempt persistence, reconnect idempotency, session exclusivity and stale-writer
 handling (`prompt.md:1282-1283`). The freeze comes no earlier than the end of this stage ([B §B3.4](plan/B-scope-and-decisions.md#b34-the-data-freeze-point-proposal-spine-s114)).

@@ -62,6 +62,7 @@ The rules are in [J §J.6](../plan/J-execution-backlog.md#j6-decision-log-practi
 | [0044](0044-branches-family-dev-main.md) | Branches: `family` for the family edition (its release workflows accept only `family`), `dev` for the schools platform (feature branches `SCD-<n>-…`, auto-deploy to sca-dev), `main` kept for the platform's one big release; amends 0019 | Proposed |
 | [0056](0056-school-years-and-hard-mode.md) | School years and Hard mode instead of ages: a profile's school year picks its questions (band = year + 5), Hard plays the year above; no date of birth is asked for (0045 to 0055 are on `dev`) | Proposed |
 | [0057](0057-alien-abilities-and-boss-maker.md) | Alien abilities and a boss maker from the abilities the game already has: bounded data, boss art per phase, a balance check at publish; replaces the makers scope's "no boss maker" | Proposed |
+| [0058](0058-offline-deferred-order-to-production.md) | Offline play (57-61, 63) deferred; the order to production is AB4, AB5, YG4, 62 (no offline queue), 64-74; the freeze no longer waits for Stage F | Proposed |
 
 ## Next in line
 
