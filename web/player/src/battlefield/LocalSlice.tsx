@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadCurrent, loadGameDataVersions, type GameData } from "../game/gameData";
 import { LocalRun } from "../game/localRun";
 import { ActivityPlaceholder, PLACEHOLDER_ANSWER } from "./ActivityPlaceholder";
-import { devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, type SimWave } from "./devWave";
+import { DEV_MADE_BOSS, devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, withDevMadeBoss, type SimWave } from "./devWave";
 import { Battlefield, WAVE_SET_ID } from "./Battlefield";
 import { useGameBridge } from "./bridgeContext";
 import { EndScreen } from "./EndScreen";
@@ -67,7 +67,8 @@ interface LocalOptions {
  * Phase 27 adds ?boss= for watching the bosses of C7 change phase: ?boss=boss3 plays a dev wave with Queen Bubbla
  * (and Moon Blobs around her) before the wave set's own waves; ?boss=all plays one such wave per boss, King Wobble
  * (boss1) to the Great Glorp (boss5). Bosses are in ruleset r3, so for example
- * /play/local?ruleset=r3&roster=all&credits=5000&boss=boss3.
+ * /play/local?ruleset=r3&roster=all&credits=5000&boss=boss3. Stage AB (AB3) adds ?boss=made: a copy of the Great Glorp
+ * under an ID with no art, drawn as a made boss is (its phase walks from the manifest, Wobble's walk until it has them).
  *
  * Phase 28 adds ?powers= for trying the meteor powers of C10: the run starts with test charges ("all": two of each,
  * the cap; or a list such as ?powers=frost-pulse:2,comet-burst:2,colony-shield:1), and a dev strip under the HUD uses
@@ -100,7 +101,8 @@ function localOptions(search: string): LocalOptions {
 /** The game data for the local slice: current.json's versions, or ?ruleset=, with ?roster=all, ?aliens= and ?boss= applied. */
 async function localGameData(options: LocalOptions): Promise<GameData> {
   const current = await loadCurrent();
-  const data = await loadGameDataVersions(options.ruleset ?? current.rulesetVersion, options.planet ?? current.campaignVersion);
+  const loaded = await loadGameDataVersions(options.ruleset ?? current.rulesetVersion, options.planet ?? current.campaignVersion);
+  const data = options.boss === "made" ? { ...loaded, ruleset: withDevMadeBoss(loaded.ruleset) } : loaded;
   let waveSet = data.planet.waveSets[options.waveSetId];
   if (waveSet === undefined) return data;
   let waves = data.planet.waves;
@@ -117,7 +119,7 @@ async function localGameData(options: LocalOptions): Promise<GameData> {
   const dev: AuthoredWave[] = [];
   const next = () => Math.max(...waves.map((w) => w.wave), ...dev.map((w) => w.wave)) + 1;
   if (options.aliens !== null) dev.push(devWave(data.ruleset, options.aliens, next()));
-  if (options.boss !== null) dev.push(...devBossWaves(data.ruleset, options.boss, next()));
+  if (options.boss !== null) dev.push(...devBossWaves(data.ruleset, options.boss === "made" ? DEV_MADE_BOSS : options.boss, next()));
   if (options.simWave !== null) {
     // The simulator's campaign (56 KB), loaded only when asked for and only in the local slice's chunk.
     const sim = (await import("../../../../tools/sim/game_data.json")).default as unknown as { waves: SimWave[] };

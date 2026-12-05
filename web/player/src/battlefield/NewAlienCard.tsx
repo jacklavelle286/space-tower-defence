@@ -28,8 +28,8 @@ export function alienLines(alien: AlienStats): string[] {
 }
 
 /** The first frame of the alien's own movement (or a boss's first phase), as the run's art draws it. */
-function pictureOf(art: ArtBinding, type: string): string {
-  const boss = bossArt(type);
+function pictureOf(art: ArtBinding, type: string, alien: AlienStats): string {
+  const boss = bossArt(type, alien);
   return frameUrl(art.asset(boss?.phases[0]?.move ?? alienArt(type).move), 1);
 }
 
@@ -47,7 +47,7 @@ export function NewAlienCard({ bridge, art, type }: { bridge: GameBridge; art: A
     <div className="bf-overlay">
       <div className="bf-card bf-new-alien" role="dialog" aria-modal="true" aria-labelledby="new-alien-name" onKeyDown={trapTab}>
         <p className="bf-new-alien-kicker">{boss ? COPY.newAlien.boss : COPY.newAlien.heading}</p>
-        <img src={pictureOf(art, type)} alt="" width={160} height={160} />
+        <img src={pictureOf(art, type, alien)} alt="" width={160} height={160} />
         <h2 id="new-alien-name">{alien.name}</h2>
         {alienLines(alien).map((line) => (
           <p key={line}>{line}</p>

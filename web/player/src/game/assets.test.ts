@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DECORATIONS, frameUrl, ROUTE_ART } from "@scd/shared/map";
 import { bindManifest, parseManifest } from "@scd/shared/manifest";
-import { alienArt, allFrames, ART, bossArt, bossBubbleArt, bubbleLayersArt, hasAlienArt, madeAlienArt, POWER_ART, powerFrames } from "./assets";
+import { alienArt, allFrames, ART, bossArt, bossBubbleArt, bubbleLayersArt, hasAlienArt, hasBossArt, madeAlienArt, madeBossWalks, POWER_ART, powerFrames } from "./assets";
 
 const REPO = join(import.meta.dirname, "..", "..", "..", "..");
 const PUBLIC = join(REPO, "web", "player", "public");
@@ -157,5 +157,41 @@ describe("a made alien (Gate M, AM1)", () => {
     const walk = bindManifest(parseManifest(m1)).asset(madeAlienArt("zorp"));
     expect(walk.id).toBe("alien-zorp-walk");
     expect(frameUrl(walk, 3)).toBe(frameUrl(ART.blobWalk, 3));
+  });
+});
+
+describe("a made boss (Stage AB, AB3)", () => {
+  const m1 = JSON.parse(readFileSync(join(REPO, "game-data", "asset-manifest", "m1.json"), "utf8")) as { assets: Record<string, unknown> };
+  const frames = (p: number) => Array.from({ length: 6 }, (_, i) => `/pictures/v1/lib-${String(p).repeat(16)}${String(i + 1).repeat(16)}.png`);
+  const zorgon = { boss: { phases: [{}, {}, {}] } };
+
+  it("is known by its stats, has a walk per phase and no cues of its own; the five keep their own art", () => {
+    expect(bossArt("zorgon")).toBeNull(); // no stats: an ordinary made alien
+    expect(bossArt("zorgon", { boss: null })).toBeNull();
+    const art = bossArt("zorgon", zorgon);
+    expect(art?.phases.map((p) => p.move.id)).toEqual(["boss-zorgon-p1-walk", "boss-zorgon-p2-walk", "boss-zorgon-p3-walk"]);
+    expect(art?.phases.every((p) => p.enter === null && p.burst === null)).toBe(true);
+    expect(art?.phases[0]?.move).toEqual({ ...ART.wobbleWalk, id: "boss-zorgon-p1-walk" });
+    expect(bossArt("zorgon", zorgon)).toBe(art); // one object per boss, as the scene asks every frame
+    expect(bossArt("boss2", zorgon)?.phases[0]?.move).toBe(ART.clankFull);
+    expect(hasBossArt("boss2")).toBe(true);
+    expect(hasBossArt("zorgon")).toBe(false);
+  });
+
+  it("the scene loads the made bosses' walks only", () => {
+    const aliens = { blob: { boss: null }, zorp: { boss: null }, boss1: { boss: { phases: [{}, {}] } }, zorgon };
+    expect(madeBossWalks(aliens).map((a) => a.id)).toEqual(["boss-zorgon-p1-walk", "boss-zorgon-p2-walk", "boss-zorgon-p3-walk"]);
+  });
+
+  it("walks with each phase's manifest entry, and with Wobble's files if a frame fails or the entry is missing", () => {
+    const entry = (p: number) => ({ frames: frames(p), anchor: [0.5, 1], size: [256, 256] });
+    const manifest = parseManifest({ ...m1, version: "m2", assets: { ...m1.assets, "boss-zorgon-p1-walk": entry(1), "boss-zorgon-p2-walk": entry(2) } });
+    const art = bindManifest(manifest);
+    const [p1, p2, p3] = bossArt("zorgon", zorgon)!.phases.map((p) => art.asset(p.move));
+    expect(frameUrl(p1!, 1)).toBe(frames(1)[0]);
+    expect(frameUrl(p2!, 6)).toBe(frames(2)[5]);
+    expect(p2!.displaySize).toEqual([256, 256]);
+    expect(art.fallback("boss-zorgon-p2-walk-01")).toBe(frameUrl(ART.wobbleWalk, 1));
+    expect(frameUrl(p3!, 2)).toBe(frameUrl(ART.wobbleWalk, 2)); // published before its third drawing: Wobble walks
   });
 });

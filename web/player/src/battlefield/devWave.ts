@@ -53,6 +53,20 @@ export function devBossWaves(ruleset: Ruleset, spec: string, firstWave: number):
   });
 }
 
+/** The ID of the ?boss=made test boss. */
+export const DEV_MADE_BOSS = "dev-made-boss";
+
+/**
+ * The ?boss=made test boss (Stage AB, AB3): a copy of the Great Glorp (or of the ruleset's first boss) under an ID with
+ * no art of its own, so the scene draws it as a made boss: its phase walks from the manifest, Wobble's walk where the
+ * manifest has none. Only in the local slice's copy of the ruleset; real made bosses come from the boss maker (AB4).
+ */
+export function withDevMadeBoss(ruleset: Ruleset): Ruleset {
+  const model = ruleset.bosses["boss5"] ?? Object.values(ruleset.bosses)[0];
+  if (model === undefined) throw new Error(`?boss=made: ruleset ${ruleset.version} has no boss to copy (try ?ruleset=r4)`);
+  return { ...ruleset, bosses: { ...ruleset.bosses, [DEV_MADE_BOSS]: { ...model, name: "Made Boss" } } };
+}
+
 /**
  * The ?powers= dev charges (Phase 28): "all" (every power of the ruleset, as many as the cap allows) or a list of
  * power IDs with counts, e.g. "frost-pulse:2,comet-burst:2,colony-shield:1" (count 1 when left out). Each charge is

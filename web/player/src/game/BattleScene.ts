@@ -40,6 +40,7 @@ import {
   BOSS_LOOPED,
   BOSS_ONE_SHOT,
   bossArt,
+  madeBossWalks,
   bossBubbleArt,
   bubbleLayersArt,
   frameKey,
@@ -192,7 +193,14 @@ export class BattleScene extends Scene {
 
   /** The walks of the ruleset's made aliens (Gate M, AM1): every alien type with no art of its own. */
   get #madeAliens(): ArtAsset[] {
-    return Object.keys(this.#bridge.config.aliens).filter((type) => !hasAlienArt(type)).map(madeAlienArt);
+    return Object.entries(this.#bridge.config.aliens)
+      .filter(([type, stats]) => stats.boss === null && !hasAlienArt(type))
+      .map(([type]) => madeAlienArt(type));
+  }
+
+  /** The phase walks of the ruleset's made bosses (Stage AB, AB3): every boss with no art of its own. */
+  get #madeBosses(): ArtAsset[] {
+    return madeBossWalks(this.#bridge.config.aliens);
   }
 
   /** True when the ruleset has meteor powers (C10; mechanics 3): only then are their effects loaded and played. */
@@ -210,14 +218,14 @@ export class BattleScene extends Scene {
       retried.add(file.key);
       this.load.image(file.key, repo);
     });
-    const repo = [...Object.values(ART), ...this.#routeArt, ...this.#madeAliens, ...(this.#hasPowers ? Object.values(POWER_ART) : [])];
+    const repo = [...Object.values(ART), ...this.#routeArt, ...this.#madeAliens, ...this.#madeBosses, ...(this.#hasPowers ? Object.values(POWER_ART) : [])];
     for (const [key, url] of this.#art.frames(repo, this.#bridge.config.artSet)) this.load.image(key, url);
     // The map's own backdrop and decorations (Gate M, LD2). One that fails to load is skipped in create().
     for (const { key, url } of mapPicturesToLoad(this.#bridge.config, this.#art)) if (!this.textures.exists(key)) this.load.image(key, url);
   }
 
   create(): void {
-    const looped = [...LOOPED, ...this.#madeAliens];
+    const looped = [...LOOPED, ...this.#madeAliens, ...this.#madeBosses];
     for (const repo of [...looped, ...ONE_SHOT, ...(this.#hasPowers ? Object.values(POWER_ART) : [])]) {
       const asset = this.#b(repo);
       if (this.anims.exists(asset.id)) continue;
@@ -538,7 +546,7 @@ export class BattleScene extends Scene {
 
   /** Set a pooled view up for a newly arrived alien: its own art, its walk started at its seeded frame. */
   #setUpAlien(view: AlienView, alien: Readonly<AlienState>): void {
-    const boss = bossArt(alien.type);
+    const boss = bossArt(alien.type, this.#bridge.config.aliens[alien.type]);
     if (boss !== null) {
       // A boss arrives in its first phase (C7), with a ring on the ground where it appears.
       const move = boss.phases[alien.phase]?.move ?? ART.wobbleWalk;
@@ -578,7 +586,7 @@ export class BattleScene extends Scene {
       if (alien.slowTicksLeft > 0) view.body.setTint(FROST_TINT);
       else view.body.clearTint();
       if (view.shadow.visible) view.shadow.setPosition(x, y + SHADOW_DY).setDepth(depth - 0.0005);
-      const boss = bossArt(alien.type);
+      const boss = bossArt(alien.type, this.#bridge.config.aliens[alien.type]);
       if (boss !== null && view.phase !== alien.phase) {
         // A new phase (C7): its cue plays on the boss, then its new movement loop. If one hit crossed two thresholds,
         // the deepest phase's cue is the one shown.
@@ -653,7 +661,7 @@ export class BattleScene extends Scene {
       case "defeated": {
         const x = unitsToPx(event.at.x);
         const y = unitsToPx(event.at.y) + ALIEN_FEET_DY;
-        const boss = bossArt(event.type);
+        const boss = bossArt(event.type, this.#bridge.config.aliens[event.type]);
         if (boss !== null) {
           // A boss pops into a large star burst (C7); the Mothership's last door opens under it first.
           if (boss.defeat !== null) this.#playOnce(boss.defeat, x, y, 19, [BOSS_PX, BOSS_PX]);
@@ -675,7 +683,7 @@ export class BattleScene extends Scene {
         const y = unitsToPx(event.at.y) + ALIEN_FEET_DY - BOSS_PX / 2;
         this.#playOnce(ART.bossPhaseFlash, x, y, 21, [BOSS_PX, BOSS_PX]);
         sounds.play("sfx-boss-phase");
-        const burst = bossArt(event.type)?.phases[event.phase]?.burst ?? null;
+        const burst = bossArt(event.type, this.#bridge.config.aliens[event.type])?.phases[event.phase]?.burst ?? null;
         if (burst !== null) this.#playOnce(burst, x, y, 21, [BOSS_PX, BOSS_PX]);
         break;
       }

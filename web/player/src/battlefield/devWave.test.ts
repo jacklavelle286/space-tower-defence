@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseRuleset } from "@scd/game-core";
 import { describe, expect, it } from "vitest";
-import { devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave } from "./devWave";
+import { bossArt } from "../game/assets";
+import { DEV_MADE_BOSS, devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, withDevMadeBoss } from "./devWave";
 
 const rulesetFile = (v: string): unknown => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "..", "..", "game-data", "ruleset", `${v}.json`), "utf8"));
 const r3 = parseRuleset(rulesetFile("r3"));
@@ -103,5 +104,22 @@ describe("Phase 34 performance scenarios (C14)", () => {
     const counts: Record<string, number> = {};
     for (const p of placements) counts[p.classId] = (counts[p.classId] ?? 0) + 1;
     for (const [id, n] of Object.entries(counts)) expect(n).toBeLessThanOrEqual(r3.classes[id]?.deployCap ?? 16);
+  });
+});
+
+describe("?boss=made (Stage AB, AB3)", () => {
+  it("adds a copy of the Great Glorp under an ID with no art, drawn as a made boss, and plays it in a dev wave", () => {
+    const r4 = parseRuleset(rulesetFile("r4"));
+    const ruleset = withDevMadeBoss(r4);
+    const boss = ruleset.bosses[DEV_MADE_BOSS]!;
+    expect(boss.name).toBe("Made Boss");
+    expect(boss.phases).toEqual(r4.bosses["boss5"]!.phases);
+    expect(r4.bosses[DEV_MADE_BOSS]).toBeUndefined(); // a copy: the loaded ruleset is untouched
+    expect(bossArt(DEV_MADE_BOSS, { boss })?.phases.map((p) => p.move.id)).toEqual([1, 2, 3, 4].map((n) => `boss-${DEV_MADE_BOSS}-p${n}-walk`));
+    expect(devBossWaves(ruleset, DEV_MADE_BOSS, 7)[0]!.groups[1]).toEqual({ type: DEV_MADE_BOSS, count: 1, at: 3, gap: 0 });
+  });
+
+  it("is refused for a ruleset with no boss to copy", () => {
+    expect(() => withDevMadeBoss(parseRuleset(rulesetFile("r1")))).toThrow(/no boss to copy/u);
   });
 });

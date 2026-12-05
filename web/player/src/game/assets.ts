@@ -274,9 +274,48 @@ export const BOSS_ONE_SHOT: readonly ArtAsset[] = [
   ),
 ];
 
-/** The art for a boss, or null when `type` is not a boss with art (an ordinary alien). */
-export function bossArt(type: string): BossArt | null {
-  return BOSSES[type] ?? null;
+/** True when `type` is one of the five bosses drawn by hand (C7). */
+export function hasBossArt(type: string): boolean {
+  return Object.hasOwn(BOSSES, type);
+}
+
+/**
+ * A made boss's art (Stage AB, AB3; ADR-0057): phase n's walk is the manifest's `boss-<id>-p<n>-walk`, the frames the
+ * portal made from that phase's drawing. Shaped like Wobble's walk (anchor, frame count) and drawn from Wobble's files
+ * when the manifest has no such entry or a frame fails to load, as a made alien falls back to the Moon Blob. A phase
+ * change has no cue of its own: the shared phase flash plays, and the new walk shows the change.
+ */
+export function madeBossArt(type: string, phases: number): BossArt {
+  return {
+    phases: Array.from({ length: phases }, (_, i) => phase({ ...ART.wobbleWalk, id: `boss-${type}-p${i + 1}-walk` })),
+    defeat: null,
+  };
+}
+
+/**
+ * The art for a boss, or null when `type` is not a boss (an ordinary alien). A boss with no art of its own (a made
+ * boss) is known by its stats, the ruleset's `alien.boss`.
+ */
+export function bossArt(type: string, stats?: { readonly boss: { readonly phases: readonly unknown[] } | null }): BossArt | null {
+  const own = BOSSES[type];
+  if (own !== undefined) return own;
+  if (stats?.boss == null) return null;
+  // The scene asks every frame: one object per made boss, not one per call.
+  const key = `${type}/${stats.boss.phases.length}`;
+  let made = MADE_BOSSES.get(key);
+  if (made === undefined) {
+    made = madeBossArt(type, stats.boss.phases.length);
+    MADE_BOSSES.set(key, made);
+  }
+  return made;
+}
+const MADE_BOSSES = new Map<string, BossArt>();
+
+/** Every made boss's phase walks in a ruleset's aliens, for the scene to load and register as loops. */
+export function madeBossWalks(aliens: Readonly<Record<string, { readonly boss: { readonly phases: readonly unknown[] } | null }>>): ArtAsset[] {
+  return Object.entries(aliens)
+    .filter(([type, stats]) => stats.boss !== null && !hasBossArt(type))
+    .flatMap(([type, stats]) => bossArt(type, stats)?.phases.map((p) => p.move) ?? []);
 }
 
 /** A boss's bubble (C7 Queen Bubbla, the Great Glorp's Bubbled phase): full while it has 5 or more layers, thin from 4
