@@ -144,6 +144,30 @@
       "childrenHpMax": 120
     }
   },
+  "bossMaker": {
+    "$comment": "AB4 (owner 2026-12-05, ADR-0057): a made boss, from the effects C7 uses, bounded so the five built-in bosses would fit inside (King Wobble's 450 health to the Great Glorp's 3600; speeds 0.4-0.5). Its ID is as a made alien's (with 'boss-' and '-p<n>-walk' it is a manifest asset ID). phases: the first from 100%, each later one from a strictly lower whole percentage inside fromPct; the first phase may only set its own bubbles (game-core parseRuleset). giveBubbles is always one layer. Releases: aliens of the live ruleset, at most releaseKindsMax kinds per list and releaseTotalMax aliens in all, the phases' and on defeat together. slowFactorPct is fixed (C7: slows work at half strength). Each phase is drawn with the Boss picture kind and walks with `frames` approved pictures. `wave`: the boss wave it is meant for, one of `waves`; the boss trial plays it there (decided while building AB4, 2026-12-05).",
+    "idPattern": "^[a-z][a-z0-9]{1,23}$",
+    "nameMaxLength": 24,
+    "hp": { "min": 300, "max": 4000 },
+    "hpStep": 50,
+    "speed": { "min": 0.3, "max": 0.6 },
+    "speedStep": 0.05,
+    "leak": { "min": 5, "max": 20 },
+    "bounty": { "min": 30, "max": 150 },
+    "slowFactorPct": 50,
+    "phases": { "min": 2, "max": 4 },
+    "phaseNameMaxLength": 24,
+    "fromPct": { "min": 10, "max": 90 },
+    "speedFactor": { "min": 1.0, "max": 1.4 },
+    "speedFactorStep": 0.05,
+    "armour": { "min": 0, "max": 5 },
+    "selfBubbles": { "min": 0, "max": 10 },
+    "giveBubbles": { "layers": 1, "radius": { "min": 1.0, "max": 2.0 }, "radiusStep": 0.5 },
+    "releaseKindsMax": 2,
+    "releaseTotalMax": 14,
+    "waves": [10, 20, 30, 40, 50],
+    "frames": 6
+  },
   "ids": {
     "uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     "slotId": "^[NM]-[0-9]{3}$",

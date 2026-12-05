@@ -7,6 +7,7 @@
 // reads the inputs, writes the files and moves the pointers; this only judges and builds. Bounds come from here, never
 // from a browser, because player-api trusts them (spine S6, ADR-0005).
 import {
+  bossTrial,
   boundsJson,
   boundsVersion,
   buildBounds,
@@ -23,6 +24,7 @@ import {
   runJob,
   type CheckFinding,
   type LevelSections,
+  type BossTrialResult,
   type PlanetDocument,
   type Ruleset,
 } from "@scd/game-core";
@@ -184,4 +186,46 @@ export function rebuild(input: RebuildInput): RebuildOutput {
     return { ok: false, problems: [{ field: "bounds", rule: "fileTooLarge", severity: "block", message: "The bounds file would be over 1 MiB." }], boundsJson: null, boundsVersion: null };
   }
   return { ok: true, problems: [], boundsJson: bounds, boundsVersion: boundsVersion(ruleset.version, planet.version) };
+}
+
+/**
+ * The boss trial (Stage AB, AB4; ADR-0057 decision 5): before the publisher writes a ruleset with a made boss, the
+ * competent player must beat it in the planet's campaign boss wave nearest `wave` with a margin, and with each class
+ * removed (game-core bot/bossTrial.ts). `ok` is false with a problem when the inputs do not parse or the planet has no
+ * campaign boss wave (the publisher then tries another planet), and false with the result when the boss is too strong.
+ */
+export interface BossTrialInput {
+  readonly mode: "bossTrial";
+  /** The new ruleset, with the boss in `bosses`. */
+  readonly ruleset: unknown;
+  readonly planet: unknown;
+  readonly bossId: string;
+  /** The boss wave it is meant for (limits.json bossMaker.waves). */
+  readonly wave: number;
+}
+
+export interface BossTrialOutput {
+  readonly ok: boolean;
+  readonly problems: readonly CheckProblem[];
+  readonly result: BossTrialResult | null;
+}
+
+export function bossTrialCheck(input: BossTrialInput): BossTrialOutput {
+  let ruleset: Ruleset;
+  let planet: PlanetDocument;
+  try {
+    ruleset = parseRuleset(input.ruleset);
+    planet = parsePlanet(input.planet, ruleset);
+  } catch (error) {
+    return { ok: false, problems: [fail("ruleset", error instanceof Error ? error.message : String(error))], result: null };
+  }
+  if (planet.waveSets["campaign"] === undefined) {
+    return { ok: false, problems: [{ field: "planet", rule: "noCampaign", severity: "hard", message: "The planet has no campaign." }], result: null };
+  }
+  try {
+    const result = bossTrial(ruleset, planet, input.bossId, { wave: input.wave });
+    return { ok: result.ok, problems: [], result };
+  } catch (error) {
+    return { ok: false, problems: [{ field: "planet", rule: "noBossWave", severity: "hard", message: error instanceof Error ? error.message : String(error) }], result: null };
+  }
 }

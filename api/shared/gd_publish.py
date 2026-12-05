@@ -16,6 +16,9 @@ Actions (api/functions/game_data_publish/handler.py dispatches them):
                                                                      with a made alien, bounds for every playable
                                                                      version, then both pointers; asynchronous, the
                                                                      outcome kept on the ALIEN item's `publish`
+    publishBoss {bossId, by}                                          AB4 (ADR-0057): as publishAlien, with the boss
+                                                                     trial (C17.4) before anything is written; the
+                                                                     outcome and the trial kept on the BOSS item
 
 Publish, in order; each step can refuse, and nothing is written before step 8:
 
@@ -79,6 +82,12 @@ from shared.aliens import (
     stat_problems,
 )
 from shared.asset_manifest import ManifestInvalid, parse_manifest
+from shared.bosses import BOSS_ID, BOSS_PK, boss_problems, manifest_entries
+from shared.bosses import FRAMES as BOSS_FRAMES
+from shared.bosses import TEMPLATE_ASSET as BOSS_TEMPLATE_ASSET
+from shared.bosses import _dynamo as dynamo_numbers
+from shared.bosses import art_problems as boss_art_problems
+from shared.bosses import ruleset_entry as boss_ruleset_entry
 from shared.bounds import VERSION
 from shared.content import LIMITS, audit_item, audit_key, iso_z, plain
 from shared.data import DynamoTable
@@ -685,29 +694,7 @@ class Publisher:
         except ManifestInvalid as error:
             raise PublishRefused("CHECKS_FAILED", f"the new asset manifest is malformed: {error}") from None
 
-        bounds: dict[str, bytes] = {}
-        live = [str(p["campaignVersion"]) for p in current["planets"]]
-        for version in self._playable_versions(current):
-            doc, _ = self._json(f"campaign/{version}.json", f"campaign {version}")
-            out = self._rebuild(new_ruleset, doc)
-            if out["ok"]:
-                bounds[str(out["boundsVersion"])] = str(out["boundsJson"]).encode()
-            elif version in live:
-                raise PublishRefused(
-                    "CHECKS_FAILED", f"{version} does not work with the new ruleset", {"problems": out["problems"]}
-                )
-            else:
-                self.d.log(event="publish-alien-skip", campaignVersion=version)  # Make live builds it, or refuses
-
-        self.d.site.create(f"{self.d.prefix}ruleset/{rv}.json", _json_bytes(new_ruleset), CACHE_IMMUTABLE)
-        for name, body in sorted(bounds.items()):
-            self.d.site.create(f"{self.d.prefix}bounds/{name}.json", body, CACHE_IMMUTABLE)
-        self.d.site.create(f"{self.d.prefix}asset-manifest/{mv}.json", _json_bytes(new_manifest), CACHE_IMMUTABLE)
-        pointers = {**current, "rulesetVersion": rv, "assetManifestVersion": mv}
-        if not self.d.site.replace(
-            self.d.prefix + "current.json", _json_bytes(current_body(pointers)), etag, CACHE_NO_CACHE
-        ):
-            raise PublishRefused("LIVE_MOVED", "current.json changed meanwhile; publish the alien again")
+        self._write_ruleset(current, etag, new_ruleset, new_manifest, "alien")
 
         moment = self.d.now()
         stamp = iso_z(moment)
@@ -759,6 +746,211 @@ class Publisher:
         )
         self.d.log(event="publish-alien", alienId=alien_id, rulesetVersion=rv, assetManifestVersion=mv)
         return {"ok": True, "alienId": alien_id, "rulesetVersion": rv, "assetManifestVersion": mv}
+
+    def publish_boss(self, boss_id: str, by: str) -> dict[str, Any]:
+        """Publish a made boss (AB4, ADR-0057), in order; nothing is written before the bounds step:
+
+        1. freeze switch; the BOSS item, still a draft (a published one answers as done: a repeat)
+        2. its name, stats, phases and releases; a walk for every phase (approved Boss pictures)  INVALID_BOSS, PICTURES
+        3. live current.json, ruleset and asset manifest; the ID is not already an alien or boss  BOSS_EXISTS
+        4. versions from the counters: ruleset <family>-a<n>, manifest m<n> (shared with made aliens)
+        5. the boss trial in the boss wave it is meant for, first live planet (game-data-check)  NO_TRIAL, TOO_STRONG
+        6-8. bounds, files and current.json as publish_alien (_write_ruleset)                  CHECKS_FAILED, LIVE_MOVED
+        9. the BOSS item PUBLISHED with its trial, GDPUBLISH and AUDIT rows"""
+        if self.d.frozen():
+            raise PublishRefused("FROZEN", "publishing is switched off (game-data freeze)")
+        if not isinstance(boss_id, str) or not BOSS_ID.match(boss_id):
+            raise PublishRefused("INVALID", "bossId is malformed")
+        found = self.d.table.get_item(BOSS_PK, boss_id)
+        if found is None:
+            raise PublishRefused("NOT_FOUND", f"no boss {boss_id}")
+        item = plain(found)
+        if item.get("status") == "PUBLISHED":
+            return self._boss_result(item)
+        self._boss_state(boss_id, {"state": "RUNNING"})
+
+        current, etag = self._current()
+        base_rv = str(current["rulesetVersion"])
+        ruleset, _ = self._json(f"ruleset/{base_rv}.json", "the live ruleset")
+        phases = item.get("phases") if isinstance(item.get("phases"), list) else []
+        problems = boss_problems(item, ruleset["aliens"]) + boss_art_problems(item.get("art"), len(phases))
+        if any(len(walk) != BOSS_FRAMES for walk in item.get("art") or [[]]):
+            problems.append({"field": "art", "rule": "frames"})
+        if problems:
+            raise PublishRefused("INVALID_BOSS", "the boss is not finished", {"problems": problems})
+        if pictures := self._picture_problems([p for walk in item["art"] for p in walk], "boss"):
+            raise PublishRefused("PICTURES", "a walk frame cannot be published", {"pictures": pictures})
+        if boss_id in ruleset.get("aliens", {}) or boss_id in ruleset.get("bosses", {}):
+            raise PublishRefused("BOSS_EXISTS", f"the game already has an alien or boss called {boss_id}")
+        base_mv = str(current.get("assetManifestVersion") or DEFAULT_MANIFEST_VERSION)
+        manifest_raw, _ = self._json(f"asset-manifest/{base_mv}.json", "the live asset manifest")
+        try:
+            manifest = parse_manifest(manifest_raw, base_mv)
+        except ManifestInvalid:
+            raise PublishRefused("NOT_FOUND", f"asset manifest {base_mv} is malformed") from None
+
+        family = ruleset_family(base_rv)
+        rv = self._next_version(f"ruleset#{family}", lambda n: f"{family}-a{n}", first=1)
+        mv = self._next_version("manifest", lambda n: f"m{n}", first=2)
+        new_ruleset = {
+            **ruleset,
+            "version": rv,
+            "bosses": {**ruleset.get("bosses", {}), boss_id: boss_ruleset_entry(item)},
+        }
+        assets = {**manifest_raw["assets"], **manifest_entries(item, manifest["assets"].get(BOSS_TEMPLATE_ASSET))}
+        new_manifest = {**manifest_raw, "version": mv, "assets": assets}
+        try:
+            parse_manifest(new_manifest, mv)
+        except ManifestInvalid as error:
+            raise PublishRefused("CHECKS_FAILED", f"the new asset manifest is malformed: {error}") from None
+
+        trial = self._boss_trial(current, new_ruleset, boss_id, int(item["wave"]))
+        if not trial["ok"]:
+            raise PublishRefused(
+                "TOO_STRONG", "the test player could not beat the boss with room to spare", {"trial": trial}
+            )
+
+        self._write_ruleset(current, etag, new_ruleset, new_manifest, "boss")
+
+        moment = self.d.now()
+        stamp = iso_z(moment)
+        self.d.table.update_item(
+            BOSS_PK,
+            boss_id,
+            update="SET #status = :p, #rv = :rv, #mv = :mv, #pubAt = :at, #at = :at, #pub = :pub",
+            names={
+                "#status": "status",
+                "#rv": "rulesetVersion",
+                "#mv": "assetManifestVersion",
+                "#pubAt": "publishedAt",
+                "#at": "updatedAt",
+                "#pub": "publish",
+            },
+            values={
+                ":p": "PUBLISHED",
+                ":rv": rv,
+                ":mv": mv,
+                ":at": stamp,
+                ":pub": {"state": "DONE", "trial": dynamo_numbers(trial), "updatedAt": stamp},
+            },
+        )
+        audit_pk, audit_sk = audit_key(moment, boss_id)
+        cond = {"condition": "attribute_not_exists(#pk)", "names": {"#pk": "pk"}}
+        self.d.table.transact_write(
+            [
+                self.d.table.put_action(
+                    {
+                        "pk": PUBLISH_PK,
+                        "sk": f"{stamp}#{rv}#boss",
+                        "action": "publish-boss",
+                        "bossId": boss_id,
+                        "rulesetVersion": rv,
+                        "assetManifestVersion": mv,
+                        "prev": base_rv,
+                        "live": True,
+                        "by": by,
+                    },
+                    **cond,
+                ),
+                self.d.table.put_action(
+                    audit_item(
+                        audit_pk, audit_sk, "gamedata.publish-boss", by, moment, rulesetVersion=rv, bossId=boss_id
+                    ),
+                    **cond,
+                ),
+            ]
+        )
+        self.d.log(event="publish-boss", bossId=boss_id, rulesetVersion=rv, assetManifestVersion=mv)
+        return {"ok": True, "bossId": boss_id, "rulesetVersion": rv, "assetManifestVersion": mv}
+
+    def _boss_trial(
+        self, current: Mapping[str, Any], ruleset: Mapping[str, Any], boss_id: str, wave: int
+    ) -> dict[str, Any]:
+        """The trial's result on the first live planet with a campaign boss wave, in its boss wave nearest `wave`, the
+        one the boss is meant for (NO_TRIAL when no live planet has one)."""
+        for planet in current["planets"]:
+            version = str(planet["campaignVersion"])
+            doc, _ = self._json(f"campaign/{version}.json", f"campaign {version}")
+            out = self.d.check(
+                {"mode": "bossTrial", "ruleset": ruleset, "planet": doc, "bossId": boss_id, "wave": wave}
+            )
+            if not isinstance(out, dict) or "ok" not in out:
+                raise RuntimeError("game-data-check gave no answer")
+            if out.get("result") is not None:
+                return {**out["result"], "campaignVersion": version}
+            self.d.log(event="boss-trial-skip", campaignVersion=version)
+        raise PublishRefused("NO_TRIAL", "no live map has a campaign boss wave to test the boss on")
+
+    def _picture_problems(self, ids: Sequence[str], kind: str) -> list[dict[str, Any]]:
+        found = self.d.table.batch_get([(PIC_PK, pid) for pid in ids])
+        problems: list[dict[str, Any]] = []
+        for pid in ids:
+            header = found.get((PIC_PK, pid))
+            if header is None:
+                problems.append({"pictureId": pid, "rule": "missing"})
+            elif header.get("state") != "APPROVED":
+                problems.append({"pictureId": pid, "rule": "notApproved"})
+            elif kind_of(header) != kind:
+                problems.append({"pictureId": pid, "rule": "wrongKind", "expected": kind})
+        return problems
+
+    def _boss_state(self, boss_id: str, fields: Mapping[str, Any]) -> None:
+        """The BOSS item's `publish` (the portal polls R66 for it); numbers as DynamoDB keeps them."""
+        self.d.table.update_item(
+            BOSS_PK,
+            boss_id,
+            update="SET #pub = :pub",
+            names={"#pub": "publish"},
+            values={":pub": dynamo_numbers({**fields, "updatedAt": iso_z(self.d.now())})},
+        )
+
+    def _boss_result(self, item: Mapping[str, Any]) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "bossId": item.get("bossId"),
+            "rulesetVersion": item.get("rulesetVersion"),
+            "assetManifestVersion": item.get("assetManifestVersion"),
+        }
+
+    def refuse_boss(self, boss_id: Any, refusal: PublishRefused) -> None:
+        """Keep a refusal on the BOSS item, the trial's result with it (an unknown or published boss keeps nothing)."""
+        if not isinstance(boss_id, str) or not BOSS_ID.match(boss_id):
+            return
+        found = self.d.table.get_item(BOSS_PK, boss_id)
+        if found is None or found.get("status") == "PUBLISHED":
+            return
+        self._boss_state(boss_id, {"state": "REFUSED", "code": refusal.code, "details": refusal.body()})
+
+    def _write_ruleset(
+        self, current: Mapping[str, Any], etag: str, ruleset: Mapping[str, Any], manifest: Mapping[str, Any], what: str
+    ) -> None:
+        """Steps 5-7 of publishing a made alien or boss: bounds under the new ruleset for every playable planet version
+        (game-data-check `rebuild`; CHECKS_FAILED if a live one does not work with it), the ruleset, bounds and
+        manifest files create-only, then current.json's two pointers together, If-Match (LIVE_MOVED)."""
+        rv, mv = str(ruleset["version"]), str(manifest["version"])
+        bounds: dict[str, bytes] = {}
+        live = [str(p["campaignVersion"]) for p in current["planets"]]
+        for version in self._playable_versions(current):
+            doc, _ = self._json(f"campaign/{version}.json", f"campaign {version}")
+            out = self._rebuild(ruleset, doc)
+            if out["ok"]:
+                bounds[str(out["boundsVersion"])] = str(out["boundsJson"]).encode()
+            elif version in live:
+                raise PublishRefused(
+                    "CHECKS_FAILED", f"{version} does not work with the new ruleset", {"problems": out["problems"]}
+                )
+            else:
+                self.d.log(event=f"publish-{what}-skip", campaignVersion=version)  # Make live builds it, or refuses
+
+        self.d.site.create(f"{self.d.prefix}ruleset/{rv}.json", _json_bytes(ruleset), CACHE_IMMUTABLE)
+        for name, body in sorted(bounds.items()):
+            self.d.site.create(f"{self.d.prefix}bounds/{name}.json", body, CACHE_IMMUTABLE)
+        self.d.site.create(f"{self.d.prefix}asset-manifest/{mv}.json", _json_bytes(manifest), CACHE_IMMUTABLE)
+        pointers = {**current, "rulesetVersion": rv, "assetManifestVersion": mv}
+        if not self.d.site.replace(
+            self.d.prefix + "current.json", _json_bytes(current_body(pointers)), etag, CACHE_NO_CACHE
+        ):
+            raise PublishRefused("LIVE_MOVED", f"current.json changed meanwhile; publish the {what} again")
 
     def set_state(self, campaign_version: str, wave_set_id: str, state: str, by: str) -> dict[str, Any]:
         if self.d.frozen():
@@ -893,17 +1085,7 @@ class Publisher:
         raise PublishRefused("BUSY", "the version counter kept changing; try again")
 
     def _alien_picture_problems(self, art: Sequence[str]) -> list[dict[str, Any]]:
-        found = self.d.table.batch_get([(PIC_PK, pid) for pid in art])
-        problems: list[dict[str, Any]] = []
-        for pid in art:
-            header = found.get((PIC_PK, pid))
-            if header is None:
-                problems.append({"pictureId": pid, "rule": "missing"})
-            elif header.get("state") != "APPROVED":
-                problems.append({"pictureId": pid, "rule": "notApproved"})
-            elif kind_of(header) != "alien":
-                problems.append({"pictureId": pid, "rule": "wrongKind", "expected": "alien"})
-        return problems
+        return self._picture_problems(art, "alien")
 
     def _alien_state(self, alien_id: str, fields: Mapping[str, Any]) -> None:
         """The ALIEN item's `publish` (the portal polls R57 for it)."""

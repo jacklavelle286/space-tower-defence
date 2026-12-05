@@ -8,6 +8,10 @@ import { REPO_BASE, REPO_RULESET } from "../levels/levelFile";
 import {
   type AlienStats,
   type AlienTicks,
+  type BossFields,
+  type BossTicks,
+  type MadeBoss,
+  type NewBoss,
   type MadeAlien,
   type NewAlien,
   type GameData,
@@ -517,6 +521,46 @@ export class FakeAdminApi {
       if (!this.aliens.delete(alienId)) throw new ApiError(404, "NOT_FOUND");
       return { deleted: alienId };
     },
+    listBosses: async () => {
+      this.record("listBosses");
+      const game = Object.entries(REPO_RULESET.bosses).map(([bossId, b]) => ({ bossId, name: b.name, hp: b.hp, phases: b.phases.length, made: false }));
+      const aliens = Object.entries(REPO_RULESET.aliens)
+        .filter(([, a]) => !a.descendantOnly)
+        .map(([alienId, a]) => ({ alienId, name: a.name }));
+      return { rulesetVersion: REPO_RULESET.version, game, aliens, bosses: clone([...this.bosses.values()]) };
+    },
+    createBoss: async (body: NewBoss) => {
+      this.record("createBoss", body);
+      if (this.bosses.has(body.bossId) || Object.hasOwn(REPO_RULESET.bosses, body.bossId) || Object.hasOwn(REPO_RULESET.aliens, body.bossId)) {
+        throw new ApiError(400, "VALIDATION_FAILED", [{ field: "bossId", rule: "exists" }]);
+      }
+      const boss: MadeBoss = { ...body, onDefeatRelease: body.onDefeatRelease ?? [], art: body.phases.map(() => []), status: "DRAFT", updatedAt: `2026-12-05T10:00:0${this.bosses.size}Z` };
+      this.bosses.set(body.bossId, boss);
+      return { boss: clone(boss) };
+    },
+    updateBoss: async (bossId: string, body: BossFields & { art: string[][] }) => {
+      this.record("updateBoss", bossId, body);
+      const boss = this.bosses.get(bossId);
+      if (boss === undefined) throw new ApiError(404, "NOT_FOUND");
+      if (boss.status !== "DRAFT") throw new ApiError(409, "PUBLISH_REFUSED", [], { code: "BOSS_PUBLISHED", message: "fixed" });
+      if (body.art.length !== body.phases.length) throw new ApiError(400, "VALIDATION_FAILED", [{ field: "art", rule: "phases" }]);
+      Object.assign(boss, body, { onDefeatRelease: body.onDefeatRelease ?? [], updatedAt: `${boss.updatedAt ?? ""}+` });
+      delete boss.publish;
+      return { boss: clone(boss) };
+    },
+    deleteBoss: async (bossId: string) => {
+      this.record("deleteBoss", bossId);
+      if (!this.bosses.delete(bossId)) throw new ApiError(404, "NOT_FOUND");
+      return { deleted: bossId };
+    },
+    publishBoss: async (bossId: string, ticks: BossTicks) => {
+      this.record("publishBoss", bossId, ticks);
+      const boss = this.bosses.get(bossId);
+      if (boss === undefined) throw new ApiError(404, "NOT_FOUND");
+      if (boss.art.some((walk) => walk.length !== 6)) throw new ApiError(400, "VALIDATION_FAILED", [{ field: "art", rule: "frames" }]);
+      boss.publish = { state: "QUEUED", updatedAt: "2026-12-05T10:01:00Z" };
+      return { boss: clone(boss) };
+    },
     publishAlien: async (alienId: string, ticks: AlienTicks) => {
       this.record("publishAlien", alienId, ticks);
       const alien = this.aliens.get(alienId);
@@ -611,6 +655,8 @@ export class FakeAdminApi {
   readonly planets = new Map<string, PlanetSummary>();
   /** Made aliens (AM1), by ID. */
   readonly aliens = new Map<string, MadeAlien>();
+  /** Made bosses (AB4), by ID. */
+  readonly bosses = new Map<string, MadeBoss>();
 
   private levelView(levelId: string): LevelView {
     const stored = this.levels.get(levelId);

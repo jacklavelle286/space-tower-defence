@@ -22,7 +22,8 @@ Decision [PROPOSAL until the AB gate]:
    carrier together. Stats bounds widen with abilities only where the catalogue does (a carrier's health to 120).
 3. A made boss is data in a new ruleset version, as a made alien is: `bosses.<id>` with health, speed, leak, bounty
    and 2-4 phases, each from the effects C7 uses (speed x1.0-1.4, armour 0-5, own bubbles 0-10, a bubble gift of one
-   layer within 2 tiles, releases of up to 8 aliens in all), and releases on defeat. Bosses keep C7's rules: they walk
+   layer within 2 tiles, releases of up to 14 aliens in all, as many as the Mothership's; 8 until AB4 found the
+   Mothership and the Great Glorp over it, 2026-12-05), and releases on defeat. Bosses keep C7's rules: they walk
    the route, never harm astronauts or pads, and fire nothing.
 4. Boss art: one drawing per phase, the first drawn with a new Boss picture kind and each later phase redrawn from the
    one before with a change note ("its plates fall off", "it turns pink and steams"), so every phase change is
@@ -30,6 +31,10 @@ Decision [PROPOSAL until the AB gate]:
    art from the manifest (`boss-<id>-p<n>-walk`), with the generic phase burst and arrival ring.
 5. Publishing a boss is refused unless the competent player (C17.2) beats a standard test wave with it at 0% learning
    with a margin of at least 1.15, with any single class removed too (C17.4), on the game's own simulation.
+   Decided while building AB4 (2026-12-05), from measuring the five bosses: a made boss says which boss wave it is
+   for (10-50) and is tried there (at a fixed wave 30 the Mothership and the Great Glorp themselves fail); the bar is
+   "at least as fair as the five", a margin of 1.10 with every class and 0.90 with any one removed (Nova, the
+   starting class, never is), which all five pass in their own waves (1.13-2.08, and 0.91 at worst).
 6. Made bosses appear only in waves the owner puts them in; the wave maker's "a boss every tenth wave" keeps the five
    built-in bosses unless the owner picks made ones.
 

@@ -402,6 +402,10 @@ def picture_users(content: DynamoTable, picture_id: str) -> list[str]:
     for alien in content.query_prefix("ALIEN", "", attributes=("sk", "art")):
         if picture_id in (alien.get("art") or []):
             users.add(f"alien:{alien['sk']}")
+    # Stage AB, AB4: a made boss's phase walks, draft or published.
+    for boss in content.query_prefix("BOSS", "", attributes=("sk", "art")):
+        if any(picture_id in (walk or []) for walk in boss.get("art") or []):
+            users.add(f"boss:{boss['sk']}")
     return sorted(users)
 
 

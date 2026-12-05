@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildGameData, GAME_DATA_DIR } from "../../game-core/scripts/build-bounds.ts";
-import { check, rebuild, utf8Bytes, type CheckInput } from "./check";
+import { bossTrialCheck, check, rebuild, utf8Bytes, type CheckInput } from "./check";
 import { handler } from "./handler";
 
 const readJson = (...parts: string[]): Record<string, unknown> => JSON.parse(readFileSync(join(...parts), "utf8")) as Record<string, unknown>;
@@ -156,5 +156,23 @@ describe("rebuild (AM1: a published document's bounds under a new ruleset)", () 
   it("refuses a ruleset or a document that does not parse", () => {
     expect(rebuild({ mode: "rebuild", ruleset: { ...withZorp, aliens: { zorp: { name: "Zorp" } } }, planet: LIVE })).toMatchObject({ ok: false, boundsJson: null });
     expect(rebuild({ mode: "rebuild", ruleset: withZorp, planet: { kind: "campaign" } }).problems[0]).toMatchObject({ field: "planet", rule: "parse" });
+  });
+});
+
+describe("bossTrialCheck (AB4)", () => {
+  it("tries a made boss in the boss wave it is meant for and answers with the trial", () => {
+    const bosses = RULESET["bosses"] as Record<string, Record<string, unknown>>;
+    const withBoss = { ...RULESET, version: "r4-a1", bosses: { ...bosses, grumble: { ...bosses["boss1"], name: "Grumble" } } };
+    const out = bossTrialCheck({ mode: "bossTrial", ruleset: withBoss, planet: LIVE, bossId: "grumble", wave: 10 });
+    expect(out.ok).toBe(true);
+    expect(out.result?.wave).toBe(10);
+    expect(out.result?.variants.map((v) => v.without)).toEqual([null, "pip"]);
+  }, 60_000);
+
+  it("answers with a problem, not a result, when it cannot try the boss", () => {
+    const unknown = bossTrialCheck({ mode: "bossTrial", ruleset: RULESET, planet: LIVE, bossId: "nobody", wave: 30 });
+    expect([unknown.ok, unknown.result, unknown.problems[0]?.rule]).toEqual([false, null, "noBossWave"]);
+    const broken = bossTrialCheck({ mode: "bossTrial", ruleset: { version: "x" }, planet: LIVE, bossId: "boss1", wave: 30 });
+    expect([broken.ok, broken.result, broken.problems[0]?.rule]).toEqual([false, null, "parse"]);
   });
 });

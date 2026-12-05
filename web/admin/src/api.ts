@@ -710,6 +710,18 @@ export function adminApi(request: Request) {
     /** R61: queue the publish (202); poll listAliens for `publish`. */
     publishAlien: (alienId: string, ticks: AlienTicks) =>
       request("POST", `/admin/aliens/${id(alienId)}/publish`, { ticks }) as Promise<{ alien: MadeAlien }>,
+    /** R66 (AB4): the game's bosses, the aliens a boss may release, and the made bosses. */
+    listBosses: () => request("GET", "/admin/bosses") as Promise<BossList>,
+    /** R67: make a boss (a draft; no walks yet). */
+    createBoss: (body: NewBoss) => request("POST", "/admin/bosses", body) as Promise<{ boss: MadeBoss }>,
+    /** R68: change a draft: its fields and its walks (one per phase: [] or six approved Boss pictures). */
+    updateBoss: (bossId: string, body: BossFields & { art: string[][] }) =>
+      request("PUT", `/admin/bosses/${id(bossId)}`, body) as Promise<{ boss: MadeBoss }>,
+    /** R69: delete a draft. */
+    deleteBoss: (bossId: string) => request("DELETE", `/admin/bosses/${id(bossId)}`) as Promise<{ deleted: string }>,
+    /** R70: queue the publish (202): the publisher tries the boss (C17.4) first; poll listBosses for `publish`. */
+    publishBoss: (bossId: string, ticks: BossTicks) =>
+      request("POST", `/admin/bosses/${id(bossId)}/publish`, { ticks }) as Promise<{ boss: MadeBoss }>,
   };
 }
 
@@ -884,6 +896,63 @@ export type AlienList = {
 };
 /** R61's three hand ticks: what only a person can judge before a made alien reaches children. */
 export type AlienTicks = { friendly: boolean; walkLooksRight: boolean; statsFitTheName: boolean };
+
+// --- Bosses made in the portal (R66-R70; Stage AB, AB4, ADR-0057) ---------------------------------------------------
+
+/** Aliens a boss releases (C6.3): a type of the live ruleset and how many. */
+export type BossRelease = { type: string; count: number };
+/** One phase (C7; game-core BossPhase). The first starts at 100 % and may only set the boss's own bubbles. */
+export type BossPhase = {
+  fromPct: number;
+  name: string;
+  speedFactor: number;
+  armour: number;
+  onEnter?: { selfBubbles?: number; giveBubbles?: { layers: 1; radius: number }; release?: BossRelease[] };
+};
+/** A made boss's fields, inside LIMITS.bossMaker. `wave` is the boss wave it is meant for (the trial plays it there). */
+export type BossFields = {
+  name: string;
+  wave: number;
+  hp: number;
+  speed: number;
+  leak: number;
+  bounty: number;
+  phases: BossPhase[];
+  onDefeatRelease?: BossRelease[];
+};
+export type NewBoss = BossFields & { bossId: string };
+/** One run of the boss trial (game-core BossTrialVariant): the class removed (null: every class) and the margin. */
+export type BossTrialVariant = { without: string | null; margin: number | null; needed: number; ok: boolean };
+export type BossTrial = { ok: boolean; bossId: string; wave: number; replaced: string; variants: BossTrialVariant[]; campaignVersion?: string };
+export type BossPublish = {
+  state: "QUEUED" | "RUNNING" | "DONE" | "REFUSED";
+  updatedAt?: string;
+  code?: string;
+  /** The refusal; TOO_STRONG carries the trial as `details.trial`. */
+  details?: { code?: string; message?: string; details?: { trial?: BossTrial } & Record<string, unknown> };
+  /** A published boss's trial. */
+  trial?: BossTrial;
+};
+export type MadeBoss = NewBoss & {
+  onDefeatRelease: BossRelease[];
+  /** One walk per phase: [] until drawn, then six approved Boss pictures. */
+  art: string[][];
+  status: "DRAFT" | "PUBLISHED";
+  rulesetVersion?: string;
+  assetManifestVersion?: string;
+  publishedAt?: string;
+  updatedAt?: string;
+  publish?: BossPublish;
+};
+/** R66: the live ruleset's bosses (read-only), the aliens a boss may release, and the made bosses. */
+export type BossList = {
+  rulesetVersion: string;
+  game: { bossId: string; name: string; hp: number; phases: number; made: boolean }[];
+  aliens: { alienId: string; name: string }[];
+  bosses: MadeBoss[];
+};
+/** R70's three hand ticks. */
+export type BossTicks = { friendly: boolean; phasesLookRight: boolean; statsFitTheName: boolean };
 
 /** R46: what is published, newest version first. */
 export type GameData = {

@@ -64,8 +64,9 @@ module "game_data_check" {
   handler = "index.handler"
   # About one vCPU (Lambda gives one full vCPU at 1769 MB). The blocking checks of a 50-wave campaign take 27 s on one
   # laptop core (LD0, LD6); [UNVERIFIED] how much slower a Lambda vCPU is: measure on the first publish.
-  memory_size          = 1769
-  timeout              = 300
+  memory_size = 1769
+  # AB4: a boss trial meant for wave 50 plays up to seven 50-wave runs: 165 s on one laptop core (2026-12-05).
+  timeout              = 600 # api/functions/game_data_publish/handler.py CHECK_TIMEOUT_SECONDS waits this long
   max_timeout          = 900 # no API route invokes it
   reserved_concurrency = 2   # the publisher's own reservation; a stray caller cannot take more
   log_retention_days   = var.log_retention_days
@@ -153,7 +154,7 @@ module "game_data_publish" {
   policy_json   = data.aws_iam_policy_document.game_data_publish.json
 
   memory_size          = 512
-  timeout              = 600 # one check with bots (up to its 300 s), one without, and the writes
+  timeout              = 900 # one check with bots or a boss trial (up to its 600 s), the rebuilds and the writes
   max_timeout          = 900 # invoked by admin-api, never by an API route directly
   reserved_concurrency = 2   # two publishes at once at most: If-Match lets one win, the other gets a clean answer
   log_retention_days   = var.audit_log_retention_days

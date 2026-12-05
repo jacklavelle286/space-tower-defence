@@ -71,6 +71,7 @@ from shared.asset_manifest import manifest_pictures
 from shared.audio import AudioStore, head_clip, s3_client, stored_sha256
 from shared.auth import OPERATOR
 from shared.body import json_object, query_param
+from shared.boss_admin import make_boss_handlers
 from shared.bounds import BoundsUnavailable, load_bounds
 from shared.clipkey import (
     CLIP_KEY,
@@ -195,6 +196,11 @@ ROUTES: dict[str, str] = {
     "POST /api/admin/draft-jobs": OPERATOR,  # YG3: AI drafting (shared/draft_admin.py)
     "GET /api/admin/draft-jobs/{jobId}": OPERATOR,
     "PATCH /api/admin/pictures/{id}": OPERATOR,  # R65: rename a picture (owner 2026-12-05)
+    "GET /api/admin/bosses": OPERATOR,  # R66-R70: bosses made in the portal (AB4, shared/boss_admin.py)
+    "POST /api/admin/bosses": OPERATOR,
+    "PUT /api/admin/bosses/{id}": OPERATOR,
+    "DELETE /api/admin/bosses/{id}": OPERATOR,
+    "POST /api/admin/bosses/{id}/publish": OPERATOR,
 }
 
 DRAFT_MAX_BYTES: int = LIMITS["bodyMaxBytes"]["adminActivityDraft"]  # 64 KB for PUT .../draft (G §12)
@@ -1185,6 +1191,9 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
             table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
         ),
         **make_alien_handlers(
+            table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
+        ),
+        **make_boss_handlers(
             table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
         ),
     }

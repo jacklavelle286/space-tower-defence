@@ -14,7 +14,8 @@ export type Route =
   | { readonly page: "levels" }
   | { readonly page: "level"; readonly id: string }
   | { readonly page: "versions" }
-  | { readonly page: "aliens" };
+  | { readonly page: "aliens" }
+  | { readonly page: "bosses" };
 
 /** The Pictures page's tabs (Phases 42a and 42b). */
 export const PICTURE_TABS = ["upload", "draw", "library"] as const;
@@ -47,6 +48,8 @@ export function parseRoute(hash: string): Route {
       return { page: "levels" }; // LD22 (ADR-0043): planets became maps; an old link opens Maps
     case "aliens":
       return { page: "aliens" };
+    case "bosses":
+      return { page: "bosses" }; // AB4: under the Aliens tab
     case "activities":
       return goodId === null ? { page: "activities" } : { page: "activity", id: goodId };
     default:
@@ -80,6 +83,8 @@ export function hrefOf(route: Route): string {
       return "#versions";
     case "aliens":
       return "#aliens";
+    case "bosses":
+      return "#bosses";
   }
 }
 
@@ -88,6 +93,7 @@ export type Section = "activities" | "speech" | "pictures" | "levels" | "aliens"
 
 export function sectionOf(route: Route): Section {
   if (route.page === "activity" || route.page === "new" || route.page === "drafts" || route.page === "publish") return "activities";
+  if (route.page === "bosses") return "aliens";
   return route.page === "level" || route.page === "versions" ? "levels" : route.page;
 }
 

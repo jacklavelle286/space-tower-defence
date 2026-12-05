@@ -633,7 +633,7 @@ def test_every_admin_route_is_behind_the_operator_authoriser() -> None:
     """A player token is refused at the gateway (401): the operator authoriser trusts only the operator pool's issuer
     and its admin client (infrastructure/main/main.tf), and routes.json puts every /api/admin route behind it."""
     # R16 (tts), R17-R39, R40-R45 (LD3-5), R46-R52 (LD7), R53-R56 (LD10), R57-R61 (AM1), R62 (LD19), R63-R64 (YG3)
-    assert len(ADMIN_ROUTES) == 50  # and R65 (rename a picture)
+    assert len(ADMIN_ROUTES) == 55  # and R65 (rename a picture), R66-R70 (AB4 bosses)
     assert all(
         r["authoriser"] == "operator" and r["scope"] == "ops/content"
         for r in ROUTES

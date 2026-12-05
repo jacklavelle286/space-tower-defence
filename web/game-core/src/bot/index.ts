@@ -47,3 +47,4 @@ export {
   type MadeChallenges,
   type MakeChallengesOptions,
 } from "./challenges";
+export { BOSS_WAVES, bossTrial, FULL_MARGIN, TRIAL_WAVE, WITHOUT_MARGIN, type BossTrialResult, type BossTrialVariant } from "./bossTrial";

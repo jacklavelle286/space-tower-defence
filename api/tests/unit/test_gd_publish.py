@@ -48,11 +48,14 @@ class FakeCheck:
         self.ok = True
         self.pictures: dict[str, list[str]] = {"backdrops": [], "decorations": []}
         self.unbuildable: set[str] = set()  # planet versions `rebuild` refuses (AM1)
+        self.trial_margin = 1.4  # the boss trial's full-roster margin (AB4)
 
     def __call__(self, payload: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(payload)
         if payload.get("mode") == "rebuild":
             return self.rebuild(payload)
+        if payload.get("mode") == "bossTrial":
+            return self.boss_trial(payload)
         version = payload["version"]
         doc = json.loads(LIVE_BYTES)
         doc["version"] = version
@@ -88,6 +91,22 @@ class FakeCheck:
             "boundsJson": json.dumps(bounds, indent=2) + "\n",
             "boundsVersion": f"{rv}__{cv}",
         }
+
+    def boss_trial(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """The boss trial (AB4): every class at `trial_margin`, Orion removed a little lower."""
+        full, orion = self.trial_margin, round(self.trial_margin - 0.3, 2)
+        variants = [
+            {"without": None, "margin": full, "needed": 1.1, "ok": full >= 1.1},
+            {"without": "orion", "margin": orion, "needed": 0.9, "ok": orion >= 0.9},
+        ]
+        result = {
+            "ok": all(v["ok"] for v in variants),
+            "bossId": payload["bossId"],
+            "wave": 30,
+            "replaced": "boss3",
+            "variants": variants,
+        }
+        return {"ok": result["ok"], "problems": [], "result": result}
 
     def bot_runs(self) -> int:
         return sum(1 for c in self.calls if c.get("runBots"))

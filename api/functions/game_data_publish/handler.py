@@ -1,8 +1,9 @@
 """game-data-publish: the only writer of game-data/ besides the release (Gate M, LD6; ADR-0037). The work is in
 shared/gd_publish.py; this file wires it to AWS and dispatches the event's action.
 
-Invoked by admin-api only (LD7's routes): `publish` and `publishAlien` (AM1) asynchronously (InvocationType Event, no
-retries: the outcome is kept on the PUB# item or the ALIEN item), the other actions synchronously. The answer is
+Invoked by admin-api only (LD7's routes): `publish`, `publishAlien` (AM1) and `publishBoss` (AB4) asynchronously
+(InvocationType Event, no retries: the outcome is kept on the PUB# item, the ALIEN item or the BOSS item), the others
+synchronously. The answer is
 {"ok": true, ...} or {"ok": false, "error": {"code", "message", "details"?}}.
 
 Environment: CONTENT_TABLE_NAME, GAME_DATA_BUCKET, GAME_DATA_PREFIX, CHECK_FUNCTION_NAME (game-data-check, Node 24),
@@ -27,7 +28,7 @@ from shared.log import ApiLogger
 
 CONTENT_TABLE_ENV = "CONTENT_TABLE_NAME"
 # The check runs the campaign's blocking bot checks: about 30 s on a laptop core, so allow its whole timeout.
-CHECK_TIMEOUT_SECONDS = 300
+CHECK_TIMEOUT_SECONDS = 600  # game-data-check's timeout (publisher.tf); AB4: a boss trial at wave 50 is minutes
 logger = ApiLogger("game-data-publish")
 
 
@@ -149,12 +150,16 @@ def dispatch(publisher: Publisher, event: Mapping[str, Any]) -> dict[str, Any]:
             return publisher.release_planet(event.get("planetId"), by)
         if action == "publishAlien":
             return publisher.publish_alien(event.get("alienId"), by)
+        if action == "publishBoss":
+            return publisher.publish_boss(event.get("bossId"), by)
         raise PublishRefused("INVALID", "unknown action")
     except PublishRefused as refusal:
         if action == "publish":
             publisher.refuse(event.get("levelId"), event.get("draftRevision"), refusal)
         if action == "publishAlien":
             publisher.refuse_alien(event.get("alienId"), refusal)
+        if action == "publishBoss":
+            publisher.refuse_boss(event.get("bossId"), refusal)
         logger.line("WARNING", action=str(action), result="REFUSED", code=refusal.code)
         return {"ok": False, "error": refusal.body()}
     except Exception as error:
@@ -164,6 +169,8 @@ def dispatch(publisher: Publisher, event: Mapping[str, Any]) -> dict[str, Any]:
             )
         if action == "publishAlien":
             publisher.refuse_alien(event.get("alienId"), PublishRefused("INTERNAL", "the publish failed"))
+        if action == "publishBoss":
+            publisher.refuse_boss(event.get("bossId"), PublishRefused("INTERNAL", "the publish failed"))
         logger.line("ERROR", action=str(action), result="ERROR", errorType=type(error).__name__)
         raise
 

@@ -190,7 +190,7 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
   return (
     <section className="aliens-page" aria-labelledby="aliens-heading">
       <p>
-        <a href={hrefOf({ page: "levels" })}>Levels</a>
+        <a href={hrefOf({ page: "levels" })}>Maps</a> · <a href={hrefOf({ page: "bosses" })}>Bosses</a>
       </p>
       <h2 id="aliens-heading">Aliens</h2>
       <p className="muted">
@@ -313,7 +313,8 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
   );
 }
 
-type MadeWalk = { readonly jobId: string; readonly walk: Walk; readonly urls: readonly string[] };
+/** A walk made from a finished drawing, before it is saved (the alien and boss makers). */
+export type MadeWalk = { readonly jobId: string; readonly walk: Walk; readonly urls: readonly string[] };
 
 function AlienEditor({
   api,
@@ -654,7 +655,7 @@ function AlienEditor({
   );
 }
 
-function NumberPick({ label, value, min, max, step = 1, onChange }: { readonly label: string; readonly value: number; readonly min: number; readonly max: number; readonly step?: number; readonly onChange: (v: number) => void }) {
+export function NumberPick({ label, value, min, max, step = 1, onChange }: { readonly label: string; readonly value: number; readonly min: number; readonly max: number; readonly step?: number; readonly onChange: (v: number) => void }) {
   const id = useId();
   return (
     <span className="row">
@@ -664,7 +665,7 @@ function NumberPick({ label, value, min, max, step = 1, onChange }: { readonly l
   );
 }
 
-function Tick({ checked, onChange, label }: { readonly checked: boolean; readonly onChange: (v: boolean) => void; readonly label: string }) {
+export function Tick({ checked, onChange, label }: { readonly checked: boolean; readonly onChange: (v: boolean) => void; readonly label: string }) {
   const id = useId();
   return (
     <p className="row">
@@ -675,7 +676,7 @@ function Tick({ checked, onChange, label }: { readonly checked: boolean; readonl
 }
 
 /** R34 is throttled (2 a second, burst 5): six frames in a row may meet a 429, so wait and try again. */
-async function withRetry<T>(call: () => Promise<T>, tries = 3): Promise<T> {
+export async function withRetry<T>(call: () => Promise<T>, tries = 3): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await call();
