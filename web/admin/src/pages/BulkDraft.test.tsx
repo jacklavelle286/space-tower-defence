@@ -86,7 +86,7 @@ describe("Draft a whole year (YG3)", () => {
     expect(new Set(ids).size).toBe(3);
     expect(screen.getByText(/1 failed the checks/u)).toBeTruthy();
     expect(screen.getByText(/failed: The AI declined/u)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Activities" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review and publish them" })).toBeTruthy();
   });
 
   it("stops at the daily limit and resumes later, even after a reload", async () => {

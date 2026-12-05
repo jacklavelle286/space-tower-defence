@@ -30,7 +30,11 @@ player and the admin show as school years (`web/shared/src/schoolYears.ts`). Yea
 Drafting (YG3): new questions are drafted with AI in the admin, as the owner chose. A drafting job rides on the picture
 machinery (ADR-0031): the same queue, worker (picture-gen, OpenAI), job objects and daily and monthly caps, so it adds
 routes R63-R64 and no AWS resource; each draft is checked as the editor checks it and saved only when the owner presses
-Save, then reviewed and published like any activity.
+Save, then reviewed and published like any activity. Owner 2026-12-05 ("auto validate and publish all the drafts"):
+Review and publish drafts lists every unpublished draft on one screen; one "I have checked these" tick stands for the
+seven checklist lines and the solved preview (C22.3, D §D8.4) of every ticked draft, which are then validated and
+published together. **This changes the per-activity review of C22.3** [CONFIRMED by owner 2026-12-05]; the editor's
+own Publish is unchanged.
 
 Evidence: `api/tests/unit/test_school_years.py`, `test_grammar_rotation.py`, `test_drafting.py`,
 `test_picture_gen_drafts.py`, `test_admin_drafts.py`; `web/player/src/shell/Home.test.tsx` (YG1 block),

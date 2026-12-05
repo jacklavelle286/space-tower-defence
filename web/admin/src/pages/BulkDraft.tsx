@@ -301,7 +301,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
             {!unfinished && savedCount > 0 ? (
               <>
                 {" "}
-                Review them in <a href={hrefOf({ page: "activities" })}>Activities</a> (state: draft).
+                <a href={hrefOf({ page: "publish" })}>Review and publish them</a>.
               </>
             ) : null}
           </p>

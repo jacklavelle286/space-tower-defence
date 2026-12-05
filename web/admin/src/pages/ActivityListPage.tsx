@@ -119,6 +119,9 @@ export function ActivityListPage({ api }: Props) {
         </a>{" "}
         <a className="button" href={hrefOf({ page: "drafts" })}>
           Draft questions with AI
+        </a>{" "}
+        <a className="button" href={hrefOf({ page: "publish" })}>
+          Review and publish drafts
         </a>
       </p>
       {flash !== null && (
