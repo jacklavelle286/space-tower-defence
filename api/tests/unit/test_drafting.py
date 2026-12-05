@@ -48,6 +48,8 @@ def test_the_instructions_name_the_year_the_topic_and_the_owners_notes() -> None
     text = drafting.user_text(TABLES, 8, 3, "space theme please")
     assert "School year: Year 3." in text and "Topic: Times tables 3, 4, 8" in text
     assert "NC14.Ma.Y3.MD-1" in text and "Write 3 different questions." in text and "space theme please" in text
+    young = drafting.user_text(TOPICS["maths-add-within10"], 5, 2, None)
+    assert "just learning to read" in young and "just learning to read" not in text
     assert "British English" in drafting.instructions("TYPED") and "NUMERIC" in drafting.instructions("TYPED")
     assert drafting.instructions("MULTIPLE_CHOICE") == drafting.instructions("MULTIPLE_CHOICE")  # fixed bytes
     schema = drafting.output_schema("MULTIPLE_CHOICE")

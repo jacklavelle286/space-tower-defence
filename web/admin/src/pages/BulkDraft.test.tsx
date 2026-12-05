@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ApiError, type Definition } from "../api";
 import { FakeAdminApi } from "../testing/fakeApi";
-import { BulkDraft, bestType } from "./BulkDraft";
+import { BulkDraft, bestType, needsSound } from "./BulkDraft";
 
 function draft(topicId: string, n: number): Definition {
   const topic = TOPICS.find((t) => t.topicId === topicId)!;
@@ -54,6 +54,18 @@ function open(keep: number) {
 const year4 = TOPICS.filter((t) => t.ages.includes(9));
 
 describe("Draft a whole year (YG3)", () => {
+  it("offers Reception to Year 5, with topics that need a sound left unticked", () => {
+    render(<BulkDraft api={fake.api} />);
+    const years = within(screen.getByLabelText("Whole year to draft")).getAllByRole("option").map((o) => o.textContent);
+    expect(years).toEqual(["Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"]);
+    fireEvent.change(screen.getByLabelText("Whole year to draft"), { target: { value: "5" } });
+    const reception = TOPICS.filter((t) => t.ages.includes(5));
+    const sound = reception.filter(needsSound);
+    expect(sound.length).toBeGreaterThan(0);
+    expect(screen.getByText(`Topics: ${reception.length - sound.length} of ${reception.length} ticked`)).toBeTruthy();
+    expect(screen.getAllByText(/needs a sound clip/u)).toHaveLength(sound.length);
+  });
+
   it("uses multiple choice unless the topic is only for typed answers", () => {
     expect(year4.every((t) => bestType(t) === "MULTIPLE_CHOICE" || !t.types.includes("MC"))).toBe(true);
   });

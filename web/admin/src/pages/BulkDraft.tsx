@@ -31,6 +31,17 @@ export type TopicRun = {
 
 export type Batch = { band: number; perTopic: number; runs: TopicRun[] };
 
+/** A topic whose questions depend on hearing a sound (C19 Audio "Required..."): an AI draft is text only, so these
+ *  start unticked and are better written by hand with a clip. */
+export function needsSound(topic: Topic): boolean {
+  return topic.audio.startsWith("Required");
+}
+
+/** The years a whole-year run can draft: Reception (band 5) to Year 5 (band 10). */
+export const BULK_BANDS = [5, 6, 7, 8, 9, 10] as const;
+
+const defaultSkips = (band: number) => new Set(topicsFor(band).filter(needsSound).map((t) => t.topicId));
+
 /** Multiple choice works for every kind of topic; typed only where the topic is not marked for multiple choice. */
 export function bestType(topic: Topic): DraftType {
   return topic.types.includes("MC") || !topic.types.includes("TY") ? "MULTIPLE_CHOICE" : "TYPED";
@@ -62,7 +73,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
   const [band, setBand] = useState(9);
   const [perTopic, setPerTopic] = useState(3);
   const topics = topicsFor(band);
-  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const [skipped, setSkipped] = useState<Set<string>>(() => defaultSkips(9));
   const [batch, setBatch] = useState<Batch | null>(load);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -188,8 +199,16 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
           <div className="grid">
             <span className="field">
               <label htmlFor="bulk-band">Whole year to draft</label>
-              <select id="bulk-band" value={band} onChange={(e) => setBand(Number(e.target.value))}>
-                {[8, 9, 10].map((b) => (
+              <select
+                id="bulk-band"
+                value={band}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setBand(next);
+                  setSkipped(defaultSkips(next));
+                }}
+              >
+                {BULK_BANDS.map((b) => (
                   <option key={b} value={b}>
                     {bandName(b)}
                   </option>
@@ -229,6 +248,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
                         }}
                       />{" "}
                       {t.title}
+                      {needsSound(t) ? <span className="muted"> (needs a sound clip: better written by hand)</span> : null}
                     </label>
                   ))}
               </fieldset>

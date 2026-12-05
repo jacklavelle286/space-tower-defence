@@ -35,6 +35,7 @@ TITLE_MAX = 60
 NUMERIC_MAX = 999  # TYPED NUMERIC answers have at most 3 digits (C20)
 WORD = re.compile(r"[a-z][a-z'-]{1,11}")  # TYPED WORD: 2-12 lower-case letters (C20.1)
 OPTION_IDS = ("a", "b", "c", "d")
+YOUNGEST_READERS_BAND = 7  # Reception to Year 2: the instructions ask for very short, decodable questions
 PLACEHOLDER_PREFIX = "draft-"  # a draft's activityId until the owner saves it (the admin gives the next free ID)
 _NUMBER_OPTION = re.compile(r"-?\d[\d,]*(\.\d+)?")
 
@@ -111,6 +112,11 @@ def user_text(topic: Topic, band: int, count: int, notes: str | None) -> str:
         f"Curriculum references: {'; '.join(topic.curriculum)}.",
         f"Write {count} different question{'s' if count != 1 else ''}.",
     ]
+    if band <= YOUNGEST_READERS_BAND:
+        lines.append(
+            "These children are just learning to read: keep each question to about 12 words, in short words they can"
+            " sound out, and keep options to one or two words or numbers."
+        )
     if notes:
         lines.append(f"The owner's notes (follow them unless they break a rule above): {notes}")
     return "\n".join(lines)
