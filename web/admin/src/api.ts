@@ -847,7 +847,16 @@ export type NewPlanet = { planetId: string; name: string; icon: string | null; a
 // --- Aliens made in the portal (R57-R61; Gate M, AM1, ADR-0041) ----------------------------------------------------
 
 /** A made alien's stats, inside LIMITS.alienMaker. */
-export type AlienStats = { name: string; hp: number; speed: number; leak: number; bounty: number };
+/** AB1 (ADR-0057): a made alien's abilities, the six the game runs (C6.1); a healer's period is the ruleset's. */
+export type AlienTraits = {
+  armour?: number;
+  bubbles?: number;
+  flying?: true;
+  cluster?: true;
+  healer?: { amount: number; radius: number };
+  children?: { type: string; count: number }[];
+};
+export type AlienStats = { name: string; hp: number; speed: number; leak: number; bounty: number; traits?: AlienTraits };
 export type NewAlien = AlienStats & { alienId: string };
 /** Where a made alien's publish is: R61 queues it, the publisher runs it (asynchronously) and keeps the outcome. */
 export type AlienPublish = {

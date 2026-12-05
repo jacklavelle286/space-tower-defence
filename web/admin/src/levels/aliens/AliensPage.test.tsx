@@ -2,7 +2,7 @@
 // Admin → Levels → Aliens (Gate M, AM1; ADR-0041): make an alien inside the limits, draw it, make and save its walk as
 // six approved Alien pictures, and publish it with the three hand ticks.
 import { LIMITS } from "@scd/shared";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeAdminApi } from "../../testing/fakeApi";
 import { AliensPage, statusText } from "./AliensPage";
@@ -89,6 +89,34 @@ describe("AliensPage", () => {
     await waitFor(() => expect(fake.calls.some((c) => c.name === "publishAlien")).toBe(true));
     expect(fake.calls.find((c) => c.name === "publishAlien")?.args[1]).toEqual({ friendly: true, walkLooksRight: true, statsFitTheName: true });
     expect(await screen.findAllByText("Publishing…")).not.toHaveLength(0);
+  });
+
+  it("gives an alien up to two abilities, described in plain words, and saves them (AB1)", async () => {
+    await fake.api.createAlien({ alienId: "zorp", name: "Zorp", hp: 30, speed: 1.1, leak: 1, bounty: 4 });
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    fireEvent.click(screen.getByLabelText("Armour"));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Armour" }), { target: { value: "3" } });
+    fireEvent.click(screen.getByLabelText("Releases aliens when defeated"));
+    expect((screen.getByLabelText("Flying") as HTMLInputElement).disabled).toBe(true); // two is the most
+    expect(screen.getByText("Armour 3: every hit does 3 less damage, but at least 1.")).toBeTruthy();
+    expect(screen.getByText(/When defeated, releases 2 Moon Blob/u)).toBeTruthy();
+    const editor = screen.getByRole("region", { name: /^Zorp/u });
+    const hp = within(editor).getByLabelText("Health") as HTMLInputElement;
+    expect(Number(hp.max)).toBe(LIMITS.alienMaker.traits.childrenHpMax); // a releasing alien may be as tough as the Craft
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Saved.");
+    expect(fake.aliens.get("zorp")?.traits).toEqual({ armour: 3, children: [{ type: "blob", count: 2 }] });
+  });
+
+  it("refuses to save abilities outside their bounds", async () => {
+    await fake.api.createAlien({ alienId: "zorp", name: "Zorp", hp: 30, speed: 1.1, leak: 1, bounty: 4 });
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    fireEvent.click(screen.getByLabelText("Bubble shields"));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Shields" }), { target: { value: "9" } });
+    expect(screen.getByText(/Bubble shields are 1 to 4/u)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("says why a publish was refused, and where a published alien is", () => {

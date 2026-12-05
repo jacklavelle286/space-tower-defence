@@ -11,7 +11,8 @@
 //    their ruleset. The wave table lists it from the next time a level is opened.
 import { LIMITS, libraryPictureUrl } from "@scd/shared";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ApiError, describeError, type AdminApi, type AlienList, type AlienStats, type AlienTicks, type MadeAlien } from "../../api";
+import { ApiError, describeError, type AdminApi, type AlienList, type AlienStats, type AlienTicks, type AlienTraits, type MadeAlien } from "../../api";
+import { ABILITY_KEYS, ABILITY_LABEL, abilityProblems, defaultAbility, describeAbilities, hpMax, type AbilityKey } from "./abilities";
 import { ConfirmDialog } from "../../ConfirmDialog";
 import { jobFailureMessage, pollDelay, tidyText } from "../../pictures/messages";
 import { blobToBase64 } from "../../pictures/normalise";
@@ -105,9 +106,10 @@ export function WalkPreview({ urls, label }: { readonly urls: readonly string[];
   );
 }
 
-function StatSlider({ stat, value, onChange }: { readonly stat: Stat; readonly value: number; readonly onChange: (v: number) => void }) {
+function StatSlider({ stat, value, onChange, max: maxOverride }: { readonly stat: Stat; readonly value: number; readonly onChange: (v: number) => void; readonly max?: number | undefined }) {
   const id = useId();
-  const { min, max } = A[stat];
+  const { min } = A[stat];
+  const max = maxOverride ?? A[stat].max;
   return (
     <p className="row stat-slider">
       <label htmlFor={id}>{STAT_LABEL[stat]}</label>
@@ -253,6 +255,7 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
               key={`${current.alienId}:${current.updatedAt ?? ""}`}
               api={api}
               alien={current}
+              gameAliens={list?.game ?? []}
               walkTools={walkTools}
               delay={delay}
               newJobId={newJobId}
@@ -315,6 +318,7 @@ type MadeWalk = { readonly jobId: string; readonly walk: Walk; readonly urls: re
 function AlienEditor({
   api,
   alien,
+  gameAliens,
   walkTools,
   delay,
   newJobId,
@@ -325,6 +329,8 @@ function AlienEditor({
 }: {
   readonly api: Api;
   readonly alien: MadeAlien;
+  /** The live ruleset's aliens: the ones a made alien may release (AB1). */
+  readonly gameAliens: AlienList["game"];
   readonly walkTools: WalkTools;
   readonly delay: (elapsedMs: number) => number;
   readonly newJobId: () => string;
@@ -335,6 +341,7 @@ function AlienEditor({
 }) {
   const fixed = alien.status === "PUBLISHED" || alien.publish?.state === "QUEUED" || alien.publish?.state === "RUNNING";
   const [stats, setStats] = useState<AlienStats>({ name: alien.name, hp: alien.hp, speed: alien.speed, leak: alien.leak, bounty: alien.bounty });
+  const [traits, setTraits] = useState<AlienTraits>(alien.traits ?? {});
   const [description, setDescription] = useState("");
   const [jobId, setJobId] = useState<string | null>(null);
   const [step, setStep] = useState("");
@@ -352,8 +359,20 @@ function AlienEditor({
     };
   }, []);
 
-  const changed = (Object.keys(stats) as (keyof AlienStats)[]).some((k) => stats[k] !== alien[k]);
+  const changed =
+    (Object.keys(stats) as (keyof AlienStats)[]).some((k) => k !== "traits" && stats[k] !== alien[k]) ||
+    JSON.stringify(traits) !== JSON.stringify(alien.traits ?? {});
   const nameOk = stats.name.trim() !== "" && stats.name.trim().length <= A.nameMaxLength;
+  const traitProblems = abilityProblems(traits);
+  const hpOk = stats.hp <= hpMax(traits);
+  const nameOfAlien = (id: string) => gameAliens.find((a) => a.alienId === id)?.name ?? id;
+  const releasable = gameAliens.filter((a) => a.alienId !== alien.alienId);
+  const setAbility = (key: AbilityKey, on: boolean) => {
+    const next: AlienTraits = { ...traits };
+    if (on) Object.assign(next, { [key]: defaultAbility(key, releasable[0]?.alienId ?? "blob") });
+    else delete next[key];
+    setTraits(next);
+  };
 
   async function run(action: () => Promise<string | null>) {
     setBusy(true);
@@ -431,7 +450,7 @@ function AlienEditor({
       const saved = await withRetry(() => api.createPicture(body));
       ids.push(saved.picture.id);
     }
-    await api.updateAlien(alien.alienId, { ...stats, name: stats.name.trim(), art: ids });
+    await api.updateAlien(alien.alienId, { ...stats, name: stats.name.trim(), traits, art: ids });
     setMade(null);
     return "The walk is saved. Publish when you are happy with it.";
   }
@@ -456,10 +475,85 @@ function AlienEditor({
           </label>
         </p>
         {STATS.map((s) => (
-          <StatSlider key={s} stat={s} value={stats[s]} onChange={(v) => setStats({ ...stats, [s]: v })} />
+          <StatSlider key={s} stat={s} value={stats[s]} max={s === "hp" ? hpMax(traits) : undefined} onChange={(v) => setStats({ ...stats, [s]: v })} />
         ))}
+        <fieldset className="abilities">
+          <legend>Abilities (up to {A.traits.max})</legend>
+          {ABILITY_KEYS.map((key) => {
+            const on = traits[key] !== undefined;
+            return (
+              <div key={key} className="ability">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={!on && Object.keys(traits).length >= A.traits.max}
+                    onChange={(e) => setAbility(key, e.target.checked)}
+                  />{" "}
+                  {ABILITY_LABEL[key]}
+                </label>
+                {on && key === "armour" && (
+                  <NumberPick label="Armour" value={traits.armour ?? 1} min={A.traits.armour.min} max={A.traits.armour.max} onChange={(v) => setTraits({ ...traits, armour: v })} />
+                )}
+                {on && key === "bubbles" && (
+                  <NumberPick label="Shields" value={traits.bubbles ?? 1} min={A.traits.bubbles.min} max={A.traits.bubbles.max} onChange={(v) => setTraits({ ...traits, bubbles: v })} />
+                )}
+                {on && key === "healer" && traits.healer !== undefined && (
+                  <>
+                    <NumberPick label="Heal amount" value={traits.healer.amount} min={A.traits.healer.amount.min} max={A.traits.healer.amount.max} onChange={(v) => setTraits({ ...traits, healer: { amount: v, radius: traits.healer?.radius ?? 1.5 } })} />
+                    <NumberPick label="Heal range (tiles)" value={traits.healer.radius} min={A.traits.healer.radius.min} max={A.traits.healer.radius.max} step={A.traits.healer.radiusStep} onChange={(v) => setTraits({ ...traits, healer: { amount: traits.healer?.amount ?? 4, radius: v } })} />
+                  </>
+                )}
+                {on && key === "children" && traits.children !== undefined && (
+                  <div className="row">
+                    {traits.children.map((child, i) => (
+                      <span key={i} className="row">
+                        <label>
+                          Releases{" "}
+                          <select
+                            value={child.type}
+                            onChange={(e) => setTraits({ ...traits, children: (traits.children ?? []).map((c, j) => (j === i ? { ...c, type: e.target.value } : c)) })}
+                          >
+                            {releasable.map((a) => (
+                              <option key={a.alienId} value={a.alienId}>
+                                {a.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <NumberPick label="How many" value={child.count} min={A.traits.children.count.min} max={A.traits.children.count.max} onChange={(v) => setTraits({ ...traits, children: (traits.children ?? []).map((c, j) => (j === i ? { ...c, count: v } : c)) })} />
+                      </span>
+                    ))}
+                    {traits.children.length < A.traits.children.kindsMax && (
+                      <button type="button" onClick={() => setTraits({ ...traits, children: [...(traits.children ?? []), { type: releasable.find((a) => !traits.children?.some((c) => c.type === a.alienId))?.alienId ?? "blob", count: 1 }] })}>
+                        Add another kind
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {Object.keys(traits).length > 0 && (
+            <ul className="ability-words">
+              {describeAbilities(traits, nameOfAlien).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+          {traitProblems.map((p) => (
+            <p key={p} className="error">
+              {p}
+            </p>
+          ))}
+          {!hpOk && <p className="error">Health is at most {hpMax(traits)} with these abilities.</p>}
+        </fieldset>
         {!fixed && (
-          <button type="button" disabled={!changed || !nameOk} onClick={() => void run(async () => (await api.updateAlien(alien.alienId, { ...stats, name: stats.name.trim(), art: alien.art }), "Saved."))}>
+          <button
+            type="button"
+            disabled={!changed || !nameOk || traitProblems.length > 0 || !hpOk}
+            onClick={() => void run(async () => (await api.updateAlien(alien.alienId, { ...stats, name: stats.name.trim(), traits, art: alien.art }), "Saved."))}
+          >
             Save
           </button>
         )}
@@ -557,6 +651,16 @@ function AlienEditor({
         </ConfirmDialog>
       )}
     </section>
+  );
+}
+
+function NumberPick({ label, value, min, max, step = 1, onChange }: { readonly label: string; readonly value: number; readonly min: number; readonly max: number; readonly step?: number; readonly onChange: (v: number) => void }) {
+  const id = useId();
+  return (
+    <span className="row">
+      <label htmlFor={id}>{label}</label>{" "}
+      <input id={id} type="number" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </span>
   );
 }
 

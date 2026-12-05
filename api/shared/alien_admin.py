@@ -29,6 +29,8 @@ from shared.aliens import (
     name_ok,
     stat_problems,
     stored_stats,
+    stored_traits,
+    trait_problems,
 )
 from shared.body import json_object
 from shared.content import iso_z, plain, problem
@@ -74,10 +76,13 @@ def make_alien_handlers(
         return value
 
     def checked(body: Mapping[str, Any], fields: set[str]) -> None:
-        problems = [problem(k, "additionalProperties") for k in body if k not in fields]
+        """The body's fields (and the optional `traits`, AB1), each inside its bounds."""
+        problems = [problem(k, "additionalProperties") for k in body if k not in fields | {"traits"}]
         problems += [problem(k, "required") for k in sorted(fields) if k not in body]
         if not problems:
             problems = stat_problems(body)
+            if "traits" in body:
+                problems += trait_problems(body["traits"], live_ruleset()["aliens"])
             if not name_ok(body.get("name")):
                 problems.append(problem("name", "length"))
             if "art" in fields:
@@ -152,6 +157,7 @@ def make_alien_handlers(
             "alienId": alien_id,
             "name": body["name"],
             **stored_stats(body),
+            "traits": stored_traits(body.get("traits") or {}),
             "art": [],
             "status": "DRAFT",
             "createdAt": stamp,
@@ -173,7 +179,12 @@ def make_alien_handlers(
         item = draft(alien_id)
         content = table()
         stamp = iso_z(now())
-        values = {"name": body["name"], **stored_stats(body), "art": art}
+        values = {
+            "name": body["name"],
+            **stored_stats(body),
+            "traits": stored_traits(body.get("traits") or {}),
+            "art": art,
+        }
         names = {f"#{k}": k for k in values} | {"#pub": "publish"} | SAME_DRAFT_NAMES
         update = "SET " + ", ".join(f"#{k} = :{k}" for k in values) + ", #at = :now REMOVE #pub"
         action = content.update_action(

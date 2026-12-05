@@ -32,7 +32,13 @@ def api(ddb: Any, player_event: dict[str, Any]) -> Admin:
 def test_make_list_and_change_a_draft_alien(api: Admin) -> None:
     status, body = api.call("POST /api/admin/aliens", ZORP)
     assert status == 201
-    assert body["alien"] == {**ZORP, "art": [], "status": "DRAFT", "updatedAt": body["alien"]["updatedAt"]}
+    assert body["alien"] == {
+        **ZORP,
+        "traits": {},
+        "art": [],
+        "status": "DRAFT",
+        "updatedAt": body["alien"]["updatedAt"],
+    }
     status, listed = api.call("GET /api/admin/aliens")
     assert status == 200 and listed["rulesetVersion"] == "r1"
     assert [a["alienId"] for a in listed["game"]] == ["blob"]  # r1's one alien, read-only
@@ -108,3 +114,79 @@ def test_a_published_alien_is_fixed(api: Admin) -> None:
 def test_the_editor_gets_the_live_ruleset(api: Admin) -> None:
     status, body = api.call("GET /api/admin/game-data")
     assert status == 200 and body["ruleset"]["version"] == "r1" and "blob" in body["ruleset"]["aliens"]
+
+
+# --- AB1: abilities (owner 2026-12-05, ADR-0057) ---------------------------------------------------------------------
+
+
+def test_abilities_are_saved_with_the_alien(api: Admin) -> None:
+    traits = {"armour": 3, "healer": {"amount": 4, "radius": 1.5}}
+    status, body = api.call("POST /api/admin/aliens", {**ZORP, "traits": traits})
+    assert status == 201 and body["alien"]["traits"] == traits
+    released = {"children": [{"type": "blob", "count": 3}]}
+    status, body = api.call(
+        "PUT /api/admin/aliens/{id}", {**STATS, "hp": 110, "traits": released, "art": FRAMES}, id="zorp"
+    )
+    assert status == 200 and body["alien"]["traits"] == released and body["alien"]["hp"] == 110  # a carrier's health
+    status, body = api.call("PUT /api/admin/aliens/{id}", {**STATS, "art": FRAMES}, id="zorp")
+    assert status == 200 and body["alien"]["traits"] == {}  # no traits field: no abilities
+
+
+@pytest.mark.parametrize(
+    ("traits", "field", "rule"),
+    [
+        ({"armour": 6}, "traits.armour", "range"),
+        ({"bubbles": 0}, "traits.bubbles", "range"),
+        ({"flying": False}, "traits.flying", "const"),
+        ({"healer": {"amount": 9, "radius": 1.0}}, "traits.healer.amount", "range"),
+        ({"healer": {"amount": 4, "radius": 1.25}}, "traits.healer.radius", "range"),
+        ({"healer": {"amount": 4, "radius": 1.0, "period": 2}}, "traits.healer", "shape"),
+        ({"children": [{"type": "nobody", "count": 2}]}, "traits.children[0].type", "unknown_alien"),
+        ({"children": [{"type": "blob", "count": 5}]}, "traits.children[0].count", "range"),
+        ({"armour": 2, "flying": True, "cluster": True}, "traits", "too_many"),
+        ({"teleport": True}, "traits.teleport", "additionalProperties"),
+    ],
+)
+def test_abilities_stay_inside_their_bounds(api: Admin, traits: dict, field: str, rule: str) -> None:
+    status, body = api.call("POST /api/admin/aliens", {**ZORP, "traits": traits})
+    assert status == 400 and (field, rule) in {(p["field"], p["rule"]) for p in body["error"]["details"]}
+
+
+def test_only_a_releasing_alien_may_have_the_carriers_health() -> None:
+    from shared.aliens import stat_problems
+
+    assert stat_problems({**ZORP, "hp": 110}) == [{"field": "hp", "rule": "range"}]
+    assert stat_problems({**ZORP, "hp": 110, "traits": {"children": [{"type": "blob", "count": 2}]}}) == []
+
+
+def test_released_aliens_never_release_aliens_themselves() -> None:
+    """C6.3: a release is one generation deep, so a made alien cannot release a splitter or a carrier."""
+    import json
+
+    from conftest import REPO
+
+    from shared.aliens import trait_problems
+
+    r4 = json.loads((REPO / "game-data" / "ruleset" / "r4.json").read_text())
+    assert trait_problems({"children": [{"type": "slime", "count": 2}]}, r4["aliens"]) == [
+        {"field": "traits.children[0].type", "rule": "releases_aliens"}
+    ]
+    assert (
+        trait_problems({"children": [{"type": "slimelet", "count": 2}, {"type": "mite", "count": 1}]}, r4["aliens"])
+        == []
+    )
+
+
+def test_the_ruleset_entry_carries_the_abilities_on_the_shared_heal_clock() -> None:
+    import json
+
+    from conftest import REPO
+
+    from shared.aliens import heal_period, ruleset_entry, stored_traits
+
+    r4 = json.loads((REPO / "game-data" / "ruleset" / "r4.json").read_text())
+    item = {**ZORP, "traits": stored_traits({"armour": 3, "healer": {"amount": 4, "radius": 1.5}})}
+    entry = ruleset_entry(item, 4, heal_period(r4))
+    assert entry["traits"] == {"armour": 3, "healer": {"amount": 4, "radius": 1.5, "period": 3.0}}
+    assert ruleset_entry(item, 1)  # mechanics 1 has no traits key at all
+    assert "traits" not in ruleset_entry(item, 1)

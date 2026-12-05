@@ -725,3 +725,28 @@ function scratchCopy(): string {
   cpSync(GAME_DATA_DIR, dir, { recursive: true });
   return dir;
 }
+
+describe("made aliens with abilities (AB1, ADR-0057)", () => {
+  const r4 = readJson(join(GAME_DATA_DIR, "ruleset", "r4.json")) as { version: string; aliens: Record<string, unknown> };
+  // The entry api/shared/aliens.py ruleset_entry writes for an armoured healer that releases Moon Blobs.
+  const made = {
+    name: "Zorp",
+    hp: 110,
+    speed: 1.1,
+    leak: 1,
+    bounty: 4,
+    traits: { armour: 3, healer: { amount: 4, radius: 1.5, period: 3.0 } },
+  };
+
+  it("a made alien's abilities parse as the catalogue's do", () => {
+    const withZorp = parseRuleset({ ...r4, version: "r4-a1", aliens: { ...r4.aliens, zorp: made } });
+    expect(withZorp.aliens["zorp"]?.traits).toEqual({ armour: 3, healer: { amount: 4, radius: 1.5, period: 3 } });
+    const carrier = { ...made, traits: { children: [{ type: "blob", count: 3 }] } };
+    expect(parseRuleset({ ...r4, version: "r4-a1", aliens: { ...r4.aliens, zorp: carrier } }).aliens["zorp"]?.traits.children).toEqual([{ type: "blob", count: 3 }]);
+  });
+
+  it("a healer off the shared clock is refused (why the maker has no period)", () => {
+    const off = { ...made, traits: { healer: { amount: 4, radius: 1.5, period: 2 } } };
+    expect(() => parseRuleset({ ...r4, version: "r4-a1", aliens: { ...r4.aliens, zorp: off } })).toThrow(/shares one clock/u);
+  });
+});

@@ -71,6 +71,7 @@ from shared.aliens import (
     TEMPLATE_ASSET,
     art_problems,
     asset_id,
+    heal_period,
     manifest_entry,
     name_ok,
     ruleset_entry,
@@ -671,7 +672,10 @@ class Publisher:
         new_ruleset = {
             **ruleset,
             "version": rv,
-            "aliens": {**ruleset["aliens"], alien_id: ruleset_entry(item, int(ruleset.get("mechanics", 1)))},
+            "aliens": {
+                **ruleset["aliens"],
+                alien_id: ruleset_entry(item, int(ruleset.get("mechanics", 1)), heal_period(ruleset)),
+            },
         }
         assets = dict(manifest_raw["assets"])
         assets[asset_id(alien_id)] = manifest_entry(item, manifest["assets"].get(TEMPLATE_ASSET))

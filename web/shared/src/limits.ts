@@ -285,7 +285,38 @@ export const LIMITS = {
       "min": 1,
       "max": 6
     },
-    "frames": 6
+    "frames": 6,
+    "traits": {
+      "$comment": "AB1 (owner 2026-12-05, ADR-0057): the abilities a made alien may have, from the six mechanics 4 runs (C6.1), inside bounds that keep every alien beatable without a particular astronaut (C6.5, C17.4). healer has no period: every healer shares the ruleset's one clock (C6.1), which the publisher copies. children: aliens of the live ruleset that release nothing themselves (C6.3). With children an alien may have health up to childrenHpMax, as the Alien Craft has.",
+      "max": 2,
+      "armour": {
+        "min": 1,
+        "max": 5
+      },
+      "bubbles": {
+        "min": 1,
+        "max": 4
+      },
+      "healer": {
+        "amount": {
+          "min": 2,
+          "max": 8
+        },
+        "radius": {
+          "min": 1,
+          "max": 2
+        },
+        "radiusStep": 0.5
+      },
+      "children": {
+        "count": {
+          "min": 1,
+          "max": 4
+        },
+        "kindsMax": 2
+      },
+      "childrenHpMax": 120
+    }
   },
   "ids": {
     "uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",

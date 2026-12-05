@@ -1,5 +1,5 @@
 # 0057. Alien abilities and a boss maker, from the abilities the game already has
-Status: Proposed · Date: 2026-12-05
+Status: Proposed (decisions 1-6 confirmed by owner 2026-12-05: "go with your recommendations") · Date: 2026-12-05
 
 Context: the owner, 2026-12-05: "plan the boss maker and alien abilities so we have it completely ready". The alien
 maker (AM1, ADR-0041) makes plain aliens only: `traits: {}` and stats inside limits.json `alienMaker`, a limit set
@@ -40,3 +40,7 @@ Consequences: no server rule changes (bounds are built from the ruleset by game-
 rebuilds them for every playable planet when a ruleset changes); new data in the alien item and a boss item; two admin
 pages; a renderer path for made bosses; a picture kind; balance runs at publish. Each publish is a new ruleset version
 (as AM1); saved runs keep theirs.
+
+Owner 2026-12-05, with the confirmation: "retain the ability to complete full levels with one click - if i have created
+aliens, bosses, backgrounds etc beforehand": Make the whole level for me and Make it all again use the owner's made
+aliens, bosses and backgrounds (AB5).
