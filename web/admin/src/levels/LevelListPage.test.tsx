@@ -54,35 +54,36 @@ describe("LevelListPage (Maps, LD22)", () => {
     expect(fake.planets.get("blob-rush")).toMatchObject({ name: "Blob Rush", status: "DRAFT" });
   });
 
-  it("lists maps with where they are for children, and makes an older Moon level its own map", async () => {
+  it("lists maps with where they are for children, and turns every older Moon level into a map in one go", async () => {
     fake.planets.set("ice-world", { planetId: "ice-world", name: "Ice World", status: "RELEASED", artSet: "moon" });
     await fake.api.createLevel(newLevel("ice-world", "Ice World", "moonbeam-campaign"), "ice-world");
-    await fake.api.createLevel(newLevel("lava", "Lava", "moonbeam-campaign"));
+    await fake.api.createLevel(newLevel("lava", "Lava", "moonbeam-campaign")); // on the Moon, published
     const lava = fake.levels.get("lava");
     if (lava !== undefined) lava.versions = [{ campaignVersion: "luna-1-a1", draftRevision: 0, sourceVersion: "luna-1-c2", publishedAt: "2026-11-19T02:13:19Z", by: "op" }];
-    const navigate = vi.fn();
-    render(<LevelListPage api={fake.api} navigate={navigate} />);
+    await fake.api.createLevel(newLevel("frost", "Frost", "blank")); // on the Moon, a draft
+    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     const maps = await screen.findByRole("region", { name: "Maps" });
     const iceRow = (await within(maps).findByRole("link", { name: "Ice World" })).closest("tr") as HTMLElement;
     await within(iceRow).findByText("On Home");
-    const moon = screen.getByRole("region", { name: "Older levels on the Moon" });
-    const lavaRow = within(moon).getByRole("link", { name: "Lava" }).closest("tr") as HTMLElement;
-    expect(within(lavaRow).getByText("Published on the Moon")).toBeTruthy();
+    expect(screen.queryByText(/Older levels on the Moon/u)).toBeNull(); // no planet section (owner 2026-12-05)
+    expect(within(maps).queryByRole("link", { name: "Lava" })).toBeNull();
+    expect(screen.getByText(/2 levels from before maps still belong to the Moon/u)).toBeTruthy();
 
-    // Published on the Moon: it stays, and a copy becomes the map.
-    fireEvent.click(within(lavaRow).getByRole("button", { name: "Make it its own map…" }));
-    const dialog = screen.getByRole("dialog", { name: "Make Lava its own map?" });
-    expect(within(dialog).getByText(/so it stays there/u)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Make it its own map" }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("#levels/lava-2"));
-    expect(fake.levels.get("lava")?.planetId).toBe("luna-1");
-    expect(fake.levels.get("lava-2")?.planetId).toBe("lava-2");
-    expect(fake.levels.get("lava-2")?.level.waves).toHaveLength(50);
-    expect(peekFlash()).toMatch(/^Lava was copied into a map of its own, lava-2\./u);
+    fireEvent.click(screen.getByRole("button", { name: "Turn them into maps…" }));
+    const dialog = screen.getByRole("dialog", { name: "Turn 2 older levels into maps?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Turn them into maps" }));
+    await waitFor(() => expect(peekFlash()).toMatch(/^2 older levels are maps now/u));
+    expect(fake.levels.get("frost")?.planetId).toBe("frost"); // the draft moved
+    expect(fake.levels.get("lava")?.planetId).toBe("luna-1"); // the published one stays for saved games...
+    expect(fake.levels.get("lava-map")?.planetId).toBe("lava-map"); // ...and its copy is the map
+    expect(fake.levels.get("lava-map")?.level.waves).toHaveLength(50);
+    expect(await within(maps).findByRole("link", { name: "Frost" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/from before maps/u)).toBeNull()); // nothing left on the Moon to show
   });
 
   it("says when the ID is taken, by a map or by the planet underneath one", async () => {
-    await fake.api.createLevel(newLevel("blob-rush", "Old", "blank"));
+    fake.planets.set("blob-rush", { planetId: "blob-rush", name: "Old", status: "DRAFT", artSet: "moon" });
+    await fake.api.createLevel(newLevel("blob-rush", "Old", "blank"), "blob-rush");
     fake.planets.set("fire-pit", { planetId: "fire-pit", name: "Fire Pit", status: "RELEASED", artSet: "moon" });
     render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     await screen.findByRole("link", { name: "Old" });
@@ -137,7 +138,8 @@ describe("LevelListPage (Maps, LD22)", () => {
   });
 
   it("deletes a draft after the confirm", async () => {
-    await fake.api.createLevel(newLevel("gone", "Gone", "blank"));
+    fake.planets.set("gone", { planetId: "gone", name: "Gone", status: "DRAFT", artSet: "moon" });
+    await fake.api.createLevel(newLevel("gone", "Gone", "blank"), "gone");
     render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     await screen.findByRole("link", { name: "Gone" });
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));

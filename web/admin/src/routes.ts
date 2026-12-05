@@ -84,11 +84,11 @@ export function hrefOf(route: Route): string {
 }
 
 /** The navigation tab a route belongs to. */
-export type Section = "activities" | "speech" | "pictures" | "levels" | "bank";
+export type Section = "activities" | "speech" | "pictures" | "levels" | "aliens" | "bank";
 
 export function sectionOf(route: Route): Section {
   if (route.page === "activity" || route.page === "new" || route.page === "drafts" || route.page === "publish") return "activities";
-  return route.page === "level" || route.page === "versions" || route.page === "aliens" ? "levels" : route.page;
+  return route.page === "level" || route.page === "versions" ? "levels" : route.page;
 }
 
 export const SECTIONS: readonly { readonly section: Section; readonly label: string; readonly href: string }[] = [
@@ -96,5 +96,6 @@ export const SECTIONS: readonly { readonly section: Section; readonly label: str
   { section: "speech", label: "Speech", href: "#speech" },
   { section: "pictures", label: "Pictures", href: "#pictures" },
   { section: "levels", label: "Maps", href: "#levels" }, // LD22: maps instead of planets
+  { section: "aliens", label: "Aliens", href: "#aliens" }, // owner 2026-12-05: its own tab (made aliens, and bosses from AB4)
   { section: "bank", label: "Bank status", href: "#bank" },
 ];

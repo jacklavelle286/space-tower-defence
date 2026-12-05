@@ -1,10 +1,10 @@
-// The maps and the older Moon levels (Gate M, LD22; ADR-0043): each map with whether it is on Home, and each level
-// made on the Moon before maps with "Make it its own map" (maps.ts). Replaces the levels grouped by planet (LD19).
+// The maps (Gate M, LD22; ADR-0043): each map with whether it is on Home. Levels made on the Moon before maps are not
+// listed (owner 2026-12-05: "get rid of that"): while any is left, one notice turns them all into maps (maps.ts).
 import { useRef, useState } from "react";
 import { describeError, type AdminApi, type LevelSummary, type PlanetSummary } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
 import { hrefOf } from "../routes";
-import { freeId, makeOwnMap, MAP_ID, onTheMoon, planetOf } from "./maps";
+import { freeId, makeOwnMap, MAP_ID, mapIdFor, onTheMoon, planetOf, stillOnTheMoon } from "./maps";
 
 type Props = {
   readonly api: Pick<AdminApi, "createPlanet" | "createLevel" | "moveLevel" | "getLevel" | "saveLevel">;
@@ -15,8 +15,8 @@ type Props = {
   readonly busy: boolean;
   readonly onBusy: (busy: boolean) => void;
   readonly onDelete: (levelId: string, trigger: HTMLButtonElement) => void;
-  /** A Moon level became a map: open it, with what to say. */
-  readonly onMadeMap: (levelId: string, text: string) => void;
+  /** The older levels were turned into maps (owner 2026-12-05): reload the list, with what to say (null: see the error). */
+  readonly onConverted: (message: string | null) => void;
 };
 
 /** Where a map is for children: on Home, a preview for testers, or not yet. */
@@ -26,121 +26,122 @@ export function homeText(planet: PlanetSummary | undefined): string {
   return "Not yet";
 }
 
-export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onMadeMap }: Props) {
-  const [making, setMaking] = useState<LevelSummary | null>(null);
+export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onConverted }: Props) {
+  const [confirming, setConfirming] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  useFocusReturn(making !== null, trigger);
+  useFocusReturn(confirming, trigger);
   const maps = items.filter((i) => !onTheMoon(i));
-  const moon = items.filter(onTheMoon);
+  const older = items.filter((i) => stillOnTheMoon(i, planetIds));
   const planetFor = (item: LevelSummary): PlanetSummary | undefined => planets.find((p) => p.planetId === planetOf(item));
 
-  const make = async (item: LevelSummary): Promise<void> => {
+  /** Owner 2026-12-05: every level from before maps becomes a map, in one go. A draft moves onto a map of its own
+   *  (its ID kept when it can be a map ID); a published one is copied into mapIdFor(id) and stays on the Moon. */
+  const convertAll = async (): Promise<void> => {
     onBusy(true);
     setError(null);
-    try {
-      const moves = item.status === "DRAFT" && MAP_ID.test(item.levelId) && !planetIds.has(item.levelId);
-      const id = await makeOwnMap(api, item, moves ? item.levelId : freeId(item.name, new Set([...levelIds, ...planetIds])));
-      setMaking(null);
-      onMadeMap(
-        id,
-        moves
-          ? `${item.name} is its own map now. Get it ready and publish it to put it on Home.`
-          : `${item.name} was copied into a map of its own, ${id}. Get it ready and publish it to put it on Home. The original stays on the Moon.`,
-      );
-    } catch (e) {
-      setError(describeError(e));
-    } finally {
-      onBusy(false);
+    const taken = new Set([...levelIds, ...planetIds]);
+    const failed: string[] = [];
+    for (const [i, item] of older.entries()) {
+      setProgress(`Turning ${item.name} into a map (${i + 1} of ${older.length})…`);
+      try {
+        const moves = item.status === "DRAFT" && MAP_ID.test(item.levelId) && !planetIds.has(item.levelId);
+        const id = moves ? item.levelId : item.status === "DRAFT" ? freeId(item.name, taken) : mapIdFor(item.levelId);
+        await makeOwnMap(api, item, id);
+        taken.add(id);
+      } catch (e) {
+        failed.push(`${item.name}: ${describeError(e)}`);
+      }
     }
+    setProgress(null);
+    setConfirming(false);
+    onBusy(false);
+    if (failed.length > 0) setError(`Not turned into maps: ${failed.join("; ")}`);
+    onConverted(failed.length === 0 ? `${older.length} older level${older.length === 1 ? " is" : "s are"} maps now. Get each ready and publish it to put it on Home.` : null);
   };
-
-  const rows = (list: readonly LevelSummary[], moonRows: boolean) => (
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">{moonRows ? "Status" : "For children"}</th>
-          <th scope="col">Updated</th>
-          <th scope="col">Drawings this month</th>
-          <th scope="col">
-            <span className="visually-hidden">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {list.map((item) => (
-          <tr key={item.levelId}>
-            <td>
-              <a href={hrefOf({ page: "level", id: item.levelId })}>{item.name}</a> <span className="muted">{item.levelId}</span>
-            </td>
-            <td>{moonRows ? (item.status === "DRAFT" ? "Draft" : "Published on the Moon") : homeText(planetFor(item))}</td>
-            <td>{item.updatedAt.slice(0, 16).replace("T", " ")}</td>
-            <td>{item.drawingsThisMonth ?? 0}</td>
-            <td className="row">
-              {moonRows && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={(e) => {
-                    trigger.current = e.currentTarget;
-                    setError(null);
-                    setMaking(item);
-                  }}
-                >
-                  Make it its own map…
-                </button>
-              )}
-              {item.status === "DRAFT" && (
-                <button type="button" disabled={busy} onClick={(e) => onDelete(item.levelId, e.currentTarget)}>
-                  Delete
-                </button>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 
   return (
     <>
       <section className="map-list" aria-labelledby="maps-heading">
         <h3 id="maps-heading">Maps</h3>
         <p className="muted">The Moon is the game&apos;s first map. Every map is its own adventure on Home, open to every child from the start.</p>
-        {maps.length === 0 ? <p>No maps of your own yet.</p> : rows(maps, false)}
+        {older.length > 0 && (
+          <p className="notice">
+            {older.length} level{older.length === 1 ? "" : "s"} from before maps still belong{older.length === 1 ? "s" : ""} to the Moon.{" "}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={(e) => {
+                trigger.current = e.currentTarget;
+                setError(null);
+                setConfirming(true);
+              }}
+            >
+              Turn them into maps…
+            </button>
+          </p>
+        )}
+        {error !== null && <p role="alert">{error}</p>}
+        {maps.length === 0 ? (
+          <p>No maps of your own yet.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">For children</th>
+                <th scope="col">Updated</th>
+                <th scope="col">Drawings this month</th>
+                <th scope="col">
+                  <span className="visually-hidden">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {maps.map((item) => (
+                <tr key={item.levelId}>
+                  <td>
+                    <a href={hrefOf({ page: "level", id: item.levelId })}>{item.name}</a> <span className="muted">{item.levelId}</span>
+                  </td>
+                  <td>{homeText(planetFor(item))}</td>
+                  <td>{item.updatedAt.slice(0, 16).replace("T", " ")}</td>
+                  <td>{item.drawingsThisMonth ?? 0}</td>
+                  <td className="row">
+                    {item.status === "DRAFT" && (
+                      <button type="button" disabled={busy} onClick={(e) => onDelete(item.levelId, e.currentTarget)}>
+                        Delete
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
-      {moon.length > 0 && (
-        <section className="map-list" aria-labelledby="moon-levels-heading">
-          <h3 id="moon-levels-heading">Older levels on the Moon</h3>
-          <p className="muted">Made before maps: they share the Moon&apos;s adventure. Make one its own map to give it its own place on Home.</p>
-          {rows(moon, true)}
-        </section>
-      )}
 
-      {making !== null && (
-        <ConfirmDialog labelledBy="own-map-heading" onCancel={() => !busy && setMaking(null)}>
+      {confirming && (
+        <ConfirmDialog labelledBy="own-maps-heading" onCancel={() => !busy && setConfirming(false)}>
           {(cancelRef) => (
             <>
-              <h3 id="own-map-heading">Make {making.name} its own map?</h3>
-              {making.status === "DRAFT" ? (
-                <p>
-                  It moves off the Moon onto its own map. If it has no 50 waves of its own, it gets the Moon&apos;s (Make it all again on its Map tab makes new
-                  ones).
-                </p>
-              ) : (
-                <p>
-                  It has been published on the Moon, so it stays there (games may be using it), and a copy becomes the new map. What it added to the Moon stays
-                  on the Moon until you retire it in Versions.
-                </p>
-              )}
-              {error !== null && <p role="alert">{error}</p>}
+              <h3 id="own-maps-heading">Turn {older.length} older level{older.length === 1 ? "" : "s"} into maps?</h3>
+              <p>
+                Each becomes its own map in this list. Unfinished ones move; published ones are copied (the original stays where saved games can still use it,
+                hidden from this page). A map without 50 waves of its own gets the Moon&apos;s; Make it all again on its Map tab makes new ones.
+              </p>
+              <ul>
+                {older.map((item) => (
+                  <li key={item.levelId}>{item.name}</li>
+                ))}
+              </ul>
+              {progress !== null && <p role="status">{progress}</p>}
               <div className="actions">
-                <button type="button" ref={cancelRef} disabled={busy} onClick={() => setMaking(null)}>
+                <button type="button" ref={cancelRef} disabled={busy} onClick={() => setConfirming(false)}>
                   Cancel
                 </button>
-                <button type="button" className="primary" disabled={busy} onClick={() => void make(making)}>
-                  Make it its own map
+                <button type="button" className="primary" disabled={busy} onClick={() => void convertAll()}>
+                  Turn them into maps
                 </button>
               </div>
             </>

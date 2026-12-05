@@ -19,6 +19,21 @@ export const planetOf = (item: Pick<LevelSummary, "planetId">): string => item.p
 /** A level made on the Moon before maps (it shares the Moon's adventure instead of having its own). */
 export const onTheMoon = (item: Pick<LevelSummary, "planetId">): boolean => planetOf(item) === MOON;
 
+/**
+ * The map a published level from before maps is copied into (owner 2026-12-05: "turn them all into maps"): its own ID
+ * with "-map", cut to fit. Fixed, so the Maps page can tell which older levels already have their map: a published
+ * level stays on the Moon (saved games may use it) and is hidden once its copy exists.
+ */
+export function mapIdFor(levelId: string): string {
+  const base = levelId.slice(0, MAP_ID_MAX - 4).replace(/-+$/u, "");
+  return `${base}-map`;
+}
+
+/** An older Moon level that still needs its own map: a draft (it moves), or a published level with no copy yet. */
+export function stillOnTheMoon(item: Pick<LevelSummary, "planetId" | "status" | "levelId">, planetIds: ReadonlySet<string>): boolean {
+  return onTheMoon(item) && (item.status === "DRAFT" || !planetIds.has(mapIdFor(item.levelId)));
+}
+
 /** A free ID from a name: "<slug>", then "<slug>-2", "-3"… (at most MAP_ID_MAX). */
 export function freeId(name: string, taken: ReadonlySet<string>): string {
   const slug = name
