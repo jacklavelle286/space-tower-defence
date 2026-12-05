@@ -164,9 +164,9 @@ variable "lambda_artifacts" {
 # Pictures and cost (Phases 42a, 42b). Defaults here, not in the env files: a change is a reviewed commit and a release.
 
 variable "picture_daily_cap" {
-  description = "Picture generations allowed per Europe/London day, counted in DynamoDB by admin-api (R38). 0 switches drawing off. Owner decision 2026-11-16: 100."
+  description = "Picture generations allowed per Europe/London day, counted in DynamoDB by admin-api (R38). 0 switches drawing off. Owner decision 2026-11-16: 100; raised 2026-12-05 to 1000 for AI drafting of whole years (one place per drafting job)."
   type        = number
-  default     = 100
+  default     = 1000
 
   validation {
     condition     = var.picture_daily_cap >= 0 && floor(var.picture_daily_cap) == var.picture_daily_cap
@@ -175,9 +175,9 @@ variable "picture_daily_cap" {
 }
 
 variable "picture_monthly_cap" {
-  description = "Picture generations allowed per Europe/London calendar month (R38). 0 switches drawing off. Owner decision 2026-11-16: 150, which keeps the worst case near GBP 47 a month."
+  description = "Picture generations allowed per Europe/London calendar month (R38). 0 switches drawing off. Owner decision 2026-11-16: 150 (worst case near GBP 47 a month); raised 2026-12-05 to 10000 (\"loads of api credits\"): the OpenAI project budget is the backstop."
   type        = number
-  default     = 150
+  default     = 10000
 
   validation {
     condition     = var.picture_monthly_cap >= 0 && floor(var.picture_monthly_cap) == var.picture_monthly_cap

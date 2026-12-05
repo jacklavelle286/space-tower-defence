@@ -208,8 +208,8 @@ run "function_settings_and_caps" {
   }
 
   assert {
-    condition     = var.picture_daily_cap == 100 && var.picture_monthly_cap == 150 && var.monthly_budget_usd == 65
-    error_message = "owner decisions 2026-11-16: daily cap 100, monthly cap 150, budget USD 65"
+    condition     = var.picture_daily_cap == 1000 && var.picture_monthly_cap == 10000 && var.monthly_budget_usd == 65
+    error_message = "owner decisions: daily cap 1000 and monthly cap 10000 (2026-12-05, AI drafting), budget USD 65 (2026-11-16)"
   }
 
   assert {
