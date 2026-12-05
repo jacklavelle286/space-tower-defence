@@ -499,6 +499,20 @@ describe("Library", () => {
     expect(fake.pictures.has(fox.id)).toBe(true);
   });
 
+  it("renames a picture drawn from a long prompt (R65)", async () => {
+    const sun = fake.seedPicture("a friendly yellow sun with rays", "APPROVED", "GENERATED");
+    await openPage("library");
+    fireEvent.click(screen.getByRole("button", { name: "a friendly yellow sun with rays (Approved)" }));
+    const details = await screen.findByRole("region", { name: "Picture: a friendly yellow sun with rays" });
+    const rename = within(details).getByRole("button", { name: "Rename" }) as HTMLButtonElement;
+    expect(rename.disabled).toBe(true); // nothing changed yet
+    fireEvent.change(within(details).getByLabelText("Name"), { target: { value: "  Sun " } });
+    fireEvent.click(rename);
+    expect(await screen.findByText('Renamed to "Sun".')).toBeTruthy();
+    expect(fake.callsNamed("renamePicture").map((c) => c.args)).toEqual([[sun.id, "Sun"]]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sun (Approved)" })).toBeTruthy());
+  });
+
   it("deletes an unused picture after the confirm", async () => {
     const fox = fake.seedPicture("Fox");
     await openPage("library");

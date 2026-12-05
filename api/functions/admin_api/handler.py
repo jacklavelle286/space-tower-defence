@@ -194,6 +194,7 @@ ROUTES: dict[str, str] = {
     "PUT /api/admin/levels/{id}/planet": OPERATOR,
     "POST /api/admin/draft-jobs": OPERATOR,  # YG3: AI drafting (shared/draft_admin.py)
     "GET /api/admin/draft-jobs/{jobId}": OPERATOR,
+    "PATCH /api/admin/pictures/{id}": OPERATOR,  # R65: rename a picture (owner 2026-12-05)
 }
 
 DRAFT_MAX_BYTES: int = LIMITS["bodyMaxBytes"]["adminActivityDraft"]  # 64 KB for PUT .../draft (G §12)

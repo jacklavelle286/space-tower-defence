@@ -25,7 +25,7 @@ export class ApiError extends Error {
 }
 
 export type Request = (
-  method: "GET" | "POST" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ) => Promise<unknown>;
@@ -629,6 +629,9 @@ export function adminApi(request: Request) {
     /** R36: approves a draft. Refused unless the operator ticked "no letters, numbers or words". */
     approvePicture: (pictureId: string, body: { textFree: true; name?: string }) =>
       request("POST", `/admin/pictures/${id(pictureId)}/approve`, body) as Promise<PictureSaved>,
+    /** R65 (owner 2026-12-05): a new name for a draft or an approved picture (names are labels; uses go by ID). */
+    renamePicture: (pictureId: string, name: string) =>
+      request("PATCH", `/admin/pictures/${id(pictureId)}`, { name }) as Promise<PictureSaved>,
     /** R37: deletes a draft, or an approved picture no activity uses (removes the served file too). 400 with
      * `picture_in_use` problems (read them with pictureUsers) while an activity draft or version names it. */
     deletePicture: (pictureId: string) =>

@@ -526,6 +526,46 @@ def make_picture_handlers(
             raise invalid([problem("textFree", "not_text_free")])
         return json_response(200, {"picture": picture_view(approve(picture_id, request.caller.sub, name))})
 
+    def rename_picture(request: Request) -> dict[str, Any]:
+        """R65 (owner 2026-12-05): a new name for a draft or an approved picture. Names are labels only (activities,
+        aliens and maps refer to a picture by its ID), so nothing else changes. One audit item per rename."""
+        picture_id = _picture_path_id(request)
+        request.log.update(pictureId=picture_id, action="picture-rename")
+        body = json_object(request.event)
+        _only_fields(body, {"name"}, {"name"})
+        name = body["name"].strip() if isinstance(body["name"], str) else None
+        if not text_ok(name, 1, NAME_MAX):
+            raise invalid([problem("name", "length")])
+        content = table()
+        moment = now()
+        audit_pk, audit_sk = audit_key(moment, f"{picture_id}#rename")
+        failed = transact(
+            content,
+            [
+                content.update_action(
+                    PIC_PK,
+                    picture_id,
+                    update="SET #name = :name",
+                    names={"#name": "name", "#pk": "pk"},
+                    values={":name": name},
+                    condition="attribute_exists(#pk)",
+                ),
+                content.put_action(
+                    audit_item(audit_pk, audit_sk, "picture-rename", request.caller.sub, moment, pictureId=picture_id),
+                    condition="attribute_not_exists(#pk)",
+                    names={"#pk": "pk"},
+                ),
+            ],
+        )
+        if failed is not None:
+            if failed[0] == "ConditionalCheckFailed":
+                raise ApiError("NOT_FOUND")
+            raise ApiError("THROTTLED")
+        header = content.get_item(PIC_PK, picture_id)
+        if header is None:
+            raise ApiError("NOT_FOUND")
+        return json_response(200, {"picture": picture_view(header)})
+
     def delete_picture(request: Request) -> dict[str, Any]:
         picture_id = _picture_path_id(request)
         request.log.update(pictureId=picture_id, action="picture-delete")
@@ -918,6 +958,7 @@ def make_picture_handlers(
         "POST /api/admin/pictures": add_picture,
         "GET /api/admin/pictures/{id}": get_picture,
         "POST /api/admin/pictures/{id}/approve": approve_picture,
+        "PATCH /api/admin/pictures/{id}": rename_picture,
         "DELETE /api/admin/pictures/{id}": delete_picture,
         "POST /api/admin/picture-jobs": start_job,
         "GET /api/admin/picture-jobs/{jobId}": poll_job,

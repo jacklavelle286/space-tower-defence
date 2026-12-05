@@ -6,7 +6,7 @@
 //
 // Picture kinds (Gate P2): each tile says what the picture is for, and the "Kind" filter shows one kind. A picture
 // saved before kinds reads as "Activity picture (one object)", as admin-api reads it.
-import { isActivityPictureKind, pictureKindLabel, pictureKindOf, type PictureKindId } from "@scd/shared";
+import { isActivityPictureKind, LIMITS, pictureKindLabel, pictureKindOf, type PictureKindId } from "@scd/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, pictureUsers, type AdminApi, type PictureDetail, type PictureSource, type PictureState, type PictureSummary } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
@@ -222,6 +222,7 @@ function PictureDetails({
             {detail?.picture.description !== undefined && <> · asked for “{detail.picture.description}”</>}
           </p>
           <p className="muted">ID: {summary.id}</p>
+          <RenamePicture api={api} picture={summary} onRenamed={(done) => onChanged(done, false)} />
           {detail !== null && (
             <p>
               {usedBy.length === 0 ? (
@@ -269,6 +270,39 @@ function PictureDetails({
         </div>
       </div>
     </section>
+  );
+}
+
+/** R65 (owner 2026-12-05): a drawing is named after the words it was asked for; this gives it a short name. */
+function RenamePicture({ api, picture, onRenamed }: { readonly api: AdminApi; readonly picture: PictureSummary; readonly onRenamed: (message: string) => void }) {
+  const [name, setName] = useState(picture.name);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = name.trim();
+  const changed = trimmed !== picture.name && trimmed.length > 0 && trimmed.length <= LIMITS.picture.nameMaxLength;
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = await api.renamePicture(picture.id, trimmed);
+      onRenamed(`Renamed to "${saved.picture.name}".`);
+    } catch (failure) {
+      setError(pictureError(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <p className="actions">
+      <label>
+        Name{" "}
+        <input type="text" value={name} maxLength={LIMITS.picture.nameMaxLength} onChange={(e) => setName(e.target.value)} />
+      </label>{" "}
+      <button type="button" disabled={busy || !changed} onClick={() => void save()}>
+        Rename
+      </button>
+      {error !== null && <span className="error"> {error}</span>}
+    </p>
   );
 }
 

@@ -331,6 +331,15 @@ export class FakeAdminApi {
       stored.url = `/pictures/v1/${pictureId}.png`;
       return { picture: this.publicPicture(stored) };
     },
+    renamePicture: async (pictureId, name) => {
+      this.record("renamePicture", pictureId, name);
+      const stored = this.pictures.get(pictureId);
+      if (stored === undefined) throw new ApiError(404, "NOT_FOUND");
+      const trimmed = name.trim();
+      if (trimmed.length < 1 || trimmed.length > 40) throw new ApiError(400, "VALIDATION_FAILED", [{ field: "name", rule: "length" }]);
+      stored.name = trimmed;
+      return { picture: this.publicPicture(stored) };
+    },
     deletePicture: async (pictureId) => {
       this.record("deletePicture", pictureId);
       const users = this.pictureUsers[pictureId] ?? [];

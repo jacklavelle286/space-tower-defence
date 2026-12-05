@@ -1337,3 +1337,32 @@ def test_a_picture_a_published_asset_manifest_draws_with_cannot_be_deleted(api: 
     assert api.pcall(GET, id=picture_id)[1]["usedBy"] == ["manifest:m2"]
     status, body = api.pcall(DELETE, id=picture_id)
     assert status == 400 and body["error"]["details"] == [{"field": "usedBy.manifest:m2", "rule": "picture_in_use"}]
+
+
+# --- R65 rename a picture (owner 2026-12-05) -------------------------------------------------------------------------
+
+RENAME = "PATCH /api/admin/pictures/{id}"
+
+
+def test_a_draft_or_an_approved_picture_can_be_renamed(api: Pictures) -> None:
+    status, body = api.upload(name="a friendly yellow sun with rays")  # the prompt, as a drawing names it
+    draft_id = body["picture"]["id"]
+    status, body = api.pcall(RENAME, {"name": "  Sun  "}, id=draft_id)
+    assert status == 200 and body["picture"]["name"] == "Sun" and body["picture"]["state"] == "DRAFT"
+    approved = approved_picture(api, other_png())
+    status, body = api.pcall(RENAME, {"name": "Moon base"}, id=approved)
+    assert status == 200 and body["picture"]["name"] == "Moon base" and body["picture"]["state"] == "APPROVED"
+    assert api.pcall(GET, id=approved)[1]["picture"]["name"] == "Moon base"
+    assert len(audits(api, "picture-rename")) == 2
+
+
+@pytest.mark.parametrize(
+    "body", [{"name": ""}, {"name": "   "}, {"name": "x" * 41}, {"name": 5}, {}, {"name": "ok", "x": 1}]
+)
+def test_a_bad_name_is_refused(api: Pictures, body: dict) -> None:
+    picture_id = api.upload()[1]["picture"]["id"]
+    assert api.pcall(RENAME, body, id=picture_id)[0] == 400
+
+
+def test_renaming_a_missing_picture_is_404(api: Pictures) -> None:
+    assert api.pcall(RENAME, {"name": "Sun"}, id="lib-" + "0" * 32)[0] == 404
