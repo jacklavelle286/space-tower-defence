@@ -112,7 +112,7 @@ export function MapMaker({ level, libraryDecorations, onMake, firstSeed }: Props
       />
       <label htmlFor={`${id}-source`}>Decorations from</label>
       <select id={`${id}-source`} value={source} onChange={(e) => setSource(e.target.value as DecorationSource)}>
-        <option value="repo">Moon decorations</option>
+        <option value="repo">Built-in decorations</option>
         <option value="library" disabled={libraryDecorations.length === 0}>
           My decorations
         </option>

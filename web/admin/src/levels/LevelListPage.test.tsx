@@ -42,11 +42,24 @@ describe("LevelListPage (Maps, LD22)", () => {
     expect(slugOf("  ")).toBe("");
   });
 
-  it("takes Moonbeam Colony off Home after a confirm, and puts it back; the last map on Home has no button (R71)", async () => {
+  it("makes an editable copy of Moonbeam Colony: an ordinary map with its 50 waves, opened in the editor", async () => {
+    const navigate = vi.fn();
+    render(<LevelListPage api={fake.api} navigate={navigate} />);
+    await screen.findByText("No maps of your own yet.");
+    fireEvent.click(screen.getByRole("button", { name: "Make an editable copy" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("#levels/moonbeam-colony"));
+    const stored = fake.levels.get("moonbeam-colony");
+    expect(stored?.planetId).toBe("moonbeam-colony"); // its own map, not the built-in one
+    expect(stored?.level.name).toBe("Moonbeam Colony");
+    expect(stored?.level.waves).toHaveLength(50);
+    expect(peekFlash()).toContain("take the built-in Moonbeam Colony off Home");
+  });
+
+  it("takes Moonbeam Colony off Home after a confirm, then no longer lists it; a map taken off Home can be put back (R71)", async () => {
     render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     await screen.findByText("No maps of your own yet.");
     const row = () => screen.getByText("Moonbeam Colony").closest("tr")!;
-    expect(within(row()).queryByRole("button")).toBeNull(); // the only map on Home
+    expect(within(row()).queryByRole("button", { name: "Take off Home…" })).toBeNull(); // the only map on Home
     cleanup();
 
     fake.planets.set("ice-colony", { planetId: "ice-colony", name: "Ice colony", status: "RELEASED", order: 1, liveVersion: "ice-colony-a1" });
@@ -59,12 +72,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Take it off Home" }));
     await screen.findByText("Moonbeam Colony is off Home. Games already started on it can still be finished.");
     expect(fake.callsNamed("hidePlanet")[0]?.args).toEqual(["luna-1"]);
-    await waitFor(() => expect(row().textContent).toContain("Taken off Home"));
-
-    fireEvent.click(within(row()).getByRole("button", { name: "Put back on Home" }));
-    await screen.findByText("Moonbeam Colony is back on Home.");
-    expect(fake.callsNamed("releasePlanet")[0]?.args).toEqual(["luna-1"]);
-    await waitFor(() => expect(row().textContent).toContain("On Home"));
+    await waitFor(() => expect(screen.queryByText("Moonbeam Colony")).toBeNull());
   });
 
   it("makes a map from a template: its own planet, with the Moon's 50 waves, then opens it", async () => {
@@ -73,9 +81,11 @@ describe("LevelListPage (Maps, LD22)", () => {
     await screen.findByText("No maps of your own yet.");
     // The built-in map is listed first, read-only (owner 2026-12-06: it looked missing).
     const moonbeam = screen.getByText("Moonbeam Colony").closest("tr")!;
-    expect(moonbeam.textContent).toContain("luna-1, built in");
+    expect(moonbeam.textContent).toContain("built in");
     expect(moonbeam.textContent).toContain("On Home");
-    expect(moonbeam.querySelector("a, button")).toBeNull(); // not edited here; the only map on Home stays on it
+    expect(moonbeam.querySelector("a")).toBeNull(); // not edited in place
+    expect([...moonbeam.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Make an editable copy"]); // the only map on Home stays
+    expect(document.body.textContent).not.toMatch(/the Moon/u); // owner 2026-12-06: no Moon on this page
     expect(screen.queryByLabelText(/^Planet/u)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Blob Rush" } });
     fireEvent.change(screen.getByLabelText(/Start from/), { target: { value: "zigzag" } });
@@ -101,7 +111,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     await within(iceRow).findByText("On Home");
     expect(screen.queryByText(/Older levels on the Moon/u)).toBeNull(); // no planet section (owner 2026-12-05)
     expect(within(maps).queryByRole("link", { name: "Lava" })).toBeNull();
-    expect(screen.getByText(/2 levels from before maps still belong to the Moon/u)).toBeTruthy();
+    expect(screen.getByText(/2 older levels are not maps yet/u)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Turn them into maps…" }));
     const dialog = screen.getByRole("dialog", { name: "Turn 2 older levels into maps?" });

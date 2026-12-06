@@ -1,7 +1,9 @@
 // The maps (Gate M, LD22; ADR-0043): each map with whether it is on Home. Levels made on the Moon before maps are not
 // listed (owner 2026-12-05: "get rid of that"): while any is left, one notice turns them all into maps (maps.ts). The
-// built-in Moonbeam Colony is shown first (owner 2026-12-06 asked why it was missing): it ships in game-data/, not in
-// the admin's levels, so it is copied, never edited here. Any map on Home can be taken off it (R71; owner 2026-12-06:
+// built-in Moonbeam Colony is shown first while it is on Home (owner 2026-12-06 asked why it was missing): it ships in
+// game-data/, not in the admin's levels, so Make an editable copy turns it into an ordinary map (owner 2026-12-06:
+// "remove all prior references to the moon ... completely editable standalone maps"), and once taken off Home it is
+// no longer listed. The page never says "the Moon". Any map on Home can be taken off it (R71; owner 2026-12-06:
 // "I want all games to be handled through the admin portal") and put back (R56); games already started on it go on.
 import { useRef, useState } from "react";
 import { describeError, type AdminApi, type LevelSummary, type PlanetSummary } from "../api";
@@ -25,6 +27,8 @@ type Props = {
   readonly onConverted: (message: string | null) => void;
   /** A map was taken off Home or put back: reload the maps. */
   readonly onHomeChanged: () => void;
+  /** Make an editable map from the built-in Moonbeam Colony (owner 2026-12-06: "completely editable standalone maps"). */
+  readonly onEditBuiltIn: () => void;
 };
 
 /** Where a map is for children: on Home, a preview for testers, or not yet. */
@@ -35,7 +39,7 @@ export function homeText(planet: PlanetSummary | undefined): string {
   return "Not yet";
 }
 
-export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onConverted, onHomeChanged }: Props) {
+export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onConverted, onHomeChanged, onEditBuiltIn }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -137,10 +141,10 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
     <>
       <section className="map-list" aria-labelledby="maps-heading">
         <h3 id="maps-heading">Maps</h3>
-        <p className="muted">The Moon is the game&apos;s first map. Every map is its own adventure on Home, open to every child from the start.</p>
+        <p className="muted">Every map is its own adventure on Home, open to every child from the start.</p>
         {older.length > 0 && (
           <p className="notice">
-            {older.length} level{older.length === 1 ? "" : "s"} from before maps still belong{older.length === 1 ? "s" : ""} to the Moon.{" "}
+            {older.length} older level{older.length === 1 ? " is" : "s are"} not {older.length === 1 ? "a map" : "maps"} yet.{" "}
             <button
               type="button"
               disabled={busy}
@@ -169,16 +173,23 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>
-                {MOONBEAM_NAME} <span className="muted">{MOON}, built in</span>
-              </td>
-              <td>{moonbeam === undefined ? "On Home" : homeText(moonbeam)}</td>
-              <td colSpan={2} className="muted">
-                Part of the game itself, so it is not changed here. To make your own version, use New map with &ldquo;Copy Moonbeam map and campaign&rdquo;.
-              </td>
-              <td className="row">{homeButton(moonbeam, MOON, MOONBEAM_NAME)}</td>
-            </tr>
+            {moonbeam?.status !== "HIDDEN" && (
+              <tr>
+                <td>
+                  {MOONBEAM_NAME} <span className="muted">built in</span>
+                </td>
+                <td>On Home</td>
+                <td colSpan={2} className="muted">
+                  Built into the game, so it cannot be changed here. Make an editable copy, publish it and put it on Home, then take this one off Home.
+                </td>
+                <td className="row">
+                  <button type="button" disabled={busy} onClick={onEditBuiltIn}>
+                    Make an editable copy
+                  </button>
+                  {homeButton(moonbeam, MOON, MOONBEAM_NAME)}
+                </td>
+              </tr>
+            )}
             {maps.map((item) => (
               <tr key={item.levelId}>
                 <td>
@@ -231,7 +242,7 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
               <h3 id="own-maps-heading">Turn {older.length} older level{older.length === 1 ? "" : "s"} into maps?</h3>
               <p>
                 Each becomes its own map in this list. Unfinished ones move; published ones are copied (the original stays where saved games can still use it,
-                hidden from this page). A map without 50 waves of its own gets the Moon&apos;s; Make it all again on its Map tab makes new ones.
+                hidden from this page). A map without 50 waves of its own gets the starter 50; Make it all again on its Map tab makes new ones.
               </p>
               <ul>
                 {older.map((item) => (

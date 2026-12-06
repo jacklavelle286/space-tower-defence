@@ -8,7 +8,7 @@ import { loadLiveBase } from "./liveBase";
 import { loadCast, NO_CAST, type Cast } from "./maker/cast";
 import { LevelMaker } from "./maker/LevelMaker";
 import { MapList } from "./MapList";
-import { createMap, emptyPlanet, MAP_ID, MAP_ID_MAX } from "./maps";
+import { createMap, emptyPlanet, freeId, MAP_ID, MAP_ID_MAX } from "./maps";
 
 // Admin → Maps (Gate M, LD3; maps instead of planets, LD22 and ADR-0043): the maps (each its own adventure on Home)
 // and the older levels made on the Moon (MapList.tsx), New map made whole (LD18, maker/) or from a template, Upload
@@ -194,7 +194,7 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
           <LevelMaker levelId={id} name={name.trim()} ready={idOk && nameOk && !busy} onMade={(level, notes) => create(level, notes.join(" "))} cast={cast} {...maker} />
         ) : (
           <>
-            <p className="muted">A map that starts without waves of its own gets the Moon&apos;s 50 (Make it all again on its Map tab makes new ones).</p>
+            <p className="muted">A map that starts without waves of its own gets the starter 50 (Make it all again on its Map tab makes new ones).</p>
             <button type="submit" disabled={!idOk || !nameOk || busy}>
               Create
             </button>
@@ -234,6 +234,12 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
             setDeleting(target);
           }}
           onHomeChanged={reloadPlanets}
+          onEditBuiltIn={() =>
+            void create(
+              newLevel(freeId("Moonbeam Colony", new Set([...levelIds, ...planetIds])), "Moonbeam Colony", "moonbeam-campaign"),
+              "An editable copy of Moonbeam Colony, with its 50 waves. Publish it and put it on Home, then take the built-in Moonbeam Colony off Home on the Maps page.",
+            )
+          }
           onConverted={(text) => {
             if (text !== null) setFlash(text);
             load();
