@@ -4,7 +4,23 @@ import { parseRuleset, type Ruleset } from "@scd/game-core";
 import { describe, expect, it } from "vitest";
 import { newBossFields, rulesetBoss } from "../bosses/bossForm";
 import { REPO_RULESET, currentRulesetRaw } from "../levelFile";
-import { AUTO, AUTO_CHOICE, backdropFor, bossesFor, bossNotes, BUILT_IN, BUILT_IN_CHOICE, builtInBosses, choiceFromLevel, madeAliens, type Cast } from "./cast";
+import {
+  astronautChoiceFromLevel,
+  astronautsFor,
+  AUTO,
+  AUTO_CHOICE,
+  backdropFor,
+  bossesFor,
+  bossNotes,
+  BUILT_IN,
+  BUILT_IN_CHOICE,
+  builtInBosses,
+  choiceFromLevel,
+  madeAliens,
+  madeAstronauts,
+  madeAstronautsFor,
+  type Cast,
+} from "./cast";
 
 const FIVE = ["boss1", "boss2", "boss3", "boss4", "boss5"];
 
@@ -70,5 +86,63 @@ describe("cast", () => {
     const waves = [10, 20, 30].map((wave) => ({ wave, groups: [{ type: "blob" }, { type: wave === 30 ? "grumble" : `boss${wave / 10}` }] }));
     expect(choiceFromLevel(ruleset, { waves, map: { art: { backdrop: "pic-a" } } })).toEqual({ bosses: { 10: BUILT_IN, 20: BUILT_IN, 30: "grumble" }, backdrop: "pic-a" });
     expect(choiceFromLevel(ruleset, { map: { art: { backdrop: null } } })).toEqual({ bosses: {}, backdrop: BUILT_IN });
+  });
+});
+
+describe("astronauts (AS4)", () => {
+  /** The live ruleset after the owner published Gizmo (a copy of Juno), Ozzy (a blast like Juno, but an O, as Orion)
+   *  and Jet (a one-alien astronaut with a short reach, so it plays like Nova). */
+  function withAstronauts(): Ruleset {
+    const raw = currentRulesetRaw() as { classes: Record<string, Record<string, unknown>> };
+    const copy = (from: string, name: string) => ({ ...raw.classes[from], name, role: "Made for a test" });
+    return parseRuleset({ ...raw, classes: { ...raw.classes, gizmo: copy("juno", "Gizmo"), ozzy: copy("juno", "Ozzy"), jet: copy("nova", "Jet") } });
+  }
+  const ruleset = withAstronauts();
+  const SIX = ["nova", "pip", "juno", "orion", "mira", "sol"];
+
+  it("knows my astronauts and the one each plays like", () => {
+    expect(madeAstronauts(ruleset)).toEqual(["gizmo", "jet", "ozzy"]);
+    expect(madeAstronauts(REPO_RULESET)).toEqual([]);
+    expect(madeAstronautsFor(ruleset, "juno")).toEqual(["gizmo", "ozzy"]);
+    expect(madeAstronautsFor(ruleset, "pip")).toEqual([]);
+  });
+
+  it("left to the maker, one of mine like Juno takes Juno's place, never one whose letter is taken", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { classes, notes } = astronautsFor(ruleset, SIX, AUTO_CHOICE, seed);
+      // Ozzy starts with O, as Orion does, so when the number picks Ozzy, Juno stays.
+      if (classes.includes("gizmo")) {
+        expect(classes).toEqual(["nova", "pip", "gizmo", "orion", "mira", "sol"]);
+        expect(notes).toEqual(["Your astronauts: Gizmo (in place of Juno)."]);
+      } else {
+        expect(classes).toEqual(SIX);
+        expect(notes).toEqual(["Ozzy starts with the same letter as Orion, so Juno stays."]);
+      }
+      expect(astronautsFor(ruleset, SIX, AUTO_CHOICE, seed)).toEqual({ classes, notes });
+    }
+    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => astronautsFor(ruleset, SIX, AUTO_CHOICE, seed).classes[2]))).toEqual(new Set(["gizmo", "juno"]));
+    expect(astronautsFor(REPO_RULESET, SIX, AUTO_CHOICE, 3)).toEqual({ classes: SIX, notes: [] });
+  });
+
+  it("keeps the six when asked, takes a chosen one anywhere, and never the same one twice", () => {
+    expect(astronautsFor(ruleset, SIX, BUILT_IN_CHOICE, 3).classes).toEqual(SIX);
+    const chosen = astronautsFor(ruleset, SIX, { bosses: {}, astronauts: { juno: "jet", pip: "gizmo", sol: "gizmo" }, backdrop: AUTO }, 3);
+    expect(chosen.classes).toEqual(["nova", "gizmo", "jet", "orion", "mira", "sol"]);
+    expect(chosen.notes).toEqual(["Your astronauts: Gizmo (in place of Pip), Jet (in place of Juno).", "Gizmo is already in, so Sol stays."]);
+    // In Sol's place Jet would meet Juno: the same first letter.
+    expect(astronautsFor(ruleset, SIX, { bosses: {}, astronauts: { sol: "jet", juno: BUILT_IN }, backdrop: AUTO }, 3)).toEqual({ classes: SIX, notes: ["Jet starts with the same letter as Juno, so Sol stays."] });
+    expect(astronautsFor(ruleset, SIX, { bosses: {}, astronauts: { juno: "gone" }, backdrop: AUTO }, 3).classes).toEqual(SIX); // no longer live
+  });
+
+  it("Make it all again keeps the open level's astronauts", () => {
+    const level = (classes: string[]) => ({ map: { art: { backdrop: null } }, waveSets: { campaign: { classes } } });
+    expect(choiceFromLevel(ruleset, level(["nova", "gizmo", "jet", "orion", "mira", "sol"])).astronauts).toEqual({
+      pip: "jet",
+      juno: "gizmo",
+      orion: BUILT_IN,
+      mira: BUILT_IN,
+      sol: BUILT_IN,
+    });
+    expect(astronautChoiceFromLevel(ruleset, SIX)).toEqual({ pip: BUILT_IN, juno: BUILT_IN, orion: BUILT_IN, mira: BUILT_IN, sol: BUILT_IN });
   });
 });

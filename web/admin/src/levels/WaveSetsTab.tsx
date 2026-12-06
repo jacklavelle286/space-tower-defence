@@ -1,3 +1,4 @@
+import { isBuiltInClass, MAX_ASTRONAUTS } from "@scd/game-core";
 import { LIMITS } from "@scd/shared";
 import { TILE_PX } from "@scd/shared/map";
 import { useState } from "react";
@@ -9,6 +10,10 @@ import { currentRuleset, liveBase, problemText, type LevelProblem } from "./leve
 // Challenges: a name, 2-8 waves (campaign wave numbers or this level's challenge waves), credits, colony health,
 // classes, how many pads are open, and astronauts already at their posts (presets, shown on a mini map). Every input
 // keeps to the friendly ranges in contracts/limits.json. Badges: none in v1 (scope §5).
+//
+// AS4 (ADR-0059 decision 5): the campaign picks its astronauts too. A level offers at most six (the shop's row), each
+// with its own first letter (the shop's keys), and the campaign always Nova; the owner's made astronauts are marked
+// "(yours)". The test players buy a made astronaut where their plan has its twin, so the publish checks include it.
 
 type Props = {
   readonly level: LevelFile;
@@ -17,7 +22,36 @@ type Props = {
 };
 
 const R = LIMITS.levelDesigner;
-const classes = () => Object.entries(currentRuleset().classes).map(([id, c]) => ({ id, name: c.name, defaultTargeting: c.defaultTargeting }));
+/** The ruleset's astronauts in unlock order (the shop's), the built-in ones first at the same wave. */
+const classes = () =>
+  Object.entries(currentRuleset().classes)
+    .map(([id, c]) => ({ id, name: c.name, defaultTargeting: c.defaultTargeting, unlock: c.unlockAfterWave, builtIn: isBuiltInClass(id) }))
+    .sort((a, b) => a.unlock - b.unlock || Number(b.builtIn) - Number(a.builtIn));
+/** An astronaut's name, with "(yours)" for one made in the portal. */
+const nameOf = (id: string): string => `${currentRuleset().classes[id]?.name ?? id}${isBuiltInClass(id) ? "" : " (yours)"}`;
+
+/** The astronauts a wave set offers: ticks in the ruleset's order. The campaign always has Nova. */
+function AstronautPicks({ set, campaign, onChange }: { set: LevelWaveSet; campaign: boolean; onChange: (set: LevelWaveSet) => void }) {
+  return (
+    <fieldset>
+      <legend>
+        Astronauts offered ({set.classes.length} of at most {MAX_ASTRONAUTS})
+      </legend>
+      {classes().map((c) => (
+        <label key={c.id} className="inline">
+          <input
+            type="checkbox"
+            checked={set.classes.includes(c.id)}
+            disabled={campaign && c.id === "nova"}
+            onChange={(e) => onChange({ ...set, classes: e.target.checked ? classes().map((x) => x.id).filter((x) => x === c.id || set.classes.includes(x)) : set.classes.filter((x) => x !== c.id) })}
+          />{" "}
+          {nameOf(c.id)}
+          {campaign && <span className="muted"> (from wave {c.unlock + 1})</span>}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 const OPEN_AS_FOR = [1, 6, 11, 16, 21, 26];
 
 const clamp = (v: number, lo: number, hi: number): number => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : lo);
@@ -107,19 +141,7 @@ function ChallengeCard({ id, set, level, problems, onChange, onRemove }: { id: s
         Colony health{" "}
         <input type="number" min={R.colonyHealth.min} max={R.colonyHealth.max} value={set.colonyHealth} onChange={(e) => onChange({ ...set, colonyHealth: clamp(Number(e.target.value), R.colonyHealth.min, R.colonyHealth.max) })} />
       </label>
-      <fieldset>
-        <legend>Astronauts offered</legend>
-        {classes().map((c) => (
-          <label key={c.id} className="inline">
-            <input
-              type="checkbox"
-              checked={set.classes.includes(c.id)}
-              onChange={(e) => onChange({ ...set, classes: e.target.checked ? classes().map((x) => x.id).filter((x) => x === c.id || set.classes.includes(x)) : set.classes.filter((x) => x !== c.id) })}
-            />{" "}
-            {c.name}
-          </label>
-        ))}
-      </fieldset>
+      <AstronautPicks set={set} campaign={false} onChange={onChange} />
       <label>
         Pads open as for wave{" "}
         <select value={set.padsOpenAsForWave} onChange={(e) => onChange({ ...set, padsOpenAsForWave: Number(e.target.value), presetPlacements: [] })}>
@@ -135,7 +157,7 @@ function ChallengeCard({ id, set, level, problems, onChange, onRemove }: { id: s
         <ul>
           {set.presetPlacements.map((p) => (
             <li key={p.padId}>
-              Pad {padNumber(p.padId)}: {currentRuleset().classes[p.classId]?.name} level {p.level}{" "}
+              Pad {padNumber(p.padId)}: {nameOf(p.classId)} level {p.level}{" "}
               <button type="button" aria-label={`Remove the preset on pad ${padNumber(p.padId)}`} onClick={() => onChange({ ...set, presetPlacements: set.presetPlacements.filter((x) => x !== p) })}>
                 Remove
               </button>
@@ -158,7 +180,7 @@ function ChallengeCard({ id, set, level, problems, onChange, onRemove }: { id: s
           <select value={preset.classId} onChange={(e) => setPreset({ ...preset, classId: e.target.value })}>
             {classes().filter((c) => set.classes.includes(c.id)).map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {nameOf(c.id)}
               </option>
             ))}
           </select>
@@ -208,13 +230,15 @@ export function WaveSetsTab({ level, problems, onEdit }: Props) {
         <fieldset className="wave-set">
           <legend>The campaign</legend>
           <p>
-            50 waves in order; meteor challenges after waves {campaign.meteorAfter.join(", ")}; every astronaut, unlocking as waves are cleared. That shape is
-            the game's, not the level's.
+            50 waves in order; meteor challenges after waves {campaign.meteorAfter.join(", ")}; the astronauts below, each unlocking as its wave is
+            cleared. That shape is the game&apos;s, not the level&apos;s. Your own astronauts can take the place of the built-in ones (the test players play
+            each like the built-in one it is most like).
           </p>
           <label>
             Starting credits{" "}
             <input type="number" min={R.startCredits.min} max={R.startCredits.max} step={10} value={campaign.startCredits} onChange={(e) => setSet("campaign", { ...campaign, startCredits: clamp(Number(e.target.value), R.startCredits.min, R.startCredits.max) })} />
           </label>
+          <AstronautPicks set={campaign} campaign onChange={(next) => setSet("campaign", next)} />
           {at("campaign").map((p, i) => (
             <p key={i} className={p.severity === "warn" ? "warning" : "error"}>
               {problemText(p)}

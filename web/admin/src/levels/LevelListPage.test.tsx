@@ -183,6 +183,31 @@ describe("LevelListPage (Maps, LD22)", () => {
     expect(peekFlash()).toMatch(/Bosses: King Wobble, Captain Clank, Grumble \(yours\), The Mothership, The Great Glorp\..* Backdrop: Red hills\.$/u);
   });
 
+  it("one click puts my astronaut in place of the built-in one it plays like (AS4)", { timeout: 60_000 }, async () => {
+    const raw = currentRulesetRaw() as { classes: Record<string, Record<string, unknown>> };
+    const live = { ...raw, classes: { ...raw.classes, gizmo: { ...raw.classes["juno"], name: "Gizmo", role: "Fizz Engineer" } } };
+    setLiveRuleset(live);
+    fake.gameData.ruleset = live;
+    const navigate = vi.fn();
+    render(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
+    await screen.findByText("No maps of your own yet.");
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Fizz Hill" } });
+    fireEvent.click(screen.getByLabelText(/Tune the waves/u));
+    fireEvent.change(screen.getByLabelText("Challenges"), { target: { value: "1" } });
+    expect(await screen.findByText("Bosses, astronauts and backdrop")).toBeTruthy();
+    expect((screen.getByLabelText(/^In place of Juno/u) as HTMLSelectElement).value).toBe("auto");
+    expect((screen.getByLabelText(/^In place of Pip/u) as HTMLSelectElement).value).toBe("built-in"); // none of mine plays like Pip
+    fireEvent.click(screen.getByRole("button", { name: "Make the map" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("#levels/fizz-hill"), { timeout: 30_000 });
+    const level = fake.levels.get("fizz-hill")!.level;
+    expect(level.waveSets["campaign"]?.classes).toEqual(["nova", "pip", "gizmo", "orion", "mira", "sol"]);
+    // A challenge offers only the campaign's astronauts.
+    for (const [id, set] of Object.entries(level.waveSets)) {
+      if (id !== "campaign") expect(set.classes.every((c) => level.waveSets["campaign"]?.classes.includes(c))).toBe(true);
+    }
+    expect(peekFlash()).toMatch(/Your astronauts: Gizmo \(in place of Juno\)\./u);
+  });
+
   it("Stop while tuning makes no map", async () => {
     const hold = (): CurveWorker => ({ onmessage: null, terminate: vi.fn(), postMessage: () => undefined });
     render(<LevelListPage api={fake.api} navigate={vi.fn()} maker={{ firstSeed: 4, workers: { curve: hold, challenge: challengeWorker } }} />);

@@ -64,6 +64,9 @@ export const PROBLEM_TEXT = {
   campaignHealth: "The campaign starts with the colony at full health.",
   challengeHealth: "A challenge starts with at least 10 colony health.",
   noNova: "A challenge without Nova needs preset astronauts, or no one can defend at the start.",
+  tooManyAstronauts: "A level offers at most 6 astronauts: the shop has room for six.",
+  sameInitial: "Two astronauts here start with the same letter: children pick an astronaut by pressing its first letter.",
+  campaignNova: "The campaign always offers Nova, the astronaut every player starts with.",
   speedMult: "Campaign aliens faster than 1.25 times are hard to follow.",
   newAlienIntro: "A new alien should first come on its own, before it is mixed with others (prompt.md).",
   decorationPlacement: "Decorations stay off the route, the cells beside it, the pads and the portal and colony.",
@@ -270,11 +273,23 @@ function padProblems(map: PlanetMap, P: string, hasCampaign: boolean, cells: rea
   }
 }
 
+/** The most astronauts a wave set offers (AS4, ADR-0059 decision 5): the shop's row of cards. */
+export const MAX_ASTRONAUTS = 6;
+
+/** The astronauts offered: at most six, and each with its own first letter (the shop's keys, D5.2). */
+function astronautProblems(ws: PlanetDocument["waveSets"][string], ruleset: Ruleset, at: string, out: PlanetProblem[]): void {
+  if (ws.classes.length > MAX_ASTRONAUTS) out.push({ field: `${at}.classes`, rule: "tooManyAstronauts", severity: "block" });
+  const initials = ws.classes.map((id) => (ruleset.classes[id]?.name ?? id).charAt(0).toLowerCase());
+  if (new Set(initials).size !== initials.length) out.push({ field: `${at}.classes`, rule: "sameInitial", severity: "block" });
+}
+
 function waveSetProblems(doc: PlanetDocument, ruleset: Ruleset, out: PlanetProblem[]): void {
   for (const [id, ws] of Object.entries(doc.waveSets)) {
     const at = `planet.waveSets.${id}`;
+    astronautProblems(ws, ruleset, at, out);
     if (ws.mode === "CAMPAIGN") {
       if (ws.colonyHealth !== ruleset.colony.maxHealth) out.push({ field: `${at}.colonyHealth`, rule: "campaignHealth", severity: "block" });
+      if (!ws.classes.includes("nova")) out.push({ field: `${at}.classes`, rule: "campaignNova", severity: "block" });
       continue;
     }
     if (ws.waves.length < 2 || ws.waves.length > 8) out.push({ field: `${at}.waves`, rule: "challengeLength", severity: "block" });

@@ -6,6 +6,7 @@
 // AB5 (owner 2026-12-05): the bosses for waves 10 to 50 and the backdrop come from the maker's choices (cast.ts: by
 // default one of the owner's own for each, picked by the number); without them, the five and Moonbeam ground. Made
 // aliens are in the waves as every alien is; one that finds no introduction wave left is named in the notes.
+// AS4: the campaign's astronauts too (cast.ts astronautsFor); tuning and the challenges play them.
 //
 // A level with the campaign becomes the planet's campaign map when it is published (the Make the waves panel says the
 // same). A level without it still gets waves made and tuned on its own map, but only as its challenges' own waves.
@@ -32,6 +33,8 @@ export interface WholeLevelOptions {
   readonly bosses?: readonly string[];
   /** The backdrop's picture ID, or null for Moonbeam ground (the default). */
   readonly backdrop?: string | null;
+  /** The campaign's astronauts (cast.ts astronautsFor). Default: the live campaign's. */
+  readonly classes?: readonly string[];
 }
 
 export interface WholeLevelResult {
@@ -51,6 +54,11 @@ export interface WholeLevelWorkers {
 }
 
 const MAP_TRIES = 10;
+
+/** The campaign card with the chosen astronauts (AS4). */
+function withClasses(card: LevelFile["waveSets"][string], classes: readonly string[] | undefined): LevelFile["waveSets"][string] {
+  return classes === undefined ? card : { ...card, classes: [...classes] };
+}
 
 /** The map's choices, drawn from the number: the same number, the same map. */
 export function mapChoices(seed: number): { twist: Twist; pads: number; decorationCount: number } {
@@ -113,7 +121,7 @@ export function makeWholeLevel(options: WholeLevelOptions, onProgress: (text: st
     let campaign: LevelFile = {
       ...mapped.level,
       waves: made.waves as unknown as LevelWave[],
-      waveSets: { campaign: campaignCard(options.levelId) },
+      waveSets: { campaign: withClasses(campaignCard(options.levelId), options.classes) },
       design: { keyframes: [], overrides: [] },
     };
     if (options.tune) {

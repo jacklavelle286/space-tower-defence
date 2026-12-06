@@ -6,9 +6,28 @@
 // AB5 (owner 2026-12-05): the one button uses what the owner has made: each boss wave gets one of their published bosses
 // made for it and the map one of their approved backgrounds, picked by the number, unless chosen under "Bosses and
 // backdrop" (cast.ts). Remaking starts from the open level's bosses and backdrop.
+// AS4: and the owner's published astronauts, each in place of the built-in one it plays like (cast.ts astronautsFor).
 import { MARGIN_PRESETS, MAX_CHALLENGES, type MarginPreset } from "@scd/game-core";
-import { currentRuleset } from "../levelFile";
-import { AUTO, AUTO_CHOICE, backdropFor, BOSS_WAVES, bossesFor, BUILT_IN, builtInBosses, madeBossesFor, NO_CAST, type BossWave, type Cast, type CastChoice } from "./cast";
+import { campaignCard, currentRuleset } from "../levelFile";
+import {
+  ASTRONAUT_SLOTS,
+  astronautsFor,
+  AUTO,
+  AUTO_CHOICE,
+  backdropFor,
+  BOSS_WAVES,
+  bossesFor,
+  BUILT_IN,
+  builtInBosses,
+  madeAstronauts,
+  madeAstronautsFor,
+  madeBossesFor,
+  NO_CAST,
+  type AstronautSlot,
+  type BossWave,
+  type Cast,
+  type CastChoice,
+} from "./cast";
 import { useEffect, useId, useRef, useState } from "react";
 import type { LevelFile } from "../../api";
 import type { CurveWorker } from "../curves/measure";
@@ -57,13 +76,15 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
     const ruleset = currentRuleset();
     const bosses = bossesFor(ruleset, cast, choice, seed);
     const backdrop = backdropFor(cast, choice, seed);
-    const current = makeWholeLevel({ levelId, name, seed, ownsCampaign, challenges, preset, tune, bosses, backdrop }, setProgress, workers);
+    const astronauts = astronautsFor(ruleset, campaignCard(levelId).classes, choice, seed);
+    const current = makeWholeLevel({ levelId, name, seed, ownsCampaign, challenges, preset, tune, bosses, backdrop, classes: astronauts.classes }, setProgress, workers);
     run.current = current;
     try {
       const made = await current.done;
       if (!again) setProgress("Saving the new map…");
       const named = cast.backgrounds.find((b) => b.id === backdrop)?.name;
-      await onMade(made.level, named === undefined ? made.notes : [...made.notes, `Backdrop: ${named}.`]);
+      const notes = [...made.notes, ...(ownsCampaign ? astronauts.notes : [])];
+      await onMade(made.level, named === undefined ? notes : [...notes, `Backdrop: ${named}.`]);
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
       const none = again ? "the map is as it was" : "no map was made";
@@ -80,7 +101,7 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
       {again ? (
         <p className="hint">
           A new map with its 50 waves and challenges made for it, all from one number, in place of this one&apos;s. The name stays, and so do its
-          bosses and backdrop unless you change them under Bosses and backdrop. It is not saved until you save; Ctrl+Z puts back what you had.
+          bosses, astronauts and backdrop unless you change them below. It is not saved until you save; Ctrl+Z puts back what you had.
         </p>
       ) : (
         <p className="hint">
@@ -113,7 +134,8 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
         choice={choice}
         disabled={busy}
         onChange={setChoice}
-        hint="Left as they are, each boss wave gets one of your bosses made for it and the map one of your backgrounds, picked by the level number."
+        astronauts={ownsCampaign}
+        hint="Left as they are, each boss wave gets one of your bosses made for it, each astronaut one of yours that plays like it, and the map one of your backgrounds, picked by the level number."
       />
       <label htmlFor={`${id}-seed`}>Level number</label>
       <input
@@ -151,6 +173,7 @@ export function CastPicker({
   onChange,
   hint,
   backdrop = true,
+  astronauts = false,
 }: {
   readonly cast: Cast;
   readonly choice: CastChoice;
@@ -158,16 +181,20 @@ export function CastPicker({
   readonly onChange: (c: CastChoice) => void;
   readonly hint: string;
   readonly backdrop?: boolean;
+  /** Offer the astronaut slots (Make it all for me and again, AS4). */
+  readonly astronauts?: boolean;
 }) {
   const ruleset = currentRuleset();
   const builtIn = builtInBosses(ruleset);
   const anyBoss = BOSS_WAVES.some((w) => madeBossesFor(ruleset, cast, w).length > 0);
   const anyBackdrop = backdrop && cast.backgrounds.length > 0;
-  if (!anyBoss && !anyBackdrop) return null;
+  const mineAstronauts = astronauts ? madeAstronauts(ruleset) : [];
+  if (!anyBoss && !anyBackdrop && mineAstronauts.length === 0) return null;
+  const setAstronaut = (slot: AstronautSlot, value: string) => onChange({ ...choice, astronauts: { ...choice.astronauts, [slot]: value } });
   const setBoss = (wave: BossWave, value: string) => onChange({ ...choice, bosses: { ...choice.bosses, [wave]: value } });
   return (
     <details className="cast-picker">
-      <summary>{backdrop ? "Bosses and backdrop" : "Bosses"}</summary>
+      <summary>{backdrop ? (mineAstronauts.length > 0 ? "Bosses, astronauts and backdrop" : "Bosses and backdrop") : "Bosses"}</summary>
       <p className="hint">{hint}</p>
       {anyBoss &&
         BOSS_WAVES.map((wave, i) => {
@@ -183,6 +210,26 @@ export function CastPicker({
                 {mine.map((b) => (
                   <option key={b.bossId} value={b.bossId}>
                     {b.name} (yours)
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+      {mineAstronauts.length > 0 &&
+        ASTRONAUT_SLOTS.map((slot) => {
+          const twins = madeAstronautsFor(ruleset, slot);
+          const value = choice.astronauts?.[slot] ?? AUTO;
+          const builtInName = ruleset.classes[slot]?.name ?? slot;
+          return (
+            <label key={slot}>
+              In place of {builtInName}{" "}
+              <select value={twins.length === 0 && value === AUTO ? BUILT_IN : value} disabled={disabled} onChange={(e) => setAstronaut(slot, e.target.value)}>
+                {twins.length > 0 && <option value={AUTO}>One of mine like {builtInName}, picked for me</option>}
+                <option value={BUILT_IN}>{builtInName}</option>
+                {mineAstronauts.map((id) => (
+                  <option key={id} value={id}>
+                    {ruleset.classes[id]?.name ?? id} (yours)
                   </option>
                 ))}
               </select>

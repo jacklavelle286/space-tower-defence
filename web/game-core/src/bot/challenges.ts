@@ -216,8 +216,9 @@ export function makeChallenge(
       ownWaves[`${options.levelId}-w${w.wave}`] = body;
     }
   }
+  // The campaign's astronauts unlocked by then (AS4: a made astronaut only where the level offers it).
   const classes = Object.entries(ruleset.classes)
-    .filter(([, c]) => c.unlockAfterWave < plan.first)
+    .filter(([cid, c]) => campaign.classes.includes(cid) && c.unlockAfterWave < plan.first)
     .sort((a, b) => a[1].unlockAfterWave - b[1].unlockAfterWave)
     .map(([cid]) => cid);
   const bought = rng.shuffle(board.placements.map((p): PresetPlacement => ({ padId: p.padId, classId: p.classId, level: p.level, targeting: p.targeting })));

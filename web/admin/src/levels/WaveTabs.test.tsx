@@ -5,14 +5,17 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeAdminApi } from "../testing/fakeApi";
 import { LevelEditor } from "./LevelEditor";
-import { newLevel } from "./levelFile";
+import { currentRulesetRaw, newLevel, resetLiveBase, setLiveRuleset } from "./levelFile";
 
 let fake: FakeAdminApi;
 beforeEach(() => {
   fake = new FakeAdminApi();
   window.sessionStorage.clear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetLiveBase();
+});
 
 async function open(templateId: string, levelId = "zig") {
   await fake.api.createLevel(newLevel(levelId, "Zig", templateId));
@@ -41,6 +44,33 @@ describe("Wave sets tab", () => {
     const set = fake.levels.get("zig")?.level.waveSets["zig-blob-rush"];
     expect(set?.waves).toEqual([1, 1]);
     expect(set?.presetPlacements).toEqual([{ padId: "zig-p01", classId: "nova", level: 1, targeting: "FRONT" }]);
+  });
+});
+
+describe("Wave sets tab: the campaign's astronauts (AS4)", () => {
+  it("offers my published astronauts as (yours), always Nova, at most six, each with its own letter", async () => {
+    const raw = currentRulesetRaw() as { classes: Record<string, Record<string, unknown>> };
+    const copy = (from: string, name: string) => ({ ...raw.classes[from], name, role: "Made for a test" });
+    const live = { ...raw, classes: { ...raw.classes, gizmo: copy("juno", "Gizmo"), nimbus: copy("nova", "Nimbus") } };
+    setLiveRuleset(live);
+    fake.gameData.ruleset = live;
+    await open("moonbeam-campaign", "moon2");
+    fireEvent.click(screen.getByRole("tab", { name: "Wave sets" }));
+    const card = screen.getByRole("group", { name: /The campaign/u });
+    const picks = within(card).getByRole("group", { name: /Astronauts offered \(6 of at most 6\)/u });
+    expect((within(picks).getByLabelText(/^Nova/u) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(within(picks).getByLabelText(/^Gizmo \(yours\)/u));
+    expect(within(card).getByText(/A level offers at most 6 astronauts/u)).toBeTruthy();
+    fireEvent.click(within(card).getByLabelText(/^Juno/u));
+    expect(within(card).queryByText(/A level offers at most 6 astronauts/u)).toBeNull();
+    fireEvent.click(within(card).getByLabelText(/^Pip/u));
+    fireEvent.click(within(card).getByLabelText(/^Nimbus \(yours\)/u));
+    expect(within(card).getByText(/Two astronauts here start with the same letter/u)).toBeTruthy();
+    fireEvent.click(within(card).getByLabelText(/^Nimbus \(yours\)/u));
+    fireEvent.click(within(card).getByLabelText(/^Pip/u));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(fake.levels.get("moon2")?.draftRevision).toBe(1));
+    expect(fake.levels.get("moon2")?.level.waveSets["campaign"]?.classes).toEqual(["nova", "pip", "gizmo", "orion", "mira", "sol"]); // in unlock order (Gizmo, a copy of Juno, after wave 10)
   });
 });
 

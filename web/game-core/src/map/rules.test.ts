@@ -71,6 +71,9 @@ describe("one broken document per rule", () => {
     ["campaignHealth", "block", doc((d) => d.waveSets["campaign"] && (d.waveSets["campaign"].colonyHealth = 15))],
     ["challengeHealth", "block", doc((d) => d.waveSets["blob-parade"] && (d.waveSets["blob-parade"].colonyHealth = 9))],
     ["noNova", "block", doc((d) => d.waveSets["blob-parade"] && (d.waveSets["blob-parade"].classes = ["pip"]))],
+    ["tooManyAstronauts", "block", doc((d) => d.waveSets["campaign"] && (d.waveSets["campaign"].classes = [...d.waveSets["campaign"].classes, "zed"]))],
+    ["sameInitial", "block", doc((d) => d.waveSets["blob-parade"] && (d.waveSets["blob-parade"].classes = ["nova", "nimbus"]))],
+    ["campaignNova", "block", doc((d) => d.waveSets["campaign"] && (d.waveSets["campaign"].classes = d.waveSets["campaign"].classes.filter((c) => c !== "nova")))],
     ["speedMult", "warn", doc((d) => d.waves[4] && (d.waves[4].speedMult = 1.3))],
     ["newAlienIntro", "warn", doc((d) => d.waves[2]?.groups.push({ type: "blob", count: 2, at: 0, gap: 1 }))],
   ];

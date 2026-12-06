@@ -13,6 +13,7 @@ export {
   GRID_ROWS,
   hardMapProblems,
   mapProblems,
+  MAX_ASTRONAUTS,
   MAX_WAYPOINTS,
   PAD_OPEN_WAVES,
   planetProblems,
