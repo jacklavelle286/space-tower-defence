@@ -65,22 +65,22 @@ export const CANVAS = 256;
 /** Room `fitScale` keeps between every pose and the canvas edge: the antennae, face and legs move a few px more. */
 export const FIT_MARGIN = 10;
 
-const fmt = (n: number): string => String(Math.round(n * 1000) / 1000);
+export const fmt = (n: number): string => String(Math.round(n * 1000) / 1000);
 
 /** The opening tag of `<g id="<id>" ...>` and where it is, or null. */
-function groupTag(svg: string, id: string): { start: number; end: number; tag: string } | null {
+export function groupTag(svg: string, id: string): { start: number; end: number; tag: string } | null {
   const match = new RegExp(`<g\\b[^>]*\\bid="${id}"[^>]*>`, "u").exec(svg);
   return match === null ? null : { start: match.index, end: match.index + match[0].length, tag: match[0] };
 }
 
 /** The tag with its transform attribute set to `transform` (or removed when null). */
-function withTransform(tag: string, transform: string | null): string {
+export function withTransform(tag: string, transform: string | null): string {
   const bare = tag.replace(/\s+transform="[^"]*"/u, "");
   return transform === null ? bare : bare.replace(/^<g\b/u, `<g transform="${transform}"`);
 }
 
 /** The first point of the first path after `from`: an antenna's root, which it rotates about. */
-function rootAfter(svg: string, from: number): readonly [number, number] | null {
+export function rootAfter(svg: string, from: number): readonly [number, number] | null {
   const match = /\bd="M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/u.exec(svg.slice(from));
   return match === null ? null : [Number(match[1]), Number(match[2])];
 }

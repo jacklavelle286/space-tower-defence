@@ -144,7 +144,7 @@ export const LIMITS = {
       },
       {
         "id": "astronaut",
-        "label": "Astronaut (tower)",
+        "label": "Astronaut (one look per level)",
         "consumer": "later",
         "width": 256,
         "height": 256,

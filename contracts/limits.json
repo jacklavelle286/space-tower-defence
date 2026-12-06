@@ -74,7 +74,7 @@
        "width": 256, "height": 256, "svgMaxBytes": 65536, "maxBytes": 524288, "bodyMaxBytes": 786432},
       {"id": "boss", "label": "Boss (one look per phase)", "consumer": "later",
        "width": 256, "height": 256, "svgMaxBytes": 65536, "maxBytes": 524288, "bodyMaxBytes": 786432},
-      {"id": "astronaut", "label": "Astronaut (tower)", "consumer": "later",
+      {"id": "astronaut", "label": "Astronaut (one look per level)", "consumer": "later",
        "width": 256, "height": 256, "svgMaxBytes": 65536, "maxBytes": 524288, "bodyMaxBytes": 786432},
       {"id": "decoration", "label": "Map decoration", "consumer": "later",
        "width": 256, "height": 256, "svgMaxBytes": 65536, "maxBytes": 524288, "bodyMaxBytes": 786432},
