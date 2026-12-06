@@ -61,6 +61,7 @@ import { Pool } from "./pool";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, colonyArt, mapEnds, routeTiles, TILE_PX, tileToPx, unitsToPx, validTargetAlpha } from "./layout";
 import { backdropKey, lampLit, mapPicturesToLoad, placedDecorations } from "./mapArt";
 import { beaconAcross, frostSize, groundRing, SOL_BEACON_MS, shotLook, type ShotLook } from "./effects";
+import { alienTraits, TRAIT_ICON, TRAIT_ICON_PX, traitIconOffsets, type Trait } from "./traits";
 import { assetUrl } from "@scd/shared/assets";
 
 /** Animation speed for every looped and one-shot animation, frames per second (cosmetic). */
@@ -136,6 +137,8 @@ const ONE_SHOT: readonly ArtAsset[] = [
   ART.healed,
   ...AFTER_M1_ONE_SHOT,
 ];
+/** The most trait icons one alien shows (a made alien may have several abilities, Stage AB). */
+const MAX_TRAIT_ICONS = 4;
 /** How long Juno's comet takes to reach its target, in ms (cosmetic: the blast's damage has already landed, C2.4). */
 const COMET_MS = 180;
 /** Where Mira's shield ripple plays, relative to her feet: around her emitter. */
@@ -150,6 +153,9 @@ interface AlienView {
   readonly layers: GameObjects.Image;
   /** The icicles while it is slowed (C5.4, D10.4 `fx-slowed`; Phase 65c). */
   readonly frost: GameObjects.Sprite;
+  /** Its trait icons above it (D10.5; Phase 65d), and the traits they show. */
+  readonly icons: GameObjects.Image[];
+  traits: Trait[];
   /** For a boss, the phase whose art is showing; -1 for an ordinary alien (and while the view is in the pool). */
   phase: number;
 }
@@ -261,6 +267,7 @@ export class BattleScene extends Scene {
       ...astronauts.looped,
       ...astronauts.oneShot,
       ...(this.#hasPowers ? Object.values(POWER_ART) : []),
+      ...Object.values(TRAIT_ICON),
     ];
     for (const [key, url] of this.#art.frames(repo, this.#bridge.config.artSet)) this.load.image(key, assetUrl(url));
     // The map's own backdrop and decorations (Gate M, LD2). One that fails to load is skipped in create().
@@ -346,6 +353,8 @@ export class BattleScene extends Scene {
         shadow: this.add.image(0, 0, frameKey(this.#b(ART.flutterShadow), 1)).setVisible(false),
         layers: this.add.image(0, 0, frameKey(this.#b(ART.guardLayers4), 1)).setVisible(false),
         frost: this.add.sprite(0, 0, frameKey(this.#b(AFTER_M1_ART.slowed), 1)).setVisible(false),
+        icons: Array.from({ length: MAX_TRAIT_ICONS }, () => this.add.image(0, 0, TRAIT_ICON.armour.id).setVisible(false)),
+        traits: [],
         phase: -1,
       }),
       (view) => {
@@ -353,6 +362,8 @@ export class BattleScene extends Scene {
         view.shadow.setVisible(false);
         view.layers.setVisible(false);
         view.frost.stop().setVisible(false);
+        for (const icon of view.icons) icon.setVisible(false);
+        view.traits = [];
         view.phase = -1;
       },
     );
@@ -636,6 +647,15 @@ export class BattleScene extends Scene {
     view.body.setVisible(true).play({ key: art.id, startFrame: alien.look % art.frames });
     place(view.shadow, this.#b(ART.flutterShadow));
     view.shadow.setVisible(this.#bridge.config.aliens[alien.type]?.flying === true);
+    // Its trait icons (Phase 65d, D10.5), read from its stats: a made alien with abilities shows its own.
+    const stats = this.#bridge.config.aliens[alien.type];
+    view.traits = stats === undefined ? [] : alienTraits(stats, this.#bridge.config.aliens).slice(0, MAX_TRAIT_ICONS);
+    view.traits.forEach((trait, i) => {
+      const icon = view.icons[i];
+      if (icon === undefined) return;
+      const iconArt = this.#b(TRAIT_ICON[trait]);
+      icon.setTexture(frameKey(iconArt, 1)).setOrigin(0.5, 0.5).setDisplaySize(TRAIT_ICON_PX, TRAIT_ICON_PX).setVisible(true);
+    });
   }
 
   #drawAliens(battle: Readonly<Battle>): void {
@@ -666,6 +686,10 @@ export class BattleScene extends Scene {
         } else view.frost.stop().setVisible(false);
       }
       if (slowed) view.frost.setPosition(x, y).setDepth(depth + 0.0003);
+      if (view.traits.length > 0) {
+        const offsets = traitIconOffsets(view.traits.length, view.body.displayHeight);
+        offsets.forEach(([dx, dy], i) => view.icons[i]?.setPosition(x + dx, y + dy).setDepth(depth + 0.0007));
+      }
       if (view.shadow.visible) view.shadow.setPosition(x, y + SHADOW_DY).setDepth(depth - 0.0005);
       const boss = bossArt(alien.type, this.#bridge.config.aliens[alien.type]);
       if (boss !== null && view.phase !== alien.phase) {

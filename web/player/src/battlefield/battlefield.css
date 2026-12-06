@@ -753,3 +753,16 @@
 .bf-new-alien p {
   font-size: 20px;
 }
+/* Phase 65d: a trait's icon beside its line, as above the alien on the battlefield. */
+.bf-new-alien p.bf-new-alien-trait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: left;
+}
+.bf-new-alien img.bf-trait-icon {
+  display: inline-block;
+  flex: none;
+  margin: 0;
+}
