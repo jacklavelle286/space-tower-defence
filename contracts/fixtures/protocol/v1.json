@@ -1,0 +1,117 @@
+{
+  "protocolVersion": 1,
+  "release": "release-20261205T1609Z-8288736",
+  "description": "The request bodies the player's sync queue sent for the start of the Milestone 1 game (luna-1, first-contact, r1, luna-1-c1): SAVE_PREP, START_WAVE 1, COMPLETE_WAVE 1, then SUBMIT_ATTEMPT on N-001 twice ('a', then 'b'). Recorded by web/player/src/sync/protocolRecord.test.ts; replayed by api/tests/unit/test_protocol_versions.py with the replaying test's own lease. Never edit: record a new version's file instead.",
+  "batches": [
+    {
+      "runId": "4b1e0000-0000-4000-8000-0000000000aa",
+      "body": {
+        "protocolVersion": 1,
+        "sessionId": "c0a80000-0000-4000-8000-0000000000bb",
+        "generation": 1,
+        "ops": [
+          {
+            "opId": "0f000000-0000-4000-8000-000000000001",
+            "expectedRevision": 0,
+            "type": "SAVE_PREP",
+            "payload": {
+              "credits": 100,
+              "placements": [
+                {
+                  "padId": "p04",
+                  "classId": "nova",
+                  "level": 1,
+                  "targeting": "FRONT"
+                }
+              ]
+            },
+            "clientTime": "2026-11-15T10:01:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "runId": "4b1e0000-0000-4000-8000-0000000000aa",
+      "body": {
+        "protocolVersion": 1,
+        "sessionId": "c0a80000-0000-4000-8000-0000000000bb",
+        "generation": 1,
+        "ops": [
+          {
+            "opId": "0f000000-0000-4000-8000-000000000002",
+            "expectedRevision": 1,
+            "type": "START_WAVE",
+            "payload": {
+              "wave": 1,
+              "credits": 50,
+              "placements": [
+                {
+                  "padId": "p04",
+                  "classId": "nova",
+                  "level": 1,
+                  "targeting": "FRONT"
+                },
+                {
+                  "padId": "p05",
+                  "classId": "nova",
+                  "level": 1,
+                  "targeting": "FRONT"
+                }
+              ]
+            },
+            "clientTime": "2026-11-15T10:01:00Z"
+          },
+          {
+            "opId": "0f000000-0000-4000-8000-000000000003",
+            "expectedRevision": 2,
+            "type": "COMPLETE_WAVE",
+            "payload": {
+              "wave": 1,
+              "credits": 74,
+              "placements": [
+                {
+                  "padId": "p04",
+                  "classId": "nova",
+                  "level": 1,
+                  "targeting": "FRONT"
+                },
+                {
+                  "padId": "p05",
+                  "classId": "nova",
+                  "level": 1,
+                  "targeting": "FRONT"
+                }
+              ],
+              "colony": {
+                "health": 20,
+                "shield": 0
+              },
+              "powers": {}
+            },
+            "clientTime": "2026-11-15T10:01:00Z"
+          },
+          {
+            "opId": "0f000000-0000-4000-8000-000000000004",
+            "expectedRevision": 3,
+            "type": "SUBMIT_ATTEMPT",
+            "payload": {
+              "slotId": "N-001",
+              "answer": "a"
+            },
+            "clientTime": "2026-11-15T10:01:00Z"
+          },
+          {
+            "opId": "0f000000-0000-4000-8000-000000000005",
+            "expectedRevision": 4,
+            "type": "SUBMIT_ATTEMPT",
+            "payload": {
+              "slotId": "N-001",
+              "answer": "b"
+            },
+            "clientTime": "2026-11-15T10:01:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

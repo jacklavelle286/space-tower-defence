@@ -32,6 +32,10 @@ from shared.selection.plan import ALGORITHM_VERSION, SlotPlan, pack_id
 RUN_PREFIX = "RUN#"
 SLOT_PREFIX = "SLOT#"
 PROTOCOL_VERSION = 1  # G §9: integers from 1 [PROPOSAL]
+# The oldest op protocol still accepted (Phase 62, G §9): the current one and the one before it. Raise it to
+# PROTOCOL_VERSION - 1 when PROTOCOL_VERSION goes up, never more; a version below it is 426 CLIENT_UPGRADE_REQUIRED.
+# Each version keeps its recorded batches in contracts/fixtures/protocol/, replayed by test_protocol_versions.py.
+OLDEST_PROTOCOL = 1
 TERMINAL = frozenset({"DEFEATED", "ABANDONED", "COMPLETED"})
 
 

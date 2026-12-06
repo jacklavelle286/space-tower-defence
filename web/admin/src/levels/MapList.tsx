@@ -1,10 +1,15 @@
 // The maps (Gate M, LD22; ADR-0043): each map with whether it is on Home. Levels made on the Moon before maps are not
-// listed (owner 2026-12-05: "get rid of that"): while any is left, one notice turns them all into maps (maps.ts).
+// listed (owner 2026-12-05: "get rid of that"): while any is left, one notice turns them all into maps (maps.ts). The
+// built-in Moonbeam Colony is shown first, read-only (owner 2026-12-06 asked why it was missing): it ships in
+// game-data/, not in the admin's levels, so it is copied, never edited here.
 import { useRef, useState } from "react";
 import { describeError, type AdminApi, type LevelSummary, type PlanetSummary } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
 import { hrefOf } from "../routes";
-import { freeId, makeOwnMap, MAP_ID, mapIdFor, onTheMoon, planetOf, stillOnTheMoon } from "./maps";
+import { freeId, makeOwnMap, MAP_ID, mapIdFor, MOON, onTheMoon, planetOf, stillOnTheMoon } from "./maps";
+
+/** The repository's first map (game-data/campaign/luna-1-c*.json): released with the game, not saved here. */
+const MOONBEAM_NAME = "Moonbeam Colony";
 
 type Props = {
   readonly api: Pick<AdminApi, "createPlanet" | "createLevel" | "moveLevel" | "getLevel" | "saveLevel">;
@@ -83,42 +88,48 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
           </p>
         )}
         {error !== null && <p role="alert">{error}</p>}
-        {maps.length === 0 ? (
-          <p>No maps of your own yet.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">For children</th>
-                <th scope="col">Updated</th>
-                <th scope="col">Drawings this month</th>
-                <th scope="col">
-                  <span className="visually-hidden">Actions</span>
-                </th>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">For children</th>
+              <th scope="col">Updated</th>
+              <th scope="col">Drawings this month</th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                {MOONBEAM_NAME} <span className="muted">{MOON}, built in</span>
+              </td>
+              <td>On Home</td>
+              <td colSpan={3} className="muted">
+                Part of the game itself, so it is not changed here. To make your own version, use New map with &ldquo;Copy Moonbeam map and campaign&rdquo;.
+              </td>
+            </tr>
+            {maps.map((item) => (
+              <tr key={item.levelId}>
+                <td>
+                  <a href={hrefOf({ page: "level", id: item.levelId })}>{item.name}</a> <span className="muted">{item.levelId}</span>
+                </td>
+                <td>{homeText(planetFor(item))}</td>
+                <td>{item.updatedAt.slice(0, 16).replace("T", " ")}</td>
+                <td>{item.drawingsThisMonth ?? 0}</td>
+                <td className="row">
+                  {item.status === "DRAFT" && (
+                    <button type="button" disabled={busy} onClick={(e) => onDelete(item.levelId, e.currentTarget)}>
+                      Delete
+                    </button>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {maps.map((item) => (
-                <tr key={item.levelId}>
-                  <td>
-                    <a href={hrefOf({ page: "level", id: item.levelId })}>{item.name}</a> <span className="muted">{item.levelId}</span>
-                  </td>
-                  <td>{homeText(planetFor(item))}</td>
-                  <td>{item.updatedAt.slice(0, 16).replace("T", " ")}</td>
-                  <td>{item.drawingsThisMonth ?? 0}</td>
-                  <td className="row">
-                    {item.status === "DRAFT" && (
-                      <button type="button" disabled={busy} onClick={(e) => onDelete(item.levelId, e.currentTarget)}>
-                        Delete
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+            ))}
+          </tbody>
+        </table>
+        {maps.length === 0 && <p>No maps of your own yet.</p>}
       </section>
 
       {confirming && (

@@ -296,7 +296,7 @@ export const COPY = {
     },
     DIVERGED_STALE: { line: "This game was continued somewhere else", icon: "icon-sync-warning" },
     DIVERGED_REJECTED: { line: "We couldn't save some progress", icon: "icon-sync-warning" },
-    UPGRADE_REQUIRED: { line: "Reload to update the game", grownUp: "Your progress is kept.", button: "Reload", icon: "icon-sync-reload" },
+    UPGRADE_REQUIRED: { line: "Reload to update the game", grownUp: "Your game is kept. The last move may need doing again.", button: "Reload", icon: "icon-sync-reload" },
   },
   months: [
     "January", "February", "March", "April", "May", "June",

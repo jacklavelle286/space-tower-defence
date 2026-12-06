@@ -5,7 +5,7 @@ import type { RunState } from "@scd/game-core";
 import type { ApiResult } from "@scd/shared";
 import type { PanelActivity } from "@scd/shared/learning";
 import type { PlayerApi } from "../api/playerApi";
-import type { GameData } from "../game/gameData";
+import { UnsupportedMechanics, type GameData } from "../game/gameData";
 import { buildRunState, panelActivity } from "./buildRunState";
 import { parsePack, parseRunDetail, type Pack, type RunDetail } from "./types";
 
@@ -27,6 +27,8 @@ export type LoadOutcome =
   | { kind: "ended"; detail: RunDetail }
   | { kind: "not-found" }
   | { kind: "auth-required" }
+  /** The run's ruleset needs a newer game than this page (Phase 62): reload, nothing is lost. */
+  | { kind: "upgrade" }
   | { kind: "failed" };
 
 function problem(result: ApiResult<unknown>): LoadOutcome {
@@ -57,8 +59,8 @@ export async function loadRun(
   try {
     pack = parsePack(packResult.body);
     data = await loadData(detail.pins.rulesetVersion, detail.pins.campaignVersion, detail.pins.assetManifestVersion);
-  } catch {
-    return { kind: "failed" };
+  } catch (error) {
+    return error instanceof UnsupportedMechanics ? { kind: "upgrade" } : { kind: "failed" };
   }
   const content = new Map<string, SlotContent>(pack.slots.map((slot) => [slot.slotId, { activity: panelActivity(slot), clips: slot.clips }]));
   return { kind: "ready", run: { detail, pack, data, state: buildRunState(detail, pack, data.ruleset), content } };

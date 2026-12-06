@@ -39,13 +39,24 @@ export async function loadArt(manifestVersion: string | null | undefined): Promi
   }
 }
 
+/**
+ * The game data needs a newer game: its ruleset's `mechanics` is not one this game-core runs (spine S5.1). Only an old
+ * page meets this (a release added the mechanics while it was open), so the answer is a reload (Phase 62).
+ */
+export class UnsupportedMechanics extends Error {
+  constructor(readonly rulesetVersion: string, readonly mechanics: number) {
+    super(`ruleset ${rulesetVersion}: mechanics ${mechanics} not supported`);
+    this.name = "UnsupportedMechanics";
+  }
+}
+
 /** The ruleset, planet document and art of given versions: a saved run plays the versions it pinned, not
  *  current.json's. */
 export async function loadGameDataVersions(rulesetVersion: string, campaignVersion: string, manifestVersion: string | null = null): Promise<GameData> {
   const pattern = new RegExp(LIMITS.gameData.versionPattern);
   if (!pattern.test(rulesetVersion) || !pattern.test(campaignVersion)) throw new Error("game data version is malformed");
   const ruleset = parseRuleset(await getJson(`/game-data/ruleset/${rulesetVersion}.json`));
-  if (!SUPPORTED_MECHANICS.includes(ruleset.mechanics)) throw new Error(`ruleset ${ruleset.version}: mechanics ${ruleset.mechanics} not supported`);
+  if (!SUPPORTED_MECHANICS.includes(ruleset.mechanics)) throw new UnsupportedMechanics(ruleset.version, ruleset.mechanics);
   const planet = parsePlanet(await getJson(`/game-data/campaign/${campaignVersion}.json`), ruleset);
   return { ruleset, planet, art: await loadArt(manifestVersion) };
 }

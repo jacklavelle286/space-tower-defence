@@ -60,13 +60,15 @@ def test_added_files_pass_and_so_do_the_pointer_and_notes(repo: Path) -> None:
         {"game-data/ruleset/r1.json": '{"x":1}'},
         {"game-data/ruleset/r1.json": None},
         {"contracts/golden/m1.json": "{}"},  # golden: added is fine, so add then change below
+        {"contracts/fixtures/protocol/v1.json": "{}"},  # a recorded protocol batch (Phase 62): the same
     ],
 )
 def test_a_released_file_changed_or_removed_fails(repo: Path, change: dict[str, str | None]) -> None:
-    if "contracts/golden/m1.json" in change:
-        commit(repo, change, "golden")
+    added = next((path for path in change if path.startswith("contracts/")), None)
+    if added is not None:
+        commit(repo, change, "added")
         run(repo, "tag", "release-20261121T1000Z-abcdef1")
-        commit(repo, {"contracts/golden/m1.json": "{changed}"}, "edit golden")
+        commit(repo, {added: "{changed}"}, "edit it")
     else:
         commit(repo, change, "edit")
     problems = lock.check("HEAD", repo)

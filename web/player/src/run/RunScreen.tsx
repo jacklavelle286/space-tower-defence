@@ -50,6 +50,8 @@ export type Screen =
   | { kind: "ended"; detail: RunDetail | null }
   | { kind: "message"; text: string }
   | { kind: "stale" }
+  /** Phase 62: the run needs a newer game than this page. */
+  | { kind: "upgrade" }
   | { kind: "ready"; loaded: LoadedRun; run: SyncedRun };
 
 export function RunScreen({ services }: { services: RunServices }) {
@@ -165,6 +167,16 @@ export function RunScreen({ services }: { services: RunServices }) {
       );
     case "stale":
       return <Card text={COPY.run.stale} actions={[{ label: COPY.run.home, onClick: services.onLeave }]} />;
+    case "upgrade":
+      return (
+        <Card
+          text={COPY.run.upgrade}
+          actions={[
+            { label: COPY.sync.UPGRADE_REQUIRED.button, onClick: () => window.location.reload() },
+            { label: COPY.run.home, onClick: services.onLeave },
+          ]}
+        />
+      );
     case "message":
       return (
         <Card
@@ -222,6 +234,7 @@ export async function enterRun(
   if (outcome.kind === "auth-required") return { kind: "sign-in" };
   if (outcome.kind === "not-found") return { kind: "message", text: COPY.run.notFound };
   if (outcome.kind === "ended") return { kind: "ended", detail: outcome.detail };
+  if (outcome.kind === "upgrade") return { kind: "upgrade" };
   const run = new SyncedRun({
     runId,
     initial: outcome.run.state,

@@ -46,7 +46,17 @@ from shared.plausibility import plausibility_problems
 from shared.rules import reduce, validate
 from shared.rules.contracts import LIMITS
 from shared.rules.next_phase import slot_id_for
-from shared.runs import PROTOCOL_VERSION, TERMINAL, new_slot_item, plain, resolved_of, run_sk, slot_prefix, slot_sk
+from shared.runs import (
+    OLDEST_PROTOCOL,
+    PROTOCOL_VERSION,
+    TERMINAL,
+    new_slot_item,
+    plain,
+    resolved_of,
+    run_sk,
+    slot_prefix,
+    slot_sk,
+)
 from shared.selection.bank import read_units, read_versions, version_key
 from shared.selection.endless import blocks_to_plan, build_block, choose_block, endless_specs
 from shared.selection.plan import for_band, instance_key
@@ -90,10 +100,20 @@ ENDLESS_ENVELOPE = "endless-envelope.schema.json"
 
 
 def check_envelope(body: Mapping[str, Any], schema: str = OPS_ENVELOPE) -> dict[str, Any]:
-    """The batch-level checks of G §5.3, after size and JSON: the envelope schema (op count, each op's own fields, an
-    op `type` the route does not take: CHOOSE_ENDLESS and CREATE_RUN in /ops, anything but one CHOOSE_ENDLESS in R12's
-    ENDLESS_ENVELOPE) -> 400 VALIDATION_FAILED; then `protocolVersion` newer than this server -> 409
-    PROTOCOL_UNSUPPORTED. Payload problems are left for step (g), so the ops before a bad one still count."""
+    """The batch-level checks of G §5.3, after size and JSON. First the version (Phase 62, G §9), before the schema,
+    because another version's envelope may not fit this version's strict schema: an integer `protocolVersion` newer
+    than this server -> 409 PROTOCOL_UNSUPPORTED (only after a rollback; the client holds its ops and retries), older
+    than OLDEST_PROTOCOL -> 426 CLIENT_UPGRADE_REQUIRED (the client reloads). Then the envelope schema (op count,
+    each op's own fields, an op `type` the route does not take: CHOOSE_ENDLESS and CREATE_RUN in /ops, anything but
+    one CHOOSE_ENDLESS in R12's ENDLESS_ENVELOPE) -> 400 VALIDATION_FAILED, a protocolVersion that is not an integer
+    included. Payload problems are left for step (g), so the ops before a bad one still count. Only version 1 exists:
+    when version 2 comes, version 1 keeps its own envelope schema here."""
+    version = body.get("protocolVersion")
+    if isinstance(version, int) and not isinstance(version, bool):
+        if version > PROTOCOL_VERSION:
+            raise ApiError("PROTOCOL_UNSUPPORTED", "Protocol version is newer than this server supports")
+        if version < OLDEST_PROTOCOL:
+            raise ApiError("CLIENT_UPGRADE_REQUIRED", "Protocol version is older than this server supports")
     problems = [p for p in validate(schema, body, root="body") if not _PAYLOAD_PROBLEM.match(p["field"])]
     if problems:
         unique: list[dict[str, str]] = []
@@ -101,9 +121,6 @@ def check_envelope(body: Mapping[str, Any], schema: str = OPS_ENVELOPE) -> dict[
             if problem not in unique:
                 unique.append(problem)
         raise ApiError("VALIDATION_FAILED", details=unique)
-    if body["protocolVersion"] > PROTOCOL_VERSION:
-        # Only possible after a rollback (G §9). There is no previous version yet, so nothing is "too old" (426).
-        raise ApiError("PROTOCOL_UNSUPPORTED", "Protocol version is newer than this server supports")
     return dict(body)
 
 

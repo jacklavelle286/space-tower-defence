@@ -13,6 +13,7 @@ never copied from an implementation's output. Each file names the plan sections 
 | `plausibility/vectors.json` | Phase 30: a synthetic bounds file, then (stored run, op) → the expected plausibility problems in order ([spine S6](../../docs/plan/00-spine.md#s6-plausibility-bounds-proposal-per-op-against-the-stored-snapshot)) | `web/game-core/src/rules/plausibility.test.ts`, `api/tests/unit/test_plausibility.py` |
 | `next-phase.json` | `(slots, interval) → ACTIVITY \| METEOR \| BUILD`, and slot ID formatting | `web/game-core/src/rules/next-phase.test.ts` |
 | `clipkey/vectors.json` | synthesis input → canonical JSON → clip key and object key (Phase 18, [ADR-0014](../../docs/decisions/0014-listening-bake-off.md)). The keys are computed, so the test re-derives each one with plain `json` + `hashlib`, independently of the spike code | `spikes/polly-listening/test_canonical.py`; `api/shared/clipkey.py`'s test from Phase 19 |
+| `protocol/v<N>.json` | Phase 62: the op batches a released player sent under protocol N, recorded by the player's own sync code (never written by hand, unlike the rest of this folder), replayed as sent. Never edited: G-8 locks them, and a new protocol gets a new file | `api/tests/unit/test_protocol_versions.py`, `web/player/src/sync/protocolRecord.test.ts` |
 | `answers/vectors.json` | raw input → canonical answer or refusal (MULTIPLE_CHOICE so far), and answer shape vectors | `web/shared/src/learning/canonical.test.ts` |
 
 ## Op sequence format

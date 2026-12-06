@@ -46,6 +46,11 @@ describe("LevelListPage (Maps, LD22)", () => {
     const navigate = vi.fn();
     render(<LevelListPage api={fake.api} navigate={navigate} />);
     await screen.findByText("No maps of your own yet.");
+    // The built-in map is listed first, read-only (owner 2026-12-06: it looked missing).
+    const moonbeam = screen.getByText("Moonbeam Colony").closest("tr")!;
+    expect(moonbeam.textContent).toContain("luna-1, built in");
+    expect(moonbeam.textContent).toContain("On Home");
+    expect(moonbeam.querySelector("a, button")).toBeNull();
     expect(screen.queryByLabelText(/^Planet/u)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Blob Rush" } });
     fireEvent.change(screen.getByLabelText(/Start from/), { target: { value: "zigzag" } });

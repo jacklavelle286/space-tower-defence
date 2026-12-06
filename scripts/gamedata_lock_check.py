@@ -5,10 +5,11 @@ Published game data is immutable: a run pins its ruleset, planet document, bound
 version once released must never change or disappear. Against the last release tag `release-<id>`:
 
   1. `ref` descends from it (`git merge-base --is-ancestor`), so nothing released is rewritten;
-  2. since it, files under game-data/ and contracts/golden/ were only added: no modification, deletion or rename
+  2. since it, files under game-data/, contracts/golden/ and contracts/fixtures/protocol/ (the recorded batches of
+     each op protocol, Phase 62) were only added: no modification, deletion or rename
      (`git diff --diff-filter=MDR`). Locked: every game-data/**/*.json except the pointer game-data/current.json (the
      publisher owns it after LD6; the release writes it only when absent or on reseed), and everything in
-     contracts/golden/. game-data's notes (README.md) are documentation, not data.
+     contracts/golden/ and contracts/fixtures/protocol/. game-data's notes (README.md) are documentation, not data.
   3. With --archived <sha> (a rollback, `artefacts_from`, H.12): the same rule from the archived release's commit to
      `ref`, so every game-data file the rollback re-publishes is byte-identical to the same path at `ref`.
 
@@ -28,7 +29,7 @@ import sys
 from pathlib import Path
 
 TAG = re.compile(r"^release-[0-9]{8}T[0-9]{4}Z-[0-9a-f]{7}$")
-LOCKED_DIRS = ("game-data/", "contracts/golden/")
+LOCKED_DIRS = ("game-data/", "contracts/golden/", "contracts/fixtures/protocol/")
 UNLOCKED = {"game-data/current.json"}
 GIT = shutil.which("git") or "git"
 
@@ -40,7 +41,7 @@ def git(*args: str, cwd: Path) -> str:
 def locked(path: str) -> bool:
     if path in UNLOCKED:
         return False
-    if path.startswith("contracts/golden/"):
+    if path.startswith(("contracts/golden/", "contracts/fixtures/protocol/")):
         return True
     return path.startswith("game-data/") and path.endswith(".json")
 

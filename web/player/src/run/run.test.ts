@@ -8,6 +8,7 @@ import { SyncQueue, type NewOp } from "../sync/queue";
 import { AckTracker } from "./ackTracker";
 import { buildRunState, panelActivity, powerName } from "./buildRunState";
 import { deviceLabel, PlayLease } from "./lease";
+import { UnsupportedMechanics } from "../game/gameData";
 import { loadRun } from "./loadRun";
 import { createRun } from "./newGame";
 import { SyncedRun } from "./syncedRun";
@@ -104,6 +105,19 @@ describe("buildRunState and panelActivity", () => {
     const api = apiFor(server);
     expect((await loadRun(api, RUN_ID, async () => testGameData())).kind).toBe("ended");
     expect((await loadRun(api, "4b1e0000-0000-4000-8000-0000000000ff", async () => testGameData())).kind).toBe("not-found");
+  });
+
+  it("a run whose ruleset needs a newer game loads as 'upgrade' (reload), any other load failure as 'failed' (Phase 62)", async () => {
+    const { server } = await serverAtActivity();
+    const api = apiFor(server);
+    const newer = async (): Promise<never> => {
+      throw new UnsupportedMechanics("r9", 9);
+    };
+    expect((await loadRun(api, RUN_ID, newer)).kind).toBe("upgrade");
+    const broken = async (): Promise<never> => {
+      throw new Error("network");
+    };
+    expect((await loadRun(api, RUN_ID, broken)).kind).toBe("failed");
   });
 });
 
