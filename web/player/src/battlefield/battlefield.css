@@ -638,6 +638,87 @@
   white-space: nowrap;
 }
 
+/* The shop on a tablet (owner, 2026-12-06; measured in AS4): six cards in one row cut their words off below a
+   1280 px window and overlapped in portrait. The shop is a container, so the cards follow its own width: the spacer
+   before the Keys button takes no share of the row; under 1100 px the portrait is smaller, the cost goes under the
+   name and the role line goes (the card's summary, on hover and focus, still names it); under 820 px (a tablet held
+   upright) the portrait sits above the words. A name too long for its card ends in an ellipsis. */
+.bf-shop {
+  container: shop / inline-size;
+}
+
+.bf-shop > .bf-spacer {
+  flex: 0 0 0;
+}
+
+.bf-shop > .bf-keys-button {
+  margin-left: auto;
+}
+
+.bf-shop-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container shop (width < 1100px) {
+  .bf-shop {
+    gap: 6px;
+  }
+
+  .bf-shop-card {
+    min-width: 0;
+    gap: 4px;
+    padding: 3px 6px 3px 4px;
+  }
+
+  .bf-shop-card > img {
+    width: 36px;
+  }
+
+  .bf-shop-text {
+    min-width: 0;
+  }
+
+  .bf-shop-name {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 100%;
+    font-size: 15px;
+  }
+
+  .bf-shop-who {
+    max-width: 100%;
+  }
+
+  .bf-shop-role {
+    display: none;
+  }
+}
+
+@container shop (width < 820px) {
+  .bf-shop-card {
+    flex-direction: column;
+    padding: 4px;
+    text-align: center;
+  }
+
+  .bf-shop-text,
+  .bf-shop-name {
+    align-items: center;
+    width: 100%;
+  }
+
+  .bf-shop-name {
+    font-size: 14px;
+  }
+
+  .bf-shop-note {
+    font-size: 11px;
+    text-align: center;
+  }
+}
+
 /* The Phase 34 frame recorder (/play/local?perf=1): a small panel at the top left of the board. */
 .bf-perf {
   position: absolute;

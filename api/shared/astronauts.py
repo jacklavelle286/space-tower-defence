@@ -218,7 +218,10 @@ def astronaut_problems(body: Mapping[str, Any], ruleset: Mapping[str, Any]) -> l
 
 
 def art_problems(art: Any, cards: Any) -> list[dict[str, str]]:
-    """One list per level: none yet, or FRAMES distinct library picture IDs (idle, then action); cards none or two."""
+    """One list per level: none yet, or FRAMES library picture IDs (idle, then action); cards none or two, different.
+
+    A level's frames may repeat a picture: the idle's first and third poses are the same (as Nova's hand-drawn
+    nova-l1-idle-01 and -03 are), and a picture's ID is its pixels' hash, so those two frames are one picture."""
     problems = []
     if not isinstance(art, list) or len(art) != LEVELS:
         problems.append(problem("art", "levels"))
@@ -226,7 +229,7 @@ def art_problems(art: Any, cards: Any) -> list[dict[str, str]]:
         for n, frames in enumerate(art):
             if not isinstance(frames, list) or (frames and len(frames) != FRAMES):
                 problems.append(problem(f"art[{n}]", "frames"))
-            elif not all(is_picture_id(p) for p in frames) or len(set(frames)) != len(frames):
+            elif not all(is_picture_id(p) for p in frames):
                 problems.append(problem(f"art[{n}]", "pattern"))
     if not isinstance(cards, list) or len(cards) not in (0, 2):
         problems.append(problem("cards", "count"))

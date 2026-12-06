@@ -54,7 +54,8 @@ function open(keep: number) {
 const year4 = TOPICS.filter((t) => t.ages.includes(9));
 
 describe("Draft a whole year (YG3)", () => {
-  it("All years lists every year's topics, and drafts a topic of two years once for each", async () => {
+  // Every year's topics, rendered at once: about 1 s here, over 5 s on a busy CI runner (AS4's run), so a longer timeout.
+  it("All years lists every year's topics, and drafts a topic of two years once for each", { timeout: 30_000 }, async () => {
     render(<BulkDraft api={fake.api} newJobId={newJobId} pollMs={1} />);
     fireEvent.change(screen.getByLabelText("Whole year to draft"), { target: { value: "all" } });
     const all = pairsFor("all");

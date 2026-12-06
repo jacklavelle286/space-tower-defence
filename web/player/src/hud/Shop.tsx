@@ -3,6 +3,8 @@
 // card shows the silhouette and "Unlocks after wave N"; one the child cannot afford is dimmed with "Need N more"; one
 // at its deploy cap says so. Choosing a card arms it: every open empty pad glows, and the next pad chosen takes it
 // (GameBridge.selectPad). Choosing it again, or Esc, puts it down. Keys N, P, J, O, M, S choose by initial (D5.2).
+// The name and the cost are separate spans so a narrow shop (a tablet) can put the cost under the name
+// (battlefield.css, "The shop on a tablet").
 import type { GameBridge, HudState } from "../game/GameBridge";
 import { classSummary } from "../battlefield/classSummary";
 import { ClassTip } from "./ClassTip";
@@ -40,7 +42,10 @@ export function Shop({ bridge, hud, onKeys }: { bridge: GameBridge; hud: HudStat
               <ClassCard classId={card.classId} locked={locked} />
               <span className="bf-shop-text">
                 <span className="bf-shop-name">
-                  {cls.name} <img className="bf-coin" src={assetUrl("/assets/ui/icon-credits.svg")} alt="credits" /> {card.cost}
+                  <span className="bf-shop-who">{cls.name}</span>{" "}
+                  <span className="bf-shop-cost">
+                    <img className="bf-coin" src={assetUrl("/assets/ui/icon-credits.svg")} alt="credits" /> {card.cost}
+                  </span>
                 </span>
                 <span className="bf-shop-role">{cls.role}</span>
                 <span className="bf-shop-note">{note}</span>

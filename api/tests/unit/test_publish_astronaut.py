@@ -14,7 +14,8 @@ from test_gd_publish import LIVE, OPERATOR, Env, publish_handler
 from shared.astronauts import ASTRONAUT_PK
 from shared.gd_publish import PublishRefused
 
-ART = [["lib-" + f"{n}{k}" * 16 for k in range(1, 9)] for n in range(1, 4)]
+# As the maker makes them: the idle's frame 3 is the same pose as frame 1, so the same picture (its ID is its hash).
+ART = [["lib-" + f"{n}{1 if k == 3 else k}" * 16 for k in range(1, 9)] for n in range(1, 4)]
 CARDS = ["lib-" + "c1" * 16, "lib-" + "c2" * 16]
 
 
@@ -61,7 +62,7 @@ def astronaut(env: Env, astronaut_id: str = "gizmo", **fields: Any) -> None:
 def made(ddb: Any) -> Env:
     env = Env(ddb)
     env.put("asset-manifest/m1.json", (REPO / "game-data" / "asset-manifest" / "m1.json").read_bytes())
-    for p in [*(p for frames in ART for p in frames), *CARDS]:
+    for p in dict.fromkeys([*(p for frames in ART for p in frames), *CARDS]):
         picture(env, p)
     astronaut(env)
     return env

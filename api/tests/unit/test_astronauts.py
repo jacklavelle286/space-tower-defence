@@ -111,4 +111,8 @@ def test_the_art_rules() -> None:
         {"field": "art[0]", "rule": "frames"},
         {"field": "cards", "rule": "count"},
     ]
-    assert art_problems([[FRAMES[0][0]] * 8, [], []], CARDS) == [{"field": "art[0]", "rule": "pattern"}]
+    assert art_problems([["not-a-picture"] * 8, [], []], CARDS) == [{"field": "art[0]", "rule": "pattern"}]
+    # The idle's frames 1 and 3 are the same pose, so the same picture (the ID is the pixels' hash): allowed.
+    idle_repeats = [FRAMES[0][0], FRAMES[0][1], FRAMES[0][0], *FRAMES[0][3:]]
+    assert art_problems([idle_repeats, [], []], CARDS) == []
+    assert art_problems([[], [], []], [CARDS[0], CARDS[0]]) == [{"field": "cards", "rule": "pattern"}]
