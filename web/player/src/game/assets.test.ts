@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DECORATIONS, frameUrl, ROUTE_ART } from "@scd/shared/map";
 import { bindManifest, parseManifest } from "@scd/shared/manifest";
-import { alienArt, allFrames, ART, bossArt, bossBubbleArt, bubbleLayersArt, hasAlienArt, hasBossArt, madeAlienArt, madeBossWalks, POWER_ART, powerFrames } from "./assets";
+import { alienArt, allFrames, ART, astronautArt, bossArt, bossBubbleArt, bubbleLayersArt, cardArt, hasAlienArt, hasAstronautArt, hasBossArt, madeAlienArt, madeAstronautAnimations, madeBossWalks, POWER_ART, powerFrames } from "./assets";
 
 const REPO = join(import.meta.dirname, "..", "..", "..", "..");
 const PUBLIC = join(REPO, "web", "player", "public");
@@ -193,5 +193,52 @@ describe("a made boss (Stage AB, AB3)", () => {
     expect(p2!.displaySize).toEqual([256, 256]);
     expect(art.fallback("boss-zorgon-p2-walk-01")).toBe(frameUrl(ART.wobbleWalk, 1));
     expect(frameUrl(p3!, 2)).toBe(frameUrl(ART.wobbleWalk, 2)); // published before its third drawing: Wobble walks
+  });
+});
+
+describe("a made astronaut (Stage AS, AS2)", () => {
+  const m1 = JSON.parse(readFileSync(join(REPO, "game-data", "asset-manifest", "m1.json"), "utf8")) as { assets: Record<string, unknown> };
+  const frames = (tag: string, n: number) => Array.from({ length: n }, (_, i) => `/pictures/v1/lib-${tag.repeat(16)}${String(i + 1).repeat(16)}.png`);
+
+  it("has an idle and an action per level, shaped like Nova's; the six keep their own art", () => {
+    expect(hasAstronautArt("nova")).toBe(true);
+    expect(hasAstronautArt("gizmo")).toBe(false);
+    const l2 = astronautArt("gizmo", 2);
+    expect(l2.idle).toEqual({ ...ART.novaIdle2, id: "astronaut-gizmo-l2-idle" });
+    expect(l2.attack).toEqual({ ...ART.novaAttack2, id: "astronaut-gizmo-l2-action" });
+    expect(astronautArt("gizmo", 2)).toBe(l2); // one object per level, as the scene asks every frame
+    expect(astronautArt("juno", 1).idle).toBe(ART.junoIdle1);
+    expect(() => astronautArt("gizmo", 4)).toThrow();
+    expect(() => astronautArt("nova", 4)).toThrow();
+  });
+
+  it("the scene loads and registers the made astronauts' levels only", () => {
+    const { looped, oneShot } = madeAstronautAnimations(["nova", "gizmo", "sol"]);
+    expect(looped.map((a) => a.id)).toEqual(["astronaut-gizmo-l1-idle", "astronaut-gizmo-l2-idle", "astronaut-gizmo-l3-idle"]);
+    expect(oneShot.map((a) => a.id)).toEqual(["astronaut-gizmo-l1-action", "astronaut-gizmo-l2-action", "astronaut-gizmo-l3-action"]);
+    expect(looped[0]).toBe(astronautArt("gizmo", 1).idle); // the same objects the scene plays
+  });
+
+  it("draws with its manifest entries, and with Nova's files when a frame fails or an entry is missing", () => {
+    const entry = (tag: string, n = 4) => ({ frames: frames(tag, n), anchor: [0.5, 1], size: [128, 128] });
+    const manifest = parseManifest({
+      ...m1,
+      version: "m2",
+      assets: { ...m1.assets, "astronaut-gizmo-l1-idle": entry("a"), "astronaut-gizmo-l1-action": entry("b"), "astronaut-gizmo-card": entry("c", 1) },
+    });
+    const art = bindManifest(manifest);
+    expect(frameUrl(art.asset(astronautArt("gizmo", 1).idle), 4)).toBe(frames("a", 4)[3]);
+    expect(frameUrl(art.asset(astronautArt("gizmo", 1).attack), 1)).toBe(frames("b", 4)[0]);
+    expect(art.fallback("astronaut-gizmo-l1-idle-01")).toBe(frameUrl(ART.novaIdle1, 1));
+    expect(frameUrl(art.asset(astronautArt("gizmo", 3).idle), 2)).toBe(frameUrl(ART.novaIdle3, 2)); // no entry: Nova
+    expect(frameUrl(art.asset(cardArt("gizmo", false)), 1)).toBe(frames("c", 1)[0]);
+    expect(frameUrl(art.asset(cardArt("gizmo", true)), 1)).toBe("/assets/ui/nova-card-locked.png"); // no entry: Nova's
+    expect(frameUrl(art.asset(cardArt("pip", true)), 1)).toBe("/assets/ui/pip-card-locked.png");
+  });
+
+  it("every built-in class's cards are files in public/", () => {
+    for (const id of ["nova", "pip", "juno", "orion", "mira", "sol"]) {
+      for (const locked of [false, true]) expect(existsSync(join(PUBLIC, frameUrl(cardArt(id, locked), 1)))).toBe(true);
+    }
   });
 });

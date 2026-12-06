@@ -6,6 +6,14 @@
 import { padReach } from "../map/coverage";
 import type { BattleConfig, PadInfo } from "../sim/config";
 import { UNITS_PER_TILE } from "../sim/route";
+import { twinOf, type BuiltInClass } from "../data/twins";
+
+/** The built-in class `id` plays like in this battle (Stage AS, AS2): the six are themselves; a made astronaut is
+ *  known by its attack shape and its level-1 range. */
+export function configTwin(config: BattleConfig, id: string): BuiltInClass | null {
+  const cls = config.classes[id];
+  return cls === undefined ? null : twinOf(id, cls.attack, cls.levels[0]?.shot?.rangeTiles ?? null);
+}
 
 /** Pad ID -> class ID: which class the competent player means to put on each pad. */
 export type Blueprint = Readonly<Record<string, string>>;

@@ -164,11 +164,64 @@ const ASTRONAUTS: Readonly<Record<string, readonly { readonly idle: ArtAsset; re
 export const ASTRONAUT_LOOPED: readonly ArtAsset[] = Object.values(ASTRONAUTS).flatMap((levels) => levels.map((l) => l.idle));
 export const ASTRONAUT_ONE_SHOT: readonly ArtAsset[] = Object.values(ASTRONAUTS).flatMap((levels) => levels.map((l) => l.attack));
 
-/** The idle and attack animations for an astronaut level: all six classes of C5.1 have art. */
+/** The astronaut levels (C5.2: every class has three). */
+export const ASTRONAUT_LEVELS = 3;
+
+/** True when `classId` is one of the six classes drawn by hand (C5.1). */
+export function hasAstronautArt(classId: string): boolean {
+  return Object.hasOwn(ASTRONAUTS, classId);
+}
+
+/**
+ * A made astronaut's art for one level (Stage AS, AS2; ADR-0059): the manifest's `astronaut-<id>-l<n>-idle` and
+ * `astronaut-<id>-l<n>-action`, the frames the portal made from that level's drawing (AS1). Shaped like Nova's level
+ * (anchor, size, four frames each) and drawn from Nova's files when the manifest has no such entry or a frame fails
+ * to load, as a made alien falls back to the Moon Blob.
+ */
+export function madeAstronautArt(classId: string, level: number): { idle: ArtAsset; attack: ArtAsset } {
+  const nova = ASTRONAUTS["nova"]![Math.min(Math.max(level, 1), ASTRONAUT_LEVELS) - 1]!;
+  return {
+    idle: { ...nova.idle, id: `astronaut-${classId}-l${level}-idle` },
+    attack: { ...nova.attack, id: `astronaut-${classId}-l${level}-action` },
+  };
+}
+// The scene asks every frame, and registers loops by identity: one object per made astronaut level, not one per call.
+const MADE_ASTRONAUTS = new Map<string, { idle: ArtAsset; attack: ArtAsset }>();
+
+/** The idle and attack animations for an astronaut level: the six classes' own, or a made astronaut's. */
 export function astronautArt(classId: string, level: number): { idle: ArtAsset; attack: ArtAsset } {
-  const art = ASTRONAUTS[classId]?.[level - 1];
-  if (art === undefined) throw new Error(`no art for class ${classId} level ${level}`);
-  return art;
+  const own = ASTRONAUTS[classId]?.[level - 1];
+  if (own !== undefined) return own;
+  if (hasAstronautArt(classId) || level < 1 || level > ASTRONAUT_LEVELS) throw new Error(`no art for class ${classId} level ${level}`);
+  const key = `${classId}/${level}`;
+  let made = MADE_ASTRONAUTS.get(key);
+  if (made === undefined) {
+    made = madeAstronautArt(classId, level);
+    MADE_ASTRONAUTS.set(key, made);
+  }
+  return made;
+}
+
+/** Every level's animations of the ruleset's made astronauts (classes with no art of their own), for the scene to
+ *  load and register: the idles loop, the actions play once. */
+export function madeAstronautAnimations(classIds: readonly string[]): { looped: ArtAsset[]; oneShot: ArtAsset[] } {
+  const levels = classIds.filter((id) => !hasAstronautArt(id)).flatMap((id) => Array.from({ length: ASTRONAUT_LEVELS }, (_, i) => astronautArt(id, i + 1)));
+  return { looped: levels.map((l) => l.idle), oneShot: levels.map((l) => l.attack) };
+}
+
+/** Nova's shop cards, the shape (and the fallback files) of a made astronaut's cards. */
+const NOVA_CARD: ArtAsset = still("nova-card", "/assets/ui", CENTRE, [128, 128]);
+const NOVA_CARD_LOCKED: ArtAsset = still("nova-card-locked", "/assets/ui", CENTRE, [128, 128]);
+
+/**
+ * The shop and pad panel card for a class: the six classes' own (`/assets/ui/<id>-card.png`, and `-locked`), or a made
+ * astronaut's from the manifest (`astronaut-<id>-card`, `astronaut-<id>-card-locked`, made from level 1's drawing in
+ * AS1), drawn from Nova's card when the manifest has none. Bind it with the run's ArtBinding before taking its URL.
+ */
+export function cardArt(classId: string, locked: boolean): ArtAsset {
+  const suffix = locked ? "-card-locked" : "-card";
+  if (hasAstronautArt(classId)) return still(`${classId}${suffix}`, "/assets/ui", CENTRE, [128, 128]);
+  return { ...(locked ? NOVA_CARD_LOCKED : NOVA_CARD), id: `astronaut-${classId}${suffix}` };
 }
 
 /**

@@ -67,6 +67,20 @@ export function withDevMadeBoss(ruleset: Ruleset): Ruleset {
   return { ...ruleset, bosses: { ...ruleset.bosses, [DEV_MADE_BOSS]: { ...model, name: "Made Boss" } } };
 }
 
+export const DEV_MADE_ASTRONAUT = "dev-made-astronaut";
+
+/**
+ * The ?astronaut=made test astronaut (Stage AS, AS2): a copy of Juno named Gizmo under an ID with no art of its own, so
+ * the scene draws it as a made astronaut (its level frames from the manifest, Nova's where the manifest has none),
+ * sounds like its twin (Juno) and the shop shows its card (Nova's until it has one). Only in the local slice's copy of
+ * the ruleset; real made astronauts come from the astronaut maker (AS3).
+ */
+export function withDevMadeAstronaut(ruleset: Ruleset): Ruleset {
+  const model = ruleset.classes["juno"] ?? ruleset.classes["nova"];
+  if (model === undefined) throw new Error(`?astronaut=made: ruleset ${ruleset.version} has no Juno or Nova to copy`);
+  return { ...ruleset, classes: { ...ruleset.classes, [DEV_MADE_ASTRONAUT]: { ...model, name: "Gizmo", role: "Test Astronaut", unlockAfterWave: 0 } } };
+}
+
 /**
  * The ?powers= dev charges (Phase 28): "all" (every power of the ruleset, as many as the cap allows) or a list of
  * power IDs with counts, e.g. "frost-pulse:2,comet-burst:2,colony-shield:1" (count 1 when left out). Each charge is

@@ -5,7 +5,7 @@
 import { compileBattleConfig, type Speed } from "@scd/game-core";
 import { AUTO, Game, Scale } from "phaser";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BridgeContext } from "./bridgeContext";
+import { ArtContext, BridgeContext } from "./bridgeContext";
 import { NewAlienAnnouncements } from "./NewAlienCard";
 import { BattleScene } from "../game/BattleScene";
 import { GameBridge } from "../game/GameBridge";
@@ -77,8 +77,10 @@ export function Battlefield({ data, waveSetId, run, seed, speed, children, onBri
         <div ref={container} className="bf-canvas" />
         {bridge !== null && (
           <BridgeContext.Provider value={bridge}>
-            {children}
-            <NewAlienAnnouncements bridge={bridge} art={data.art} />
+            <ArtContext.Provider value={data.art}>
+              {children}
+              <NewAlienAnnouncements bridge={bridge} art={data.art} />
+            </ArtContext.Provider>
           </BridgeContext.Provider>
         )}
       </div>

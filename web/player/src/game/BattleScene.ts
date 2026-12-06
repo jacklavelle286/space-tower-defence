@@ -24,7 +24,7 @@
 // that class's range; a Comet Burst being aimed shows its ring on the route, and a press on the canvas drops it on
 // the route point nearest the press (C10; the bridge pauses the battle while aiming, C2.1).
 // Gate M (LD2): a map's own backdrop and decorations (mapArt.ts), each skipped if its file fails to load.
-import { UNITS_PER_TILE, buffSourceAt, routePoint, type AlienState, type Battle, type BattleEvent } from "@scd/game-core";
+import { UNITS_PER_TILE, buffSourceAt, configTwin, routePoint, type AlienState, type Battle, type BattleEvent } from "@scd/game-core";
 import { REPO_ART, type ArtBinding } from "@scd/shared/manifest";
 import { GameObjects, Loader, Scene, type Input } from "phaser";
 import {
@@ -46,6 +46,7 @@ import {
   frameKey,
   hasAlienArt,
   madeAlienArt,
+  madeAstronautAnimations,
   type ArtAsset,
 } from "./assets";
 import type { GameBridge } from "./GameBridge";
@@ -204,6 +205,11 @@ export class BattleScene extends Scene {
     return madeBossWalks(this.#bridge.config.aliens);
   }
 
+  /** The idle loops and actions of the ruleset's made astronauts (Stage AS, AS2): every class with no art of its own. */
+  get #madeAstronauts(): { looped: ArtAsset[]; oneShot: ArtAsset[] } {
+    return madeAstronautAnimations(Object.keys(this.#bridge.config.classes));
+  }
+
   /** True when the ruleset has meteor powers (C10; mechanics 3): only then are their effects loaded and played. */
   get #hasPowers(): boolean {
     return Object.keys(this.#bridge.config.powers).length > 0;
@@ -221,15 +227,25 @@ export class BattleScene extends Scene {
       retried.add(file.key);
       this.load.image(file.key, assetUrl(repo));
     });
-    const repo = [...Object.values(ART), ...this.#routeArt, ...this.#madeAliens, ...this.#madeBosses, ...(this.#hasPowers ? Object.values(POWER_ART) : [])];
+    const astronauts = this.#madeAstronauts;
+    const repo = [
+      ...Object.values(ART),
+      ...this.#routeArt,
+      ...this.#madeAliens,
+      ...this.#madeBosses,
+      ...astronauts.looped,
+      ...astronauts.oneShot,
+      ...(this.#hasPowers ? Object.values(POWER_ART) : []),
+    ];
     for (const [key, url] of this.#art.frames(repo, this.#bridge.config.artSet)) this.load.image(key, assetUrl(url));
     // The map's own backdrop and decorations (Gate M, LD2). One that fails to load is skipped in create().
     for (const { key, url } of mapPicturesToLoad(this.#bridge.config, this.#art)) if (!this.textures.exists(key)) this.load.image(key, assetUrl(url));
   }
 
   create(): void {
-    const looped = [...LOOPED, ...this.#madeAliens, ...this.#madeBosses];
-    for (const repo of [...looped, ...ONE_SHOT, ...(this.#hasPowers ? Object.values(POWER_ART) : [])]) {
+    const astronauts = this.#madeAstronauts;
+    const looped = [...LOOPED, ...this.#madeAliens, ...this.#madeBosses, ...astronauts.looped];
+    for (const repo of [...looped, ...ONE_SHOT, ...astronauts.oneShot, ...(this.#hasPowers ? Object.values(POWER_ART) : [])]) {
       const asset = this.#b(repo);
       if (this.anims.exists(asset.id)) continue;
       const frames = Array.from({ length: asset.frames }, (_, i) => ({ key: frameKey(asset, i + 1) }));
@@ -717,7 +733,9 @@ export class BattleScene extends Scene {
         // C6.1 Shellback: "hits make a 'clonk' spark". Read from the trait, so any armoured alien clonks; a boss
         // clonks while its phase has armour (Captain Clank's plates, C7).
         const classId = battle?.towers.find((t) => t.padId === event.padId)?.classId;
-        const attack = classId === undefined ? null : classSound(classId);
+        // A made astronaut sounds like its twin (Stage AS, AS2; ADR-0059 decision 6).
+        const twin = classId === undefined ? null : configTwin(this.#bridge.config, classId);
+        const attack = twin === null ? null : classSound(twin);
         if (attack !== null) sounds.play(attack);
         const alien = living(event.alienId);
         const stats = alien === undefined ? undefined : this.#bridge.config.aliens[alien.type];

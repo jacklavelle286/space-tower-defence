@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseRuleset } from "@scd/game-core";
 import { describe, expect, it } from "vitest";
-import { bossArt } from "../game/assets";
-import { DEV_MADE_BOSS, devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, withDevMadeBoss } from "./devWave";
+import { astronautArt, bossArt } from "../game/assets";
+import { DEV_MADE_ASTRONAUT, DEV_MADE_BOSS, devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, withDevMadeAstronaut, withDevMadeBoss } from "./devWave";
 
 const rulesetFile = (v: string): unknown => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "..", "..", "game-data", "ruleset", `${v}.json`), "utf8"));
 const r3 = parseRuleset(rulesetFile("r3"));
@@ -121,5 +121,15 @@ describe("?boss=made (Stage AB, AB3)", () => {
 
   it("is refused for a ruleset with no boss to copy", () => {
     expect(() => withDevMadeBoss(parseRuleset(rulesetFile("r1")))).toThrow(/no boss to copy/u);
+  });
+
+  it("?astronaut=made adds Gizmo, a copy of Juno with no art of its own, placeable from wave 1 (Stage AS, AS2)", () => {
+    const r4 = parseRuleset(rulesetFile("r4"));
+    const ruleset = withDevMadeAstronaut(r4);
+    const gizmo = ruleset.classes[DEV_MADE_ASTRONAUT]!;
+    expect([gizmo.name, gizmo.attack, gizmo.unlockAfterWave]).toEqual(["Gizmo", "blast", 0]);
+    expect(gizmo.levels).toEqual(r4.classes["juno"]!.levels);
+    expect(r4.classes[DEV_MADE_ASTRONAUT]).toBeUndefined(); // a copy: the loaded ruleset is untouched
+    expect(astronautArt(DEV_MADE_ASTRONAUT, 3).attack.id).toBe(`astronaut-${DEV_MADE_ASTRONAUT}-l3-action`);
   });
 });

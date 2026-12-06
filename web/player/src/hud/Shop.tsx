@@ -7,6 +7,7 @@ import type { GameBridge, HudState } from "../game/GameBridge";
 import { classSummary } from "../battlefield/classSummary";
 import { ClassTip } from "./ClassTip";
 import { assetUrl } from "@scd/shared/assets";
+import { ClassCard } from "./ClassCard";
 
 export function Shop({ bridge, hud, onKeys }: { bridge: GameBridge; hud: HudState; onKeys: () => void }) {
   return (
@@ -36,7 +37,7 @@ export function Shop({ bridge, hud, onKeys }: { bridge: GameBridge; hud: HudStat
               disabled={card.state !== "ok"}
               onClick={() => bridge.arm(armed ? null : card.classId)}
             >
-              <img src={assetUrl(`/assets/ui/${card.classId}-card${locked ? "-locked" : ""}.png`)} alt="" />
+              <ClassCard classId={card.classId} locked={locked} />
               <span className="bf-shop-text">
                 <span className="bf-shop-name">
                   {cls.name} <img className="bf-coin" src={assetUrl("/assets/ui/icon-credits.svg")} alt="credits" /> {card.cost}

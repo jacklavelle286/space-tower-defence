@@ -13,7 +13,8 @@ import { checkCommand, classAvailability, giveCommand } from "../sim/battle";
 import { padOpen, sellRefund, type BattleConfig, type ClassStats, type PadInfo } from "../sim/config";
 import { nextRandom } from "../sim/rng";
 import { padReach } from "../map/coverage";
-import { MOONBEAM_BLUEPRINT, type Blueprint } from "./board";
+import { configTwin, MOONBEAM_BLUEPRINT, type Blueprint } from "./board";
+import { isBuiltInClass } from "../data/twins";
 import type { Policy, WaveOutcome } from "./runner";
 import { runTrial } from "./trial";
 
@@ -239,18 +240,40 @@ interface StressPoint {
 /** sim.py Competent, step for step, with the pad plan as a parameter so it can play any map. */
 export function competentPolicy(config: BattleConfig, options: CompetentOptions = {}): Policy {
   const offered = (id: string): boolean => config.classes[id] !== undefined && config.waveSet.classes.includes(id);
+  // The plan names built-in classes as roles. Who fills a role (Stage AS, AS2; ADR-0059 decision 4): the made
+  // astronauts offered that play like it (twinOf), then the class itself, taken in turn over the role's pads, so a
+  // made astronaut is bought and the level's checks include it. With only the six, every role is its own class.
+  const fillers = (role: string): string[] => [
+    ...Object.keys(config.classes)
+      .filter((id) => !isBuiltInClass(id) && offered(id) && configTwin(config, id) === role)
+      .sort(),
+    ...(offered(role) ? [role] : []),
+  ];
   const plan: Record<string, string> = {};
+  const roles: Record<string, string> = {};
+  const turns = new Map<string, number>();
+  /** The class that holds the colony shield (Mira's role): a made shield astronaut if one is offered, else Mira. */
+  const shield = fillers("mira")[0] ?? null;
   for (const pad of config.pads) {
     const want = (options.blueprint ?? MOONBEAM_BLUEPRINT)[pad.id] ?? "nova";
-    plan[pad.id] = offered(want) ? want : "nova"; // a class that can never be bought is replaced by Nova
+    const role = fillers(want).length > 0 ? want : "nova"; // a class that can never be bought is replaced by Nova
+    roles[pad.id] = role;
+    if (role === "mira") {
+      plan[pad.id] = shield ?? "nova";
+      continue;
+    }
+    const who = fillers(role);
+    const turn = turns.get(role) ?? 0;
+    turns.set(role, turn + 1);
+    plan[pad.id] = who.length === 0 ? "nova" : who[turn % who.length]!;
   }
   const reach = padReach(config, 2.5);
   const miraPads =
     options.miraPads ??
     [
-      ...config.pads.filter((p) => plan[p.id] === "mira").map((p) => p.id),
+      ...config.pads.filter((p) => roles[p.id] === "mira").map((p) => p.id),
       ...config.pads
-        .filter((p) => plan[p.id] === "nova")
+        .filter((p) => roles[p.id] === "nova")
         .sort((a, b) => (reach.get(a.id)?.tiles ?? 0) - (reach.get(b.id)?.tiles ?? 0))
         .slice(0, 1)
         .map((p) => p.id),
@@ -286,7 +309,7 @@ export function competentPolicy(config: BattleConfig, options: CompetentOptions 
 
   const wantAt = (padId: string): string => {
     const want = plan[padId] ?? "nova";
-    return want === "mira" ? "nova" : want; // Mira is bought by rule; until then the pad may hold a Nova
+    return want === shield ? "nova" : want; // Mira is bought by rule; until then the pad may hold a Nova
   };
 
   const candidates = (b: Battle): Candidate[] => {
@@ -312,7 +335,7 @@ export function competentPolicy(config: BattleConfig, options: CompetentOptions 
         out.push({ ratio: gain / price, gain, cost: price, commands });
         continue;
       }
-      if (tower.classId === "mira") continue;
+      if (tower.classId === shield) continue;
       const filler = tower.classId !== want;
       if (filler && allowed(b, want)) {
         const price = Math.max(0, cost(config, want, 1) - refund(b, pad.id));
@@ -339,7 +362,7 @@ export function competentPolicy(config: BattleConfig, options: CompetentOptions 
       const want = wantAt(pad.id);
       const tower = b.towers.find((t) => t.padId === pad.id);
       if (tower === undefined) costs.push(cost(config, allowed(b, want) ? want : "nova", 1));
-      else if (tower.classId !== "mira") {
+      else if (tower.classId !== shield) {
         if (tower.classId !== want && allowed(b, want)) costs.push(Math.max(0, cost(config, want, 1) - refund(b, pad.id)));
         if (tower.level < 3) costs.push(cost(config, tower.classId, tower.level + 1));
       }
@@ -354,18 +377,18 @@ export function competentPolicy(config: BattleConfig, options: CompetentOptions 
   };
 
   const placeMira = (b: Battle): boolean => {
-    if (!offered("mira")) return false;
-    const price = cost(config, "mira", 1);
+    if (shield === null) return false;
+    const price = cost(config, shield, 1);
     for (const padId of miraPads) {
       const pad = config.pads.find((p) => p.id === padId);
       if (pad === undefined || !padOpen(config, pad, b.wave)) continue;
       const tower = b.towers.find((t) => t.padId === padId);
-      if (tower === undefined) return b.credits >= price ? act(b, { kind: "place", padId, classId: "mira" }) : false;
-      if (tower.classId !== "mira") {
+      if (tower === undefined) return b.credits >= price ? act(b, { kind: "place", padId, classId: shield }) : false;
+      if (tower.classId !== shield) {
         if (b.credits + refund(b, padId) >= price) {
           return run(b, [
             { kind: "sell", padId },
-            { kind: "place", padId, classId: "mira" },
+            { kind: "place", padId, classId: shield },
           ]);
         }
         return false;
@@ -374,20 +397,20 @@ export function competentPolicy(config: BattleConfig, options: CompetentOptions 
     const free = freePads(b);
     if (free.length > 0 && b.credits >= price) {
       const pad = [...free].sort((x, y) => (reach.get(x.id)?.tiles ?? 0) - (reach.get(y.id)?.tiles ?? 0))[0];
-      if (pad !== undefined) return act(b, { kind: "place", padId: pad.id, classId: "mira" });
+      if (pad !== undefined) return act(b, { kind: "place", padId: pad.id, classId: shield });
     }
     return false;
   };
 
   const mira = (b: Battle): boolean => {
-    if (!offered("mira") || classAvailability(config, "mira", b.wave) !== "AVAILABLE") return false;
+    if (shield === null || classAvailability(config, shield, b.wave) !== "AVAILABLE") return false;
     const leak = recentLeak.reduce((a, x) => a + x, 0);
     const danger = leak > 0 || b.health < 0.75 * maxHealth || lastPen > 0.93;
-    const n = count(b, "mira");
+    const n = count(b, shield);
     if (n === 0 && (danger || b.wave >= 36)) return placeMira(b);
     if (n >= 1 && (leak > 2 || b.health < 0.6 * maxHealth || b.wave >= 44)) {
       for (const t of b.towers) {
-        if (t.classId === "mira" && t.level < 3 && checkCommand(b, { kind: "upgrade", padId: t.padId }).ok) {
+        if (t.classId === shield && t.level < 3 && checkCommand(b, { kind: "upgrade", padId: t.padId }).ok) {
           return act(b, { kind: "upgrade", padId: t.padId });
         }
       }

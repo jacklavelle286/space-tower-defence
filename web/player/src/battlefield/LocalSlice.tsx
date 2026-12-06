@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadCurrent, loadGameDataVersions, type GameData } from "../game/gameData";
 import { LocalRun } from "../game/localRun";
 import { ActivityPlaceholder, PLACEHOLDER_ANSWER } from "./ActivityPlaceholder";
-import { DEV_MADE_BOSS, devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, withDevMadeBoss, type SimWave } from "./devWave";
+import { DEV_MADE_ASTRONAUT, DEV_MADE_BOSS, devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, withDevMadeAstronaut, withDevMadeBoss, type SimWave } from "./devWave";
 import { Battlefield, WAVE_SET_ID } from "./Battlefield";
 import { useGameBridge } from "./bridgeContext";
 import { EndScreen } from "./EndScreen";
@@ -46,6 +46,8 @@ interface LocalOptions {
   readonly aliens: string | null;
   /** Dev boss waves played first (after ?aliens='s): "all" (one wave per boss) or one boss ID (e.g. "boss3"). */
   readonly boss: string | null;
+  /** "made": a test made astronaut (a copy of Juno with no art of its own) in the wave set, from wave 1. */
+  readonly astronaut: string | null;
   /** Test charges of the meteor powers: "all" or "power:count,..." (e.g. "frost-pulse:2,comet-burst:1"). */
   readonly powers: string | null;
 }
@@ -69,6 +71,8 @@ interface LocalOptions {
  * (boss1) to the Great Glorp (boss5). Bosses are in ruleset r3, so for example
  * /play/local?ruleset=r3&roster=all&credits=5000&boss=boss3. Stage AB (AB3) adds ?boss=made: a copy of the Great Glorp
  * under an ID with no art, drawn as a made boss is (its phase walks from the manifest, Wobble's walk until it has them).
+ * Stage AS (AS2) adds ?astronaut=made: Gizmo, a copy of Juno under an ID with no art, drawn, sounded and shown in the
+ * shop as a made astronaut is (its frames and cards from the manifest, Nova's until it has them), placeable from wave 1.
  *
  * Phase 28 adds ?powers= for trying the meteor powers of C10: the run starts with test charges ("all": two of each,
  * the cap; or a list such as ?powers=frost-pulse:2,comet-burst:2,colony-shield:1), and a dev strip under the HUD uses
@@ -89,6 +93,7 @@ function localOptions(search: string): LocalOptions {
     credits: Number.isInteger(credits) && credits >= 0 && credits <= 100_000 ? credits : null,
     aliens: params.get("aliens"),
     boss: params.get("boss"),
+    astronaut: params.get("astronaut"),
     powers: params.get("powers"),
     simWave: params.get("simWave"),
     stress: params.get("stress") === "1",
@@ -102,9 +107,11 @@ function localOptions(search: string): LocalOptions {
 async function localGameData(options: LocalOptions): Promise<GameData> {
   const current = await loadCurrent();
   const loaded = await loadGameDataVersions(options.ruleset ?? current.rulesetVersion, options.planet ?? current.campaignVersion);
-  const data = options.boss === "made" ? { ...loaded, ruleset: withDevMadeBoss(loaded.ruleset) } : loaded;
+  const withBoss = options.boss === "made" ? { ...loaded, ruleset: withDevMadeBoss(loaded.ruleset) } : loaded;
+  const data = options.astronaut === "made" ? { ...withBoss, ruleset: withDevMadeAstronaut(withBoss.ruleset) } : withBoss;
   let waveSet = data.planet.waveSets[options.waveSetId];
   if (waveSet === undefined) return data;
+  if (options.astronaut === "made" && !waveSet.classes.includes(DEV_MADE_ASTRONAUT)) waveSet = { ...waveSet, classes: [...waveSet.classes, DEV_MADE_ASTRONAUT] };
   let waves = data.planet.waves;
   if (options.allClasses) {
     // The local wave set lists every class, in the ruleset's unlock order. A CHALLENGE wave set ignores unlock waves

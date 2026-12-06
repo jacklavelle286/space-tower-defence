@@ -68,6 +68,7 @@ export {
 } from "./data/game-data";
 
 export { asSchema2, levelOwnsField, mergeLevel, ownsCampaign, type LevelSections } from "./data/level";
+export { BUILT_IN_CLASSES, isBuiltInClass, LONG_RANGE_TILES, twinOf, type BuiltInClass } from "./data/twins";
 
 export * from "./sim";
 export * from "./bot";

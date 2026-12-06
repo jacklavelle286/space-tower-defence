@@ -10,6 +10,7 @@ import { aimChoices } from "../hud/padNav";
 import { classSummary, upgradeGain } from "./classSummary";
 import { useSelection } from "./useBridge";
 import { assetUrl } from "@scd/shared/assets";
+import { ClassCard } from "../hud/ClassCard";
 
 const AIM_NAMES = { FRONT: "Front", FAST: "Fastest", CROWD: "Biggest group", STRONG: "Strongest" } as const;
 
@@ -49,7 +50,7 @@ export function PadPanel({ bridge, credits, onSendHome }: { bridge: GameBridge; 
                 bridge.place(padId, offer.classId);
               }}
             >
-              <img src={assetUrl(`/assets/ui/${offer.classId}-card${locked ? "-locked" : ""}.png`)} alt="" />
+              <ClassCard classId={offer.classId} locked={locked} />
               <span>
                 {offer.name} <img className="bf-coin" src={assetUrl("/assets/ui/icon-credits.svg")} alt="credits" /> {offer.cost}
               </span>
