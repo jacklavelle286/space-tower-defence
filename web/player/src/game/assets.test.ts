@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DECORATIONS, frameUrl, ROUTE_ART } from "@scd/shared/map";
 import { bindManifest, parseManifest } from "@scd/shared/manifest";
-import { alienArt, allFrames, ART, astronautArt, bossArt, bossBubbleArt, bubbleLayersArt, cardArt, hasAlienArt, hasAstronautArt, hasBossArt, madeAlienArt, madeAstronautAnimations, madeBossWalks, POWER_ART, powerFrames } from "./assets";
+import { AFTER_M1_ART, alienArt, allFrames, ART, astronautArt, bossArt, bossBubbleArt, bubbleLayersArt, cardArt, hasAlienArt, hasAstronautArt, hasBossArt, madeAlienArt, madeAstronautAnimations, madeBossWalks, POWER_ART, powerFrames } from "./assets";
 
 const REPO = join(import.meta.dirname, "..", "..", "..", "..");
 const PUBLIC = join(REPO, "web", "player", "public");
@@ -23,7 +23,7 @@ const catalogue = JSON.parse(readFileSync(join(REPO, "docs", "art", "asset-catal
 const byId = new Map(catalogue.assets.map((a) => [a.id, a]));
 
 describe("battlefield art", () => {
-  it.each(Object.values(ART).map((a) => [a.id, a]))("%s matches its catalogue entry", (id, asset) => {
+  it.each([...Object.values(ART), ...Object.values(AFTER_M1_ART)].map((a) => [a.id, a]))("%s matches its catalogue entry", (id, asset) => {
     const entry = byId.get(id);
     expect(entry, `catalogue has no ${id}`).toBeDefined();
     expect({

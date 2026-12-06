@@ -3,7 +3,8 @@
 // /play/local?boss=... (Phase 27) plays a boss wave, or one for each boss. They are never game data: they exist only
 // in the copy of the planet document LocalSlice builds. /play/local?powers=... (Phase 28) starts the local run with
 // test charges of the meteor powers (devPowers, below), which in the real game only the server's meteor grant gives.
-import { grantPowerCharge, type AuthoredWave, type Ruleset, type Snapshot } from "@scd/game-core";
+import { grantPowerCharge, routeCells, type AuthoredWave, type PlanetDocument, type Ruleset, type Snapshot } from "@scd/game-core";
+import { DECORATIONS } from "@scd/shared/map";
 
 /**
  * The ?aliens= dev wave: one group per alien type, 3 s apart, its aliens 0.6 s apart, at the health and speed the data
@@ -160,4 +161,29 @@ export function stressPlacements(ruleset: Ruleset, padIds: readonly string[]): S
     const classId = classes[i] ?? "nova";
     return { padId, classId, level: 3, targeting: ruleset.classes[classId]?.defaultTargeting ?? "FRONT" };
   });
+}
+
+/**
+ * The ?decorations=all dev map art (Phase 65a): every repo decoration placed on the local planet's maps, so the
+ * decorations (and the lit lamp's blink, D10.2) can be watched on the battlefield. Each goes on a free cell: not on or
+ * beside the route, not on a pad, and clear of the portal and colony ends.
+ */
+export function withDevDecorations(planet: PlanetDocument): PlanetDocument {
+  const maps = Object.fromEntries(
+    Object.entries(planet.maps).map(([id, map]) => {
+      const near = new Set<string>();
+      for (const c of routeCells(map.route)) for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) near.add(`${c.x + dx},${c.y + dy}`);
+      for (const p of map.pads) near.add(`${p.x},${p.y}`);
+      const free: [number, number][] = [];
+      for (let y = map.grid.rows - 1; y >= 0; y -= 1) {
+        for (let x = 2; x < map.grid.cols - 3; x += 1) if (!near.has(`${x},${y}`)) free.push([x, y]);
+      }
+      const decorations = Object.keys(DECORATIONS)
+        .map((art, i) => ({ art, at: free[i] }))
+        .filter((d): d is { art: string; at: [number, number] } => d.at !== undefined)
+        .map(({ art, at: [x, y] }) => ({ art, x, y }));
+      return [id, { ...map, art: { ...map.art, decorations } }];
+    }),
+  );
+  return { ...planet, maps };
 }

@@ -10,3 +10,11 @@ export { CANVAS_HEIGHT, CANVAS_WIDTH, colonyArt, mapEnds, routeTiles, TILE_PX, t
 export function unitsToPx(u: number): number {
   return TILE_PX / 2 + (u * TILE_PX) / UNITS_PER_TILE;
 }
+
+/** How long one pulse of the valid-target pad ring takes, in ms (D10.2: slow, never a flash). */
+export const VALID_TARGET_PULSE_MS = 1200;
+
+/** The valid-target pad's opacity at scene time `ms`: a gentle pulse between 0.7 and 1 (Phase 65a, D10.2). */
+export function validTargetAlpha(ms: number): number {
+  return 0.85 + 0.15 * Math.cos((2 * Math.PI * ms) / VALID_TARGET_PULSE_MS);
+}

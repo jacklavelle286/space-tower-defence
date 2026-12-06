@@ -28,6 +28,7 @@ import { UNITS_PER_TILE, buffSourceAt, configTwin, routePoint, type AlienState, 
 import { REPO_ART, type ArtBinding } from "@scd/shared/manifest";
 import { GameObjects, Loader, Scene, type Input } from "phaser";
 import {
+  AFTER_M1_ART,
   ALIEN_LOOPED,
   ALIEN_ONE_SHOT,
   alienArt,
@@ -55,8 +56,8 @@ import { classSound } from "../sound/recipes";
 import { nearestProgress } from "../hud/padNav";
 import { pressedOnCanvas } from "./pointer";
 import { Pool } from "./pool";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, colonyArt, mapEnds, routeTiles, TILE_PX, tileToPx, unitsToPx } from "./layout";
-import { backdropKey, mapPicturesToLoad, placedDecorations } from "./mapArt";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, colonyArt, mapEnds, routeTiles, TILE_PX, tileToPx, unitsToPx, validTargetAlpha } from "./layout";
+import { backdropKey, lampLit, mapPicturesToLoad, placedDecorations } from "./mapArt";
 import { assetUrl } from "@scd/shared/assets";
 
 /** Animation speed for every looped and one-shot animation, frames per second (cosmetic). */
@@ -158,6 +159,8 @@ export class BattleScene extends Scene {
   #alienPool: Pool<AlienView> | null = null;
   #effectPool: Pool<GameObjects.Sprite> | null = null;
   #colony: GameObjects.Image | null = null;
+  /** The map's blinking lamps (Phase 65a, D10.2): each image with its lit and dark texture keys. */
+  #lamps: { image: GameObjects.Image; lit: string; dark: string }[] = [];
   /** The shield dome over the colony (Phase 65), and the shield points it showed last frame. */
   #dome: GameObjects.Sprite | null = null;
   /** The battle status last frame, for the wave start and clear sounds. */
@@ -230,6 +233,7 @@ export class BattleScene extends Scene {
     const astronauts = this.#madeAstronauts;
     const repo = [
       ...Object.values(ART),
+      ...Object.values(AFTER_M1_ART),
       ...this.#routeArt,
       ...this.#madeAliens,
       ...this.#madeBosses,
@@ -257,9 +261,12 @@ export class BattleScene extends Scene {
     const backdrop = this.add.image(0, 0, backdropKey(config, (key) => this.textures.exists(key), this.#b(ART.backdrop).id));
     place(backdrop, this.#b(ART.backdrop));
     backdrop.setDepth(0);
+    this.#lamps = [];
     for (const d of placedDecorations(config, this.#art)) {
       if (!this.textures.exists(d.key)) continue; // failed to load: skipped, never a broken battle
-      this.add.image(d.x, d.y, d.key).setOrigin(d.anchor[0], d.anchor[1]).setDisplaySize(d.size[0], d.size[1]).setDepth(d.depth);
+      const image = this.add.image(d.x, d.y, d.key).setOrigin(d.anchor[0], d.anchor[1]).setDisplaySize(d.size[0], d.size[1]).setDepth(d.depth);
+      // A lit lamp blinks off now and then (D10.2), only when its dark frame loaded too.
+      if (d.blink !== undefined && this.textures.exists(d.blink.key)) this.#lamps.push({ image, lit: d.key, dark: d.blink.key });
     }
 
     for (const tile of routeTiles(config.route.waypoints)) {
@@ -343,6 +350,8 @@ export class BattleScene extends Scene {
     if (this.#bridge.paused && battle?.status === "IN_WAVE") this.anims.pauseAll();
     else this.anims.resumeAll();
     this.#drawPads(battle);
+    const lit = lampLit(this.time.now);
+    for (const lamp of this.#lamps) lamp.image.setTexture(lit ? lamp.lit : lamp.dark);
     if (battle === null) return;
     this.#drawTowers(battle);
     this.#drawAliens(battle);
@@ -375,7 +384,8 @@ export class BattleScene extends Scene {
     for (const pad of this.#bridge.config.pads) {
       const image = this.#pads.get(pad.id);
       if (image === undefined) continue;
-      // A chosen shop card makes every open empty pad glow: those are the pads that would take it (D4 "Placing").
+      // A chosen shop card rings every open empty pad that would take it, dashed and gently pulsing (D4 "Placing",
+      // D10.2 valid target); the pad under the pointer or keyboard focus wears the solid hover ring instead.
       const open = this.#bridge.isPadOpen(pad.id);
       const takes = this.#bridge.armed !== null && open && !(battle?.towers.some((t) => t.padId === pad.id) ?? false);
       if (image.input) image.input.cursor = open ? "pointer" : "default"; // a campaign pad opens mid-run (C3.3)
@@ -383,11 +393,14 @@ export class BattleScene extends Scene {
         ? ART.padClosed
         : pad.id === selected
           ? ART.padSelected
-          : pad.id === this.#hoverPad || takes
+          : pad.id === this.#hoverPad
             ? ART.padHover
-            : ART.padEmpty;
+            : takes
+              ? AFTER_M1_ART.padValidTarget
+              : ART.padEmpty;
       const bound = this.#b(art);
       image.setTexture(frameKey(bound, 1)).setDisplaySize(bound.displaySize[0], bound.displaySize[1]);
+      image.setAlpha(art === AFTER_M1_ART.padValidTarget ? validTargetAlpha(this.time.now) : 1);
     }
     // The range preview uses the simulation's own range for the tower's level (C3.1: the preview is the truth).
     const range = this.#range;

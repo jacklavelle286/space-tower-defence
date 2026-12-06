@@ -179,8 +179,10 @@
   pointer-events: none;
 }
 
+/* Phase 65a: keyboard focus shows the tip, a click does not. A clicked card keeps focus, and :focus-within kept its
+   tip open over the left-hand pads while the child placed the astronaut. */
 .bf-offer:hover .bf-tip,
-.bf-offer:focus-within .bf-tip {
+.bf-offer:has(:focus-visible) .bf-tip {
   display: block;
 }
 

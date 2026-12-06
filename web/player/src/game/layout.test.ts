@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ART } from "./assets";
 import { ROUTE_ART } from "@scd/shared/map";
 import FIXTURES from "../../../game-core/src/map/fixtures-any-direction.json";
-import { colonyArt, routeTiles, tileToPx, unitsToPx } from "./layout";
+import { colonyArt, routeTiles, tileToPx, unitsToPx, VALID_TARGET_PULSE_MS, validTargetAlpha } from "./layout";
 
 const LUNA: [number, number][] = [[0, 2], [4, 2], [4, 8], [8, 8], [8, 3], [12, 3], [12, 8], [16, 8], [16, 3], [19, 3]];
 
@@ -70,5 +70,13 @@ describe("layout", () => {
       "colony-very-worried",
       "colony-very-worried",
     ]);
+  });
+
+  it("pulses the valid-target pad gently between 0.7 and 1 (Phase 65a, D10.2)", () => {
+    const samples = Array.from({ length: 48 }, (_, i) => validTargetAlpha((i * VALID_TARGET_PULSE_MS) / 48));
+    expect(Math.min(...samples)).toBeCloseTo(0.7, 5);
+    expect(Math.max(...samples)).toBeCloseTo(1, 5);
+    expect(validTargetAlpha(0)).toBe(validTargetAlpha(VALID_TARGET_PULSE_MS * 3));
+    expect(VALID_TARGET_PULSE_MS).toBeGreaterThanOrEqual(1000); // slow: never a flash
   });
 });

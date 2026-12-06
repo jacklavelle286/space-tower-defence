@@ -21,6 +21,20 @@ export interface PlacedDecoration extends MapPicture {
   readonly size: readonly [number, number];
   /** Sorted with the astronauts and aliens by their feet (10 + y / 1000, as BattleScene draws them). */
   readonly depth: number;
+  /** The other frame of a blinking decoration (D10.2: the lit lamp blinks off now and then), or absent. */
+  readonly blink?: MapPicture;
+}
+
+/** The repo decorations that blink, and the picture each blinks to (D10.2 "lamp: 2-frame blink"). */
+const BLINKS: Readonly<Record<string, string>> = { "deco-lamp-on": "deco-lamp-off" };
+
+/** How long one lamp blink cycle takes, and how much of it the lamp is dark, in ms (Phase 65a; slow, never a flash). */
+export const LAMP_CYCLE_MS = 2400;
+export const LAMP_DARK_MS = 400;
+
+/** True when a blinking lamp shows its lit frame at scene time `ms`. */
+export function lampLit(ms: number): boolean {
+  return ms % LAMP_CYCLE_MS < LAMP_CYCLE_MS - LAMP_DARK_MS;
 }
 
 /** A library decoration is drawn on its tile, standing on its feet, one tile wide (scope §3.1 "one 96 px tile"). */
@@ -46,14 +60,18 @@ export function placedDecorations(config: Pick<BattleConfig, "art">, art: ArtBin
     const look = repo ?? LIBRARY_DECORATION;
     // A standing decoration's feet are on the bottom edge of its tile; a flat one (a crater) is centred on it.
     const y = tileToPx(d.y) + (look.anchor[1] === 1 ? TILE_PX / 2 : 0);
-    out.push({ key: d.art, url, x: tileToPx(d.x), y, anchor: look.anchor, size: look.displaySize, depth: 10 + y / 1000 });
+    const placed = { key: d.art, url, x: tileToPx(d.x), y, anchor: look.anchor, size: look.displaySize, depth: 10 + y / 1000 };
+    const other = repo === undefined ? undefined : DECORATIONS[BLINKS[d.art] ?? ""];
+    const blink = other === undefined ? undefined : art.asset(other);
+    out.push(blink === undefined ? placed : { ...placed, blink: { key: blink.id, url: frameUrl(blink, 1) } });
   }
   return out;
 }
 
 /** What to load for this map beyond the always-loaded art (BattleScene preload). */
 export function mapPicturesToLoad(config: Pick<BattleConfig, "art">, art: ArtBinding = REPO_ART): MapPicture[] {
-  const all = [backdropPicture(config), ...placedDecorations(config, art)].filter((p): p is MapPicture => p !== null);
+  const decorations = placedDecorations(config, art).flatMap((d) => (d.blink === undefined ? [d] : [d, d.blink]));
+  const all = [backdropPicture(config), ...decorations].filter((p): p is MapPicture => p !== null);
   const seen = new Set<string>();
   return all.filter((p) => !seen.has(p.key) && seen.add(p.key) !== undefined).map(({ key, url }) => ({ key, url }));
 }

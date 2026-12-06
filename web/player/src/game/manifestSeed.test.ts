@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { bindManifest, DEFAULT_MANIFEST_VERSION, manifestFromArt, MOON_ART_SET, parseManifest } from "@scd/shared/manifest";
 import { DECORATIONS, frameKey, frameUrl } from "@scd/shared/map";
 import { describe, expect, it } from "vitest";
-import { ART, POWER_ART } from "./assets";
+import { AFTER_M1_ART, ART, POWER_ART } from "./assets";
 
 const REPO = join(import.meta.dirname, "..", "..", "..", "..");
 const FILE = join(REPO, "game-data", "asset-manifest", `${DEFAULT_MANIFEST_VERSION}.json`);
@@ -34,6 +34,14 @@ describe("the m1 asset manifest", () => {
 });
 
 describe("drawing through m1", () => {
+  it("draws the art made after m1 from the repo files (Phase 65a): m1 never names it", () => {
+    const art = bindManifest(parseManifest(JSON.parse(text), DEFAULT_MANIFEST_VERSION));
+    for (const repo of Object.values(AFTER_M1_ART)) {
+      expect(Object.keys((seed as { assets: Record<string, unknown> }).assets), repo.id).not.toContain(repo.id);
+      expect(art.map(repo)).toBe(repo);
+    }
+  });
+
   it("resolves every repo asset to the repo files, keys, anchors and sizes: the battlefield looks the same", () => {
     const art = bindManifest(parseManifest(JSON.parse(text), DEFAULT_MANIFEST_VERSION));
     for (const repo of [...Object.values(ART), ...Object.values(POWER_ART), ...Object.values(DECORATIONS)]) {

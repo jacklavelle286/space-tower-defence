@@ -117,10 +117,22 @@ export const ART = {
 
 export type ArtKey = keyof typeof ART;
 
+/**
+ * Art the battlefield draws that is not in m1 (Phase 65a). m1 is released and pinned by runs, so it never changes and
+ * these are left out of its seed (manifestSeed.test.ts); a run draws them from the repo files, as it would any asset
+ * its manifest leaves out, until a later manifest names them.
+ *
+ *   padValidTarget  D10.2: an open empty pad that would take the chosen shop card wears the dashed "place here" ring,
+ *                   gently pulsed by the scene
+ */
+export const AFTER_M1_ART = {
+  padValidTarget: still("pad-valid-target", LUNA_DIR, CENTRE, [128, 128]),
+} as const satisfies Record<string, ArtAsset>;
+
 /** Every [textureKey, url] pair to preload. */
 export function allFrames(): [string, string][] {
   const out: [string, string][] = [];
-  for (const asset of Object.values(ART)) {
+  for (const asset of [...Object.values(ART), ...Object.values(AFTER_M1_ART)]) {
     for (let n = 1; n <= asset.frames; n += 1) out.push([frameKey(asset, n), frameUrl(asset, n)]);
   }
   return out;
