@@ -4,9 +4,11 @@
 // slice has a placeholder activity, the real run the learning panel), so the caller passes them as children.
 import { compileBattleConfig, type Speed } from "@scd/game-core";
 import { AUTO, Game, Scale } from "phaser";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Loading } from "@scd/shared/spinner";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArtContext, BridgeContext } from "./bridgeContext";
 import { NewAlienAnnouncements } from "./NewAlienCard";
+import { COPY } from "../copy/en-GB";
 import { BattleScene } from "../game/BattleScene";
 import { GameBridge } from "../game/GameBridge";
 import type { GameData } from "../game/gameData";
@@ -80,10 +82,26 @@ export function Battlefield({ data, waveSetId, run, seed, speed, children, onBri
             <ArtContext.Provider value={data.art}>
               {children}
               <NewAlienAnnouncements bridge={bridge} art={data.art} />
+              <BootCover bridge={bridge} />
             </ArtContext.Provider>
           </BridgeContext.Provider>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Over the board while the scene loads its pictures (it is blank until then): a spinner and "Getting your game
+ *  ready…", gone once the scene draws (owner ask 2026-12-06: spinners while loading). */
+function BootCover({ bridge }: { bridge: GameBridge }) {
+  const ready = useSyncExternalStore(
+    (onChange) => bridge.on("sceneReady", onChange),
+    () => bridge.sceneReady,
+  );
+  if (ready) return null;
+  return (
+    <div className="bf-boot">
+      <Loading size="large">{COPY.run.loading}</Loading>
     </div>
   );
 }

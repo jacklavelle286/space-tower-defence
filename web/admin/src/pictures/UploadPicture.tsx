@@ -27,6 +27,7 @@ import {
   type ImageTools,
 } from "./normalise";
 import { TextFreeTick } from "./TextFreeTick";
+import { Spinner } from "@scd/shared/spinner";
 
 type Props = {
   readonly api: AdminApi;
@@ -44,6 +45,7 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
   const [name, setName] = useState("");
   const [textFree, setTextFree] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [doing, setDoing] = useState<"prepare" | "approve" | "draft" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -67,6 +69,7 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
     setReady(null);
     setTextFree(false);
     setBusy(true);
+    setDoing("prepare");
     try {
       const png = await normaliseUpload(chosen, tools, as);
       setReady({ png, url: tools.preview(png) });
@@ -77,6 +80,7 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
       if (fileInput.current !== null) fileInput.current.value = "";
     } finally {
       setBusy(false);
+      setDoing(null);
     }
   }
 
@@ -102,6 +106,7 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
   async function save(approve: boolean) {
     if (ready === null) return;
     setBusy(true);
+    setDoing(approve ? "approve" : "draft");
     setError(null);
     try {
       const pngBase64 = await blobToBase64(ready.png);
@@ -122,6 +127,7 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
       setError(pictureError(failure));
     } finally {
       setBusy(false);
+      setDoing(null);
     }
   }
 
@@ -156,6 +162,7 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
           disabled={busy}
           onChange={(e) => void choose(e.target.files?.[0])}
         />
+        {doing === "prepare" && <Spinner />}
       </p>
       <div role="status">
         {error !== null && <p className="error">{error}</p>}
@@ -177,9 +184,11 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
             <TextFreeTick checked={textFree} onChange={setTextFree} />
             <p className="actions">
               <button type="button" className="primary" disabled={busy || !textFree || !nameGood} onClick={() => void save(true)}>
+                {doing === "approve" && <Spinner gap />}
                 Add and approve
               </button>
               <button type="button" disabled={busy || !nameGood} onClick={() => void save(false)}>
+                {doing === "draft" && <Spinner gap />}
                 Save as draft
               </button>
             </p>

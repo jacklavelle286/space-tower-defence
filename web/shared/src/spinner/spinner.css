@@ -1,0 +1,54 @@
+/* The spinner (owner ask, 2026-12-06: "way more spinners used for loading states across the entire app"). A ring in
+   the text's own colour, sized to the text (1em), so it sits beside a label in a button or a line of text. Under
+   reduced motion it stands still: the words beside it still say what is happening. */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  box-sizing: border-box;
+  border: 0.16em solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.15em;
+  animation: spinner-turn 0.8s linear infinite;
+}
+
+.spinner-large {
+  width: 2.5em;
+  height: 2.5em;
+  border-width: 0.25em;
+}
+
+/* Beside a button's label: a small gap before the words. */
+.spinner-gap {
+  margin-right: 0.4em;
+}
+
+/* A loading line: the spinner, then the words, centred. */
+.spinner-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.spinner-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-right-color: currentcolor;
+    border-style: dotted;
+  }
+}

@@ -620,3 +620,13 @@ body {
   user-select: all;
   word-break: break-all;
 }
+
+/* A loading screen's spinner, over its words (owner ask 2026-12-06). */
+.screen-message .spinner-large {
+  margin-bottom: 12px;
+}
+
+.dialog > .spinner-large {
+  display: block;
+  margin: 0 auto 8px;
+}

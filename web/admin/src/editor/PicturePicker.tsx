@@ -12,6 +12,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { MY_PICTURES, pictureFamilies, pictureName, pictureUrl } from "./assets";
 import { usePictureLibrary } from "./library";
 import { fieldId } from "./problems";
+import { Loading } from "@scd/shared/spinner";
 
 type Props = {
   readonly path: string;
@@ -147,7 +148,11 @@ export function PicturePicker({ path, label, value, onChange, optional = false }
             }}
           />
           <div className="picture-scroll">
-            {library.pictures === null && !library.failed && <p className="muted">Loading {MY_PICTURES}…</p>}
+            {library.pictures === null && !library.failed && (
+              <p className="muted">
+                <Loading>Loading {MY_PICTURES}…</Loading>
+              </p>
+            )}
             {library.failed && <p className="error">{MY_PICTURES} couldn't be loaded. Close and open this again to retry.</p>}
             {optional && (
               <button type="button" className="picture-choice picture-none" aria-pressed={value === ""} onClick={() => choose("")}>

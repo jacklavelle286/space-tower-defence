@@ -5,6 +5,7 @@ import { canApprove, LISTENING_CHECKLIST, nextTake, previewBody, tickAll } from 
 import { KIND_INFO } from "./ids";
 import { speechError } from "./messages";
 import "./queue.css";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 // Listening queue (owner's request, 2026-11-16: approve the drafts with fewer clicks). It walks the draft speech
 // definitions in list order. For each one it saves nothing: it previews the saved draft (the same request as the
@@ -47,6 +48,8 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
   const [heard, setHeard] = useState<Heard | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The press whose request is in flight (skip sends none).
+  const [doing, setDoing] = useState<"approve" | "take" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const audio = useRef<HTMLAudioElement>(null);
@@ -121,11 +124,12 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
   };
 
   /** One press on the current item. "next" moves on; a thrown error is recorded and the queue moves on too. */
-  const act = async (action: (speechId: string, token: number) => Promise<"next" | "stay">) => {
+  const act = async (action: (speechId: string, token: number) => Promise<"next" | "stay">, name: "approve" | "take" | null = null) => {
     if (busy || current === undefined) return;
     const token = run.current;
     const speechId = current.speechId;
     setBusy(true);
+    setDoing(name);
     setMessage(null);
     let next: boolean;
     try {
@@ -137,6 +141,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
       setMessage(`${speechId}: ${reason}`);
       next = true;
     }
+    setDoing(null);
     if (token !== run.current) return;
     setBusy(false);
     if (next) void load(index + 1);
@@ -163,7 +168,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
       record({ speechId, result: "approved", detail: `version ${result.versionId}, take ${heard.take}` });
       onChange();
       return "next";
-    });
+    }, "approve");
 
   const anotherTake = () =>
     act(async (speechId, token) => {
@@ -175,7 +180,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
       onChange();
       await hear(speechId, updated.draft, token);
       return "stay";
-    });
+    }, "take");
 
   const skip = () =>
     act(async (speechId) => {
@@ -335,7 +340,9 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
           </h3>
           <p className="kind">{KIND_INFO[item.kind].label}</p>
           {draft === undefined ? (
-            <p>Loading…</p>
+            <p>
+              <Loading>Loading…</Loading>
+            </p>
           ) : (
             <>
               {draft.ssml !== undefined ? (
@@ -355,7 +362,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
         </div>
       )}
       {heard === null ? (
-        <p className="muted">{busy ? "Making the preview…" : "No clip."}</p>
+        <p className="muted">{busy ? <Loading>Making the preview…</Loading> : "No clip."}</p>
       ) : (
         <div className="player">
           <p>
@@ -380,6 +387,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
       )}
       <div className="queue-actions">
         <button type="button" className="primary" onClick={() => void approve()} disabled={busy || !gate.ok} aria-keyshortcuts="A">
+          {doing === "approve" && <Spinner gap />}
           Approve<kbd aria-hidden="true">A</kbd>
         </button>
         <button
@@ -389,6 +397,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
           aria-keyshortcuts="R"
           title="Save the same text as the next take and preview it: a fresh render from Polly"
         >
+          {doing === "take" && <Spinner gap />}
           Try another take<kbd aria-hidden="true">R</kbd>
         </button>
         <button type="button" onClick={() => void skip()} disabled={busy} aria-keyshortcuts="S">

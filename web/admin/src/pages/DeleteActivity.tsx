@@ -5,6 +5,7 @@ import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
 import { forgetUnsaved } from "../editor/unsaved";
 import { setFlash } from "../flash";
 import { hrefOf } from "../routes";
+import { Spinner } from "@scd/shared/spinner";
 
 // "Delete activity" (owner decision 2026-11-16, "just do delete"): the one place in the admin that removes an
 // activity, through R31. One confirm dialog, Cancel focused, says what goes and what happens to games in progress:
@@ -85,6 +86,7 @@ export function DeleteActivity({ api, activityId, navigate = (hash) => window.lo
                   Cancel
                 </button>
                 <button type="button" className="danger" onClick={() => void confirm()} disabled={busy}>
+                  {busy && <Spinner gap />}
                   {busy ? "Deleting…" : "Delete activity"}
                 </button>
               </p>

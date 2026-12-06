@@ -27,12 +27,14 @@ function setUp(health?: number) {
     waveCleared: [],
     defeated: [],
     commandRejected: [],
+    sceneReady: [],
   };
   bridge.on("hud", (e) => seen.hud.push(e));
   bridge.on("selectionChanged", (e) => seen.selectionChanged.push(e));
   bridge.on("waveCleared", (e) => seen.waveCleared.push(e));
   bridge.on("defeated", (e) => seen.defeated.push(e));
   bridge.on("commandRejected", (e) => seen.commandRejected.push(e));
+  bridge.on("sceneReady", (e) => seen.sceneReady.push(e));
   return { run, bridge, seen };
 }
 
@@ -46,6 +48,15 @@ function frames(bridge: GameBridge, ms: number, count: number, done: () => boole
 }
 
 describe("GameBridge", () => {
+  it("is not scene-ready until the scene says so, then says it once (the boot spinner goes)", () => {
+    const { bridge, seen } = setUp();
+    expect(bridge.sceneReady).toBe(false);
+    bridge.markSceneReady();
+    bridge.markSceneReady();
+    expect(bridge.sceneReady).toBe(true);
+    expect(seen.sceneReady).toHaveLength(1);
+  });
+
   it("prepares wave 1 from the run snapshot", () => {
     const { bridge } = setUp();
     expect(bridge.battle?.status).toBe("PREP");

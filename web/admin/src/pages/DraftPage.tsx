@@ -14,6 +14,7 @@ import { MAX_DRAFTS, POLL_MS, saveDraft, topicsFor } from "./draftSave";
 
 export { MAX_DRAFTS, POLL_MS, topicsFor };
 import { hrefOf } from "../routes";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 const TYPES = [
   { value: "MULTIPLE_CHOICE", label: "Multiple choice (four options)" },
@@ -38,6 +39,9 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
   const [taken, setTaken] = useState<string[] | null>(null);
   const [saved, setSaved] = useState<Record<number, Saved>>({});
   const [dropped, setDropped] = useState<Set<number>>(new Set());
+  const [starting, setStarting] = useState(false);
+  // Drafts whose save is in flight: their button turns and is off, so a double click saves once.
+  const [saving, setSaving] = useState<ReadonlySet<number>>(new Set());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -70,6 +74,7 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
     setMessage(null);
     setSaved({});
     setDropped(new Set());
+    setStarting(true);
     try {
       const started = await api.startDraftJob({
         jobId: newJobId(),
@@ -83,12 +88,15 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
       follow(started.jobId);
     } catch (error) {
       setMessage(describeError(error));
+    } finally {
+      setStarting(false);
     }
   };
 
   const save = async (index: number, draft: Definition) => {
-    if (taken === null) return;
+    if (taken === null || saving.has(index)) return;
     const known = [...taken];
+    setSaving((s) => new Set([...s, index]));
     try {
       const activityId = await saveDraft(api, draft, known);
       setSaved((s) => ({ ...s, [index]: { activityId } }));
@@ -96,6 +104,7 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
       setSaved((s) => ({ ...s, [index]: { error: describeError(error) } }));
     } finally {
       setTaken(known);
+      setSaving((s) => new Set([...s].filter((i) => i !== index)));
     }
   };
 
@@ -178,6 +187,7 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
         </span>
         <p>
           <button type="button" className="primary" disabled={topic === null} onClick={() => void start()}>
+            {starting && <Spinner gap />}
             Draft {count} question{count === 1 ? "" : "s"}
           </button>
         </p>
@@ -201,6 +211,7 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
                   <DraftActions
                     saved={saved[index]}
                     canSave={taken !== null}
+                    saving={saving.has(index)}
                     onSave={() => void save(index, draft)}
                     onDiscard={() => setDropped(new Set([...dropped, index]))}
                   />
@@ -220,9 +231,17 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
 function JobState({ job }: { job: DraftJob }) {
   switch (job.state) {
     case "QUEUED":
-      return <p role="status">Waiting in the queue…</p>;
+      return (
+        <p role="status">
+          <Loading>Waiting in the queue…</Loading>
+        </p>
+      );
     case "DRAFTING":
-      return <p role="status">Writing questions… {job.elapsedSeconds ?? 0} s (this can take a few minutes)</p>;
+      return (
+        <p role="status">
+          <Loading>Writing questions… {job.elapsedSeconds ?? 0} s (this can take a few minutes)</Loading>
+        </p>
+      );
     case "FAILED":
       return (
         <p className="error" role="alert">
@@ -264,7 +283,19 @@ export function DraftView({ draft }: { draft: Definition }) {
   );
 }
 
-function DraftActions({ saved, canSave, onSave, onDiscard }: { saved: Saved | undefined; canSave: boolean; onSave: () => void; onDiscard: () => void }) {
+function DraftActions({
+  saved,
+  canSave,
+  saving,
+  onSave,
+  onDiscard,
+}: {
+  saved: Saved | undefined;
+  canSave: boolean;
+  saving: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
+}) {
   if (saved !== undefined && "activityId" in saved) {
     return (
       <p role="status">
@@ -274,7 +305,8 @@ function DraftActions({ saved, canSave, onSave, onDiscard }: { saved: Saved | un
   }
   return (
     <p>
-      <button type="button" disabled={!canSave} onClick={onSave}>
+      <button type="button" disabled={!canSave || saving} onClick={onSave}>
+        {saving && <Spinner gap />}
         Save as a draft
       </button>{" "}
       <button type="button" onClick={onDiscard}>

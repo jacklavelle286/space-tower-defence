@@ -1,6 +1,8 @@
 import { COPY } from "../copy/en-GB";
 import { useOnline } from "./useOnline";
 import { assetUrl } from "@scd/shared/assets";
+import { Spinner } from "@scd/shared/spinner";
+import { useState } from "react";
 
 /** P1 Landing (D4): logo, one line, two big buttons and the grown-up note. Both buttons go to managed login. */
 export function Landing({
@@ -13,6 +15,12 @@ export function Landing({
   practice?: boolean;
 }) {
   const online = useOnline();
+  // The button pressed, until the page leaves for the sign-in page (it may wait for a save to finish first).
+  const [going, setGoing] = useState<"sign-in" | "sign-up" | null>(null);
+  const go = (mode: "sign-in" | "sign-up") => {
+    setGoing(mode);
+    onSignIn(mode);
+  };
   return (
     <main className="screen landing">
       <div className="landing-card">
@@ -25,10 +33,12 @@ export function Landing({
           </p>
         ) : null}
         <div className="landing-buttons">
-          <button type="button" className="btn btn-big btn-go" disabled={!online} onClick={() => onSignIn("sign-up")}>
+          <button type="button" className="btn btn-big btn-go" disabled={!online || going !== null} onClick={() => go("sign-up")}>
+            {going === "sign-up" && <Spinner gap />}
             {COPY.landing.imNew}
           </button>
-          <button type="button" className="btn btn-big" disabled={!online} onClick={() => onSignIn("sign-in")}>
+          <button type="button" className="btn btn-big" disabled={!online || going !== null} onClick={() => go("sign-in")}>
+            {going === "sign-in" && <Spinner gap />}
             {COPY.landing.signIn}
           </button>
         </div>

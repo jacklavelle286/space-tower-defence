@@ -3,9 +3,11 @@
 //
 // The speed toggle shows only during a wave (the only time speed matters), so the sole button beside Ready! is
 // Ready! itself; a pre-reader could otherwise take its chevron for "go". It carries a "1x"/"2x" badge so it does not
-// read as a second play arrow next to pause. The chosen speed is kept between waves by the bridge.
+// read as a second play arrow next to pause. The chosen speed is kept between waves by the bridge. While a boss is on
+// the route its bar sits in the row's free space (Phase 65e), so it never covers the map or moves the board.
 import { canStartWave, type GameBridge, type HudState } from "../game/GameBridge";
 import { assetUrl } from "@scd/shared/assets";
+import { BossBar } from "./BossBar";
 
 export function Hud({ bridge, hud }: { bridge: GameBridge; hud: HudState }) {
   const preparing = canStartWave(hud);
@@ -27,6 +29,7 @@ export function Hud({ bridge, hud }: { bridge: GameBridge; hud: HudState }) {
         <img src={assetUrl("/assets/ui/icon-wave.svg")} alt="" /> {hud.wave > hud.finalWave ? `Wave ${hud.wave}` : `Wave ${hud.wave} of ${hud.finalWave}`}
       </span>
       {fighting && <span className="bf-stat">Aliens left: {hud.aliensLeft}</span>}
+      {fighting && hud.boss !== null && <BossBar boss={hud.boss} />}
       <span className="bf-spacer" />
       {preparing && (
         <button type="button" className="bf-big bf-ready" onClick={() => bridge.startWave()}>

@@ -4,6 +4,7 @@
 import { trapTab } from "@scd/shared";
 import { currentSlotId } from "@scd/game-core";
 import type { ClipPlayer } from "@scd/shared/audio";
+import { Spinner } from "@scd/shared/spinner";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { PlayerApi } from "../api/playerApi";
@@ -125,7 +126,7 @@ export function RunScreen({ services }: { services: RunServices }) {
 
   switch (screen.kind) {
     case "loading":
-      return <Card text={COPY.run.loading} />;
+      return <Card busy text={COPY.run.loading} />;
     case "takeover":
       return (
         <div className="dialog-backdrop">
@@ -346,6 +347,7 @@ function ReadyRun({
               {finishing ? COPY.run.finish : COPY.run.giveUp}
             </button>
             <button type="button" className="btn btn-small" disabled={leaving} onClick={() => void saveAndExit()}>
+              {leaving && <Spinner gap />}
               {leaving ? COPY.run.saving : COPY.run.saveAndExit}
             </button>
           </span>
@@ -360,6 +362,16 @@ function ReadyRun({
           }}
           onConfirm={() => void endGame()}
         />
+      ) : null}
+      {leaving && overlayOpen ? (
+        // The learning panel's Save and exit, or Give up from the end of a run: the top bar (and its "Saving…") is
+        // hidden then, so the wait shows here.
+        <div className="dialog-backdrop">
+          <div className="panel dialog">
+            <Spinner size="large" />
+            <p>{COPY.run.saving}</p>
+          </div>
+        </div>
       ) : null}
       {restartNotice !== null ? (
         <p className="notice run-notice" role="status">
@@ -528,10 +540,11 @@ function RunOverlays({
   );
 }
 
-function Card({ text, actions = [] }: { text: string; actions?: { label: string; onClick: () => void }[] }) {
+function Card({ text, actions = [], busy = false }: { text: string; actions?: { label: string; onClick: () => void }[]; busy?: boolean }) {
   return (
     <main className="screen screen-message">
       <div className="panel">
+        {busy && <Spinner size="large" />}
         <p className="message-line">{text}</p>
         {actions.map((action) => (
           <button key={action.label} type="button" className="btn btn-big" onClick={action.onClick}>

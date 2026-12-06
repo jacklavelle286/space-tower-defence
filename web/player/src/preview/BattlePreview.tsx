@@ -18,6 +18,7 @@ import { useHud } from "../battlefield/useBridge";
 import { LocalRun } from "../game/localRun";
 import { BattlefieldControls } from "../hud/BattlefieldControls";
 import { previewStart } from "./start";
+import { Loading } from "@scd/shared/spinner";
 
 /** How often the page says it is ready until the editor answers (the editor may still be setting up its listener). */
 const READY_EVERY_MS = 1000;
@@ -78,7 +79,11 @@ export function BattlePreview() {
 
   let body;
   if (error !== null) body = <p className="notice" style={{ padding: 16 }}>{error}</p>;
-  else if (game === null || loaded === null) body = <p style={{ padding: 16 }}>Waiting for the level editor…</p>;
+  else if (game === null || loaded === null) body = (
+      <p style={{ padding: 16 }}>
+        <Loading>Waiting for the level editor…</Loading>
+      </p>
+    );
   else
     body = (
       <Battlefield key={game.round} data={game.data} waveSetId={loaded.draft.waveSetId} run={game.run} seed="preview" speed={loaded.draft.speed}>

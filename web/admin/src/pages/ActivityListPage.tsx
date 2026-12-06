@@ -22,6 +22,7 @@ import {
 import { describeError, type ActivitySummary, type AdminApi } from "../api";
 import { clearFlash, peekFlash } from "../flash";
 import { hrefOf } from "../routes";
+import { Loading } from "@scd/shared/spinner";
 
 // A2 (D §D8.2): every activity header in one table, filtered in the browser. Each ID is a link to the activity's page,
 // so the list works with the keyboard (Tab to a link, Enter) and a row can be opened in a new tab. Every column has a
@@ -132,7 +133,11 @@ export function ActivityListPage({ api }: Props) {
       {message !== null && <p className="error">{message}</p>}
 
       {items === null ? (
-        message === null && <p>Loading…</p>
+        message === null && (
+          <p>
+            <Loading>Loading…</Loading>
+          </p>
+        )
       ) : items.length === 0 ? (
         <p className="muted">No activities yet. The seed script creates the first drafts.</p>
       ) : (

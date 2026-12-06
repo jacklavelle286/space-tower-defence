@@ -7,6 +7,7 @@ import "../global.css";
 import { LevelEditor } from "../levels/LevelEditor";
 import { newLevel } from "../levels/levelFile";
 import { FakeAdminApi } from "../testing/fakeApi";
+import { Loading } from "@scd/shared/spinner";
 
 function Preview() {
   const fake = useMemo(() => new FakeAdminApi(), []);
@@ -18,7 +19,17 @@ function Preview() {
       () => setReady(true),
     );
   }, [fake]);
-  return <main className="page">{ready ? <LevelEditor api={fake.api} levelId="moon-copy" /> : <p>Loading…</p>}</main>;
+  return (
+    <main className="page">
+      {ready ? (
+        <LevelEditor api={fake.api} levelId="moon-copy" />
+      ) : (
+        <p>
+          <Loading>Loading…</Loading>
+        </p>
+      )}
+    </main>
+  );
 }
 
 const root = document.getElementById("root");

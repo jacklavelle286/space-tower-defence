@@ -4,6 +4,7 @@ import { CheckAll } from "../CheckAll";
 import { canApprove, LISTENING_CHECKLIST, nextTake, previewBody } from "../review";
 import { KIND_INFO } from "./ids";
 import { speechError } from "./messages";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 // A9 (D §D9.3): edit the draft, Preview (the only Polly path), play it to the end, tick the listening checks, Approve.
 // Voice, engine and provider are shown, never chosen: the server picks them for the kind (E §E.4.1a). Approve is
@@ -35,6 +36,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [doing, setDoing] = useState<"save" | "preview" | "take" | "approve" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
@@ -50,7 +52,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
     api.getSpeech(speechId).then(adopt, (error: unknown) => setMessage(speechError(error)));
   }, [api, speechId, adopt]);
 
-  if (view === null) return <p>{message ?? "Loading…"}</p>;
+  if (view === null) return <p>{message ?? <Loading>Loading…</Loading>}</p>;
   const { header, draft } = view;
   const saved = draft.ssml ?? draft.text ?? "";
   const savedField: Field = draft.ssml !== undefined ? "ssml" : "text";
@@ -64,8 +66,9 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
     ticks,
   });
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (name: "save" | "preview" | "take" | "approve", action: () => Promise<void>) => {
     setBusy(true);
+    setDoing(name);
     setMessage(null);
     setDone(null);
     try {
@@ -74,6 +77,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
       setMessage(speechError(error));
     } finally {
       setBusy(false);
+      setDoing(null);
     }
   };
 
@@ -83,7 +87,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
   };
 
   const save = () =>
-    run(async () => {
+    run("save", async () => {
       adopt(await api.saveSpeech(speechId, { draftRevision: draft.draftRevision, [field]: value }));
       forget();
       onChange();
@@ -95,11 +99,11 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
     setTicks({});
   };
 
-  const makePreview = () => run(() => previewSaved(draft));
+  const makePreview = () => run("preview", () => previewSaved(draft));
 
   const next = nextTake(draft.take);
   const anotherTake = () =>
-    run(async () => {
+    run("take", async () => {
       if (next === null) return;
       const updated = await api.saveSpeech(speechId, { draftRevision: draft.draftRevision, ...previewBody(draft), take: next });
       adopt(updated);
@@ -109,7 +113,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
     });
 
   const approve = () =>
-    run(async () => {
+    run("approve", async () => {
       if (preview === null) return;
       const result = await api.approve(speechId, {
         draftRevision: draft.draftRevision,
@@ -161,6 +165,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
         )}
         <textarea aria-label="Draft" value={value} onChange={(e) => setValue(e.target.value)} rows={3} maxLength={300} spellCheck={false} />
         <button type="button" onClick={() => void save()} disabled={busy || !dirty || value.trim() === ""}>
+          {doing === "save" && <Spinner gap />}
           Save draft
         </button>
         {dirty && <span className="muted"> Unsaved changes.</span>}
@@ -169,6 +174,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
       <fieldset>
         <legend>Preview and listen</legend>
         <button type="button" onClick={() => void makePreview()} disabled={busy || dirty || draft.clipKey === null}>
+          {doing === "preview" && <Spinner gap />}
           Preview
         </button>{" "}
         <button
@@ -177,6 +183,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
           disabled={busy || dirty || draft.clipKey === null || next === null}
           title="Save the same text as the next take and preview it: a fresh render from Polly"
         >
+          {doing === "take" && <Spinner gap />}
           Try another take
         </button>
         {next === null && <span className="muted"> No takes left (the limit is {draft.take}).</span>}
@@ -213,6 +220,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
           Review note (optional) <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         </label>
         <button type="button" className="primary" onClick={() => void approve()} disabled={busy || !gate.ok}>
+          {doing === "approve" && <Spinner gap />}
           Approve
         </button>
         {!gate.ok && <span className="muted"> {gate.reason}</span>}

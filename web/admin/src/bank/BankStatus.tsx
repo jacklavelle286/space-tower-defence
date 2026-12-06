@@ -16,6 +16,7 @@ import {
   SLOT_WORD,
   topicNames,
 } from "./status";
+import { Spinner } from "@scd/shared/spinner";
 
 // A10 bank status (D §D8.5; Phase 42, M3-07): for each age, the published activities per subject and slot kind
 // against the thresholds (R30), whether the age is ready, and plainly what to add. Read-only: one request, one
@@ -59,6 +60,7 @@ export function BankStatus({ api }: Props) {
       </p>
       <p>
         <button type="button" onClick={refresh} disabled={loading}>
+          {loading && <Spinner gap />}
           {loading ? "Loading…" : "Refresh"}
         </button>
       </p>

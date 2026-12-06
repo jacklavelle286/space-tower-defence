@@ -1,4 +1,5 @@
 import { type ApiClient, createApiClient, type Me, type ProfileInput, tokenSub, trapTab } from "@scd/shared";
+import { Spinner } from "@scd/shared/spinner";
 import { ClipPlayer, htmlAudioOutput, idbClipStore, localDbName, memoryClipStore, openLocalDb } from "@scd/shared/audio";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
@@ -57,6 +58,8 @@ const RELOAD_DELAY_MS = 1500;
 export function Shell({ services }: { services: Services }) {
   const [state, setState] = useState<ShellState>({ kind: "starting" });
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  // From the press until the page leaves for the sign-out: the button that was pressed spins.
+  const [signingOut, setSigningOut] = useState(false);
   const session = useRef<PlayerSession | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -153,6 +156,7 @@ export function Shell({ services }: { services: Services }) {
   );
 
   const doSignOut = useCallback(async () => {
+    setSigningOut(true);
     const s = session.current;
     // E.7.4 point 3: release the play session (after the queue), send nothing more, tell other tabs, then Cognito
     // /logout and a fresh page load at "/".
@@ -241,7 +245,7 @@ export function Shell({ services }: { services: Services }) {
     <Route
       path="/play/local"
       element={
-        <Suspense fallback={<p className="screen-message">{COPY.loading}</p>}>
+        <Suspense fallback={<LoadingScreen text={COPY.loading} />}>
           <LocalSlice />
         </Suspense>
       }
@@ -251,7 +255,7 @@ export function Shell({ services }: { services: Services }) {
   switch (state.kind) {
     case "starting":
       if (location.pathname === "/play/local" && services.localPractice) break;
-      return <Message text={location.pathname === "/auth/callback" ? COPY.callback.working : COPY.loading} />;
+      return <Message busy text={location.pathname === "/auth/callback" ? COPY.callback.working : COPY.loading} />;
     case "failed":
       return <Message text={COPY.startFailed} action={{ label: COPY.tryAgain, onClick: services.reload }} />;
     case "auth-required":
@@ -266,6 +270,7 @@ export function Shell({ services }: { services: Services }) {
         <Message
           text={state.reason === "other-player" ? COPY.otherPlayer.heading : COPY.otherPlayer.signedOut}
           detail={COPY.otherPlayer.reloading}
+          busy
           action={{ label: COPY.otherPlayer.reload, onClick: services.reload }}
         />
       );
@@ -303,6 +308,7 @@ export function Shell({ services }: { services: Services }) {
                     api={s.api}
                     queue={s.queue}
                     onSignOut={requestSignOut}
+                    signingOut={signingOut}
                     onSignInAgain={() => signIn("sign-in")}
                     onContinue={(runId) => navigate(`/play/${runId}`)}
                     onSavedGames={() => navigate("/games")}
@@ -369,7 +375,8 @@ export function Shell({ services }: { services: Services }) {
               <button type="button" className="btn btn-big btn-go" autoFocus onClick={() => setConfirmSignOut(false)}>
                 {COPY.signOut.stay}
               </button>
-              <button type="button" className="btn btn-small" onClick={() => void doSignOut()}>
+              <button type="button" className="btn btn-small" disabled={signingOut} onClick={() => void doSignOut()}>
+                {signingOut && <Spinner gap />}
                 {COPY.signOut.anyway}
               </button>
             </div>
@@ -404,16 +411,22 @@ function RunRoute({
     [session, onLeave, onSignIn],
   );
   return (
-    <Suspense fallback={<p className="screen-message">{COPY.run.loading}</p>}>
+    <Suspense fallback={<LoadingScreen text={COPY.run.loading} />}>
       <RunScreen services={services} />
     </Suspense>
   );
 }
 
-function Message({ text, detail, action }: { text: string; detail?: string; action?: { label: string; onClick: () => void } }) {
+/** A screen that is loading: the spinner and the words, as the first screen shows them. */
+function LoadingScreen({ text }: { text: string }) {
+  return <Message busy text={text} />;
+}
+
+function Message({ text, detail, action, busy = false }: { text: string; detail?: string; action?: { label: string; onClick: () => void }; busy?: boolean }) {
   return (
     <main className="screen screen-message">
       <div className="panel">
+        {busy && <Spinner size="large" />}
         <p className="message-line">{text}</p>
         {detail ? <p className="reason">{detail}</p> : null}
         {action ? (

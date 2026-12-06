@@ -8,6 +8,7 @@ import {
   type CheckRun,
   type CheckWorker,
 } from "./checkRun";
+import { Spinner } from "@scd/shared/spinner";
 
 // The Test tab (Gate M, LD5; scope-level-designer.md §3.1 step 10, §4 option A): Run checks plays the C17.1 test players
 // on the saved draft in Web Workers and shows, for each wave set, a verdict, the findings and a table of how each player
@@ -209,6 +210,7 @@ export function TestTab({
             onClick={start}
             disabled={progress !== null || dirty || blocked}
           >
+            {progress !== null && <Spinner gap />}
             Run checks
           </button>{" "}
           {progress !== null && (

@@ -376,6 +376,7 @@ export class BattleScene extends Scene {
       },
       EFFECT_LIMIT,
     );
+    this.#bridge.markSceneReady(); // the React boot cover goes (Battlefield)
   }
 
   override update(_time: number, delta: number): void {

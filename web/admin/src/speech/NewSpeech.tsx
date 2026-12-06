@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SPEECH_KINDS, type AdminApi, type SpeechKind } from "../api";
 import { KIND_INFO, planNewSpeech, type TakenSpeech } from "./ids";
 import { speechError } from "./messages";
+import { Spinner } from "@scd/shared/spinner";
 
 // "New speech" (Phase 40): pick the kind, type the word, sound, letter or sentence, press Create. The ID and title are
 // made from what was typed (ids.ts) and shown before Create; admin-api fills the first draft for a sound, letter or
@@ -85,7 +86,10 @@ export function NewSpeech({ api, taken, onOpen }: Props) {
       </label>
       <p className="muted" aria-live="polite">
         {!ready ? (
-          "Create waits for the speech list to load."
+          <>
+            <Spinner gap />
+            Create waits for the speech list to load.
+          </>
         ) : typed.trim() === "" ? null : plan.ok ? (
             plan.exists ? (
               <>
@@ -101,6 +105,7 @@ export function NewSpeech({ api, taken, onOpen }: Props) {
         )}
       </p>
       <button type="submit" disabled={busy || !ready || !plan.ok}>
+        {busy && <Spinner gap />}
         {plan.ok && plan.exists ? "Open" : "Create"}
       </button>
       {message !== null && (

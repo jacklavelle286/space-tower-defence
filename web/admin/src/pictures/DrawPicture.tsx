@@ -25,6 +25,7 @@ import { capMessage, capPeriod, capReached, capsFromError, clock, descriptionOk,
 import { KindSelect } from "./KindSelect";
 import { blobToBase64, browserTools, nameFromDescription, nameOk, NAME_MAX, PictureError, pictureProblemMessage, previewSize, renderSvg, type ImageTools } from "./normalise";
 import { TextFreeTick } from "./TextFreeTick";
+import { Spinner } from "@scd/shared/spinner";
 
 export const DESCRIPTION_MIN = LIMITS.picture.descriptionMinLength;
 export const DESCRIPTION_MAX = LIMITS.picture.descriptionMaxLength;
@@ -261,6 +262,7 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
   const [name, setName] = useState(() => nameFromDescription(spec.description));
   const [textFree, setTextFree] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<"approve" | "draft" | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
   const [change, setChange] = useState("");
@@ -387,6 +389,7 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
   async function save(approve: boolean) {
     if (status.step !== "ready") return;
     setBusy(true);
+    setSaving(approve ? "approve" : "draft");
     setSaveError(null);
     try {
       const pngBase64 = await blobToBase64(status.png);
@@ -401,6 +404,7 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
       setSaveError(pictureError(error));
     } finally {
       setBusy(false);
+      setSaving(null);
     }
   }
 
@@ -433,7 +437,12 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
       <p className="muted">{pictureKindLabel(spec.kind)}</p>
       {spec.change !== undefined && <p className="muted">Change: {spec.change}</p>}
       <div role="status">
-        {line !== null && <p className="job-progress">{line}</p>}
+        {line !== null && (
+          <p className="job-progress">
+            <Spinner gap />
+            {line}
+          </p>
+        )}
         {status.step === "failed" && <p className="error">{status.message}</p>}
         {status.step === "saved" && (
           <p className="ok" ref={savedRef} tabIndex={-1}>
@@ -461,6 +470,7 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
             <TextFreeTick checked={textFree} onChange={setTextFree} />
             <p className="actions">
               <button type="button" className="primary" disabled={busy || !textFree || !nameGood} onClick={() => void save(true)}>
+                {saving === "approve" && <Spinner gap />}
                 Approve
               </button>
               <button type="button" disabled={busy} onClick={() => onRetry()}>
@@ -473,6 +483,7 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
                 Discard
               </button>
               <button type="button" disabled={busy || !nameGood} onClick={() => void save(false)}>
+                {saving === "draft" && <Spinner gap />}
                 Save as draft
               </button>
             </p>

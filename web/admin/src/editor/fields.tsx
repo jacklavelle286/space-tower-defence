@@ -11,7 +11,7 @@ type TextProps = {
   readonly onChange: (value: string) => void;
   readonly maxLength?: number;
   readonly wide?: boolean;
-  readonly hint?: string;
+  readonly hint?: ReactNode;
   readonly disabled?: boolean;
   /** Shown, focusable, not typed in (a value the page works out, such as the next activity ID). */
   readonly readOnly?: boolean;

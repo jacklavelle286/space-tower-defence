@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import type { PlayerApi } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
 import { assetUrl } from "@scd/shared/assets";
+import { Loading } from "@scd/shared/spinner";
 
 const SUBJECTS = ["maths", "phonics", "spelling", "grammar"] as const;
 /** YG2: phonics stops at Year 2 and grammar starts at Year 3, so their cards show only once the child has played them. */
@@ -79,7 +80,11 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
         </button>
       </header>
       {failed ? <p className="notice">{COPY.progress.failed}</p> : null}
-      {progress === null && !failed ? <p>{COPY.loading}</p> : null}
+      {progress === null && !failed ? (
+        <p>
+          <Loading>{COPY.loading}</Loading>
+        </p>
+      ) : null}
       {progress !== null && summaries.length === 0 ? <p>{COPY.progress.nothingYet}</p> : null}
       {progress !== null && summaries.length > 0 ? (
         <section className="progress-subjects">

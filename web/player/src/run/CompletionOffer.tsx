@@ -13,6 +13,7 @@ import { PROTOCOL_VERSION } from "../sync/protocol";
 import type { RunServices } from "./RunScreen";
 import type { SyncedRun } from "./syncedRun";
 import { assetUrl } from "@scd/shared/assets";
+import { Spinner } from "@scd/shared/spinner";
 
 /** Resolves once the queue holds nothing unsent (or after `timeoutMs`). */
 function flushed(queue: RunServices["queue"], timeoutMs = 15_000): Promise<boolean> {
@@ -89,6 +90,7 @@ export function CompletionOffer({
         <p>{COPY.complete.waves(wavesCleared)}</p>
         <div className="meteor-buttons">
           <button type="button" className="lp-btn lp-go" autoFocus disabled={busy || !online} onClick={() => void keepGoing()}>
+            {busy && <Spinner gap />}
             {busy ? COPY.complete.starting : COPY.complete.keepGoing}
           </button>
           <button type="button" className="lp-btn lp-small" disabled={busy} onClick={onFinish}>

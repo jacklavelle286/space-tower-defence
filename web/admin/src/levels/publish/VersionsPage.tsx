@@ -11,6 +11,7 @@ import { hrefOf } from "../../routes";
 import "../levels.css";
 import { diffPlanets, diffText, type DiffLine } from "./diff";
 import { refusalText } from "./PublishTab";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 const TESTER_CODE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const MAX_TESTERS = 20; // api/shared/versions.py
@@ -48,6 +49,9 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
   const [newTester, setNewTester] = useState("");
   const [compare, setCompare] = useState<{ a: string; b: string }>({ a: "", b: "" });
   const [diff, setDiff] = useState<DiffLine[] | null>(null);
+  // The change in flight after its dialog closed ("live:<version>", "state:<version>:<wave set>", "testers"), and Compare.
+  const [doing, setDoing] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
 
   const load = useCallback(() => {
     api.getGameData().then(
@@ -62,9 +66,10 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
   }, [api]);
   useEffect(load, [load]);
 
-  async function act(run: () => Promise<unknown>, done: string) {
+  async function act(run: () => Promise<unknown>, done: string, what: string) {
     setPending(null);
     setBusy(true);
+    setDoing(what);
     setMessage(null);
     try {
       await run();
@@ -74,20 +79,35 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
       setMessage(errorText(error));
     } finally {
       setBusy(false);
+      setDoing(null);
     }
   }
 
   async function showDiff() {
     setDiff(null);
+    setComparing(true);
     try {
       const [a, b] = await Promise.all([api.getVersion(compare.a), api.getVersion(compare.b)]);
       setDiff(diffPlanets(a.document, b.document));
     } catch (error) {
       setMessage(describeError(error));
+    } finally {
+      setComparing(false);
     }
   }
 
-  if (data === null) return <section>{message !== null ? <p role="alert">{message}</p> : <p>Loading…</p>}</section>;
+  if (data === null)
+    return (
+      <section>
+        {message !== null ? (
+          <p role="alert">{message}</p>
+        ) : (
+          <p>
+            <Loading>Loading…</Loading>
+          </p>
+        )}
+      </section>
+    );
   const liveIndex = data.versions.findIndex((v) => v.live);
   const newTesterOk = TESTER_CODE.test(newTester.trim()) && !testers.includes(newTester.trim());
   const testersChanged = JSON.stringify([...testers].sort()) !== JSON.stringify([...data.testers].sort());
@@ -136,6 +156,7 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
                 <ul className="wave-set-states">
                   {v.waveSets.map((ws) => (
                     <li key={ws.waveSetId}>
+                      {doing === `state:${v.campaignVersion}:${ws.waveSetId}` && <Spinner gap />}
                       <strong>{ws.name}</strong> ({ws.mode === "CAMPAIGN" ? "campaign" : "challenge"}): {STATE_TEXT[ws.state]}{" "}
                       {(ws.state === "published" || ws.state === "preview") && (
                         <button type="button" disabled={busy} onClick={() => setPending({ kind: "state", version: v.campaignVersion, waveSetId: ws.waveSetId, name: ws.name, state: "retired" })}>
@@ -159,6 +180,7 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
               <td>
                 {!v.live && (
                   <button type="button" disabled={busy} onClick={() => setPending({ kind: "live", version: v.campaignVersion, rollback: liveIndex !== -1 && i > liveIndex })}>
+                    {doing === `live:${v.campaignVersion}` && <Spinner gap />}
                     Make live
                   </button>
                 )}
@@ -183,6 +205,7 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
           </label>
         ))}
         <button type="button" onClick={() => void showDiff()} disabled={compare.a === "" || compare.a === compare.b}>
+          {comparing && <Spinner gap />}
           Compare
         </button>
       </div>
@@ -225,7 +248,8 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
       >
         Add
       </button>{" "}
-      <button type="button" className="primary" disabled={busy || !testersChanged} onClick={() => void act(() => api.setTesters(testers), "Testers saved.")}>
+      <button type="button" className="primary" disabled={busy || !testersChanged} onClick={() => void act(() => api.setTesters(testers), "Testers saved.", "testers")}>
+        {doing === "testers" && <Spinner gap />}
         Save testers
       </button>
 
@@ -274,10 +298,11 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
                   className="primary"
                   onClick={() =>
                     void (pending.kind === "live"
-                      ? act(() => api.makeLive(pending.version), `${pending.version} is live for new games.`)
+                      ? act(() => api.makeLive(pending.version), `${pending.version} is live for new games.`, `live:${pending.version}`)
                       : act(
                           () => api.setWaveSetState({ campaignVersion: pending.version, waveSetId: pending.waveSetId, state: pending.state }),
                           `${pending.name} in ${pending.version}: ${STATE_TEXT[pending.state]}.`,
+                          `state:${pending.version}:${pending.waveSetId}`,
                         ))
                   }
                 >

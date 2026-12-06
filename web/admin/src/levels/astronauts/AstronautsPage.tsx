@@ -54,6 +54,7 @@ import {
   withStat,
 } from "./astronautForm";
 import "../levels.css";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 const PUBLISH_POLL_MS = 4000;
 const FRAMES = A.idleFrames + A.actionFrames;
@@ -65,6 +66,12 @@ const TICK_LABEL: Record<keyof AstronautTicks, string> = {
 };
 
 const slugOf = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/gu, "").slice(0, 24);
+
+/** True while the publisher is working on the astronaut ("Publishing…"). */
+export function publishingNow(a: MadeAstronaut): boolean {
+  const state = a.publish?.state;
+  return a.status !== "PUBLISHED" && (state === "QUEUED" || state === "RUNNING");
+}
 
 export function statusText(a: MadeAstronaut): string {
   const state = a.publish?.state;
@@ -183,7 +190,9 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
         </p>
       )}
       {list === null ? (
-        <p>Loading…</p>
+        <p>
+          <Loading>Loading…</Loading>
+        </p>
       ) : (
         <>
           <table className="versions-table">
@@ -217,7 +226,8 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
               {list.astronauts.map((a) => (
                 <li key={a.astronautId}>
                   {a.cards[0] !== undefined && <img src={libraryPictureUrl(a.cards[0]) ?? ""} alt="" width={40} height={40} />} <strong>{a.name}</strong>{" "}
-                  <span className="muted">({a.astronautId}, {a.role})</span> {statusText(a)}{" "}
+                  <span className="muted">({a.astronautId}, {a.role})</span> {publishingNow(a) && <Spinner gap />}
+                  {statusText(a)}{" "}
                   {a.astronautId !== editing && (
                     <button type="button" onClick={() => setEditing(a.astronautId)}>
                       {a.status === "PUBLISHED" ? "Look" : "Open"}
@@ -295,6 +305,7 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
                 </p>
               ))}
             <button type="submit" disabled={!ok || busy}>
+              {busy && <Spinner gap />}
               Make astronaut
             </button>
           </form>
@@ -367,6 +378,9 @@ function AstronautEditor({
   const [fields, setFields] = useState<AstronautFields>(saved);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The request in flight, for the spinner on its button ("delete" runs after its dialog has closed).
+  const [doing, setDoing] = useState<"save" | "art" | "publish" | "delete" | null>(null);
+  const [starting, setStarting] = useState<number | null>(null); // the level whose drawing job is being started
   const [deleting, setDeleting] = useState(false);
   const [ticks, setTicks] = useState<AstronautTicks>(NO_TICKS);
   // Drawing: one level at a time.
@@ -391,15 +405,19 @@ function AstronautEditor({
   const twin = twinName(twinOfFields(fields));
   const art = Array.from({ length: A.levels }, (_, n) => astronaut.art[n] ?? []);
 
-  async function run(action: () => Promise<string | null>) {
+  async function run(name: "save" | "art" | "publish", action: () => Promise<string | null>) {
     setBusy(true);
+    setDoing(name);
     setError(null);
     try {
       onChanged(await action());
     } catch (e) {
       if (alive.current) setError(e instanceof WalkError ? e.message : errorText(e));
     } finally {
-      if (alive.current) setBusy(false);
+      if (alive.current) {
+        setBusy(false);
+        setDoing(null);
+      }
     }
   }
 
@@ -471,6 +489,7 @@ function AstronautEditor({
     setMade(null);
     setChecks({ textFree: false, friendly: false, edges: false });
     const id = newJobId();
+    setStarting(n);
     try {
       const text = tidyText(words[n] ?? "");
       if (n === 0) {
@@ -485,6 +504,8 @@ function AstronautEditor({
       setJobId(id);
     } catch (e) {
       setError(e instanceof WalkError ? e.message : errorText(e));
+    } finally {
+      if (alive.current) setStarting(null);
     }
   }
 
@@ -526,7 +547,10 @@ function AstronautEditor({
       <h3 id={`astronaut-${astronaut.astronautId}`}>
         {astronaut.name} <span className="muted">({astronaut.astronautId})</span>
       </h3>
-      <p role="status">{statusText(astronaut)}</p>
+      <p role="status">
+        {publishingNow(astronaut) && <Spinner gap />}
+        {statusText(astronaut)}
+      </p>
       {error !== null && <p className="error">{error}</p>}
       {refused.map((p) => (
         <p key={`${p.field}:${p.rule}`} className="error">
@@ -583,8 +607,9 @@ function AstronautEditor({
             <button
               type="button"
               disabled={!changed || problems.length > 0}
-              onClick={() => void run(async () => (await api.updateAstronaut(astronaut.astronautId, { ...cleanFields(fields), art, cards: astronaut.cards }), "Saved."))}
+              onClick={() => void run("save", async () => (await api.updateAstronaut(astronaut.astronautId, { ...cleanFields(fields), art, cards: astronaut.cards }), "Saved."))}
             >
+              {doing === "save" && <Spinner gap />}
               Save
             </button>
           </p>
@@ -626,10 +651,16 @@ function AstronautEditor({
                   disabled={jobId !== null || busy || changed || tidyText(words[n] ?? "").length < (n === 0 ? LIMITS.picture.descriptionMinLength : 1)}
                   onClick={() => void draw(n)}
                 >
+                  {starting === n && <Spinner gap />}
                   {urls.length > 0 ? "Draw it again" : n === 0 ? "Draw it" : `Redraw from level ${n}`}
                 </button>
                 {changed && <span className="muted"> Save first.</span>}
-                {jobId !== null && drawing === n && <p role="status">{step}</p>}
+                {jobId !== null && drawing === n && (
+                  <p role="status">
+                    <Spinner gap />
+                    {step}
+                  </p>
+                )}
                 {made !== null && made.level === n && (
                   <div className="alien-made">
                     <div className="row">
@@ -646,7 +677,8 @@ function AstronautEditor({
                     <TextFreeTick checked={checks.textFree} onChange={(v) => setChecks({ ...checks, textFree: v })} />
                     <Tick checked={checks.friendly} onChange={(v) => setChecks({ ...checks, friendly: v })} label="Friendly and cheerful: a gadget, never a gun or a sword" />
                     <Tick checked={checks.edges} onChange={(v) => setChecks({ ...checks, edges: v })} label="Nothing is cut off at the edges in any frame" />
-                    <button type="button" className="primary" disabled={!allChecks || busy} onClick={() => void run(() => useArt(made))}>
+                    <button type="button" className="primary" disabled={!allChecks || busy} onClick={() => void run("art", () => useArt(made))}>
+                      {doing === "art" && <Spinner gap />}
                       Use this look for level {n + 1}
                     </button>
                   </div>
@@ -668,8 +700,9 @@ function AstronautEditor({
             type="button"
             className="primary"
             disabled={!allTicks || changed || problems.length > 0}
-            onClick={() => void run(async () => (await api.publishAstronaut(astronaut.astronautId, ticks), "Publishing. This takes a few seconds."))}
+            onClick={() => void run("publish", async () => (await api.publishAstronaut(astronaut.astronautId, ticks), "Publishing. This takes a few seconds."))}
           >
+            {doing === "publish" && <Spinner gap />}
             Publish
           </button>
           {changed && <span className="muted"> Save first.</span>}
@@ -679,6 +712,7 @@ function AstronautEditor({
       <p className="row">
         {astronaut.status === "DRAFT" && !fixed && (
           <button type="button" disabled={busy} onClick={() => setDeleting(true)}>
+            {doing === "delete" && <Spinner gap />}
             Delete draft
           </button>
         )}
@@ -701,7 +735,18 @@ function AstronautEditor({
                   className="primary"
                   onClick={() => {
                     setDeleting(false);
-                    void api.deleteAstronaut(astronaut.astronautId).then(onDeleted, (e: unknown) => setError(errorText(e)));
+                    setDoing("delete");
+                    void api.deleteAstronaut(astronaut.astronautId).then(
+                      () => {
+                        if (alive.current) setDoing(null);
+                        onDeleted();
+                      },
+                      (e: unknown) => {
+                        if (!alive.current) return;
+                        setDoing(null);
+                        setError(errorText(e));
+                      },
+                    );
                   }}
                 >
                   Delete

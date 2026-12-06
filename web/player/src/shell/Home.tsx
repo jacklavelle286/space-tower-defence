@@ -9,6 +9,7 @@ import { MapPicture } from "./mapSketch";
 import { SchoolYearPicker } from "./SchoolYearPicker";
 import { useOnline } from "./useOnline";
 import { assetUrl } from "@scd/shared/assets";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 function reasonLine(reason: string | undefined): string | null {
   if (reason === "AGE_OUT_OF_RANGE") return COPY.home.ageOutOfRange;
@@ -109,6 +110,7 @@ export function Home({
   api,
   queue,
   onSignOut,
+  signingOut = false,
   onSignInAgain,
   onContinue,
   onSavedGames,
@@ -122,6 +124,8 @@ export function Home({
   api: Pick<PlayerApi, "getPlanets">;
   queue: SyncQueue;
   onSignOut: () => void;
+  /** True from the sign-out press until the page leaves: the button spins. */
+  signingOut?: boolean;
   onSignInAgain: () => void;
   onContinue: (runId: string) => void;
   /** Opens P5 Saved games (Phase 32). Optional so older callers keep working. */
@@ -138,7 +142,11 @@ export function Home({
 }) {
   const online = useOnline();
   const [planets, setPlanets] = useState<Planets | null>(null);
+  // Until the first read of the maps answers (either way): the maps' place shows a spinner, not nothing.
+  const [planetsLoading, setPlanetsLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  // The game being started (its choiceKey): its button carries the spinner.
+  const [starting, setStarting] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [takeover, setTakeover] = useState<{ runId: string; deviceLabel: string; choice: GameChoice } | null>(null);
   // YG1: the game waiting for Easy or Hard, and the school-year dialog (its draft year, and a failed save).
@@ -151,7 +159,9 @@ export function Home({
   useEffect(() => {
     let live = true;
     void api.getPlanets().then((result) => {
-      if (live && result.kind === "ok") setPlanets(result.body);
+      if (!live) return;
+      if (result.kind === "ok") setPlanets(result.body);
+      setPlanetsLoading(false);
     });
     return () => {
       live = false;
@@ -189,10 +199,12 @@ export function Home({
     setProblem(null);
     setTakeover(null);
     const key = choiceKey(chosen);
+    setStarting(key);
     const runId = options.runId ?? (pending.current?.key === key ? pending.current.runId : undefined);
     const outcome = await onNewGame(chosen, runId !== undefined ? { ...options, runId } : options);
     pending.current = outcome.kind === "failed" && outcome.retryRunId !== undefined ? { runId: outcome.retryRunId, key } : null;
     setBusy(false);
+    setStarting(null);
     if (outcome.kind === "ok") return;
     if (outcome.kind === "takeover-confirm") setTakeover({ runId: outcome.runId, deviceLabel: outcome.deviceLabel, choice: chosen });
     else if (outcome.kind === "auth-required") onSignInAgain();
@@ -238,6 +250,13 @@ export function Home({
         </section>
       ) : null}
 
+      {cards.length === 0 && planetsLoading ? (
+        <section className="panel maps">
+          <p>
+            <Loading>{COPY.loading}</Loading>
+          </p>
+        </section>
+      ) : null}
       {cards.length > 0 ? (
         <section className="panel maps" aria-labelledby="maps-heading">
           <h2 id="maps-heading">{COPY.home.planetsHeading}</h2>
@@ -258,6 +277,7 @@ export function Home({
                           disabled={!online || busy}
                           onClick={() => card.play && press(card.play.choice)}
                         >
+                          {card.play !== null && starting === choiceKey(card.play.choice) && <Spinner gap />}
                           {busy ? COPY.home.starting : COPY.home.play}
                           {card.play.set.preview === true ? <span className="preview-tag"> {COPY.home.preview}</span> : null}
                         </button>
@@ -271,6 +291,7 @@ export function Home({
                           .filter((c) => c.set.available)
                           .map((c) => (
                             <button key={choiceKey(c.choice)} type="button" className="btn btn-small" disabled={!online || busy} onClick={() => press(c.choice)}>
+                              {starting === choiceKey(c.choice) && <Spinner gap />}
                               {c.set.name}
                               {c.set.preview === true ? <span className="preview-tag"> {COPY.home.preview}</span> : null}
                             </button>
@@ -363,6 +384,7 @@ export function Home({
                 {COPY.home.cancel}
               </button>
               <button type="button" className="btn btn-big btn-go" disabled={yearDraft === null || busy || !online} onClick={() => void saveYear()}>
+                {busy && <Spinner gap />}
                 {COPY.home.saveYear}
               </button>
             </div>
@@ -398,7 +420,8 @@ export function Home({
             {COPY.home.practice}
           </a>
         ) : null}
-        <button type="button" className="btn btn-small" disabled={!online} onClick={onSignOut}>
+        <button type="button" className="btn btn-small" disabled={!online || signingOut} onClick={onSignOut}>
+          {signingOut && <Spinner gap />}
           {COPY.home.signOut}
         </button>
         {online ? null : <span className="reason">{COPY.signOut.offline}</span>}

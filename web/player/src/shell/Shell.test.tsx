@@ -58,9 +58,16 @@ describe("Shell", () => {
   it("signed out: shows the landing page, and the buttons open managed login", async () => {
     const auth = fakeAuth({ sub: null });
     const fetchImpl = vi.fn();
+    const first = renderShell("/", { config: CONFIG, auth, fetchImpl, reload: vi.fn(), localPractice: false });
+    const imNew = await screen.findByRole("button", { name: "I'm new" });
+    fireEvent.click(imNew);
+    expect(auth.signIn.mock.calls).toEqual([["sign-up"]]);
+    // Until the page leaves, the pressed button spins and neither can be pressed again.
+    expect(imNew.querySelector(".spinner")).not.toBeNull();
+    expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(true);
+    first.unmount();
     renderShell("/", { config: CONFIG, auth, fetchImpl, reload: vi.fn(), localPractice: false });
-    fireEvent.click(await screen.findByRole("button", { name: "I'm new" }));
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
     expect(auth.signIn.mock.calls).toEqual([["sign-up"], ["sign-in"]]);
     expect(fetchImpl).not.toHaveBeenCalled();
   });

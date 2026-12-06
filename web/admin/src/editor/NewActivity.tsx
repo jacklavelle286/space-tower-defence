@@ -15,6 +15,7 @@ import { SelectField, TextField } from "./fields";
 import { agesText, defaultAges, nextActivityId, oldestChoices, subjectName, topicGroups, topicLabel, topicSuits } from "./identity";
 import { blankStep, fromDefinition, KINDS, kindInfo, REWARD_OPTIONS, rewardHint, toDefinition, type StepKind } from "./model";
 import { fieldId } from "./problems";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 /** How many IDs Create tries when the proposed one turns out to be taken. */
 export const ID_TRIES = 5;
@@ -156,7 +157,7 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
             label="Activity ID"
             value={activityId ?? ""}
             readOnly
-            hint={taken === null ? "Loading the activity list…" : "The next free number for the subject."}
+            hint={taken === null ? <Loading>Loading the activity list…</Loading> : "The next free number for the subject."}
             onChange={() => undefined}
           />
           <TextField path="title" label="Title (for the admin list)" value={title} maxLength={80} wide onChange={setTitle} />
@@ -185,6 +186,7 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
           />
         </div>
         <button type="button" className="primary" disabled={busy || !ready} onClick={() => void create()}>
+          {busy && <Spinner gap />}
           Create draft
         </button>
       </fieldset>

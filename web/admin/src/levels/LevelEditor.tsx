@@ -72,6 +72,7 @@ import type { GetReady } from "./publish/PublishTab";
 import { TestTab } from "./TestTab";
 import { WaveSetsTab } from "./WaveSetsTab";
 import { WavesTab } from "./WavesTab";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 // The map editor (Gate M, LD3; scope-level-designer.md §3.1 steps 3-7). The canvas is the 20 x 11 battlefield drawn
 // with the game's own tiles (@scd/shared/map); every edit goes through editorReducer (editorModel.ts), so mouse and
@@ -233,6 +234,8 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
   useEffect(clearFlash, []);
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Keep mine and save is running (it reads the saved revision, then saves): its spinner, not Save's.
+  const [keeping, setKeeping] = useState(false);
   const [showCoverage, setShowCoverage] = useState(false);
   const [tab, setTab] = useState<"map" | "waves" | "sets" | "test" | "publish">("map");
   const [pictures, setPictures] = useState<{
@@ -404,8 +407,13 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
   );
 
   const keepMine = async () => {
-    const latest = await api.getLevel(levelId);
-    await save(latest.draft.draftRevision);
+    setKeeping(true);
+    try {
+      const latest = await api.getLevel(levelId);
+      await save(latest.draft.draftRevision);
+    } finally {
+      setKeeping(false);
+    }
   };
 
   const download = () => {
@@ -472,7 +480,9 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
         </p>
         <div role="status">
           {message === null ? (
-            <p>Loading…</p>
+            <p>
+              <Loading>Loading…</Loading>
+            </p>
           ) : (
             <p className="error">{message}</p>
           )}
@@ -503,7 +513,15 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
         <span className="muted">
           {" "}
           · checked against {baseVersion ?? liveBase().version}
-          {baseVersion === null && baseError === null ? " (loading the live version…)" : ""}
+          {baseVersion === null && baseError === null ? (
+            <>
+              {" "}
+              <Spinner gap />
+              (loading the live version…)
+            </>
+          ) : (
+            ""
+          )}
         </span>
       </p>
       {baseError !== null && (
@@ -536,6 +554,7 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
           disabled={!dirty || busy}
           aria-keyshortcuts="Control+S"
         >
+          {busy && !keeping && <Spinner gap />}
           Save
         </button>
         <button
@@ -586,6 +605,7 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
             Load the saved version
           </button>
           <button type="button" onClick={() => void keepMine()} disabled={busy}>
+            {keeping && <Spinner gap />}
             Keep mine and save
           </button>
         </div>

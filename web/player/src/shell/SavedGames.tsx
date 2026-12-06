@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import type { PlayerApi } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
 import { useOnline } from "./useOnline";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 type Tab = "open" | "done";
 
@@ -81,9 +82,12 @@ export function SavedGames({
     };
   }, [api, tab]);
 
+  const [loadingMore, setLoadingMore] = useState(false);
   const more = async () => {
-    if (cursor === null) return;
+    if (cursor === null || loadingMore) return;
+    setLoadingMore(true);
     const result = await api.getRuns(tab, cursor);
+    setLoadingMore(false);
     if (result.kind !== "ok") return setFailed(true);
     setRuns((old) => [...(old ?? []), ...result.body.items]);
     setCursor(result.body.nextCursor);
@@ -111,7 +115,11 @@ export function SavedGames({
         ))}
       </div>
       {failed ? <p className="notice">{COPY.games.failed}</p> : null}
-      {runs === null && !failed ? <p>{COPY.loading}</p> : null}
+      {runs === null && !failed ? (
+        <p>
+          <Loading>{COPY.loading}</Loading>
+        </p>
+      ) : null}
       {runs !== null && runs.length === 0 ? <p>{tab === "open" ? COPY.games.noneOpen : COPY.games.noneFinished}</p> : null}
       <ul className="games-list" role="tabpanel">
         {(runs ?? []).map((run) => {
@@ -142,7 +150,8 @@ export function SavedGames({
         })}
       </ul>
       {cursor !== null ? (
-        <button type="button" className="btn btn-small" onClick={() => void more()}>
+        <button type="button" className="btn btn-small" disabled={loadingMore} onClick={() => void more()}>
+          {loadingMore && <Spinner gap />}
           {COPY.games.more}
         </button>
       ) : null}

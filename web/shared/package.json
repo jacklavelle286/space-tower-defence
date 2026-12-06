@@ -15,7 +15,8 @@
     "./manifest": "./src/manifest/index.ts",
     "./assets": "./src/assets/index.ts",
     "./animator": "./src/animator/index.ts",
-    "./preview": "./src/preview/index.ts"
+    "./preview": "./src/preview/index.ts",
+    "./spinner": "./src/spinner/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",

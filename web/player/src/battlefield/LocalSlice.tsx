@@ -14,6 +14,7 @@ import { useHud } from "./useBridge";
 import { BattlefieldControls } from "../hud/BattlefieldControls";
 import { FrameRecorder } from "../hud/FrameRecorder";
 import "../run/run.css";
+import { Loading } from "@scd/shared/spinner";
 
 interface LocalOptions {
   /** The run seed (the server makes 64 random bits in the real game, spine S5.1). */
@@ -207,7 +208,11 @@ export function LocalSlice() {
 
   let body;
   if (error !== null) body = <p style={{ padding: 16 }}>Could not load the game data: {error}</p>;
-  else if (data === null || game === null) body = <p style={{ padding: 16 }}>Loading…</p>;
+  else if (data === null || game === null) body = (
+      <p style={{ padding: 16 }}>
+        <Loading>Loading…</Loading>
+      </p>
+    );
   else
     body = (
       <Battlefield key={game.n} data={data} waveSetId={options.waveSetId} run={game.run} seed={options.seed} speed={options.speed}>

@@ -25,6 +25,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { LevelFile, LevelWave } from "../../api";
 import { currentRuleset, mergedLevel } from "../levelFile";
 import { measureCurve, type CurveRun, type CurveWorker } from "./measure";
+import { Spinner } from "@scd/shared/spinner";
 
 type Props = {
   readonly level: LevelFile;
@@ -162,6 +163,7 @@ export function CurvePanel({ level, onSetWaves, makeWorker }: Props) {
       </p>
       <p className="row">
         <button type="button" disabled={running !== null} onClick={measure}>
+          {running !== null && <Spinner gap />}
           Measure margins
         </button>
         {running !== null && (

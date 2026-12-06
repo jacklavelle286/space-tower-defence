@@ -46,6 +46,7 @@ import { PANEL_COPY as COPY } from "./copy";
 import { DistributeArea, SortArea } from "./ObjectMoveArea";
 import { TypedArea } from "./TypedArea";
 import "./panel.css";
+import { Loading, Spinner } from "../spinner";
 
 export type {
   PanelActivity,
@@ -470,7 +471,9 @@ export function LearningPanel({
                 </button>
               </>
             ) : (
-              <p>{COPY.loading}</p>
+              <p>
+                <Loading>{COPY.loading}</Loading>
+              </p>
             )}
           </div>
         ) : twoStep ? (
@@ -548,6 +551,7 @@ export function LearningPanel({
               }
               onClick={() => void check()}
             >
+              {checking ? <Spinner gap /> : null}
               {checking ? COPY.checking : COPY.check}
               {checking ? null : <span aria-hidden="true"> ✓</span>}
             </button>
@@ -587,7 +591,7 @@ function Cue({ cue }: { cue: PanelCue }) {
 // the Play button's icons below). The symbols are hidden from screen readers, so the buttons' names stay the words.
 const PLAY_ICONS: Record<PlayState, string> = {
   idle: "▶",
-  loading: "…",
+  loading: "…", // drawn as the spinner (owner ask 2026-12-06)
   playing: "■",
   played: "↻",
   failed: "▶",
@@ -620,7 +624,7 @@ function PlayButton({
         aria-busy={control.state === "loading" ? true : undefined}
         onClick={onPress}
       >
-        <span aria-hidden="true">{PLAY_ICONS[control.state]}</span> {text}
+        {control.state === "loading" ? <Spinner /> : <span aria-hidden="true">{PLAY_ICONS[control.state]}</span>} {text}
       </button>
       {control.state === "failed" ? (
         <span className="lp-play-failed">{COPY.soundFailed}</span>

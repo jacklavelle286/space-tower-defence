@@ -13,10 +13,38 @@
         margin: 0;
         background: #141633;
       }
+      /* Until the app's first screen replaces it (owner ask 2026-12-06: spinners while loading). */
+      .boot {
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+      }
+      .boot span {
+        width: 56px;
+        height: 56px;
+        box-sizing: border-box;
+        border: 7px solid #fff4d6;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: boot-turn 0.8s linear infinite;
+      }
+      @keyframes boot-turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot span {
+          animation: none;
+          border-style: dotted;
+          border-right-color: #fff4d6;
+        }
+      }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" aria-hidden="true"><span></span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

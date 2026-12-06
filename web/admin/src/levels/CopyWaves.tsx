@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { describeError, type AdminApi, type LevelFile, type LevelSummary, type LevelWave } from "../api";
 import { copyable, copyWavesFrom } from "./copyWaves";
 import { campaignCard, liveBase } from "./levelFile";
+import { Spinner } from "@scd/shared/spinner";
 
 type Props = {
   readonly api: Pick<AdminApi, "listLevels" | "getLevel">;
@@ -27,13 +28,18 @@ export function CopyWaves({ api, level, onEdit }: Props) {
   const [campaign, setCampaign] = useState(true);
   const [challenges, setChallenges] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
+  const [listing, setListing] = useState(false);
 
   const loadList = () => {
     if (levels !== null) return;
-    api.listLevels().then(
-      (page) => setLevels(page.items.filter((l) => l.levelId !== level.levelId)),
-      (error: unknown) => setMessage(`The levels could not be listed: ${describeError(error)}`),
-    );
+    setListing(true);
+    api
+      .listLevels()
+      .then(
+        (page) => setLevels(page.items.filter((l) => l.levelId !== level.levelId)),
+        (error: unknown) => setMessage(`The levels could not be listed: ${describeError(error)}`),
+      )
+      .finally(() => setListing(false));
   };
 
   const choose = (next: string) => {
@@ -52,6 +58,8 @@ export function CopyWaves({ api, level, onEdit }: Props) {
   };
 
   const has = source === null ? null : copyable(source);
+  // A saved level is on its way (the live campaign needs no request).
+  const fetching = sourceId !== "" && sourceId !== LIVE && source === null && message === null;
   const copy = () => {
     if (source === null) return;
     const result = copyWavesFrom(level, source, { campaign, challenges });
@@ -74,6 +82,7 @@ export function CopyWaves({ api, level, onEdit }: Props) {
           </option>
         ))}
       </select>
+      {(listing || fetching) && <Spinner />}
       {has !== null && (
         <>
           <p className="muted">

@@ -12,6 +12,7 @@ import type { ImageTools } from "../pictures/normalise";
 import { PictureLibrary } from "../pictures/PictureLibrary";
 import { UploadPicture } from "../pictures/UploadPicture";
 import { hrefOf, PICTURE_TABS, type PictureTab } from "../routes";
+import { Loading } from "@scd/shared/spinner";
 
 type Props = {
   readonly api: AdminApi;
@@ -81,7 +82,11 @@ export function PicturesPage({ api, tab, tools, delay, newJobId }: Props) {
         </p>
       )}
       {list === null ? (
-        error === null && <p>Loading…</p>
+        error === null && (
+          <p>
+            <Loading>Loading…</Loading>
+          </p>
+        )
       ) : (
         <>
           <div hidden={tab !== "upload"}>

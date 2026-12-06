@@ -75,9 +75,47 @@ export interface HudState {
   readonly announcing: string | null;
   /** One shop card per class of the wave set, in its order (D4 "Shop"). */
   readonly shop: readonly ShopCard[];
+  /** The boss on the route, for the boss bar (Phase 65e), or null. */
+  readonly boss: BossHud | null;
 }
 
-/** A shop card (D4): its price, and why it cannot be placed now (game-core's rules, checked without a pad). */
+/** What the boss bar shows (D10.6: "the boss health bar and phase name are DOM, not bitmap"; Phase 65e). */
+export interface BossHud {
+  readonly type: string;
+  readonly name: string;
+  /** Health left in whole percent, rounded up: 1 or more while it lives, so the bar never looks empty too soon. */
+  readonly healthPct: number;
+  /** The phase it is in (0 = the one it arrives in), of `phases`, and that phase's name (C7). */
+  readonly phase: number;
+  readonly phases: number;
+  readonly phaseName: string;
+  /** Where each later phase begins, in percent of health (C7's "from 60% health"): ticks on the bar. */
+  readonly thresholds: readonly number[];
+  /** Its bubble layers (C7 Queen Bubbla, the Great Glorp's Bubbled phase): "a counter of layers floats above". */
+  readonly bubbles: number;
+}
+
+/** The first live boss on the route (a wave holds one, C7) as the boss bar shows it, or null. */
+export function bossHud(config: BattleConfig, battle: Pick<Battle, "aliens"> | null): BossHud | null {
+  for (const alien of battle?.aliens ?? []) {
+    const stats = config.aliens[alien.type];
+    const boss = stats?.boss ?? null;
+    if (stats === undefined || boss === null || alien.hp <= 0) continue;
+    const phases = boss.phases;
+    return {
+      type: alien.type,
+      name: stats.name,
+      healthPct: Math.min(100, Math.max(1, Math.ceil((alien.hp * 100) / alien.maxHp))),
+      phase: alien.phase,
+      phases: phases.length,
+      phaseName: phases[alien.phase]?.name ?? "",
+      thresholds: phases.slice(1).map((p) => p.fromPct),
+      bubbles: alien.bubbles,
+    };
+  }
+  return null;
+}
+
 /**
  * Whether Ready can start the wave: the battle is being prepared, and the run is in BUILD, or in IN_WAVE when a game
  * left mid-wave is opened again (the wave starts again from its wave-start snapshot, spine S3.2; START_WAVE is
@@ -88,6 +126,7 @@ export function canStartWave(hud: Pick<HudState, "battle" | "runPhase">): boolea
   return hud.battle === "PREP" && (hud.runPhase === "BUILD" || hud.runPhase === "IN_WAVE");
 }
 
+/** A shop card (D4): its price, and why it cannot be placed now (game-core's rules, checked without a pad). */
 export interface ShopCard {
   readonly classId: string;
   readonly name: string;
@@ -129,6 +168,8 @@ export interface BridgeEvents {
   waveCleared: { readonly wave: number; readonly snapshot: Snapshot; readonly stats: BattleStats };
   defeated: { readonly wave: number };
   commandRejected: { readonly command: Command; readonly reason: RejectReason };
+  /** The battlefield's pictures are loaded and it is drawing (the boot spinner goes). */
+  sceneReady: null;
 }
 
 type Listener<K extends keyof BridgeEvents> = (payload: BridgeEvents[K]) => void;
@@ -171,7 +212,9 @@ export class GameBridge {
     waveCleared: new Set(),
     defeated: new Set(),
     commandRejected: new Set(),
+    sceneReady: new Set(),
   };
+  #sceneReady = false;
   readonly #unsubscribeRun: () => void;
 
   /** Whether a new alien type waits on its card (Phase 66); tests of other things turn it off. */
@@ -196,6 +239,18 @@ export class GameBridge {
 
   #emit<K extends keyof BridgeEvents>(event: K, payload: BridgeEvents[K]): void {
     for (const listener of this.#listeners[event]) listener(payload);
+  }
+
+  /** Whether the scene has loaded its pictures and started drawing. */
+  get sceneReady(): boolean {
+    return this.#sceneReady;
+  }
+
+  /** Called by the scene at the end of create(), once its pictures are loaded. */
+  markSceneReady(): void {
+    if (this.#sceneReady) return;
+    this.#sceneReady = true;
+    this.#emit("sceneReady", null);
   }
 
   /** Stop listening to the run; called when the battlefield unmounts. */
@@ -285,6 +340,7 @@ export class GameBridge {
       aiming: this.#aim?.powerId ?? null,
       announcing: this.#announce,
       shop: this.#shop(),
+      boss: b?.status === "IN_WAVE" ? bossHud(this.config, b) : null,
     };
   }
 

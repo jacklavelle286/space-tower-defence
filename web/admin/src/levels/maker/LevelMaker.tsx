@@ -33,6 +33,7 @@ import type { LevelFile } from "../../api";
 import type { CurveWorker } from "../curves/measure";
 import type { ChallengeWorker } from "./challenges";
 import { makeWholeLevel, type WholeLevelRun } from "./wholeLevel";
+import { Loading, Spinner } from "@scd/shared/spinner";
 
 type Props = {
   readonly levelId: string;
@@ -149,6 +150,7 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
       />
       <p className="row">
         <button type="button" className="primary" disabled={!ready || busy} onClick={() => void make()}>
+          {busy && <Spinner gap />}
           {again ? "Make it all again" : "Make the map"}
         </button>
         {busy && (
@@ -158,7 +160,11 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
         )}
       </p>
       {!ready && !busy && !again && <p className="muted">Give the map a name (and a free ID) first.</p>}
-      {progress !== null && <p role="status">{progress}</p>}
+      {progress !== null && (
+        <p role="status">
+          <Loading>{progress}</Loading>
+        </p>
+      )}
       {message !== null && <p role="alert">{message}</p>}
     </fieldset>
   );

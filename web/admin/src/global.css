@@ -1429,6 +1429,13 @@ button.picture-none {
   background: repeating-conic-gradient(#ece6d6 0% 25%, #ffffff 0% 50%) 50% / 16px 16px;
 }
 
+/* A draft's preview while its picture loads: the spinner in the middle of the empty square. */
+.picture-preview-wait {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+}
+
 /* previewSize gives a background 480 x 264: keep that shape instead of the 256 square. */
 img.picture-preview[width="480"] {
   width: 480px;

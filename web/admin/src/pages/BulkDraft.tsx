@@ -11,6 +11,7 @@ import { ApiError, describeError, type AdminApi } from "../api";
 import { subjectName } from "../editor/identity";
 import { hrefOf } from "../routes";
 import { MAX_DRAFTS, POLL_MS, saveDraft, topicsFor } from "./draftSave";
+import { Spinner } from "@scd/shared/spinner";
 
 export const IN_FLIGHT = 2;
 const STORE_KEY = "scd-admin-bulk-draft";
@@ -328,6 +329,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
       {batch !== null && (
         <>
           <p role="status">
+            {running && <Spinner gap />}
             {choiceName(batch.band)}: {batch.runs.filter((r) => r.state === "done").length} of {batch.runs.length} topics done, {savedCount}{" "}
             draft{savedCount === 1 ? "" : "s"} saved.
             {!unfinished && savedCount > 0 ? (
@@ -352,6 +354,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
                   <td>{bandName(bandOf(r, batch))}</td>
                   <td>{topicById(r.topicId)?.title ?? r.topicId}</td>
                   <td>
+                    {(r.state === "running" || r.state === "saving") && <Spinner gap />}
                     {r.state}
                     {r.error !== undefined ? `: ${r.error}` : ""}
                     {r.rejected > 0 ? ` (${r.rejected} failed the checks)` : ""}

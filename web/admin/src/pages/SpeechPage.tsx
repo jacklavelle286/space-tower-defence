@@ -6,6 +6,7 @@ import { filterSpeech, NO_SPEECH_FILTER, type SpeechFilter } from "../speech/lis
 import { DeleteSpeech } from "../speech/DeleteSpeech";
 import { NewSpeech } from "../speech/NewSpeech";
 import { SpeechEditor } from "../speech/SpeechEditor";
+import { Spinner } from "@scd/shared/spinner";
 
 // A9 (D §D9.3; Phase 40, M3-05): the speech list (search, kind, state) and "New speech" on the left; the chosen
 // definition's editor, preview, listening checks and Approve on the right (speech/SpeechEditor.tsx), and below them
@@ -110,6 +111,7 @@ export function SpeechPage({ api, initial }: Props) {
             </label>
           </form>
           <p className="muted" aria-live="polite">
+            {!loaded && <Spinner gap />}
             Showing {shown.length} of {items.length}.
           </p>
           <button

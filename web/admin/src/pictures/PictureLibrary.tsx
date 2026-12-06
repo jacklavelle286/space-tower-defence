@@ -15,6 +15,7 @@ import { KindSelect } from "./KindSelect";
 import { pictureError } from "./messages";
 import { base64ToBlob, browserTools, previewSize, type ImageTools } from "./normalise";
 import { TextFreeTick } from "./TextFreeTick";
+import { Spinner } from "@scd/shared/spinner";
 
 type Props = {
   readonly api: AdminApi;
@@ -211,7 +212,11 @@ function PictureDetails({
         {summary.name}
       </h3>
       <div className="picture-review">
-        {src !== null ? <img className="picture-preview" src={src} alt={summary.name} {...previewSize(pictureKindOf(summary.kind))} /> : <span className="thumb empty picture-preview" aria-hidden="true" />}
+        {src !== null ? <img className="picture-preview" src={src} alt={summary.name} {...previewSize(pictureKindOf(summary.kind))} /> : (
+          <span className="thumb empty picture-preview picture-preview-wait" aria-hidden="true">
+            {detail === null && error === null && <Spinner size="large" />}
+          </span>
+        )}
         <div className="picture-review-form">
           <p>
             {pictureKindLabel(pictureKindOf(summary.kind))}
@@ -256,6 +261,7 @@ function PictureDetails({
               <TextFreeTick checked={textFree} onChange={setTextFree} />
               <p className="actions">
                 <button type="button" className="primary" disabled={busy || !textFree} onClick={() => void approve()}>
+                  {busy && <Spinner gap />}
                   Approve
                 </button>
               </p>
@@ -299,6 +305,7 @@ function RenamePicture({ api, picture, onRenamed }: { readonly api: AdminApi; re
         <input type="text" value={name} maxLength={LIMITS.picture.nameMaxLength} onChange={(e) => setName(e.target.value)} />
       </label>{" "}
       <button type="button" disabled={busy || !changed} onClick={() => void save()}>
+        {busy && <Spinner gap />}
         Rename
       </button>
       {error !== null && <span className="error"> {error}</span>}
@@ -375,6 +382,7 @@ function DeletePicture({ api, picture, onDeleted }: { readonly api: AdminApi; re
                   Cancel
                 </button>
                 <button type="button" className="danger" onClick={() => void confirm()} disabled={busy}>
+                  {busy && <Spinner gap />}
                   {busy ? "Deleting…" : "Delete picture"}
                 </button>
               </p>

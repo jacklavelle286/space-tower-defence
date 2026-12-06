@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { COPY } from "../copy/en-GB";
 import type { AckTracker } from "./ackTracker";
 import type { SyncedRun } from "./syncedRun";
+import { Spinner } from "@scd/shared/spinner";
 
 export interface ActivityPanelProps {
   run: SyncedRun;
@@ -136,6 +137,7 @@ function UnshowableActivity(props: ActivityPanelProps & { status: string; withdr
         <p role="status">{withdrawn ? PANEL_COPY.voided : COPY.run.failed}</p>
         {withdrawn ? (
           <button type="button" className="lp-btn lp-go" autoFocus disabled={busy} onClick={() => void acknowledge()}>
+            {busy && <Spinner gap />}
             {busy ? PANEL_COPY.checking : PANEL_COPY.continue}
           </button>
         ) : null}

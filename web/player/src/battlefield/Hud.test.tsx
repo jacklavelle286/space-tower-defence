@@ -12,7 +12,7 @@ function hud(change: Partial<HudState>): HudState {
   return {
     credits: 100, health: 20, maxHealth: 20, shield: 0, wave: 3, finalWave: 50, runStatus: "IN_PROGRESS",
     runPhase: "BUILD", battle: "PREP", aliensLeft: 0, speed: 1, paused: false, highestCompletedWave: 2, powers: {},
-    armed: null, aiming: null, announcing: null, shop: [], ...change,
+    armed: null, aiming: null, announcing: null, shop: [], boss: null, ...change,
   };
 }
 
