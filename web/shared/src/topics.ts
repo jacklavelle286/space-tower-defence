@@ -1582,6 +1582,368 @@ export const TOPICS: readonly Topic[] = [
     "audio": "None"
   },
   {
+    "topicId": "maths-placevalue-to-ten-million",
+    "subject": "maths",
+    "title": "Placevalue to ten million",
+    "description": "Reads, writes, orders and compares numbers to 10,000,000",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.NPV-1"
+    ],
+    "types": [
+      "MC",
+      "TY",
+      "AR"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-round-any-number",
+    "subject": "maths",
+    "title": "Round any number",
+    "description": "Rounds any whole number to a required degree of accuracy",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.NPV-2"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-negative-numbers-intervals",
+    "subject": "maths",
+    "title": "Negative numbers intervals",
+    "description": "Uses negative numbers in context and works out intervals across zero",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.NPV-3"
+    ],
+    "types": [
+      "NS",
+      "TY",
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-long-multiplication-y6",
+    "subject": "maths",
+    "title": "Long multiplication Y6",
+    "description": "Multiplies numbers up to four digits by a two-digit number",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.ASMD-1"
+    ],
+    "types": [
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-long-division",
+    "subject": "maths",
+    "title": "Long division",
+    "description": "Divides up to four digits by a two-digit number; remainders as whole numbers, fractions or by rounding",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.ASMD-2, ASMD-3"
+    ],
+    "types": [
+      "TY",
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-common-factors-multiples-primes",
+    "subject": "maths",
+    "title": "Common factors multiples primes",
+    "description": "Common factors, common multiples and prime numbers",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.ASMD-5"
+    ],
+    "types": [
+      "MC",
+      "OM",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-order-of-operations",
+    "subject": "maths",
+    "title": "Order of operations",
+    "description": "Uses the order of operations, brackets first",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.ASMD-6"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-fractions-simplify-compare",
+    "subject": "maths",
+    "title": "Fractions simplify compare",
+    "description": "Simplifies fractions with common factors; compares and orders fractions, including those above 1",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.F-1, F-2"
+    ],
+    "types": [
+      "MC",
+      "AR",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-fractions-add-sub-mixed",
+    "subject": "maths",
+    "title": "Fractions add sub mixed",
+    "description": "Adds and subtracts fractions with different denominators and mixed numbers",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.F-3"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-fractions-multiply-divide",
+    "subject": "maths",
+    "title": "Fractions multiply divide",
+    "description": "Multiplies pairs of proper fractions; divides a proper fraction by a whole number",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.F-4, F-5"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-fraction-decimal-percent",
+    "subject": "maths",
+    "title": "Fraction decimal percent",
+    "description": "Fraction, decimal and percentage equivalents",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.F-6, F-10"
+    ],
+    "types": [
+      "MC",
+      "AR",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-decimals-multiply-divide",
+    "subject": "maths",
+    "title": "Decimals multiply divide",
+    "description": "Multiplies decimals by whole numbers; divides with decimal answers to two places",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.F-8, F-9"
+    ],
+    "types": [
+      "TY",
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-ratio-percent-of-amounts",
+    "subject": "maths",
+    "title": "Ratio percent of amounts",
+    "description": "Percentages of amounts; relative sizes of two quantities",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.R-1, R-2"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-scale-unequal-sharing",
+    "subject": "maths",
+    "title": "Scale unequal sharing",
+    "description": "Scale factors and unequal sharing (ratio)",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.R-3, R-4"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-algebra-formulae-sequences",
+    "subject": "maths",
+    "title": "Algebra formulae sequences",
+    "description": "Simple formulae and linear number sequences",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.A-1, A-2, A-3"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-missing-numbers-two-unknowns",
+    "subject": "maths",
+    "title": "Missing numbers two unknowns",
+    "description": "Missing numbers in equations; pairs of numbers that fit an equation with two unknowns",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.A-4, A-5"
+    ],
+    "types": [
+      "MC",
+      "TY",
+      "OM"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-convert-units-miles-km",
+    "subject": "maths",
+    "title": "Convert units miles km",
+    "description": "Converts units of measure, including miles and kilometres",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.M-1, M-3"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-area-volume",
+    "subject": "maths",
+    "title": "Area volume",
+    "description": "Area of triangles and parallelograms; volume of cuboids",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.M-5, M-6, M-7"
+    ],
+    "types": [
+      "TY",
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-circles-and-angles",
+    "subject": "maths",
+    "title": "Circles and angles",
+    "description": "Parts of a circle; angles in triangles, quadrilaterals and polygons; vertically opposite angles",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.G-3, G-4"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-coordinates-four-quadrants",
+    "subject": "maths",
+    "title": "Coordinates four quadrants",
+    "description": "Coordinates in all four quadrants; translations and reflections",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.PD-1, PD-2"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "maths-mean-pie-charts",
+    "subject": "maths",
+    "title": "Mean pie charts",
+    "description": "Pie charts and line graphs; the mean as an average",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.Ma.Y6.S-1, S-2"
+    ],
+    "types": [
+      "MC",
+      "TY"
+    ],
+    "audio": "None"
+  },
+  {
     "topicId": "phonics-gpc-letters-set-a",
     "subject": "phonics",
     "title": "GPC letters set A",
@@ -3262,6 +3624,150 @@ export const TOPICS: readonly Topic[] = [
     ],
     "curriculum": [
       "NC14.En.App2.Y5 \"Punctuation: commas to clarify meaning\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-formal-informal-words",
+    "subject": "grammar",
+    "title": "Formal informal words",
+    "description": "Tells informal words from formal ones (find out, discover)",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Word: the difference between vocabulary typical of informal speech and vocabulary appropriate for formal speech and writing\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-synonyms-antonyms",
+    "subject": "grammar",
+    "title": "Synonyms antonyms",
+    "description": "How words are related as synonyms and antonyms",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Word: how words are related by meaning as synonyms and antonyms\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-passive-voice",
+    "subject": "grammar",
+    "title": "Passive voice",
+    "description": "Active and passive sentences",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Sentence: use of the passive\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-subjunctive",
+    "subject": "grammar",
+    "title": "Subjunctive",
+    "description": "The subjunctive in formal writing (If I were…)",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Sentence: subjunctive forms\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-cohesion-across-paragraphs",
+    "subject": "grammar",
+    "title": "Cohesion across paragraphs",
+    "description": "Links ideas with repetition, adverbials and ellipsis",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Text: linking ideas across paragraphs using a wider range of cohesive devices\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-layout-devices",
+    "subject": "grammar",
+    "title": "Layout devices",
+    "description": "Layout devices: headings, sub-headings, columns, bullets, tables",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Text: layout devices\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-clause-boundaries",
+    "subject": "grammar",
+    "title": "Clause boundaries",
+    "description": "Semi-colon, colon or dash between independent clauses",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Punctuation: use of the semi-colon, colon and dash to mark the boundary between independent clauses\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-colons-semicolons-lists",
+    "subject": "grammar",
+    "title": "Colons semicolons lists",
+    "description": "Colon to introduce a list; semi-colons within lists; punctuation of bullet points",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Punctuation: use of the colon to introduce a list and use of semi-colons within lists\""
+    ],
+    "types": [
+      "MC"
+    ],
+    "audio": "None"
+  },
+  {
+    "topicId": "grammar-hyphens-ambiguity",
+    "subject": "grammar",
+    "title": "Hyphens ambiguity",
+    "description": "Hyphens to avoid ambiguity",
+    "ages": [
+      11
+    ],
+    "curriculum": [
+      "NC14.En.App2.Y6 \"Punctuation: how hyphens can be used to avoid ambiguity\""
     ],
     "types": [
       "MC"

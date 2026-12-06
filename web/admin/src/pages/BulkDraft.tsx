@@ -34,7 +34,7 @@ export type TopicRun = {
 
 export type Batch = { band: number | "all"; perTopic: number; runs: TopicRun[] };
 
-/** "All years": every year from Reception to Year 5, one after another (owner 2026-12-05). */
+/** "All years": every year from Reception to Year 6, one after another (owner 2026-12-05). */
 export const ALL = "all" as const;
 type Choice = number | typeof ALL;
 
@@ -54,8 +54,8 @@ export function needsSound(topic: Topic): boolean {
   return topic.audio.startsWith("Required");
 }
 
-/** The years a whole-year run can draft: Reception (band 5) to Year 5 (band 10). */
-export const BULK_BANDS = [5, 6, 7, 8, 9, 10] as const;
+/** The years a whole-year run can draft: Reception (band 5) to Year 6 (band 11, topics from YG5). */
+export const BULK_BANDS = [5, 6, 7, 8, 9, 10, 11] as const;
 
 const defaultSkips = (choice: Choice) =>
   new Set(pairsFor(choice).filter((p) => needsSound(p.topic)).map((p) => keyOf(p.band, p.topic.topicId)));
@@ -230,7 +230,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
                   setSkipped(defaultSkips(next));
                 }}
               >
-                <option value={ALL}>All years (Reception to Year 5)</option>
+                <option value={ALL}>All years (Reception to Year 6)</option>
                 {BULK_BANDS.map((b) => (
                   <option key={b} value={b}>
                     {bandName(b)}

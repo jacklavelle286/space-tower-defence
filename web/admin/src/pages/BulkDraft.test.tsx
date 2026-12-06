@@ -58,7 +58,7 @@ describe("Draft a whole year (YG3)", () => {
     render(<BulkDraft api={fake.api} newJobId={newJobId} pollMs={1} />);
     fireEvent.change(screen.getByLabelText("Whole year to draft"), { target: { value: "all" } });
     const all = pairsFor("all");
-    expect(new Set(all.map((p) => p.band))).toEqual(new Set([5, 6, 7, 8, 9, 10]));
+    expect(new Set(all.map((p) => p.band))).toEqual(new Set([5, 6, 7, 8, 9, 10, 11]));
     const sound = all.filter((p) => needsSound(p.topic)).length;
     expect(screen.getByText(`Topics: ${all.length - sound} of ${all.length} ticked`)).toBeTruthy();
     // Keep only the Year 3-4 spelling topic that both years share.
@@ -74,10 +74,10 @@ describe("Draft a whole year (YG3)", () => {
     expect(starts.map((s) => [s.topicId, s.band])).toEqual([["spelling-suffixes-doubling", 8], ["spelling-suffixes-doubling", 9]]);
   });
 
-  it("offers Reception to Year 5, with topics that need a sound left unticked", () => {
+  it("offers Reception to Year 6, with topics that need a sound left unticked", () => {
     render(<BulkDraft api={fake.api} />);
     const years = within(screen.getByLabelText("Whole year to draft")).getAllByRole("option").map((o) => o.textContent);
-    expect(years).toEqual(["All years (Reception to Year 5)", "Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"]);
+    expect(years).toEqual(["All years (Reception to Year 6)", "Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"]);
     fireEvent.change(screen.getByLabelText("Whole year to draft"), { target: { value: "5" } });
     const reception = TOPICS.filter((t) => t.ages.includes(5));
     const sound = reception.filter(needsSound);

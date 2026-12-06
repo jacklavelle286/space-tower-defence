@@ -33,7 +33,7 @@ def test_loader_reads_the_repository_file() -> None:
     assert topics.TOPICS_VERSION == doc["version"] == 1
     assert list(topics.TOPICS) == [entry["topicId"] for entry in doc["topics"]]
     # 99 rows in C19.1-C19.9; 11 topics are shared between two bands, so 88 topics.
-    assert len(topics.TOPICS) == 186  # 88 for Reception to Year 2, 98 for Years 3 to 5 (YG2)
+    assert len(topics.TOPICS) == 216  # 88 for Reception to Year 2, 98 for Years 3 to 5 (YG2), 30 for Year 6 (YG5)
 
 
 def test_every_topic_is_well_formed() -> None:

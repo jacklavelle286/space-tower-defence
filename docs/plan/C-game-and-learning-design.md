@@ -1672,6 +1672,51 @@ word's meaning or a picture, or asks which spelling is right, rather than relyin
 | `spelling-homophones-y5-6` (10–11) | Homophones and words often confused (advice/advise, stationary/stationery) | NC14.En.App1.Y5-6 "homophones and other words that are often confused" | MC | None | D | "Can you give me some ___?" → advice |
 | `spelling-word-list-y5-6` (10–11) | Spells words from the Year 5 and 6 word list | NC14.En.App1.Y5-6 word list | MC, AR, TY | None | D | "Which is right: neccessary or necessary?" |
 
+### C19.20 Band 11 (Year 6) — maths (21 topics)
+
+Added 2026-12-06 (owner: "add year 6 topics"). Year 6's programme of study puts the four operations in one strand, coded
+ASMD here, and adds ratio and proportion (R) and algebra (A); the other codes are as above. **[UNVERIFIED, as for
+C19.11 onwards: statement numbers from memory of the DfE programme of study; check them at review.]** Year 6 spelling is
+the shared Years 5 and 6 list, C19.19's (10–11) rows.
+
+| topicId | What the child does | Curriculum reference | Types | Audio | Source | Example |
+|---|---|---|---|---|---|---|
+| `maths-placevalue-to-ten-million` | Reads, writes, orders and compares numbers to 10,000,000 | NC14.Ma.Y6.NPV-1 | MC, TY, AR | None | D | the 7 in 4,702,815 is worth → 700,000 |
+| `maths-round-any-number` | Rounds any whole number to a required degree of accuracy | NC14.Ma.Y6.NPV-2 | MC, TY | None | D | 6,483,200 to the nearest million → 6,000,000 |
+| `maths-negative-numbers-intervals` | Uses negative numbers in context and works out intervals across zero | NC14.Ma.Y6.NPV-3 | NS, TY, MC | None | D | from −6 °C to 5 °C → 11 degrees |
+| `maths-long-multiplication-y6` | Multiplies numbers up to four digits by a two-digit number | NC14.Ma.Y6.ASMD-1 | TY | None | D | 1,246 × 23 → 28,658 |
+| `maths-long-division` | Divides up to four digits by a two-digit number; remainders as whole numbers, fractions or by rounding | NC14.Ma.Y6.ASMD-2, ASMD-3 | TY, MC | None | D | 432 ÷ 12 → 36 |
+| `maths-common-factors-multiples-primes` | Common factors, common multiples and prime numbers | NC14.Ma.Y6.ASMD-5 | MC, OM, TY | None | D | "Which is a common factor of 24 and 36: 5, 8 or 12?" |
+| `maths-order-of-operations` | Uses the order of operations, brackets first | NC14.Ma.Y6.ASMD-6 | MC, TY | None | D | 3 + 4 × 5 → 23 |
+| `maths-fractions-simplify-compare` | Simplifies fractions with common factors; compares and orders fractions, including those above 1 | NC14.Ma.Y6.F-1, F-2 | MC, AR, TY | None | D | ¹²⁄₁₈ → ⅔ |
+| `maths-fractions-add-sub-mixed` | Adds and subtracts fractions with different denominators and mixed numbers | NC14.Ma.Y6.F-3 | MC, TY | None | D | ⅔ + ¼ → ¹¹⁄₁₂ |
+| `maths-fractions-multiply-divide` | Multiplies pairs of proper fractions; divides a proper fraction by a whole number | NC14.Ma.Y6.F-4, F-5 | MC, TY | None | D | ½ × ⅓ → ⅙ |
+| `maths-fraction-decimal-percent` | Fraction, decimal and percentage equivalents | NC14.Ma.Y6.F-6, F-10 | MC, AR, TY | None | D | ⅜ → 0.375 |
+| `maths-decimals-multiply-divide` | Multiplies decimals by whole numbers; divides with decimal answers to two places | NC14.Ma.Y6.F-8, F-9 | TY, MC | None | D | 2.35 × 4 → 9.4 |
+| `maths-ratio-percent-of-amounts` | Percentages of amounts; relative sizes of two quantities | NC14.Ma.Y6.R-1, R-2 | MC, TY | None | D | 15% of 80 → 12 |
+| `maths-scale-unequal-sharing` | Scale factors and unequal sharing (ratio) | NC14.Ma.Y6.R-3, R-4 | MC, TY | None | D | share 20 sweets 2 : 3 → 8 and 12 |
+| `maths-algebra-formulae-sequences` | Simple formulae and linear number sequences | NC14.Ma.Y6.A-1, A-2, A-3 | MC, TY | None | D | n = 4 in 3n + 2 → 14 |
+| `maths-missing-numbers-two-unknowns` | Missing numbers in equations; pairs of numbers that fit an equation with two unknowns | NC14.Ma.Y6.A-4, A-5 | MC, TY, OM | None | D | a + b = 9 and a − b = 3 → a = 6, b = 3 |
+| `maths-convert-units-miles-km` | Converts units of measure, including miles and kilometres | NC14.Ma.Y6.M-1, M-3 | MC, TY | None | D | 5 miles → 8 km |
+| `maths-area-volume` | Area of triangles and parallelograms; volume of cuboids | NC14.Ma.Y6.M-5, M-6, M-7 | TY, MC | None | D | a triangle 8 cm by 5 cm → 20 cm² |
+| `maths-circles-and-angles` | Parts of a circle; angles in triangles, quadrilaterals and polygons; vertically opposite angles | NC14.Ma.Y6.G-3, G-4 | MC, TY | None | D | a triangle with 50° and 60° → 70° |
+| `maths-coordinates-four-quadrants` | Coordinates in all four quadrants; translations and reflections | NC14.Ma.Y6.PD-1, PD-2 | MC, TY | None | D | (3, 2) reflected in the y-axis → (−3, 2) |
+| `maths-mean-pie-charts` | Pie charts and line graphs; the mean as an average | NC14.Ma.Y6.S-1, S-2 | MC, TY | None | D | the mean of 4, 6 and 11 → 7 |
+
+### C19.21 Band 11 (Year 6) — grammar (9 topics)
+
+| topicId | What the child does | Curriculum reference | Types | Audio | Source | Example |
+|---|---|---|---|---|---|---|
+| `grammar-formal-informal-words` | Tells informal words from formal ones (find out, discover) | NC14.En.App2.Y6 "Word: the difference between vocabulary typical of informal speech and vocabulary appropriate for formal speech and writing" | MC | None | D | the formal way to say "ask for" → request |
+| `grammar-synonyms-antonyms` | How words are related as synonyms and antonyms | NC14.En.App2.Y6 "Word: how words are related by meaning as synonyms and antonyms" | MC | None | D | the opposite of "ancient" → modern |
+| `grammar-passive-voice` | Active and passive sentences | NC14.En.App2.Y6 "Sentence: use of the passive" | MC | None | D | "The ship was repaired by Max." → passive |
+| `grammar-subjunctive` | The subjunctive in formal writing (If I were…) | NC14.En.App2.Y6 "Sentence: subjunctive forms" | MC | None | D | "If I ___ you, I would wait." → were |
+| `grammar-cohesion-across-paragraphs` | Links ideas with repetition, adverbials and ellipsis | NC14.En.App2.Y6 "Text: linking ideas across paragraphs using a wider range of cohesive devices" | MC | None | D | "Some aliens ran; others … didn't." |
+| `grammar-layout-devices` | Layout devices: headings, sub-headings, columns, bullets, tables | NC14.En.App2.Y6 "Text: layout devices" | MC | None | D | which part is a sub-heading? |
+| `grammar-clause-boundaries` | Semi-colon, colon or dash between independent clauses | NC14.En.App2.Y6 "Punctuation: use of the semi-colon, colon and dash to mark the boundary between independent clauses" | MC | None | D | "It was late; we flew home." |
+| `grammar-colons-semicolons-lists` | Colon to introduce a list; semi-colons within lists; punctuation of bullet points | NC14.En.App2.Y6 "Punctuation: use of the colon to introduce a list and use of semi-colons within lists" | MC | None | D | "We packed: food, water and maps." |
+| `grammar-hyphens-ambiguity` | Hyphens to avoid ambiguity | NC14.En.App2.Y6 "Punctuation: how hyphens can be used to avoid ambiguity" | MC | None | D | man-eating shark or man eating shark? |
+
 ---
 
 ## C20. The six interaction types (data definitions)
