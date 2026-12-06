@@ -391,6 +391,37 @@ export const LIMITS = {
     ],
     "frames": 6
   },
+  "astronautMaker": {
+    "$comment": "AS3 (owner 2026-12-06, ADR-0059): a made astronaut, one of the five attack shapes with three levels. The stat bounds are not numbers here: they are read from the live ruleset's six built-in classes (nova, pip, juno, orion, mira, sol), so they follow the six (api/shared/astronauts.py and web/admin/src/levels/astronauts/astronautForm.ts compute them alike; contracts/fixtures/astronaut-maker/cases.json holds the cases both check). Each level's cost inside the six's costs at that level; range, period and damage inside the six attackers'; the shape's own stats inside that shape's classes'; and no level better value for its price (what it has paid to reach that level) than the best of its shape's classes at that level. Steps: the smallest change of each stat. name: its initial chooses it in the shop (D5.2), so it is a letter and not one of the battlefield's other keys (reservedInitials: upgrade, send home, aim, speed, Ready). Each level is drawn with the Astronaut picture kind (AS1): idleFrames then actionFrames approved pictures; the cards are two more (card, locked card). unlockAfterWave runs from the earliest unlock of its shape's classes to the latest of the six; deployCap up to the largest of its shape's classes, or none when one of them has none.",
+    "idPattern": "^[a-z][a-z0-9]{1,23}$",
+    "nameMaxLength": 12,
+    "roleMaxLength": 20,
+    "reservedInitials": [
+      "u",
+      "x",
+      "t",
+      "f",
+      "r"
+    ],
+    "levels": 3,
+    "idleFrames": 4,
+    "actionFrames": 4,
+    "steps": {
+      "cost": 10,
+      "range": 0.5,
+      "period": 0.1,
+      "damage": 1,
+      "slowPct": 5,
+      "slowDuration": 0.5,
+      "slowRadius": 0.5,
+      "splashRadius": 0.1,
+      "shieldPoints": 1,
+      "shieldPeriod": 1,
+      "repairOnWaveClear": 1,
+      "buffPct": 5,
+      "buffRadius": 0.5
+    }
+  },
   "ids": {
     "uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     "slotId": "^[NM]-[0-9]{3}$",

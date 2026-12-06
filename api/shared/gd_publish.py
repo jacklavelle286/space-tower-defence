@@ -19,6 +19,9 @@ Actions (api/functions/game_data_publish/handler.py dispatches them):
     publishBoss {bossId, by}                                          AB4 (ADR-0057): as publishAlien, with the boss
                                                                      trial (C17.4) before anything is written; the
                                                                      outcome and the trial kept on the BOSS item
+    publishAstronaut {astronautId, by}                                AS3 (ADR-0059): as publishAlien; the bounds from
+                                                                     the six are its balance check (no trial); the
+                                                                     outcome kept on the ASTRONAUT item
 
 Publish, in order; each step can refuse, and nothing is written before step 8:
 
@@ -82,6 +85,17 @@ from shared.aliens import (
     stat_problems,
 )
 from shared.asset_manifest import ManifestInvalid, parse_manifest
+from shared.astronauts import (
+    ACTION_TEMPLATE,
+    ASTRONAUT_ID,
+    ASTRONAUT_PK,
+    IDLE_TEMPLATE,
+    art_finished,
+    astronaut_problems,
+)
+from shared.astronauts import art_problems as astronaut_art_problems
+from shared.astronauts import manifest_entries as astronaut_manifest_entries
+from shared.astronauts import ruleset_entry as astronaut_ruleset_entry
 from shared.bosses import BOSS_ID, BOSS_PK, boss_problems, manifest_entries
 from shared.bosses import FRAMES as BOSS_FRAMES
 from shared.bosses import TEMPLATE_ASSET as BOSS_TEMPLATE_ASSET
@@ -1007,6 +1021,151 @@ class Publisher:
         if found is None or found.get("status") == "PUBLISHED":
             return
         self._boss_state(boss_id, {"state": "REFUSED", "code": refusal.code, "details": refusal.body()})
+
+    def publish_astronaut(self, astronaut_id: str, by: str) -> dict[str, Any]:
+        """Publish a made astronaut (AS3, ADR-0059), in order; nothing is written before the bounds step:
+
+        1. freeze switch; the ASTRONAUT item, still a draft (a published one answers as done: a repeat)
+        2. its name, shape and levels inside the bounds from the live ruleset's six; every level drawn and the two
+           cards (approved Astronaut pictures)                                        INVALID_ASTRONAUT, PICTURES
+        3. live current.json, ruleset and asset manifest; the ID is not already a class         ASTRONAUT_EXISTS
+        4. versions from the counters: ruleset <family>-a<n>, manifest m<n> (shared with made aliens and bosses)
+        5-7. bounds, files and current.json as publish_alien (_write_ruleset)                 CHECKS_FAILED, LIVE_MOVED
+        8. the ASTRONAUT item PUBLISHED, GDPUBLISH and AUDIT rows
+        It is in no level until a level offers it; that level's publish checks play it (AS2, AS4)."""
+        if self.d.frozen():
+            raise PublishRefused("FROZEN", "publishing is switched off (game-data freeze)")
+        if not isinstance(astronaut_id, str) or not ASTRONAUT_ID.match(astronaut_id):
+            raise PublishRefused("INVALID", "astronautId is malformed")
+        found = self.d.table.get_item(ASTRONAUT_PK, astronaut_id)
+        if found is None:
+            raise PublishRefused("NOT_FOUND", f"no astronaut {astronaut_id}")
+        item = plain(found)
+        if item.get("status") == "PUBLISHED":
+            return self._astronaut_result(item)
+        self._astronaut_state(astronaut_id, {"state": "RUNNING"})
+
+        current, etag = self._current()
+        base_rv = str(current["rulesetVersion"])
+        ruleset, _ = self._json(f"ruleset/{base_rv}.json", "the live ruleset")
+        problems = astronaut_problems(item, ruleset) + astronaut_art_problems(item.get("art"), item.get("cards"))
+        if not art_finished(item):
+            problems.append({"field": "art", "rule": "frames"})
+        if problems:
+            raise PublishRefused("INVALID_ASTRONAUT", "the astronaut is not finished", {"problems": problems})
+        ids = [p for frames in item["art"] for p in frames] + list(item["cards"])
+        if pictures := self._picture_problems(ids, "astronaut"):
+            raise PublishRefused("PICTURES", "a frame or card cannot be published", {"pictures": pictures})
+        if astronaut_id in ruleset.get("classes", {}):
+            raise PublishRefused("ASTRONAUT_EXISTS", f"the game already has an astronaut called {astronaut_id}")
+        base_mv = str(current.get("assetManifestVersion") or DEFAULT_MANIFEST_VERSION)
+        manifest_raw, _ = self._json(f"asset-manifest/{base_mv}.json", "the live asset manifest")
+        try:
+            manifest = parse_manifest(manifest_raw, base_mv)
+        except ManifestInvalid:
+            raise PublishRefused("NOT_FOUND", f"asset manifest {base_mv} is malformed") from None
+
+        family = ruleset_family(base_rv)
+        rv = self._next_version(f"ruleset#{family}", lambda n: f"{family}-a{n}", first=1)
+        mv = self._next_version("manifest", lambda n: f"m{n}", first=2)
+        new_ruleset = {
+            **ruleset,
+            "version": rv,
+            "classes": {**ruleset["classes"], astronaut_id: astronaut_ruleset_entry(item, ruleset)},
+        }
+        templates = {k: manifest["assets"].get(k) for k in (IDLE_TEMPLATE, ACTION_TEMPLATE)}
+        assets = {**manifest_raw["assets"], **astronaut_manifest_entries(item, templates)}
+        new_manifest = {**manifest_raw, "version": mv, "assets": assets}
+        try:
+            parse_manifest(new_manifest, mv)
+        except ManifestInvalid as error:
+            raise PublishRefused("CHECKS_FAILED", f"the new asset manifest is malformed: {error}") from None
+
+        self._write_ruleset(current, etag, new_ruleset, new_manifest, "astronaut")
+
+        moment = self.d.now()
+        stamp = iso_z(moment)
+        self.d.table.update_item(
+            ASTRONAUT_PK,
+            astronaut_id,
+            update="SET #status = :p, #rv = :rv, #mv = :mv, #pubAt = :at, #at = :at, #pub = :pub",
+            names={
+                "#status": "status",
+                "#rv": "rulesetVersion",
+                "#mv": "assetManifestVersion",
+                "#pubAt": "publishedAt",
+                "#at": "updatedAt",
+                "#pub": "publish",
+            },
+            values={
+                ":p": "PUBLISHED",
+                ":rv": rv,
+                ":mv": mv,
+                ":at": stamp,
+                ":pub": {"state": "DONE", "updatedAt": stamp},
+            },
+        )
+        audit_pk, audit_sk = audit_key(moment, astronaut_id)
+        cond = {"condition": "attribute_not_exists(#pk)", "names": {"#pk": "pk"}}
+        self.d.table.transact_write(
+            [
+                self.d.table.put_action(
+                    {
+                        "pk": PUBLISH_PK,
+                        "sk": f"{stamp}#{rv}#astronaut",
+                        "action": "publish-astronaut",
+                        "astronautId": astronaut_id,
+                        "rulesetVersion": rv,
+                        "assetManifestVersion": mv,
+                        "prev": base_rv,
+                        "live": True,
+                        "by": by,
+                    },
+                    **cond,
+                ),
+                self.d.table.put_action(
+                    audit_item(
+                        audit_pk,
+                        audit_sk,
+                        "gamedata.publish-astronaut",
+                        by,
+                        moment,
+                        rulesetVersion=rv,
+                        astronautId=astronaut_id,
+                    ),
+                    **cond,
+                ),
+            ]
+        )
+        self.d.log(event="publish-astronaut", astronautId=astronaut_id, rulesetVersion=rv, assetManifestVersion=mv)
+        return {"ok": True, "astronautId": astronaut_id, "rulesetVersion": rv, "assetManifestVersion": mv}
+
+    def _astronaut_state(self, astronaut_id: str, fields: Mapping[str, Any]) -> None:
+        """The ASTRONAUT item's `publish` (the portal polls R72 for it)."""
+        self.d.table.update_item(
+            ASTRONAUT_PK,
+            astronaut_id,
+            update="SET #pub = :pub",
+            names={"#pub": "publish"},
+            values={":pub": dynamo_numbers({**fields, "updatedAt": iso_z(self.d.now())})},
+        )
+
+    def _astronaut_result(self, item: Mapping[str, Any]) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "astronautId": item.get("astronautId"),
+            "rulesetVersion": item.get("rulesetVersion"),
+            "assetManifestVersion": item.get("assetManifestVersion"),
+        }
+
+    def refuse_astronaut(self, astronaut_id: Any, refusal: PublishRefused) -> None:
+        """Keep a refusal on the ASTRONAUT item (an unknown or published astronaut keeps nothing)."""
+        if not isinstance(astronaut_id, str) or not ASTRONAUT_ID.match(astronaut_id):
+            return
+        found = self.d.table.get_item(ASTRONAUT_PK, astronaut_id)
+        if found is None or found.get("status") == "PUBLISHED":
+            return
+        self._astronaut_state(astronaut_id, {"state": "REFUSED", "code": refusal.code, "details": refusal.body()})
 
     def _write_ruleset(
         self, current: Mapping[str, Any], etag: str, ruleset: Mapping[str, Any], manifest: Mapping[str, Any], what: str

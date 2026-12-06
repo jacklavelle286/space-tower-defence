@@ -4,8 +4,14 @@
 // (contracts/fixtures/activities/) prove the editor's drafts pass them. Every call is recorded. Example IDs only.
 import { isPictureKind, pictureKindOf, pictureKindSpec, type PictureKindId } from "@scd/shared";
 import currentJson from "../../../../game-data/current.json";
-import { REPO_BASE, REPO_RULESET } from "../levels/levelFile";
+import { makerBounds } from "../levels/astronauts/astronautForm";
+import { currentRulesetRaw, REPO_BASE, REPO_RULESET } from "../levels/levelFile";
 import {
+  type AstronautFields,
+  type AstronautTicks,
+  type GameAstronaut,
+  type MadeAstronaut,
+  type NewAstronaut,
   type AlienStats,
   type AlienTicks,
   type BossFields,
@@ -563,6 +569,54 @@ export class FakeAdminApi {
       boss.publish = { state: "QUEUED", updatedAt: "2026-12-05T10:01:00Z" };
       return { boss: clone(boss) };
     },
+    listAstronauts: async () => {
+      this.record("listAstronauts");
+      const raw = currentRulesetRaw() as { version: string; classes: Record<string, Omit<GameAstronaut, "classId" | "builtIn" | "made"> & { levels: Record<string, number>[] }> };
+      const game: GameAstronaut[] = Object.entries(raw.classes).map(([classId, c]) => ({
+        classId,
+        name: c.name,
+        role: c.role,
+        attack: c.attack,
+        unlockAfterWave: c.unlockAfterWave,
+        deployCap: c.deployCap,
+        levels: c.levels.map(({ level: _level, ...rest }) => rest as AstronautFields["levels"][number]),
+        builtIn: ["nova", "pip", "juno", "orion", "mira", "sol"].includes(classId),
+        made: false,
+      }));
+      return { rulesetVersion: raw.version, game, bounds: makerBounds(raw.classes), astronauts: clone([...this.astronauts.values()]) };
+    },
+    createAstronaut: async (body: NewAstronaut) => {
+      this.record("createAstronaut", body);
+      const raw = currentRulesetRaw() as { classes: Record<string, unknown> };
+      if (this.astronauts.has(body.astronautId) || Object.hasOwn(raw.classes, body.astronautId)) {
+        throw new ApiError(400, "VALIDATION_FAILED", [{ field: "astronautId", rule: "exists" }]);
+      }
+      const astronaut: MadeAstronaut = { ...clone(body), art: [[], [], []], cards: [], status: "DRAFT", updatedAt: `2026-12-06T10:00:0${this.astronauts.size}Z` };
+      this.astronauts.set(body.astronautId, astronaut);
+      return { astronaut: clone(astronaut) };
+    },
+    updateAstronaut: async (astronautId: string, body: AstronautFields & { art: string[][]; cards: string[] }) => {
+      this.record("updateAstronaut", astronautId, body);
+      const astronaut = this.astronauts.get(astronautId);
+      if (astronaut === undefined) throw new ApiError(404, "NOT_FOUND");
+      if (astronaut.status !== "DRAFT") throw new ApiError(409, "PUBLISH_REFUSED", [], { code: "ASTRONAUT_PUBLISHED", message: "fixed" });
+      Object.assign(astronaut, clone(body), { updatedAt: `${astronaut.updatedAt ?? ""}+` });
+      delete astronaut.publish;
+      return { astronaut: clone(astronaut) };
+    },
+    deleteAstronaut: async (astronautId: string) => {
+      this.record("deleteAstronaut", astronautId);
+      if (!this.astronauts.delete(astronautId)) throw new ApiError(404, "NOT_FOUND");
+      return { deleted: astronautId };
+    },
+    publishAstronaut: async (astronautId: string, ticks: AstronautTicks) => {
+      this.record("publishAstronaut", astronautId, ticks);
+      const astronaut = this.astronauts.get(astronautId);
+      if (astronaut === undefined) throw new ApiError(404, "NOT_FOUND");
+      if (astronaut.art.some((f) => f.length !== 8) || astronaut.cards.length !== 2) throw new ApiError(400, "VALIDATION_FAILED", [{ field: "art", rule: "frames" }]);
+      astronaut.publish = { state: "QUEUED", updatedAt: "2026-12-06T10:01:00Z" };
+      return { astronaut: clone(astronaut) };
+    },
     publishAlien: async (alienId: string, ticks: AlienTicks) => {
       this.record("publishAlien", alienId, ticks);
       const alien = this.aliens.get(alienId);
@@ -676,6 +730,8 @@ export class FakeAdminApi {
   readonly aliens = new Map<string, MadeAlien>();
   /** Made bosses (AB4), by ID. */
   readonly bosses = new Map<string, MadeBoss>();
+  /** Made astronauts (AS3), by ID. */
+  readonly astronauts = new Map<string, MadeAstronaut>();
 
   private levelView(levelId: string): LevelView {
     const stored = this.levels.get(levelId);

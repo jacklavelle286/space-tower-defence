@@ -1,0 +1,711 @@
+{
+  "$comment": "AS3 (ADR-0059): made astronauts and the problems the maker's bounds find, against ruleset r4. api/tests/unit/test_astronauts.py and web/admin/src/levels/astronauts/astronautForm.test.ts both check every case, so the server and the form decide alike. Regenerate only with a reason (the bounds follow the six built-in classes).",
+  "ruleset": "r4",
+  "cases": [
+    {
+      "name": "a copy of nova keeps every bound",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.5,
+            "period": 1.0,
+            "damage": 10
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.6,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "a copy of pip keeps every bound",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "slow",
+        "unlockAfterWave": 5,
+        "deployCap": 3,
+        "levels": [
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.8,
+            "damage": 5,
+            "slowPct": 30,
+            "slowDuration": 3.0,
+            "slowRadius": 0.0
+          },
+          {
+            "cost": 80,
+            "range": 2.5,
+            "period": 0.8,
+            "damage": 6,
+            "slowPct": 40,
+            "slowDuration": 4.0,
+            "slowRadius": 0.0
+          },
+          {
+            "cost": 170,
+            "range": 2.5,
+            "period": 0.8,
+            "damage": 7,
+            "slowPct": 40,
+            "slowDuration": 4.0,
+            "slowRadius": 1.0
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "a copy of juno keeps every bound",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "blast",
+        "unlockAfterWave": 10,
+        "deployCap": 4,
+        "levels": [
+          {
+            "cost": 110,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 16,
+            "splashRadius": 1.0
+          },
+          {
+            "cost": 130,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 16,
+            "splashRadius": 1.4
+          },
+          {
+            "cost": 260,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 26,
+            "splashRadius": 1.4
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "a copy of orion keeps every bound",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 15,
+        "deployCap": 3,
+        "levels": [
+          {
+            "cost": 170,
+            "range": 4.5,
+            "period": 2.4,
+            "damage": 50
+          },
+          {
+            "cost": 100,
+            "range": 6.0,
+            "period": 2.4,
+            "damage": 50
+          },
+          {
+            "cost": 330,
+            "range": 6.0,
+            "period": 2.4,
+            "damage": 90
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "a copy of mira keeps every bound",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "shield",
+        "unlockAfterWave": 20,
+        "deployCap": 2,
+        "levels": [
+          {
+            "cost": 160,
+            "shieldPoints": 1,
+            "period": 15.0,
+            "repairOnWaveClear": 0
+          },
+          {
+            "cost": 180,
+            "shieldPoints": 2,
+            "period": 15.0,
+            "repairOnWaveClear": 0
+          },
+          {
+            "cost": 280,
+            "shieldPoints": 2,
+            "period": 12.0,
+            "repairOnWaveClear": 1
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "a copy of sol keeps every bound",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "buff",
+        "unlockAfterWave": 25,
+        "deployCap": 2,
+        "levels": [
+          {
+            "cost": 150,
+            "buffPct": 15,
+            "radius": 4.5
+          },
+          {
+            "cost": 200,
+            "buffPct": 25,
+            "radius": 4.5
+          },
+          {
+            "cost": 300,
+            "buffPct": 25,
+            "radius": 6.0
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "a long-range sharpshooter as cheap as Nova is too good at level 1",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 6.0,
+            "period": 0.6,
+            "damage": 20
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.6,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels[0]",
+          "rule": "too_good"
+        }
+      ]
+    },
+    {
+      "name": "a level-3 Juno with a bigger blast for the same price is too good",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "blast",
+        "unlockAfterWave": 10,
+        "deployCap": 4,
+        "levels": [
+          {
+            "cost": 110,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 16,
+            "splashRadius": 1.0
+          },
+          {
+            "cost": 130,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 16,
+            "splashRadius": 1.4
+          },
+          {
+            "cost": 260,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 40,
+            "splashRadius": 1.4
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels[2]",
+          "rule": "too_good"
+        }
+      ]
+    },
+    {
+      "name": "a range off the half-tile steps",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.7,
+            "period": 1.0,
+            "damage": 10
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.6,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels[0].range",
+          "rule": "step"
+        }
+      ]
+    },
+    {
+      "name": "a blast wider than Juno's",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "blast",
+        "unlockAfterWave": 10,
+        "deployCap": 4,
+        "levels": [
+          {
+            "cost": 110,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 16,
+            "splashRadius": 1.0
+          },
+          {
+            "cost": 130,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 16,
+            "splashRadius": 2.0
+          },
+          {
+            "cost": 260,
+            "range": 2.5,
+            "period": 1.8,
+            "damage": 26,
+            "splashRadius": 1.4
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels[1].splashRadius",
+          "rule": "range"
+        }
+      ]
+    },
+    {
+      "name": "a level-2 cost above the six's",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 15,
+        "deployCap": 3,
+        "levels": [
+          {
+            "cost": 170,
+            "range": 4.5,
+            "period": 2.4,
+            "damage": 50
+          },
+          {
+            "cost": 210,
+            "range": 6.0,
+            "period": 2.4,
+            "damage": 50
+          },
+          {
+            "cost": 330,
+            "range": 6.0,
+            "period": 2.4,
+            "damage": 90
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels[1].cost",
+          "rule": "range"
+        }
+      ]
+    },
+    {
+      "name": "a shield that repairs at level 1 (only Mira's level 3 repairs)",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "shield",
+        "unlockAfterWave": 20,
+        "deployCap": 2,
+        "levels": [
+          {
+            "cost": 160,
+            "shieldPoints": 1,
+            "period": 15.0,
+            "repairOnWaveClear": 1
+          },
+          {
+            "cost": 180,
+            "shieldPoints": 2,
+            "period": 15.0,
+            "repairOnWaveClear": 0
+          },
+          {
+            "cost": 280,
+            "shieldPoints": 2,
+            "period": 12.0,
+            "repairOnWaveClear": 1
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels[0].repairOnWaveClear",
+          "rule": "range"
+        }
+      ]
+    },
+    {
+      "name": "a name starting with R (Ready's key)",
+      "body": {
+        "name": "Robo",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.5,
+            "period": 1.0,
+            "damage": 10
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.6,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "name",
+          "rule": "initial"
+        }
+      ]
+    },
+    {
+      "name": "a name starting with a digit, and a role too long",
+      "body": {
+        "name": "7even",
+        "role": "A very long role for a card",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.5,
+            "period": 1.0,
+            "damage": 10
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.6,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "name",
+          "rule": "initial"
+        },
+        {
+          "field": "role",
+          "rule": "length"
+        }
+      ]
+    },
+    {
+      "name": "a slow astronaut with no cap (Pip has one)",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "slow",
+        "unlockAfterWave": 5,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.8,
+            "damage": 5,
+            "slowPct": 30,
+            "slowDuration": 3.0,
+            "slowRadius": 0.0
+          },
+          {
+            "cost": 80,
+            "range": 2.5,
+            "period": 0.8,
+            "damage": 6,
+            "slowPct": 40,
+            "slowDuration": 4.0,
+            "slowRadius": 0.0
+          },
+          {
+            "cost": 170,
+            "range": 2.5,
+            "period": 0.8,
+            "damage": 7,
+            "slowPct": 40,
+            "slowDuration": 4.0,
+            "slowRadius": 1.0
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "deployCap",
+          "rule": "range"
+        }
+      ]
+    },
+    {
+      "name": "a boost before wave 25",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "buff",
+        "unlockAfterWave": 10,
+        "deployCap": 2,
+        "levels": [
+          {
+            "cost": 150,
+            "buffPct": 15,
+            "radius": 4.5
+          },
+          {
+            "cost": 200,
+            "buffPct": 25,
+            "radius": 4.5
+          },
+          {
+            "cost": 300,
+            "buffPct": 25,
+            "radius": 6.0
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "unlockAfterWave",
+          "rule": "range"
+        }
+      ]
+    },
+    {
+      "name": "a shape the game does not have",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "heal",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.5,
+            "period": 1.0,
+            "damage": 10
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.6,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "attack",
+          "rule": "enum"
+        }
+      ]
+    },
+    {
+      "name": "two levels",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.5,
+            "period": 1.0,
+            "damage": 10
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels",
+          "rule": "count"
+        }
+      ]
+    },
+    {
+      "name": "a level with another shape's stat",
+      "body": {
+        "name": "Zed",
+        "role": "Test Astronaut",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.5,
+            "period": 1.0,
+            "damage": 10,
+            "splashRadius": 1.0
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.6,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.6,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": [
+        {
+          "field": "levels[0]",
+          "rule": "shape"
+        }
+      ]
+    },
+    {
+      "name": "a cheaper, weaker Nova",
+      "body": {
+        "name": "Comet",
+        "role": "Spark Scout",
+        "attack": "single",
+        "unlockAfterWave": 0,
+        "deployCap": null,
+        "levels": [
+          {
+            "cost": 50,
+            "range": 2.5,
+            "period": 1.2,
+            "damage": 10
+          },
+          {
+            "cost": 60,
+            "range": 2.5,
+            "period": 0.8,
+            "damage": 10
+          },
+          {
+            "cost": 150,
+            "range": 3.0,
+            "period": 0.8,
+            "damage": 16
+          }
+        ]
+      },
+      "problems": []
+    }
+  ]
+}

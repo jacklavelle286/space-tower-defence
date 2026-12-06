@@ -71,12 +71,12 @@ def problems(plan: dict) -> list[str]:
 
 def test_matching_plan_passes(tmp_path: Path, capsys) -> None:
     assert run(tmp_path, matching_plan()) == crk.EXIT_OK
-    assert "OK: the plan's 71 routes equal" in capsys.readouterr().out
+    assert "OK: the plan's 76 routes equal" in capsys.readouterr().out
 
 
 def test_catalogue_has_thirty_nine_routes_with_api_prefix() -> None:
     expected = crk.load_catalogue(crk.ROUTES_FILE)
-    assert len(expected) == 71  # R1-R32, R33-R39 (Gate P), R40-R62 (Gate M), R63-R64 (YG3 drafting), R65 (rename), R66-R70 (bosses), R71 (hide a map)
+    assert len(expected) == 76  # R1-R39, R40-R62 (Gate M), R63-R65 (YG3, rename), R66-R70 (bosses), R71 (hide a map), R72-R76 (AS3)
     assert all(key.split(" ", 1)[1].startswith("/api/") for key in expected)
 
 

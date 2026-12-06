@@ -190,7 +190,7 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
   return (
     <section className="aliens-page" aria-labelledby="aliens-heading">
       <p>
-        <a href={hrefOf({ page: "levels" })}>Maps</a> · <a href={hrefOf({ page: "bosses" })}>Bosses</a>
+        <a href={hrefOf({ page: "levels" })}>Maps</a> · <a href={hrefOf({ page: "bosses" })}>Bosses</a> · <a href={hrefOf({ page: "astronauts" })}>Astronauts</a>
       </p>
       <h2 id="aliens-heading">Aliens</h2>
       <p className="muted">

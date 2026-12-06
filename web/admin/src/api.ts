@@ -725,6 +725,18 @@ export function adminApi(request: Request) {
     /** R70: queue the publish (202): the publisher tries the boss (C17.4) first; poll listBosses for `publish`. */
     publishBoss: (bossId: string, ticks: BossTicks) =>
       request("POST", `/admin/bosses/${id(bossId)}/publish`, { ticks }) as Promise<{ boss: MadeBoss }>,
+    /** R72 (AS3): the game's classes, the bounds from the six, and the made astronauts. */
+    listAstronauts: () => request("GET", "/admin/astronauts") as Promise<AstronautList>,
+    /** R73: make an astronaut (a draft; nothing drawn yet). */
+    createAstronaut: (body: NewAstronaut) => request("POST", "/admin/astronauts", body) as Promise<{ astronaut: MadeAstronaut }>,
+    /** R74: change a draft: its fields, its art (one list per level) and its cards. */
+    updateAstronaut: (astronautId: string, body: AstronautFields & { art: string[][]; cards: string[] }) =>
+      request("PUT", `/admin/astronauts/${id(astronautId)}`, body) as Promise<{ astronaut: MadeAstronaut }>,
+    /** R75: delete a draft. */
+    deleteAstronaut: (astronautId: string) => request("DELETE", `/admin/astronauts/${id(astronautId)}`) as Promise<{ deleted: string }>,
+    /** R76: queue the publish (202); poll listAstronauts for `publish`. */
+    publishAstronaut: (astronautId: string, ticks: AstronautTicks) =>
+      request("POST", `/admin/astronauts/${id(astronautId)}/publish`, { ticks }) as Promise<{ astronaut: MadeAstronaut }>,
   };
 }
 
@@ -957,6 +969,59 @@ export type BossList = {
 };
 /** R70's three hand ticks. */
 export type BossTicks = { friendly: boolean; phasesLookRight: boolean; statsFitTheName: boolean };
+
+// --- Astronauts made in the portal (R72-R76; Stage AS, AS3, ADR-0059) ------------------------------------------------
+
+/** The five attack shapes (C5.2; game-core AttackKind). */
+export type AstronautAttack = "single" | "slow" | "blast" | "shield" | "buff";
+/** One level: its cost and its shape's stats (api/shared/astronauts.py SHAPE_STATS), as the ruleset names them. */
+export type AstronautLevel = { cost: number } & Record<string, number>;
+/** A made astronaut's fields, inside the bounds from the live ruleset's six (R72 `bounds`). deployCap null: no cap. */
+export type AstronautFields = {
+  name: string;
+  role: string;
+  attack: AstronautAttack;
+  unlockAfterWave: number;
+  deployCap: number | null;
+  levels: AstronautLevel[];
+};
+export type NewAstronaut = AstronautFields & { astronautId: string };
+export type AstronautPublish = {
+  state: "QUEUED" | "RUNNING" | "DONE" | "REFUSED";
+  updatedAt?: string;
+  code?: string;
+  details?: { code?: string; message?: string; details?: { problems?: Problem[] } & Record<string, unknown> };
+};
+export type MadeAstronaut = NewAstronaut & {
+  /** One list per level: [] until drawn, then 4 idle and 4 action approved Astronaut pictures. */
+  art: string[][];
+  /** [] or the shop card and the locked card (from level 1's drawing). */
+  cards: string[];
+  status: "DRAFT" | "PUBLISHED";
+  rulesetVersion?: string;
+  assetManifestVersion?: string;
+  publishedAt?: string;
+  updatedAt?: string;
+  publish?: AstronautPublish;
+};
+type Span = readonly [number, number];
+/** The bounds for one attack shape (api/shared/astronauts.py maker_bounds; astronautForm.ts makerBounds). */
+export type ShapeBounds = {
+  stats: Record<string, Span>;
+  unlock: Span;
+  deployCap: { max: number; none: boolean };
+  /** The best value for its price of the shape's classes, per level. */
+  value: number[];
+  /** The most repair after a wave per level (shield). */
+  repair: number[];
+};
+export type MakerBounds = { shapes: Partial<Record<AstronautAttack, ShapeBounds>>; cost: Span[]; common: Record<string, Span>; unlockMax: number };
+/** A class of the live ruleset (R72 `game`): the six and the published made astronauts. */
+export type GameAstronaut = AstronautFields & { classId: string; builtIn: boolean; made: boolean };
+/** R72: the live ruleset's classes (read-only), the bounds a made astronaut keeps, and the made astronauts. */
+export type AstronautList = { rulesetVersion: string; game: GameAstronaut[]; bounds: MakerBounds; astronauts: MadeAstronaut[] };
+/** R76's three hand ticks. */
+export type AstronautTicks = { friendly: boolean; levelsLookRight: boolean; statsFitTheLook: boolean };
 
 /** R46: what is published, newest version first. */
 export type GameData = {

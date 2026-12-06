@@ -68,6 +68,7 @@ from botocore.exceptions import ClientError
 
 from shared.alien_admin import make_alien_handlers
 from shared.asset_manifest import manifest_pictures
+from shared.astronaut_admin import make_astronaut_handlers
 from shared.audio import AudioStore, head_clip, s3_client, stored_sha256
 from shared.auth import OPERATOR
 from shared.body import json_object, query_param
@@ -188,6 +189,11 @@ ROUTES: dict[str, str] = {
     "PUT /api/admin/planets/{id}": OPERATOR,
     "POST /api/admin/planets/{id}/release": OPERATOR,
     "POST /api/admin/planets/{id}/hide": OPERATOR,
+    "GET /api/admin/astronauts": OPERATOR,  # R72-R76: astronauts made in the portal (AS3, shared/astronaut_admin.py)
+    "POST /api/admin/astronauts": OPERATOR,
+    "PUT /api/admin/astronauts/{id}": OPERATOR,
+    "DELETE /api/admin/astronauts/{id}": OPERATOR,
+    "POST /api/admin/astronauts/{id}/publish": OPERATOR,
     "GET /api/admin/aliens": OPERATOR,
     "POST /api/admin/aliens": OPERATOR,
     "PUT /api/admin/aliens/{id}": OPERATOR,
@@ -1195,6 +1201,9 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
             table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
         ),
         **make_boss_handlers(
+            table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
+        ),
+        **make_astronaut_handlers(
             table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
         ),
     }

@@ -15,7 +15,8 @@ export type Route =
   | { readonly page: "level"; readonly id: string }
   | { readonly page: "versions" }
   | { readonly page: "aliens" }
-  | { readonly page: "bosses" };
+  | { readonly page: "bosses" }
+  | { readonly page: "astronauts" };
 
 /** The Pictures page's tabs (Phases 42a and 42b). */
 export const PICTURE_TABS = ["upload", "draw", "library"] as const;
@@ -50,6 +51,8 @@ export function parseRoute(hash: string): Route {
       return { page: "aliens" };
     case "bosses":
       return { page: "bosses" }; // AB4: under the Aliens tab
+    case "astronauts":
+      return { page: "astronauts" }; // AS3: under the Aliens tab
     case "activities":
       return goodId === null ? { page: "activities" } : { page: "activity", id: goodId };
     default:
@@ -85,6 +88,8 @@ export function hrefOf(route: Route): string {
       return "#aliens";
     case "bosses":
       return "#bosses";
+    case "astronauts":
+      return "#astronauts";
   }
 }
 
@@ -93,7 +98,7 @@ export type Section = "activities" | "speech" | "pictures" | "levels" | "aliens"
 
 export function sectionOf(route: Route): Section {
   if (route.page === "activity" || route.page === "new" || route.page === "drafts" || route.page === "publish") return "activities";
-  if (route.page === "bosses") return "aliens";
+  if (route.page === "bosses" || route.page === "astronauts") return "aliens";
   return route.page === "level" || route.page === "versions" ? "levels" : route.page;
 }
 
