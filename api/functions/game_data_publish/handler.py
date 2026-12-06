@@ -148,6 +148,8 @@ def dispatch(publisher: Publisher, event: Mapping[str, Any]) -> dict[str, Any]:
             return publisher.set_testers(event.get("testers"), by)
         if action == "releasePlanet":
             return publisher.release_planet(event.get("planetId"), by)
+        if action == "hidePlanet":
+            return publisher.hide_planet(event.get("planetId"), by)
         if action == "publishAlien":
             return publisher.publish_alien(event.get("alienId"), by)
         if action == "publishBoss":

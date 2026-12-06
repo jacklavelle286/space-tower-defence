@@ -2,8 +2,11 @@
 they are released. luna-1 came from the repository and has no registry item; every released planet is in
 current.json (shared/game_data.py), in unlock order, and a release only ever appends.
 
-    pk PLANET  sk <planetId>   {planetId, name, icon, artSet, backdrop, status DRAFT | RELEASED, latestVersion?,
-                                order?, createdAt, createdBy, updatedAt, releasedAt?}
+    pk PLANET  sk <planetId>   {planetId, name, icon, artSet, backdrop, status DRAFT | RELEASED | HIDDEN,
+                                latestVersion?, order?, createdAt, createdBy?, updatedAt, releasedAt?, hiddenAt?}
+
+HIDDEN (R71, 2026-12-06): taken off Home; latestVersion is the version that was live, so R56 can put it back. luna-1
+gets an item when it is first taken off.
 
 A level draft belongs to one planet (the LEVEL header's `planetId`; absent means luna-1, as every level before LD10).
 A planet's **head** is the version a draft of it is merged into and checked against: its live version once released,
@@ -25,7 +28,7 @@ NEW_SUFFIX = "-new"
 PLANET_ID = re.compile(r"^[a-z][a-z0-9-]{0,32}[a-z0-9]\Z")
 ART_SET = re.compile(r"^[a-z0-9-]{1,40}\Z")
 NAME_MAX = 40
-STATUSES = ("DRAFT", "RELEASED")
+STATUSES = ("DRAFT", "RELEASED", "HIDDEN")  # HIDDEN: taken off Home (R71), saved games still resume
 CAMPAIGN_WAVES = 50  # a planet is released only with its full campaign (prompt.md: fifty authored campaign waves)
 
 

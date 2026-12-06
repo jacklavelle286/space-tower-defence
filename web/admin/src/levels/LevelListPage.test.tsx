@@ -42,6 +42,31 @@ describe("LevelListPage (Maps, LD22)", () => {
     expect(slugOf("  ")).toBe("");
   });
 
+  it("takes Moonbeam Colony off Home after a confirm, and puts it back; the last map on Home has no button (R71)", async () => {
+    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
+    await screen.findByText("No maps of your own yet.");
+    const row = () => screen.getByText("Moonbeam Colony").closest("tr")!;
+    expect(within(row()).queryByRole("button")).toBeNull(); // the only map on Home
+    cleanup();
+
+    fake.planets.set("ice-colony", { planetId: "ice-colony", name: "Ice colony", status: "RELEASED", order: 1, liveVersion: "ice-colony-a1" });
+    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
+    await waitFor(() => expect(within(row()).getByRole("button", { name: "Take off Home…" })).toBeTruthy());
+    fireEvent.click(within(row()).getByRole("button", { name: "Take off Home…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Games already started on it stay in Saved games");
+    expect(fake.callsNamed("hidePlanet")).toHaveLength(0); // nothing before the confirm
+    fireEvent.click(within(dialog).getByRole("button", { name: "Take it off Home" }));
+    await screen.findByText("Moonbeam Colony is off Home. Games already started on it can still be finished.");
+    expect(fake.callsNamed("hidePlanet")[0]?.args).toEqual(["luna-1"]);
+    await waitFor(() => expect(row().textContent).toContain("Taken off Home"));
+
+    fireEvent.click(within(row()).getByRole("button", { name: "Put back on Home" }));
+    await screen.findByText("Moonbeam Colony is back on Home.");
+    expect(fake.callsNamed("releasePlanet")[0]?.args).toEqual(["luna-1"]);
+    await waitFor(() => expect(row().textContent).toContain("On Home"));
+  });
+
   it("makes a map from a template: its own planet, with the Moon's 50 waves, then opens it", async () => {
     const navigate = vi.fn();
     render(<LevelListPage api={fake.api} navigate={navigate} />);
@@ -50,7 +75,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     const moonbeam = screen.getByText("Moonbeam Colony").closest("tr")!;
     expect(moonbeam.textContent).toContain("luna-1, built in");
     expect(moonbeam.textContent).toContain("On Home");
-    expect(moonbeam.querySelector("a, button")).toBeNull();
+    expect(moonbeam.querySelector("a, button")).toBeNull(); // not edited here; the only map on Home stays on it
     expect(screen.queryByLabelText(/^Planet/u)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Blob Rush" } });
     fireEvent.change(screen.getByLabelText(/Start from/), { target: { value: "zigzag" } });

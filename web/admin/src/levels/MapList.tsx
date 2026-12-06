@@ -1,7 +1,8 @@
 // The maps (Gate M, LD22; ADR-0043): each map with whether it is on Home. Levels made on the Moon before maps are not
 // listed (owner 2026-12-05: "get rid of that"): while any is left, one notice turns them all into maps (maps.ts). The
-// built-in Moonbeam Colony is shown first, read-only (owner 2026-12-06 asked why it was missing): it ships in
-// game-data/, not in the admin's levels, so it is copied, never edited here.
+// built-in Moonbeam Colony is shown first (owner 2026-12-06 asked why it was missing): it ships in game-data/, not in
+// the admin's levels, so it is copied, never edited here. Any map on Home can be taken off it (R71; owner 2026-12-06:
+// "I want all games to be handled through the admin portal") and put back (R56); games already started on it go on.
 import { useRef, useState } from "react";
 import { describeError, type AdminApi, type LevelSummary, type PlanetSummary } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
@@ -12,7 +13,7 @@ import { freeId, makeOwnMap, MAP_ID, mapIdFor, MOON, onTheMoon, planetOf, stillO
 const MOONBEAM_NAME = "Moonbeam Colony";
 
 type Props = {
-  readonly api: Pick<AdminApi, "createPlanet" | "createLevel" | "moveLevel" | "getLevel" | "saveLevel">;
+  readonly api: Pick<AdminApi, "createPlanet" | "createLevel" | "moveLevel" | "getLevel" | "saveLevel" | "hidePlanet" | "releasePlanet">;
   readonly items: readonly LevelSummary[];
   readonly planets: readonly PlanetSummary[];
   readonly levelIds: ReadonlySet<string>;
@@ -22,21 +23,87 @@ type Props = {
   readonly onDelete: (levelId: string, trigger: HTMLButtonElement) => void;
   /** The older levels were turned into maps (owner 2026-12-05): reload the list, with what to say (null: see the error). */
   readonly onConverted: (message: string | null) => void;
+  /** A map was taken off Home or put back: reload the maps. */
+  readonly onHomeChanged: () => void;
 };
 
 /** Where a map is for children: on Home, a preview for testers, or not yet. */
 export function homeText(planet: PlanetSummary | undefined): string {
   if (planet?.status === "RELEASED") return "On Home";
+  if (planet?.status === "HIDDEN") return "Taken off Home";
   if (planet?.latestVersion !== undefined) return "Testers only";
   return "Not yet";
 }
 
-export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onConverted }: Props) {
+export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onConverted, onHomeChanged }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   useFocusReturn(confirming, trigger);
+  const [hiding, setHiding] = useState<{ planetId: string; name: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const hideTrigger = useRef<HTMLButtonElement | null>(null);
+  useFocusReturn(hiding !== null, hideTrigger);
+  const onHome = planets.filter((p) => p.status === "RELEASED").length;
+  const moonbeam = planets.find((p) => p.planetId === MOON);
+
+  /** Take a map off Home (R71), after the dialog. */
+  const hide = async (target: { planetId: string; name: string }): Promise<void> => {
+    onBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.hidePlanet(target.planetId);
+      setNotice(`${target.name} is off Home. Games already started on it can still be finished.`);
+      onHomeChanged();
+    } catch (e) {
+      setError(`${target.name} is still on Home: ${describeError(e)}`);
+    } finally {
+      setHiding(null);
+      onBusy(false);
+    }
+  };
+
+  /** Put a map that was taken off Home back on it (R56: the same checks as its first release). */
+  const putBack = async (planetId: string, name: string): Promise<void> => {
+    onBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.releasePlanet(planetId);
+      setNotice(`${name} is back on Home.`);
+      onHomeChanged();
+    } catch (e) {
+      setError(`${name} is not back on Home: ${describeError(e)}`);
+    } finally {
+      onBusy(false);
+    }
+  };
+
+  /** Take off Home… or Put back on Home, for a map's planet. */
+  const homeButton = (planet: PlanetSummary | undefined, planetId: string, name: string) => {
+    if (planet?.status === "RELEASED" && onHome > 1)
+      return (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={(e) => {
+            hideTrigger.current = e.currentTarget;
+            setError(null);
+            setHiding({ planetId, name });
+          }}>
+          Take off Home…
+        </button>
+      );
+    if (planet?.status === "HIDDEN")
+      return (
+        <button type="button" disabled={busy} onClick={() => void putBack(planetId, name)}>
+          Put back on Home
+        </button>
+      );
+    return null;
+  };
   const maps = items.filter((i) => !onTheMoon(i));
   const older = items.filter((i) => stillOnTheMoon(i, planetIds));
   const planetFor = (item: LevelSummary): PlanetSummary | undefined => planets.find((p) => p.planetId === planetOf(item));
@@ -88,6 +155,7 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
           </p>
         )}
         {error !== null && <p role="alert">{error}</p>}
+        {notice !== null && <p role="status">{notice}</p>}
         <table>
           <thead>
             <tr>
@@ -105,10 +173,11 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
               <td>
                 {MOONBEAM_NAME} <span className="muted">{MOON}, built in</span>
               </td>
-              <td>On Home</td>
-              <td colSpan={3} className="muted">
+              <td>{moonbeam === undefined ? "On Home" : homeText(moonbeam)}</td>
+              <td colSpan={2} className="muted">
                 Part of the game itself, so it is not changed here. To make your own version, use New map with &ldquo;Copy Moonbeam map and campaign&rdquo;.
               </td>
+              <td className="row">{homeButton(moonbeam, MOON, MOONBEAM_NAME)}</td>
             </tr>
             {maps.map((item) => (
               <tr key={item.levelId}>
@@ -119,6 +188,7 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
                 <td>{item.updatedAt.slice(0, 16).replace("T", " ")}</td>
                 <td>{item.drawingsThisMonth ?? 0}</td>
                 <td className="row">
+                  {homeButton(planetFor(item), planetOf(item), item.name)}
                   {item.status === "DRAFT" && (
                     <button type="button" disabled={busy} onClick={(e) => onDelete(item.levelId, e.currentTarget)}>
                       Delete
@@ -131,6 +201,28 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
         </table>
         {maps.length === 0 && <p>No maps of your own yet.</p>}
       </section>
+
+      {hiding !== null && (
+        <ConfirmDialog labelledBy="hide-map-heading" onCancel={() => !busy && setHiding(null)}>
+          {(cancelRef) => (
+            <>
+              <h3 id="hide-map-heading">Take {hiding.name} off Home?</h3>
+              <p>
+                Children can no longer start a new game on it. Games already started on it stay in Saved games and can still be finished. You can put it
+                back on Home from this list.
+              </p>
+              <div className="actions">
+                <button type="button" ref={cancelRef} disabled={busy} onClick={() => setHiding(null)}>
+                  Cancel
+                </button>
+                <button type="button" className="primary" disabled={busy} onClick={() => void hide(hiding)}>
+                  Take it off Home
+                </button>
+              </div>
+            </>
+          )}
+        </ConfirmDialog>
+      )}
 
       {confirming && (
         <ConfirmDialog labelledBy="own-maps-heading" onCancel={() => !busy && setConfirming(false)}>

@@ -2771,6 +2771,21 @@ plus small challenge buttons" and "A small drawing of the map itself".
 | Exit criteria | Each map appears once, with a picture, its name and Play; no planet words on Home |
 | Risks | Each card fetches its map's planet document once (immutable, cached); a map that fails to load shows the plain ground |
 
+### Phase LD24 — Take a map off Home
+
+**Goal.** Every map on Home is managed in the admin, Moonbeam Colony included (owner 2026-12-06: "it's probably easier
+if we just remove it as i want all games to be handled through the admin portal").
+
+| Field | Detail |
+|---|---|
+| In scope | R71 `POST /api/admin/planets/{id}/hide` through the publisher (`hide_planet`): the map leaves current.json's planets (If-Match), so no new game starts on it (POST /api/runs already refuses a planet current.json does not list); versions.json and the pinned versions are untouched, so games already started resume; the registry item becomes HIDDEN with the version that was live (luna-1 gets an item the first time), so R56 puts it back; the last map on Home is refused (LAST_MAP). Admin → Maps: Take off Home… (with a confirm) on every map on Home, Moonbeam Colony included; Put back on Home on a map taken off. Saved games names a game on a map off Home "An older map" |
+| Out of scope | Deleting the repository's game data (released files are never deleted, G-8); the old Moon levels (still hidden, as LD22 left them) |
+| Files | `api/shared/{gd_publish,planet_admin,planets}.py`, `api/functions/{game_data_publish,admin_api}/handler.py`, `contracts/routes.json` (R71), `web/admin/src/{api.ts,levels/MapList.tsx,levels/LevelListPage.tsx}`, `web/player/src/shell/SavedGames.tsx` |
+| Owner actions | Release (one new API route, so the release's plan adds it). Then Admin → Maps → Moonbeam Colony → Take off Home…; check Home as a child; a saved game on Moonbeam still continues |
+| Tests and how to run | `api/tests/unit/test_gd_publish.py` (off Home and back, the last map refused), `test_planet_admin.py`, route counts (71); `admin/src/levels/LevelListPage.test.tsx`; `player/src/shell/SavedGames.test.tsx` |
+| Exit criteria | Moonbeam Colony can be taken off Home and put back from the admin; a game already started on it still plays |
+| Risks | With Moonbeam off Home, current.json's top-level `campaignVersion` is the first map left on Home: a new map without waves of its own then starts from that map's 50 waves, and the boss trial plays that map's campaign. The first map on Home must therefore have a full campaign with boss waves (a release requires both) |
+
 ---
 
 ## Stage YG — School years: Year 2 and Year 4, Easy or Hard (owner 2026-11-28)

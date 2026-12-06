@@ -47,7 +47,7 @@ def make_planet_handlers(
     game_data: Callable[[], GameDataReader],
     publisher: Callable[[], PublisherClient],
 ) -> dict[str, Handler]:
-    """The four planet handlers, by route key."""
+    """The five planet handlers, by route key."""
 
     def checked(body: Mapping[str, Any]) -> list[dict[str, str]]:
         problems = []
@@ -183,9 +183,18 @@ def make_planet_handlers(
         result = publisher().call({"action": "releasePlanet", "planetId": planet_id, "by": request.caller.sub})
         return json_response(200, answer(result))
 
+    # --- R71 -------------------------------------------------------------------------------------------------------
+
+    def hide_planet(request: Request) -> dict[str, Any]:
+        planet_id = planet_id_of(request)
+        request.log["action"] = "planet-hide"
+        result = publisher().call({"action": "hidePlanet", "planetId": planet_id, "by": request.caller.sub})
+        return json_response(200, answer(result))
+
     return {
         "GET /api/admin/planets": list_planets,
         "POST /api/admin/planets": create_planet,
         "PUT /api/admin/planets/{id}": update_planet,
         "POST /api/admin/planets/{id}/release": release_planet,
+        "POST /api/admin/planets/{id}/hide": hide_planet,
     }

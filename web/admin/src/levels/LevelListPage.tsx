@@ -233,6 +233,7 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
             deleteTrigger.current = button;
             setDeleting(target);
           }}
+          onHomeChanged={reloadPlanets}
           onConverted={(text) => {
             if (text !== null) setFlash(text);
             load();

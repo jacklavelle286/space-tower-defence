@@ -598,6 +598,40 @@ def test_releasing_a_planet_appends_it_to_current_json(env: Env) -> None:
     assert env.publisher.release_planet("mars-1", OPERATOR)["released"] is True  # a repeat changes nothing
 
 
+def test_a_map_taken_off_home_and_put_back(env: Env) -> None:
+    """R71 (owner 2026-12-06): Moonbeam Colony (luna-1, no registry item) leaves current.json, so no new games start
+    on it; versions.json is untouched, so saved games resume; R56 puts it back. The last map cannot go."""
+    mars_planet(env)
+    env.publisher.publish(CAMPAIGN_LEVEL["levelId"], 0, "mars-1-new", False, OPERATOR)
+    env.publisher.release_planet("mars-1", OPERATOR)
+    out = env.publisher.hide_planet("luna-1", OPERATOR)
+    assert (out["released"], out["campaignVersion"]) == (False, LIVE)
+    assert env.get("current.json") == {
+        "schema": 2,
+        "rulesetVersion": "r4",
+        "campaignVersion": "mars-1-a1",  # the first map on Home now
+        "planets": [{"planetId": "mars-1", "campaignVersion": "mars-1-a1"}],
+    }
+    item = env.table.get_item("PLANET", "luna-1")
+    assert {k: item[k] for k in ("planetId", "name", "status", "latestVersion", "artSet")} == {
+        "planetId": "luna-1",
+        "name": "Moonbeam Colony",
+        "status": "HIDDEN",
+        "latestVersion": LIVE,
+        "artSet": "moon",
+    }
+    assert env.states().state(LIVE, "campaign") == "published"  # saved games on it resume
+    assert env.publisher.hide_planet("luna-1", OPERATOR)["released"] is False  # a repeat changes nothing
+    with pytest.raises(PublishRefused) as last:
+        env.publisher.hide_planet("mars-1", OPERATOR)
+    assert last.value.code == "LAST_MAP"
+
+    back = env.publisher.release_planet("luna-1", OPERATOR)
+    assert (back["released"], back["order"]) == (True, 1)
+    assert [p["planetId"] for p in env.get("current.json")["planets"]] == ["mars-1", "luna-1"]
+    assert env.table.get_item("PLANET", "luna-1")["status"] == "RELEASED"
+
+
 def test_a_planet_without_its_full_campaign_is_not_released(env: Env) -> None:
     mars_planet(env)
     env.publisher.publish(CAMPAIGN_LEVEL["levelId"], 0, "mars-1-new", False, OPERATOR)

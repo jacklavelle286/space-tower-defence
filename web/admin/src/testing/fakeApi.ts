@@ -473,7 +473,9 @@ export class FakeAdminApi {
     },
     listPlanets: async () => {
       this.record("listPlanets");
-      const luna: PlanetSummary = { planetId: "luna-1", name: REPO_BASE.planet.name, status: "RELEASED", order: 0, liveVersion: REPO_BASE.version };
+      const luna: PlanetSummary = this.lunaHidden
+        ? { planetId: "luna-1", name: REPO_BASE.planet.name, status: "HIDDEN", latestVersion: REPO_BASE.version, readyToRelease: true }
+        : { planetId: "luna-1", name: REPO_BASE.planet.name, status: "RELEASED", order: 0, liveVersion: REPO_BASE.version };
       return { planets: [luna, ...clone([...this.planets.values()])], artSets: ["moon"] };
     },
     createPlanet: async (body: NewPlanet) => {
@@ -569,8 +571,23 @@ export class FakeAdminApi {
       alien.publish = { state: "QUEUED", updatedAt: "2026-11-20T10:01:00Z" };
       return { alien: clone(alien) };
     },
+    hidePlanet: async (planetId: string) => {
+      this.record("hidePlanet", planetId);
+      const onHome = [...this.planets.values()].filter((p) => p.status === "RELEASED").length + (this.lunaHidden ? 0 : 1);
+      const planet = this.planets.get(planetId);
+      const listed = planetId === "luna-1" ? !this.lunaHidden : planet?.status === "RELEASED";
+      if (!listed) return { planetId, released: false as const };
+      if (onHome === 1) throw new ApiError(409, "PUBLISH_REFUSED", [], { code: "LAST_MAP", message: "the last map on Home cannot be taken off" });
+      if (planetId === "luna-1") this.lunaHidden = true;
+      else if (planet !== undefined) planet.status = "HIDDEN";
+      return { planetId, released: false as const };
+    },
     releasePlanet: async (planetId: string) => {
       this.record("releasePlanet", planetId);
+      if (planetId === "luna-1" && this.lunaHidden) {
+        this.lunaHidden = false;
+        return { planetId, released: true as const, order: 1 };
+      }
       const planet = this.planets.get(planetId);
       if (planet === undefined) throw new ApiError(404, "NOT_FOUND");
       if (planet.readyToRelease !== true) throw new ApiError(409, "PUBLISH_REFUSED", [], { code: "NOT_READY", message: "no campaign" });
@@ -653,6 +670,8 @@ export class FakeAdminApi {
   >();
   /** Planets in the registry (LD10); luna-1 is always there, released. */
   readonly planets = new Map<string, PlanetSummary>();
+  /** luna-1 (Moonbeam Colony) taken off Home (R71). */
+  lunaHidden = false;
   /** Made aliens (AM1), by ID. */
   readonly aliens = new Map<string, MadeAlien>();
   /** Made bosses (AB4), by ID. */

@@ -542,8 +542,9 @@ class Publisher:
         return {"ok": True, "campaignVersion": campaign_version, "live": True, "prev": live_now}
 
     def release_planet(self, planet_id: str, by: str) -> dict[str, Any]:
-        """Release an unreleased planet (LD10, R56): append it to current.json's planets (order is unlock order, so a
-        release only ever appends and nothing is removed), its newest version's preview sets become published. Refused
+        """Release an unreleased planet (LD10, R56), or put a map taken off Home (R71) back: append it to current.json's
+        planets (every map is open from the start, ADR-0043, so the order is only Home's), its newest version's preview
+        sets become published. Refused
         unless that version has the full 50-wave campaign, bounds for the current ruleset and a question bank that can
         fill its wave sets."""
         if self.d.frozen():
@@ -627,6 +628,92 @@ class Publisher:
             "campaignVersion": str(version),
             "order": len(planets) - 1,
         }
+
+    def hide_planet(self, planet_id: str, by: str) -> dict[str, Any]:
+        """Take a map off Home (R71; owner 2026-12-06: "I want all games to be handled through the admin portal", so
+        the repository's Moonbeam Colony can go too). Its entry leaves current.json's planets (If-Match), so no new
+        game starts on it (POST /api/runs refuses a planet current.json does not list); games already started resume
+        as before, because their pinned versions and versions.json are untouched. The registry item records it as
+        HIDDEN with the version that was live (luna-1, which has no item, gets one), so R56 can put it back. The last
+        map on Home cannot be taken off."""
+        if self.d.frozen():
+            raise PublishRefused("FROZEN", "publishing is switched off (game-data freeze)")
+        if not isinstance(planet_id, str) or not PLANET_ID.match(planet_id):
+            raise PublishRefused("INVALID", "planetId is malformed")
+        current, etag = self._current()
+        live = self._live_of(current, planet_id)
+        if live is None:
+            return {"ok": True, "planetId": planet_id, "released": False}  # not on Home: a repeat
+        if len(current["planets"]) == 1:
+            raise PublishRefused("LAST_MAP", "the last map on Home cannot be taken off")
+        doc, _ = self._json(f"campaign/{live}.json", "the live planet document")
+        planets = []
+        for entry in current["planets"]:
+            named = dict(entry)
+            if named["planetId"] is None:  # schema 1 names nobody; only possible with one entry, refused above
+                named["planetId"] = str(doc.get("planetId"))
+            if named["planetId"] != planet_id:
+                planets.append(named)
+        body = (json.dumps(current_body({**current, "planets": planets}), indent=2) + "\n").encode()
+        if not self.d.site.replace(self.d.prefix + "current.json", body, etag, CACHE_NO_CACHE):
+            raise PublishRefused("LIVE_MOVED", "current.json changed meanwhile; look again and retry")
+        moment = self.d.now()
+        stamp = iso_z(moment)
+        look = doc.get("look") if isinstance(doc.get("look"), dict) else {}
+        self.d.table.update_item(
+            PLANET_PK,
+            planet_id,
+            update=(
+                "SET #status = :h, #latest = :v, #at = :at, #hid = :at, #id = if_not_exists(#id, :id), "
+                "#name = if_not_exists(#name, :name), #icon = if_not_exists(#icon, :icon), "
+                "#art = if_not_exists(#art, :art), #created = if_not_exists(#created, :at) REMOVE #order"
+            ),
+            names={
+                "#status": "status",
+                "#latest": "latestVersion",
+                "#at": "updatedAt",
+                "#hid": "hiddenAt",
+                "#id": "planetId",
+                "#name": "name",
+                "#icon": "icon",
+                "#art": "artSet",
+                "#created": "createdAt",
+                "#order": "order",
+            },
+            values={
+                ":h": "HIDDEN",
+                ":v": live,
+                ":at": stamp,
+                ":id": planet_id,
+                ":name": str(doc.get("name") or planet_id),
+                ":icon": look.get("icon"),
+                ":art": str(look.get("artSet") or "moon"),
+            },
+        )
+        audit_pk, audit_sk = audit_key(moment, f"{planet_id}#hide")  # never the same key as a release
+        cond = {"condition": "attribute_not_exists(#pk)", "names": {"#pk": "pk"}}
+        self.d.table.transact_write(
+            [
+                self.d.table.put_action(
+                    {
+                        "pk": PUBLISH_PK,
+                        "sk": f"{stamp}#{live}#hide",
+                        "action": "hide-planet",
+                        "campaignVersion": live,
+                        "planetId": planet_id,
+                        "live": False,
+                        "by": by,
+                    },
+                    **cond,
+                ),
+                self.d.table.put_action(
+                    audit_item(audit_pk, audit_sk, "gamedata.hide-planet", by, moment, campaignVersion=live),
+                    **cond,
+                ),
+            ]
+        )
+        self.d.log(event="hide-planet", campaignVersion=live)
+        return {"ok": True, "planetId": planet_id, "released": False, "campaignVersion": live}
 
     def publish_alien(self, alien_id: str, by: str) -> dict[str, Any]:
         """Publish a made alien (AM1, ADR-0041), in order; nothing is written before step 6:

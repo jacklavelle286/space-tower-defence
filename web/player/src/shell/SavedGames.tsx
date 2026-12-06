@@ -33,8 +33,10 @@ export function progressLabel(run: RunSummary): string {
 
 function placeLabel(run: RunSummary, planets: Planets | null): string {
   const planet = planets?.planets.find((p) => p.planetId === run.planetId);
-  const set = planet?.waveSets.find((w) => w.waveSetId === run.waveSetId);
-  return `${planet?.name ?? run.planetId} · ${set?.name ?? run.waveSetId}`;
+  // A map taken off Home is not in the list (R71); its games can still be finished.
+  if (planet === undefined) return planets === null ? run.planetId : COPY.games.offHome;
+  const set = planet.waveSets.find((w) => w.waveSetId === run.waveSetId);
+  return `${planet.name} · ${set?.name ?? run.waveSetId}`;
 }
 
 export function SavedGames({

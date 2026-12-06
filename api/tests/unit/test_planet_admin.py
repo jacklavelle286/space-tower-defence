@@ -74,6 +74,16 @@ def test_release_goes_to_the_publisher(api: Admin) -> None:
     assert api.publisher.calls == [{"action": "releasePlanet", "planetId": "mars-1", "by": SUB}]
 
 
+def test_taking_a_map_off_home_goes_to_the_publisher(api: Admin) -> None:
+    api.publisher.answer = {"ok": True, "planetId": "luna-1", "released": False, "campaignVersion": "luna-1-a3"}
+    status, body = api.call("POST /api/admin/planets/{id}/hide", id="luna-1")
+    assert status == 200 and body == {"planetId": "luna-1", "released": False, "campaignVersion": "luna-1-a3"}
+    assert api.publisher.calls == [{"action": "hidePlanet", "planetId": "luna-1", "by": SUB}]
+    api.publisher.answer = {"ok": False, "error": {"code": "LAST_MAP", "message": "the last map"}}
+    status, body = api.call("POST /api/admin/planets/{id}/hide", id="luna-1")
+    assert (status, body["error"]["details"]["code"]) == (409, "LAST_MAP")
+
+
 def test_a_level_belongs_to_a_known_planet(api: Admin) -> None:
     status, body = api.call("POST /api/admin/levels", {"level": level(), "planetId": "mars-1"})
     assert status == 400 and body["error"]["details"] == [{"field": "planetId", "rule": "unknown_planet"}]

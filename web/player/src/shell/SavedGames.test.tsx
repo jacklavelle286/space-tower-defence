@@ -41,6 +41,15 @@ function fakeApi(pages: Record<string, RunList>): PlayerApi {
 const NOW = () => new Date("2026-11-17T18:00:00Z");
 
 describe("SavedGames (Phase 32, D4 P5)", () => {
+  it("a game on a map taken off Home is 'An older map', and can still be continued (R71)", async () => {
+    const onContinue = vi.fn();
+    const api = fakeApi({ open: { items: [run(4, { planetId: "old-map" })], nextCursor: null }, done: { items: [], nextCursor: null } });
+    render(<SavedGames api={api} onContinue={onContinue} onEnd={() => {}} onBack={() => {}} now={NOW} />);
+    expect(await screen.findByText("An older map")).toBeTruthy();
+    act(() => screen.getByRole("button", { name: "Continue" }).click());
+    expect(onContinue).toHaveBeenCalledWith("run-4");
+  });
+
   it("lists playing games with Continue and Give up, and finished ones with their result", async () => {
     const onContinue = vi.fn();
     const onEnd = vi.fn();

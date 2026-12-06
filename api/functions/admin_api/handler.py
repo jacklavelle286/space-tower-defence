@@ -187,6 +187,7 @@ ROUTES: dict[str, str] = {
     "POST /api/admin/planets": OPERATOR,
     "PUT /api/admin/planets/{id}": OPERATOR,
     "POST /api/admin/planets/{id}/release": OPERATOR,
+    "POST /api/admin/planets/{id}/hide": OPERATOR,
     "GET /api/admin/aliens": OPERATOR,
     "POST /api/admin/aliens": OPERATOR,
     "PUT /api/admin/aliens/{id}": OPERATOR,

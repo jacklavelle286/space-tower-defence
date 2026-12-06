@@ -151,6 +151,7 @@ export const COPY = {
   games: {
     // D4 P5 Saved games [PROPOSAL] copy
     heading: "Saved games",
+    offHome: "An older map", // a game on a map taken off Home (R71, 2026-12-06): it can still be finished
     playing: "Playing",
     finished: "Finished",
     noneOpen: "No games on the go.",

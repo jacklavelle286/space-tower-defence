@@ -698,6 +698,9 @@ export function adminApi(request: Request) {
     /** R56: release a planet (appended to the unlock order for good). */
     releasePlanet: (planetId: string) =>
       request("POST", `/admin/planets/${id(planetId)}/release`) as Promise<{ planetId: string; released: true; order?: number }>,
+    /** R71: take a map off Home (owner 2026-12-06). No new games on it; saved ones resume; R56 puts it back. */
+    hidePlanet: (planetId: string) =>
+      request("POST", `/admin/planets/${id(planetId)}/hide`) as Promise<{ planetId: string; released: false; campaignVersion?: string }>,
     /** R57: the game's aliens and the made ones (Gate M, AM1). */
     listAliens: () => request("GET", "/admin/aliens") as Promise<AlienList>,
     /** R58: make an alien (a draft; no walk yet). */
@@ -846,7 +849,8 @@ export type PlanetSummary = {
   icon?: string | null;
   artSet?: string;
   backdrop?: string | null;
-  status: "DRAFT" | "RELEASED";
+  /** HIDDEN: taken off Home (R71); saved games on it still resume. */
+  status: "DRAFT" | "RELEASED" | "HIDDEN";
   order?: number;
   liveVersion?: string;
   latestVersion?: string;
