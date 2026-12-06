@@ -63,6 +63,7 @@ The rules are in [J §J.6](../plan/J-execution-backlog.md#j6-decision-log-practi
 | [0056](0056-school-years-and-hard-mode.md) | School years and Hard mode instead of ages: a profile's school year picks its questions (band = year + 5), Hard plays the year above; no date of birth is asked for (0045 to 0055 are on `dev`) | Proposed |
 | [0057](0057-alien-abilities-and-boss-maker.md) | Alien abilities and a boss maker from the abilities the game already has: bounded data, boss art per phase, a balance check at publish; replaces the makers scope's "no boss maker" | Proposed |
 | [0058](0058-offline-deferred-order-to-production.md) | Offline play (57-61, 63) deferred; the order to production is AB4, AB5, YG4, 62 (no offline queue), 64-74; the freeze no longer waits for Stage F | Proposed |
+| [0059](0059-astronaut-maker.md) | An astronaut maker from the five attack shapes: bounded data no better value than the six, AI art per level with idle and action frames, the bots buy it as its twin; only in levels the owner ticks; before Phase 65 (changes ADR-0058's order) | Proposed |
 
 ## Next in line
 

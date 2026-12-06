@@ -120,6 +120,10 @@ until then it was `release.yml` then `apply.yml`, and older rows still say "disp
 | AB3 | Made bosses in the game | AB | — | A made boss plays in a preview with its phases, art and releases | — |
 | AB4 | The boss maker and its balance check | AB | — | A boss that fails the C17.4 check is refused; one that passes is published | Release; make, check and publish a boss |
 | AB5 | Made aliens and bosses in waves and on screen | AB | — | A level with a made boss and an alien with abilities is published and played | Release; play a boss wave |
+| AS1 | Astronaut art: three levels, idle and action | AS | — | An astronaut drawn for each level, with its idle loop, action and shop cards, approved | Release; draw an astronaut |
+| AS2 | Made astronauts in the game | AS | — | A test ruleset's made astronaut is bought, upgraded and fights in the preview, and the bots use it | — |
+| AS3 | The astronaut maker and publish | AS | — | A made astronaut inside the bounds publishes; one better value than the six is refused with the reason | Release; make and publish an astronaut |
+| AS4 | Made astronauts in levels | AS | — | A level offering a made astronaut passes the level checks, publishes and is played | Release; put your astronaut in a level and play it |
 | 57 | Local database (**deferred**, ADR-0058) | M5 | M5-01 | Upgrade keeps queued ops | — |
 | 58 | Offline queue (**deferred**, ADR-0058) | M5 | M5-02 | Playwright: offline then flush in order | Release |
 | 59 | Offline preparation and audio cache (**deferred**, ADR-0058) | M5 | M5-03 | Network cut after "Ready offline": play continues | Release; try it |
@@ -2981,6 +2985,102 @@ change with the generic burst, the arrival ring, bubbles and releases as for bui
 4. Boss art: one AI drawing per phase, each redrawn from the last with a change. Recommended.
 5. The publish balance check (margin 1.15, also with each class removed). Recommended. As built (2026-12-05): 1.10 with every class and 0.90 with one removed, in the boss's own wave, so the five bosses pass.
 6. Made bosses only where the owner puts them; endless mode keeps the five. Recommended.
+
+## Stage AS — The astronaut maker (owner 2026-12-06)
+
+The owner, 2026-12-06: "i would like to be able to make new astronauts entirely through the admin UI also"
+([ADR-0059](decisions/0059-astronaut-maker.md), Proposed). This replaces the makers scope's "defer past launch"
+([scope §3.3](plan/scope-asset-kinds-and-makers.md)).
+
+What exists [VERIFIED 2026-12-06]:
+- The simulation works from each class's `attack` shape (single, slow, blast, shield, buff), not its ID
+  (`web/game-core/src/sim/battle.ts`), so a new class in a ruleset already fights.
+- The admin's Waves tab lists every class of the live ruleset (`WaveSetsTab.tsx`), and the shop and its tips are
+  built from the ruleset (`Shop.tsx`, `classSummary`).
+- The Astronaut picture kind is in `limits.json`, marked "later". The shared animator takes any list of poses.
+
+What is missing:
+- The player draws only the six classes, from a table keyed by class ID (`assets.ts` `astronautArt` throws for any
+  other), and the shop card is a fixed path (`/assets/ui/<id>-card.png`).
+- The test players (bots) plan by class ID: the Moonbeam blueprint and Mira's rules (`bot/board.ts`, `bot/policies.ts`).
+  A class they do not know is never bought, so the level checks would not see it.
+- There is no astronaut item, no maker, and nothing in the publisher.
+
+Order: art first (AS1), then the game drawing and the bots using a made astronaut (AS2), then the maker that
+publishes one (AS3), then levels (AS4). It mirrors Stage AB.
+
+### Phase AS1 — Astronaut art: three levels, idle and action
+
+**Goal.** An astronaut can be drawn for each of its three levels, and each drawing becomes the frames the game needs.
+
+| Field | Detail |
+|---|---|
+| In scope | The Astronaut picture kind made live: picture-gen's kind file and example drawings (STYLE §6: boots on y 250, helmet, three-quarter right, gadget in the front mitten, no text), Draw with AI, the kind checklist. Levels 2 and 3 redrawn from the level before with a change note ("a bigger helmet and a glowing gadget"), as boss phases (previousJobId). The shared animator gets two pose lists: IDLE (4 frames, a breathing bob, looped) and ACTION (4 frames, a lean back and forward with a squash, played once per shot or pulse); the `gadget` group, when named, glows on the action. The shop card (the level-1 drawing on the card frame) and its locked card (flat `#23295E` with a plum rim, as the six) made in the browser |
+| Out of scope | Hand-drawn astronaut art; a beam or shot effect per astronaut (only Nova's beam is drawn today: `BattleScene.ts:459`) |
+| Files | `contracts/limits.json` (the kind live), `api/functions/picture_gen/kinds/astronaut.md` and examples, `web/shared/src/animator/`, `web/admin/src/pictures/`, a new `web/admin/src/levels/astronauts/` |
+| Depends on | AB2 (redraw with a change note), AM0 (the animator) |
+| Owner actions | Release; draw an astronaut and its two upgrades |
+| Tests and how to run | Animator: IDLE and ACTION keep the feet on the base and inside the canvas; the card and locked card sizes; the redraw keeps the kind; admin tests |
+| Exit criteria | Three approved drawings of one astronaut, each with its idle and action frames, and its two cards |
+| Risks | Made frames look simpler than the six hand-drawn ones (scope §3.3). A redraw that changes the astronaut too much: the change note asks for one visible change |
+
+### Phase AS2 — Made astronauts in the game
+
+**Goal.** The game draws, sounds and plays an astronaut that has no art of its own, and the test players use it.
+
+| Field | Detail |
+|---|---|
+| In scope | `assets.ts`: a class without its own art draws from the manifest (`astronaut-<id>-l<n>-idle`, `astronaut-<id>-l<n>-action`, `astronaut-<id>-card`, `astronaut-<id>-card-locked`); the six unchanged; a missing frame falls back to Nova's art with a loud console error (as Phase 64). The shop's card picture through the same lookup. Its sound: the built-in sound of its attack shape (single: Nova, or Orion when its range is 4 tiles or more; slow: Pip; blast: Juno; shield: Mira; buff: Sol). Bots: a made astronaut is planned and bought as that same "twin" (`bot/board.ts`, `bot/policies.ts`), so the level checks and the boss trial include it. The new-astronaut card and tips already read the ruleset |
+| Out of scope | The maker (AS3) |
+| Files | `web/player/src/game/{assets,BattleScene}.ts`, `web/player/src/hud/Shop.tsx`, `web/player/src/sound/recipes.ts`, `web/game-core/src/bot/` |
+| Depends on | AS1 (frame names) |
+| Tests and how to run | assets tests (a made class resolves to manifest assets; a missing one falls back); a scene test and a bot test with a test ruleset holding a made astronaut of each shape; the six classes' bot results unchanged (the existing balance tests) |
+| Exit criteria | A test ruleset's made astronaut is bought, upgraded and fights in the local battlefield (`?astronaut=made`), and the bots buy it |
+
+### Phase AS3 — The astronaut maker and publish
+
+**Goal.** Make an astronaut in the admin and publish it only when it is no better value than the six.
+
+| Field | Detail |
+|---|---|
+| In scope | `ASTRONAUT` / <id> items: name (its initial, for the shop key), role (a few words), attack shape, three levels of stats, unlock after wave 0-25, deploy cap 1-4 or none, targeting modes, the three drawings and their frames. `limits.json` `astronautMaker`: for each shape, every stat inside the range the six use for that shape [PROPOSAL, to be measured: no level gives more damage per second per credit (single, slow, blast), shield per credit (shield) or buff per credit (buff) than the best level of the six with that shape; upgrades cost at least as much as the level before]; checked in Python and TypeScript. Routes for drafts and publish, as aliens and bosses (R72 onwards). The publisher's `publishAstronaut`: a ruleset version with `classes.<id>`, the manifest with the frames and cards, bounds rebuilt. Admin Aliens → Astronauts: the form, each level said in words ("hits one alien for 10 every second, up to 2.5 tiles away"), the "better value than" check in words beside each level, draw each level, publish with hand ticks (friendly; the levels look like the same astronaut; the numbers suit its look) |
+| Out of scope | New attack behaviours (healing the colony, freezing in place, harming aliens off the route): engine work, and C5's balance rules |
+| Files | `api/shared/astronauts.py`, `api/shared/astronaut_admin.py`, `api/shared/gd_publish.py`, `contracts/routes.json`, `contracts/limits.json`, `web/admin/src/levels/astronauts/` |
+| Depends on | AS2 |
+| Owner actions | Release; make an astronaut, publish it |
+| Tests and how to run | Bounds tests per shape (each limit; the six themselves pass the value check); publish writes the ruleset, manifest and bounds create-only; route counts; admin tests |
+| Exit criteria | A made astronaut is published; one better value than the six is refused with the reason |
+| Risks | A value rule per shape that the six do not all pass: measured first, as AB4 measured the five bosses |
+
+### Phase AS4 — Made astronauts in levels
+
+**Goal.** A made astronaut reaches a child's game, in the levels the owner puts it in.
+
+| Field | Detail |
+|---|---|
+| In scope | The Waves tab marks made astronauts "(yours)". A level offers at most 6 astronauts (the shop's room [UNVERIFIED]: measured on a laptop and a tablet in this phase), and no two with the same initial (the shop's keys, D5.2). Nova stays in every level (rule `noNova`, unchanged). Make the whole level for me and Make it all again can use your published astronauts (picked, or chosen). Publishing a level runs the existing balance checks with the bots buying it as its twin. The built-in Moonbeam campaign and endless mode keep the six. The owner's deployed check |
+| Files | `web/admin/src/levels/{WaveSetsTab.tsx,maker/}`, `web/game-core/src/map/rules.ts` |
+| Depends on | AS3 |
+| Owner actions | Release; put your astronaut in a level, publish it and play it |
+| Exit criteria | A child's game offers a made astronaut, which is bought, upgraded and fights |
+
+### Decisions for the owner (recommendations in ADR-0059)
+
+1. What a made astronaut can do: the five attack shapes the game has (one alien, a slow, a blast, a colony shield, a
+   boost for astronauts nearby), with three levels each, as the six. No new behaviours. Recommended.
+2. Bounds: every stat inside the range the six use for its shape, and no level better value for its price than the
+   six's best. Recommended.
+3. Art: one AI drawing per level, levels 2 and 3 redrawn from the one before; the animator makes the idle loop and
+   the action; the shop cards are made from level 1. Recommended.
+4. Balance: the bounds, plus the bots buying it as its twin in every level's publish checks; no separate trial.
+   Recommended.
+5. Where: only in levels where you tick it, at most 6 astronauts a level with different initials, Nova always there;
+   the built-in campaign and endless keep the six. Recommended.
+6. Sound and shots: the twin's sound; no beam (as five of the six today). Recommended.
+7. **This changes an earlier decision of yours (ADR-0058's order, 2026-12-05):** build Stage AS now, before Phase 65,
+   then go on with 65-74. Recommended, so it is in before Phase 74's data freeze.
+
+---
 
 ## Stage F — Robust persistence and offline, M5 (phases 57–63)
 
