@@ -1,5 +1,5 @@
 # 0056. School years and Hard mode instead of ages
-Status: Proposed · Date: 2026-11-28
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-28
 
 Context: questions were chosen by age, from the child's date of birth, and only ages 5 to 7 (EYFS to National Curriculum
 Year 2) had questions. The owner, 2026-11-28: "make a module for year 4s and years 2s ... when you choose a game mode you

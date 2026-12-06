@@ -1,5 +1,5 @@
 # 0059. An astronaut maker, from the attack shapes the game already has
-Status: Proposed (decisions 1-7 confirmed by owner 2026-12-06: "go with all your recommendations, start AS1") · Date: 2026-12-06
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed (decisions 1-7 confirmed by owner 2026-12-06: "go with all your recommendations, start AS1") · Date: 2026-12-06
 
 Context: the owner, 2026-12-06: "i would like to be able to make new astronauts entirely through the admin UI also".
 The makers scope ([§3.3](../plan/scope-asset-kinds-and-makers.md)) had proposed deferring an astronaut maker past

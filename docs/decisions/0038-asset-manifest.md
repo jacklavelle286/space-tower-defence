@@ -1,5 +1,5 @@
 # 0038. The asset manifest: art bound by ID, pinned per run
-Status: Proposed · Date: 2026-11-17
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-17
 
 Context: Gate M's planets and alien maker need art that is data, not code (ADR-0032; scope-asset-kinds-and-makers.md §3.0,
 scope-level-designer.md §3.2). The battlefield loaded every sprite by a hard-coded path (web/player/src/game/assets.ts),

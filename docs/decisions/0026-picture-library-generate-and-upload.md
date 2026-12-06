@@ -1,5 +1,5 @@
 # 0026. Picture library: generate with Claude on Bedrock, and upload
-Status: Proposed · Date: 2026-11-15
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-15
 
 Context: activity pictures came only from the hand-drawn SVGs in `art/svg/`, rendered at build time and shipped by a release
 ([art/STYLE.md](../../art/STYLE.md)). The owner wants to add pictures from the admin: upload their own, and generate new ones in

@@ -1,5 +1,5 @@
 # 0039. Several planets in current.json (schema 2)
-Status: Proposed · Date: 2026-11-17
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-17
 
 Context: tier 2 planets (ADR-0032; scope-level-designer.md §3.2) need current.json to name more than one released
 planet before a second can be released (LD10). Every reader so far (game-core parseCurrent, the Python reader, the

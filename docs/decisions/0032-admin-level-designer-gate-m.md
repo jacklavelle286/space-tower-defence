@@ -1,5 +1,5 @@
 # 0032. An admin level and planet designer, built as Gate M after J
-Status: Proposed · Date: 2026-11-16
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-16
 
 Context: The owner asked for "a complete level designer … so I can create new maps etc entirely from my admin portal". The plan
 limits v1 to "content administration only" (B §B1.2), with one playable planet (prompt.md:115) and new planets as later scope

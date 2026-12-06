@@ -1,5 +1,5 @@
 # 0043. Maps instead of planets: each map is its own adventure, all open from the start
-Status: Proposed · Date: 2026-11-20
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-20
 
 Context: the owner made a level called "Fire Planet" on the Moon with "The 50 campaign waves" ticked and published it,
 expecting a new planet on Home; instead it replaced the Moon's campaign map and waves for new games (luna-1-a2;

@@ -1,5 +1,5 @@
 # 0058. Offline play deferred; the order to a production-ready tower-defence game
-Status: Proposed (confirmed by owner 2026-12-05: "go with your order, defer offline, start AB4") · Date: 2026-12-05
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed (confirmed by owner 2026-12-05: "go with your order, defer offline, start AB4") · Date: 2026-12-05
 
 Context: the owner wants the tower-defence game production ready before more games (backlog B-6) and before the
 schools offering resumes. Stage F (phases 57-63, M5) builds offline play: a local database, a queue of moves made

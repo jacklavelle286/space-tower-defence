@@ -1,5 +1,5 @@
 # 0040. Planets made in the portal, and planet release
-Status: Proposed · Date: 2026-11-17
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-17
 
 Context: tier 2 (ADR-0032; scope-level-designer.md §3.2) lets the operator add a planet, build its campaign and
 release it from the portal. ADR-0039 gave current.json a list of released planets; LD10 needs somewhere for a planet

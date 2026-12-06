@@ -1,5 +1,5 @@
 # 0041. Aliens made in the portal: the publisher writes rulesets and asset manifests
-Status: Proposed · Date: 2026-11-17
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-17
 
 Context: AM1 (scope-asset-kinds-and-makers.md §3.2) lets the operator make a plain alien that waves can use. An alien
 is a ruleset entry (`aliens.<id>`, which waves name) and art (frames in the asset manifest, LD8). ADR-0037 kept

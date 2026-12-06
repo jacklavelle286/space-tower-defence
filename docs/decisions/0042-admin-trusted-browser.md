@@ -1,5 +1,5 @@
 # 0042. Admin stays signed in on a trusted browser: 30-day refresh, silent renewal
-Status: Proposed · Date: 2026-11-18
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed · Date: 2026-11-18
 
 Context: the owner asked (2026-11-18) for a much longer admin sign-in and to trust one browser so the authenticator code
 is not asked every time. ADR-0023 kept only the 60-minute access token, so the operator typed the password and the TOTP

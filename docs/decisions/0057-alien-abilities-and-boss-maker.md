@@ -1,5 +1,5 @@
 # 0057. Alien abilities and a boss maker, from the abilities the game already has
-Status: Proposed (decisions 1-6 confirmed by owner 2026-12-05: "go with your recommendations") · Date: 2026-12-05
+Status: Accepted (gates approved by owner 2026-12-06, "all approved"); was Proposed (decisions 1-6 confirmed by owner 2026-12-05: "go with your recommendations") · Date: 2026-12-05
 
 Context: the owner, 2026-12-05: "plan the boss maker and alien abilities so we have it completely ready". The alien
 maker (AM1, ADR-0041) makes plain aliens only: `traits: {}` and stats inside limits.json `alienMaker`, a limit set
