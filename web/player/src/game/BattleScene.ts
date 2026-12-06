@@ -29,6 +29,8 @@ import { REPO_ART, type ArtBinding } from "@scd/shared/manifest";
 import { GameObjects, Loader, Scene, type Input } from "phaser";
 import {
   AFTER_M1_ART,
+  AFTER_M1_LOOPED,
+  AFTER_M1_ONE_SHOT,
   ALIEN_LOOPED,
   ALIEN_ONE_SHOT,
   alienArt,
@@ -58,6 +60,7 @@ import { pressedOnCanvas } from "./pointer";
 import { Pool } from "./pool";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, colonyArt, mapEnds, routeTiles, TILE_PX, tileToPx, unitsToPx, validTargetAlpha } from "./layout";
 import { backdropKey, lampLit, mapPicturesToLoad, placedDecorations } from "./mapArt";
+import { beaconAcross, frostSize, groundRing, SOL_BEACON_MS, shotLook, type ShotLook } from "./effects";
 import { assetUrl } from "@scd/shared/assets";
 
 /** Animation speed for every looped and one-shot animation, frames per second (cosmetic). */
@@ -67,9 +70,7 @@ const BEAM_TICKS = 8;
 /** Feet offsets: where a sprite's anchor sits relative to its tile centre, in pixels (art fit, see layout notes). */
 const ALIEN_FEET_DY = 30;
 const ASTRONAUT_FEET_DY = 18;
-/** Beam start: Nova's gadget, relative to her feet (only Nova's beam is drawn). */
-const GADGET_DX = 34;
-const GADGET_DY = -46;
+/** A beam or tracer's thickness (each class's gadget is in effects.ts GADGET). */
 const BEAM_THICKNESS = 40;
 /** The colony is drawn smaller than its 384 px catalogue size: the map's last column leaves room for about 240. */
 const COLONY_PX = 240;
@@ -108,7 +109,17 @@ const BOSS_BUBBLE_DY = -130;
 /** The arrival ring lies on the ground (its art note: "squash to 4:3"). */
 const BOSS_RING: readonly [number, number] = [BOSS_PX, (BOSS_PX * 3) / 4];
 
-const LOOPED: readonly ArtAsset[] = [ART.portal, ART.colonyShieldOn, ...ALIEN_LOOPED, ...BOSS_LOOPED, ...ASTRONAUT_LOOPED, ART.novaBeam1, ART.novaBeam2, ART.novaBeam3];
+const LOOPED: readonly ArtAsset[] = [
+  ART.portal,
+  ART.colonyShieldOn,
+  ...ALIEN_LOOPED,
+  ...BOSS_LOOPED,
+  ...ASTRONAUT_LOOPED,
+  ART.novaBeam1,
+  ART.novaBeam2,
+  ART.novaBeam3,
+  ...AFTER_M1_LOOPED,
+];
 const ONE_SHOT: readonly ArtAsset[] = [
   ART.colonyShieldBreak,
   ...ASTRONAUT_ONE_SHOT,
@@ -123,7 +134,12 @@ const ONE_SHOT: readonly ArtAsset[] = [
   ART.patchHeal,
   ART.armourClonk,
   ART.healed,
+  ...AFTER_M1_ONE_SHOT,
 ];
+/** How long Juno's comet takes to reach its target, in ms (cosmetic: the blast's damage has already landed, C2.4). */
+const COMET_MS = 180;
+/** Where Mira's shield ripple plays, relative to her feet: around her emitter. */
+const MIRA_PULSE_DY = -56;
 
 /** The sprites that draw one alien; reused from the pool for the next alien when this one is gone. */
 interface AlienView {
@@ -132,6 +148,8 @@ interface AlienView {
   readonly shadow: GameObjects.Image;
   /** A Bubble Guard's remaining layers (C6.1), or a boss's bubble (C7). */
   readonly layers: GameObjects.Image;
+  /** The icicles while it is slowed (C5.4, D10.4 `fx-slowed`; Phase 65c). */
+  readonly frost: GameObjects.Sprite;
   /** For a boss, the phase whose art is showing; -1 for an ordinary alien (and while the view is in the pool). */
   phase: number;
 }
@@ -139,9 +157,12 @@ interface AlienView {
 interface TowerView {
   readonly classId: string;
   readonly sprite: GameObjects.Sprite;
+  /** Nova's beam or Orion's tracer (Phase 65c), shown for a moment after each shot. */
   readonly beam: GameObjects.Sprite;
   level: number;
   lastShotSeen: number;
+  /** Sol only: the scene time of its next beacon pulse (Phase 65c). */
+  nextBeacon: number;
 }
 
 function place(sprite: GameObjects.Image | GameObjects.Sprite, asset: ArtAsset): void {
@@ -324,12 +345,14 @@ export class BattleScene extends Scene {
         body: this.add.sprite(0, 0, frameKey(this.#b(ART.blobWalk), 1)).setVisible(false),
         shadow: this.add.image(0, 0, frameKey(this.#b(ART.flutterShadow), 1)).setVisible(false),
         layers: this.add.image(0, 0, frameKey(this.#b(ART.guardLayers4), 1)).setVisible(false),
+        frost: this.add.sprite(0, 0, frameKey(this.#b(AFTER_M1_ART.slowed), 1)).setVisible(false),
         phase: -1,
       }),
       (view) => {
         view.body.stop().clearTint().setVisible(false);
         view.shadow.setVisible(false);
         view.layers.setVisible(false);
+        view.frost.stop().setVisible(false);
         view.phase = -1;
       },
     );
@@ -337,7 +360,8 @@ export class BattleScene extends Scene {
       () => this.add.sprite(0, 0, frameKey(this.#b(ART.popStars), 1)).setVisible(false),
       (sprite) => {
         sprite.off("animationcomplete");
-        sprite.stop().setVisible(false);
+        this.tweens.killTweensOf(sprite); // a comet recycled mid-flight stops flying
+        sprite.stop().setVisible(false).setRotation(0).setFlipX(false);
       },
       EFFECT_LIMIT,
     );
@@ -453,6 +477,7 @@ export class BattleScene extends Scene {
       const x = tileToPx(pad.x);
       const y = tileToPx(pad.y) + ASTRONAUT_FEET_DY;
       const art = astronautArt(tower.classId, tower.level);
+      const cls = this.#bridge.config.classes[tower.classId];
       const source = boost === null || fx === null ? null : buffSourceAt(battle, tower.padId);
       const solPad = source === null ? undefined : this.#bridge.config.pads.find((p) => p.id === source.solPadId);
       if (boost !== null && fx !== null && solPad !== undefined) {
@@ -470,7 +495,7 @@ export class BattleScene extends Scene {
         place(sprite, this.#b(art.idle));
         sprite.setDepth(10 + y / 1000).play(this.#b(art.idle).id);
         const beam = this.add.sprite(x, y, frameKey(this.#b(beamArt(tower.level)), 1)).setVisible(false).setDepth(9);
-        view = { classId: tower.classId, sprite, beam, level: tower.level, lastShotSeen: tower.lastShotTick };
+        view = { classId: tower.classId, sprite, beam, level: tower.level, lastShotSeen: tower.lastShotTick, nextBeacon: now + (pad.x + pad.y) * 97 };
         this.#towers.set(tower.padId, view);
         if (!this.#restored.has(tower.padId)) {
           this.#playOnce(ART.place, x, y - 8, 9);
@@ -482,24 +507,34 @@ export class BattleScene extends Scene {
         view.level = tower.level;
         view.sprite.play(this.#b(art.idle).id);
       }
+      // Sol's beacon (Phase 65c, D10.4): during a wave a ring of light pulses out to the boost's reach, with Sol's own
+      // pulse. Sol's boost is constant (C5.6), so this is a steady rhythm, staggered by pad.
+      if (configTwin(this.#bridge.config, tower.classId) === "sol" && battle.status === "IN_WAVE" && !this.#bridge.paused && now >= view.nextBeacon) {
+        view.nextBeacon = now + SOL_BEACON_MS / this.#bridge.speed;
+        const across = cls === undefined ? null : beaconAcross(cls, tower.level);
+        if (across !== null) this.#playOnce(AFTER_M1_ART.solBeacon, x, y - 8, 8.5, groundRing(across));
+        view.sprite.play(this.#b(art.attack).id).chain(this.#b(art.idle).id);
+      }
       const shot = tower.lastShotAt;
+      // Each shot looks as its twin's does (Phase 65c, D10.4): Nova's beam, Orion's tracer, Pip's frost, Juno's comet.
+      const look = cls === undefined ? null : shotLook(configTwin(this.#bridge.config, tower.classId), cls, tower.level);
       if (tower.lastShotTick !== view.lastShotSeen) {
         view.lastShotSeen = tower.lastShotTick;
         if (shot !== null) view.sprite.setFlipX(unitsToPx(shot.x) < x);
         view.sprite.play(this.#b(art.attack).id).chain(this.#b(art.idle).id);
+        if (shot !== null && look !== null && battle.status === "IN_WAVE") this.#shotEffect(look, x, y, view.sprite.flipX, shot);
       }
-      // Only Nova has a beam; the other classes' shot effects (frost, comet, orbit shot) are not drawn yet.
       const showBeam =
-        tower.classId === "nova" &&
+        look?.kind === "beam" &&
         battle.status === "IN_WAVE" &&
         shot !== null &&
         tower.lastShotTick >= 0 &&
         battle.tick - tower.lastShotTick < BEAM_TICKS;
       view.beam.setVisible(showBeam);
       if (showBeam) {
-        const beamAsset = this.#b(beamArt(tower.level));
-        const sx = x + (view.sprite.flipX ? -GADGET_DX : GADGET_DX);
-        const sy = y + GADGET_DY;
+        const beamAsset = this.#b(look.art);
+        const sx = x + (view.sprite.flipX ? -look.from[0] : look.from[0]);
+        const sy = y + look.from[1];
         const tx = unitsToPx(shot.x);
         const ty = unitsToPx(shot.y) + ALIEN_FEET_DY - 50;
         const length = Math.hypot(tx - sx, ty - sy);
@@ -620,6 +655,17 @@ export class BattleScene extends Scene {
       view.body.setPosition(x, y).setDepth(depth);
       if (alien.slowTicksLeft > 0) view.body.setTint(FROST_TINT);
       else view.body.clearTint();
+      // The icicles at its feet while the slow lasts (Phase 65c, D10.4): a shape as well as the tint, so the slow
+      // does not rest on colour alone.
+      const slowed = alien.slowTicksLeft > 0;
+      if (slowed !== view.frost.visible) {
+        if (slowed) {
+          const frost = this.#b(AFTER_M1_ART.slowed);
+          const [w, h] = frostSize(view.body.displayWidth);
+          view.frost.setOrigin(frost.anchor[0], frost.anchor[1]).setDisplaySize(w, h).setVisible(true).play(frost.id);
+        } else view.frost.stop().setVisible(false);
+      }
+      if (slowed) view.frost.setPosition(x, y).setDepth(depth + 0.0003);
       if (view.shadow.visible) view.shadow.setPosition(x, y + SHADOW_DY).setDepth(depth - 0.0005);
       const boss = bossArt(alien.type, this.#bridge.config.aliens[alien.type]);
       if (boss !== null && view.phase !== alien.phase) {
@@ -770,9 +816,24 @@ export class BattleScene extends Scene {
         sounds.play("sfx-bubble-pop");
         break;
       }
-      case "shielded":
+      case "shielded": {
         sounds.play("sfx-mira"); // Mira's pulse added shield points (C5.5)
+        // Mira's emit and a ripple around her (Phase 65c, D10.4); the dome over the colony shows the points.
+        const pad = this.#bridge.config.pads.find((p) => p.id === event.padId);
+        const tower = battle?.towers.find((t) => t.padId === event.padId);
+        const view = this.#towers.get(event.padId);
+        if (pad === undefined || tower === undefined || view === undefined) break;
+        const art = astronautArt(tower.classId, tower.level);
+        view.sprite.play(this.#b(art.attack).id).chain(this.#b(art.idle).id);
+        this.#playOnce(AFTER_M1_ART.miraPulse, tileToPx(pad.x), tileToPx(pad.y) + ASTRONAUT_FEET_DY + MIRA_PULSE_DY, 20);
         break;
+      }
+      case "repaired": {
+        // Mira's repair as a wave is cleared (C5.5 level 3): the wrench and sparkles over the colony.
+        const colony = this.#colony;
+        if (colony !== null) this.#playOnce(AFTER_M1_ART.miraRepair, colony.x, colony.y - COLONY_PX / 2, 21);
+        break;
+      }
       case "healPulse": {
         // The sparkle ring lies on the ground around the Patchling (its art is already squashed to 4:3).
         this.#playOnce(ART.patchHeal, unitsToPx(event.at.x), unitsToPx(event.at.y) + ALIEN_FEET_DY - 8, 8);
@@ -788,6 +849,42 @@ export class BattleScene extends Scene {
       default:
         break;
     }
+  }
+
+  /**
+   * A shot's own effect (Phase 65c, D10.4), from the astronaut at (x, y) facing left when `flip`, to the target's
+   * point. A beam is drawn each frame in #drawTowers; this plays the one-shot parts.
+   */
+  #shotEffect(look: ShotLook, x: number, y: number, flip: boolean, at: { readonly x: number; readonly y: number }): void {
+    const tx = unitsToPx(at.x);
+    const ground = unitsToPx(at.y) + ALIEN_FEET_DY - 8;
+    if (look.kind === "frost") {
+      this.#playOnce(AFTER_M1_ART.pipBolt, tx, ground + ON_ALIEN_DY + 8, 20);
+      if (look.ringAcross !== null) this.#playOnce(AFTER_M1_ART.pipSlowRing, tx, ground, 9, groundRing(look.ringAcross));
+      return;
+    }
+    if (look.kind !== "comet") return;
+    const pool = this.#effectPool;
+    if (pool === null) return;
+    // The comet flies from Juno's launcher to the target, then the blast lies on the ground there.
+    const comet = pool.acquire();
+    const art = this.#b(AFTER_M1_ART.junoComet);
+    const sx = x + (flip ? -look.from[0] : look.from[0]);
+    const sy = y + look.from[1];
+    const ty = ground + ON_ALIEN_DY;
+    comet.setTexture(frameKey(art, 1)).setPosition(sx, sy).setVisible(true).setDepth(20);
+    place(comet, art);
+    comet.setFlipX(tx < sx).play(art.id);
+    this.tweens.add({
+      targets: comet,
+      x: tx,
+      y: ty,
+      duration: COMET_MS / this.#bridge.speed,
+      onComplete: () => {
+        pool.release(comet);
+        this.#playOnce(look.blast, tx, ground, 9, groundRing(look.blastAcross));
+      },
+    });
   }
 
   /** Play a one-shot effect with a pooled sprite, which goes back to the pool when the animation ends. `size`

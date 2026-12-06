@@ -124,10 +124,31 @@ export type ArtKey = keyof typeof ART;
  *
  *   padValidTarget  D10.2: an open empty pad that would take the chosen shop card wears the dashed "place here" ring,
  *                   gently pulsed by the scene
+ *   the class effects (65c, D10.4; effects.ts says which shot plays which):
+ *   pipBolt         Pip's frost puff on the target          pipSlowRing  level 3's ring, the slow radius each way
+ *   slowed          the icicles on a slowed alien (loop)    junoComet    Juno's comet, flying to the target (loop)
+ *   junoBlast1..3   Juno's blast ring, the splash radius    orionShot    Orion's tracer, stretched like Nova's beam
+ *   miraPulse       Mira's shield ripple at each pulse      miraRepair   her repair at the colony when a wave clears
+ *   solBeacon       Sol's beacon ring, the boost's reach
  */
 export const AFTER_M1_ART = {
   padValidTarget: still("pad-valid-target", LUNA_DIR, CENTRE, [128, 128]),
+  pipBolt: anim("fx-pip-bolt", C, 4, CENTRE, [64, 64]),
+  pipSlowRing: anim("fx-pip-slow-ring", C, 6, CENTRE, [192, 192]),
+  slowed: anim("fx-slowed", C, 2, FEET, [64, 64]),
+  junoComet: anim("fx-juno-comet", C, 4, CENTRE, [64, 64]),
+  junoBlast1: anim("fx-juno-blast-l1", C, 6, CENTRE, [192, 192]),
+  junoBlast2: anim("fx-juno-blast-l2", C, 6, CENTRE, [269, 269]),
+  junoBlast3: anim("fx-juno-blast-l3", C, 6, CENTRE, [269, 269]),
+  orionShot: anim("fx-orion-shot", C, 3, [0, 0.5], [64, 64]),
+  miraPulse: anim("fx-mira-shield-pulse", C, 6, CENTRE, [128, 128]),
+  miraRepair: anim("fx-mira-repair", C, 6, CENTRE, [128, 128]),
+  solBeacon: anim("fx-sol-beacon", C, 6, CENTRE, [128, 128]),
 } as const satisfies Record<string, ArtAsset>;
+
+/** The 65c effects that loop (the rest play once). */
+export const AFTER_M1_LOOPED: readonly ArtAsset[] = [AFTER_M1_ART.slowed, AFTER_M1_ART.junoComet, AFTER_M1_ART.orionShot];
+export const AFTER_M1_ONE_SHOT: readonly ArtAsset[] = Object.values(AFTER_M1_ART).filter((a) => a.frames > 1 && !AFTER_M1_LOOPED.includes(a));
 
 /** Every [textureKey, url] pair to preload. */
 export function allFrames(): [string, string][] {
