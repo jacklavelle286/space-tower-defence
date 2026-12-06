@@ -13,6 +13,7 @@
     "./audio/testing": "./src/audio/testing.ts",
     "./map": "./src/map/index.ts",
     "./manifest": "./src/manifest/index.ts",
+    "./assets": "./src/assets/index.ts",
     "./animator": "./src/animator/index.ts",
     "./preview": "./src/preview/index.ts"
   },

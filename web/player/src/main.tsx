@@ -2,11 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
 import { App } from "./App";
+import { registerAssetUrls } from "./assetUrls";
 import { sounds } from "./sound/board";
 import { loadConfig } from "./config";
 import { COPY } from "./copy/en-GB";
 import type { Services } from "./shell/services";
 
+registerAssetUrls(); // the hashed art table, before anything is drawn (Phase 64)
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root");
 const reactRoot = createRoot(root);

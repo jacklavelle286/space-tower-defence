@@ -6,7 +6,8 @@
          cache headers without guessing:
            entry     index.html                                   -> no-cache, uploaded last
            hashed    Vite's content-hashed output (assets/*-<hash>.<ext>)  -> immutable
-           unhashed  files copied unchanged from the app's public/ dir     -> no-cache (ADR-0013, until Phase 64)
+           unhashed  files copied unchanged from the app's public/ dir     -> no-cache (ADR-0013; from Phase 64 the
+                     player also ships each picture as <name>-<8 hex>, which is "hashed": web/player/assetHashes.ts)
            gameData         game-data/<kind>/<version>.json (Phase 13)   -> immutable, uploaded create-only first
            gameDataCurrent  game-data/current.json                       -> no-cache, after the files it names
          (the release writes the game-data tree into the player's dist/ with web/game-core/scripts/build-bounds.ts;

@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import type { RejectReason } from "@scd/game-core";
 import type { GameBridge, HudState } from "../game/GameBridge";
+import { assetUrl } from "@scd/shared/assets";
 
 export const POWER_KEYS: readonly { readonly key: string; readonly effect: "slow" | "burst" | "shield" }[] = [
   { key: "1", effect: "slow" },
@@ -84,7 +85,7 @@ export function PowersTray({ bridge, hud }: { bridge: GameBridge; hud: HudState 
               firePower(bridge, p);
             }}
           >
-            <img src={`/assets/common/power-${p.id}-icon.png`} alt="" />
+            <img src={assetUrl(`/assets/common/power-${p.id}-icon.png`)} alt="" />
             <span>
               {p.key} · {hud.powers[p.id] ?? 0}
             </span>

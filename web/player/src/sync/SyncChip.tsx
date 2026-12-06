@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { COPY } from "../copy/en-GB";
 import type { SyncQueue, SyncState } from "./queue";
+import { assetUrl } from "@scd/shared/assets";
 
 function chipCopy(s: SyncState): { line: string; icon: string; grownUp?: string; button?: string } {
   switch (s.status) {
@@ -53,7 +54,7 @@ export function SyncChip({
   };
   return (
     <div className="sync-chip" role="status" aria-live="polite" data-status={snapshot.status} title={copy.grownUp}>
-      <img src={`/assets/ui/${copy.icon}.svg`} alt="" width={32} height={32} />
+      <img src={assetUrl(`/assets/ui/${copy.icon}.svg`)} alt="" width={32} height={32} />
       <span className="sync-chip-line">{copy.line}</span>
       {copy.grownUp ? <span className="sync-chip-grown-up">{copy.grownUp}</span> : null}
       {snapshot.status === "AUTH_REQUIRED" ? (

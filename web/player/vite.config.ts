@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, searchForWorkspaceRoot, type Connect, type Plugin } from "vite";
+import { assetHashes } from "./assetHashes";
 
 /** The repository's game-data/ folder (spine S5.1), published by the release under /game-data/. */
 const GAME_DATA_DIR = resolve(import.meta.dirname, "..", "..", "game-data");
@@ -53,7 +54,7 @@ export default defineConfig({
   // Fixed ports: the player is always 5173 (admin 5174); a busy port fails loudly instead of moving to the next one.
   server: { port: 5173, strictPort: true, fs: { allow: [searchForWorkspaceRoot(process.cwd()), SIM_DATA] } },
   preview: { port: 4173, strictPort: true },
-  plugins: [react(), localGameData()],
+  plugins: [react(), localGameData(), assetHashes(resolve(import.meta.dirname, "public"))],
   build: {
     // Phaser alone is about 1.2 MB minified; it gets its own long-cached chunk.
     chunkSizeWarningLimit: 1600,

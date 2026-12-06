@@ -4,6 +4,7 @@
 // against the catalogue and that every file exists, so a renamed picture fails the tests rather than a child's panel.
 // Pictures from the operator's library ("lib-" IDs, Phase 42a) are served from /pictures/v1/ on the same site.
 import { libraryPictureUrl } from "@scd/shared";
+import { assetUrl } from "@scd/shared/assets";
 
 /** Pictures drawn as PNG (author size 2x, shown at 128 px). */
 const PNG = [
@@ -32,6 +33,6 @@ export const ACTIVITY_ASSET_IDS: readonly string[] = [...FILES.keys()];
  * served file; only approved pictures exist there, and publish refuses any other library ID. */
 export function activityAssetUrl(assetId: string): string | null {
   const file = FILES.get(assetId);
-  if (file !== undefined) return `/assets/activity/${file}`;
+  if (file !== undefined) return assetUrl(`/assets/activity/${file}`);
   return libraryPictureUrl(assetId);
 }

@@ -12,6 +12,7 @@ import { COPY } from "../copy/en-GB";
 import { PROTOCOL_VERSION } from "../sync/protocol";
 import type { RunServices } from "./RunScreen";
 import type { SyncedRun } from "./syncedRun";
+import { assetUrl } from "@scd/shared/assets";
 
 /** Resolves once the queue holds nothing unsent (or after `timeoutMs`). */
 function flushed(queue: RunServices["queue"], timeoutMs = 15_000): Promise<boolean> {
@@ -84,7 +85,7 @@ export function CompletionOffer({
         <h2 className="lp-heading" id="complete-heading">
           {COPY.complete.heading}
         </h2>
-        <img src={`/assets/ui/badge-campaign-${planetId}.png`} alt="Colony Hero" width={160} height={160} onLoad={() => sounds.play("sfx-badge")} />
+        <img src={assetUrl(`/assets/ui/badge-campaign-${planetId}.png`)} alt="Colony Hero" width={160} height={160} onLoad={() => sounds.play("sfx-badge")} />
         <p>{COPY.complete.waves(wavesCleared)}</p>
         <div className="meteor-buttons">
           <button type="button" className="lp-btn lp-go" autoFocus disabled={busy || !online} onClick={() => void keepGoing()}>

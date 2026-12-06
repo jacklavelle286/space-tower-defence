@@ -11,6 +11,7 @@ import { COPY } from "../copy/en-GB";
 import type { GameBridge } from "../game/GameBridge";
 import { alienArt, bossArt } from "../game/assets";
 import { useHud } from "./useBridge";
+import { assetUrl } from "@scd/shared/assets";
 
 /** What the alien does, in short lines: its traits, or its speed when it has none. */
 export function alienLines(alien: AlienStats): string[] {
@@ -30,7 +31,7 @@ export function alienLines(alien: AlienStats): string[] {
 /** The first frame of the alien's own movement (or a boss's first phase), as the run's art draws it. */
 function pictureOf(art: ArtBinding, type: string, alien: AlienStats): string {
   const boss = bossArt(type, alien);
-  return frameUrl(art.asset(boss?.phases[0]?.move ?? alienArt(type).move), 1);
+  return assetUrl(frameUrl(art.asset(boss?.phases[0]?.move ?? alienArt(type).move), 1));
 }
 
 /** Shows the card while the bridge is announcing a type (mounted by Battlefield, so every battle screen has it). */

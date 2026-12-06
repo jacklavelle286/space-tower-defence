@@ -3,6 +3,7 @@
 // the run moves on exactly as it will after a correct answer: the reward is added and the next wave is prepared.
 import { useEffect, useRef } from "react";
 import type { LocalRun } from "../game/localRun";
+import { assetUrl } from "@scd/shared/assets";
 
 /** The one accepted answer of every placeholder slot (allowed by the answer pattern, contracts common.schema.json). */
 export const PLACEHOLDER_ANSWER = "continue";
@@ -14,7 +15,7 @@ export function ActivityPlaceholder({ run, afterWave }: { run: LocalRun; afterWa
   return (
     <div className="bf-overlay">
       <div className="bf-card" role="dialog" aria-label="Learning activity">
-        <img src="/assets/ui/nova-card.png" alt="" width={120} />
+        <img src={assetUrl("/assets/ui/nova-card.png")} alt="" width={120} />
         <h2>Wave {afterWave} cleared!</h2>
         <p>Learning time. The real activity comes here soon.</p>
         {slot !== undefined && <p>A right answer earns {slot.reward.credits} credits.</p>}

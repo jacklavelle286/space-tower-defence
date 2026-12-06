@@ -3,6 +3,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { COPY } from "../copy/en-GB";
 import { SchoolYearPicker } from "./SchoolYearPicker";
 import { useOnline } from "./useOnline";
+import { assetUrl } from "@scd/shared/assets";
 
 const NICKNAME = new RegExp(LIMITS.nickname.pattern);
 
@@ -25,7 +26,7 @@ function Hint({ id, problem, hint }: { id?: string; problem: string | null; hint
   }
   return (
     <span id={id} className="field-hint field-error" role="alert">
-      <img src="/assets/ui/icon-sync-warning.svg" alt="" width={24} height={24} />
+      <img src={assetUrl("/assets/ui/icon-sync-warning.svg")} alt="" width={24} height={24} />
       {problem}
     </span>
   );
@@ -101,8 +102,8 @@ export function ProfileSetup({ save }: { save: (input: ProfileInput) => Promise<
                   checked={id === avatarId}
                   onChange={() => setAvatarId(id)}
                 />
-                <img src={`/assets/ui/${id}.png`} alt={COPY.avatars[id] ?? id} width={80} height={80} />
-                {id === avatarId ? <img className="avatar-tick" src="/assets/ui/icon-tick.svg" alt="" /> : null}
+                <img src={assetUrl(`/assets/ui/${id}.png`)} alt={COPY.avatars[id] ?? id} width={80} height={80} />
+                {id === avatarId ? <img className="avatar-tick" src={assetUrl("/assets/ui/icon-tick.svg")} alt="" /> : null}
               </label>
             ))}
           </div>

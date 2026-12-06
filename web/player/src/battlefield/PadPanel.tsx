@@ -9,6 +9,7 @@ import { ClassTip } from "../hud/ClassTip";
 import { aimChoices } from "../hud/padNav";
 import { classSummary, upgradeGain } from "./classSummary";
 import { useSelection } from "./useBridge";
+import { assetUrl } from "@scd/shared/assets";
 
 const AIM_NAMES = { FRONT: "Front", FAST: "Fastest", CROWD: "Biggest group", STRONG: "Strongest" } as const;
 
@@ -48,9 +49,9 @@ export function PadPanel({ bridge, credits, onSendHome }: { bridge: GameBridge; 
                 bridge.place(padId, offer.classId);
               }}
             >
-              <img src={`/assets/ui/${offer.classId}-card${locked ? "-locked" : ""}.png`} alt="" />
+              <img src={assetUrl(`/assets/ui/${offer.classId}-card${locked ? "-locked" : ""}.png`)} alt="" />
               <span>
-                {offer.name} <img className="bf-coin" src="/assets/ui/icon-credits.svg" alt="credits" /> {offer.cost}
+                {offer.name} <img className="bf-coin" src={assetUrl("/assets/ui/icon-credits.svg")} alt="credits" /> {offer.cost}
               </span>
               {locked && <span className="bf-card-note">Unlocks after wave {offer.unlockAfterWave}</span>}
             </button>
@@ -71,7 +72,7 @@ export function PadPanel({ bridge, credits, onSendHome }: { bridge: GameBridge; 
               aria-keyshortcuts="U"
               onClick={() => bridge.upgrade(padId)}
             >
-              Upgrade <img className="bf-coin" src="/assets/ui/icon-credits.svg" alt="credits" /> {selection.upgradeCost}
+              Upgrade <img className="bf-coin" src={assetUrl("/assets/ui/icon-credits.svg")} alt="credits" /> {selection.upgradeCost}
               {gain !== null && <span className="bf-gain">{gain}</span>}
             </button>
           )}

@@ -56,6 +56,7 @@ import { pressedOnCanvas } from "./pointer";
 import { Pool } from "./pool";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, colonyArt, mapEnds, routeTiles, TILE_PX, tileToPx, unitsToPx } from "./layout";
 import { backdropKey, mapPicturesToLoad, placedDecorations } from "./mapArt";
+import { assetUrl } from "@scd/shared/assets";
 
 /** Animation speed for every looped and one-shot animation, frames per second (cosmetic). */
 const ANIM_FPS = 8;
@@ -209,19 +210,21 @@ export class BattleScene extends Scene {
   }
 
   preload(): void {
-    // Every frame as the run's manifest names it. A file that fails is loaded again from the repo under the same
-    // texture key, once (Gate M, LD8): a missing picture never stops a battle.
+    // Every frame as the run's manifest names it, from the build's content-hashed copy (Phase 64, assetUrl). A file
+    // that fails is reported loudly and loaded again from the repo under the same texture key, once (Gate M, LD8): a
+    // missing picture never stops a battle.
     const retried = new Set<string>();
     this.load.on(Loader.Events.FILE_LOAD_ERROR, (file: Loader.File) => {
+      console.error(`art missing: ${file.key} (${String(file.url)})`);
       const repo = this.#art.fallback(file.key);
       if (repo === null || retried.has(file.key)) return;
       retried.add(file.key);
-      this.load.image(file.key, repo);
+      this.load.image(file.key, assetUrl(repo));
     });
     const repo = [...Object.values(ART), ...this.#routeArt, ...this.#madeAliens, ...this.#madeBosses, ...(this.#hasPowers ? Object.values(POWER_ART) : [])];
-    for (const [key, url] of this.#art.frames(repo, this.#bridge.config.artSet)) this.load.image(key, url);
+    for (const [key, url] of this.#art.frames(repo, this.#bridge.config.artSet)) this.load.image(key, assetUrl(url));
     // The map's own backdrop and decorations (Gate M, LD2). One that fails to load is skipped in create().
-    for (const { key, url } of mapPicturesToLoad(this.#bridge.config, this.#art)) if (!this.textures.exists(key)) this.load.image(key, url);
+    for (const { key, url } of mapPicturesToLoad(this.#bridge.config, this.#art)) if (!this.textures.exists(key)) this.load.image(key, assetUrl(url));
   }
 
   create(): void {

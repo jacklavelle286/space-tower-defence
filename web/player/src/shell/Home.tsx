@@ -8,6 +8,7 @@ import { SyncChip } from "../sync/SyncChip";
 import { MapPicture } from "./mapSketch";
 import { SchoolYearPicker } from "./SchoolYearPicker";
 import { useOnline } from "./useOnline";
+import { assetUrl } from "@scd/shared/assets";
 
 function reasonLine(reason: string | undefined): string | null {
   if (reason === "AGE_OUT_OF_RANGE") return COPY.home.ageOutOfRange;
@@ -201,7 +202,7 @@ export function Home({
   return (
     <main className="screen home">
       <header className="home-top">
-        <img className="home-avatar" src={`/assets/ui/${me.avatarId}.png`} alt={COPY.avatars[me.avatarId] ?? ""} width={72} height={72} />
+        <img className="home-avatar" src={assetUrl(`/assets/ui/${me.avatarId}.png`)} alt={COPY.avatars[me.avatarId] ?? ""} width={72} height={72} />
         <h1 className="home-greeting">{COPY.home.greeting(me.nickname)}</h1>
         <SyncChip queue={queue} onSignIn={onSignInAgain} />
       </header>

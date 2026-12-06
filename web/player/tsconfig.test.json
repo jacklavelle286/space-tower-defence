@@ -5,6 +5,6 @@
     // Playwright journeys (e2e/, run by hand, never by Vitest).
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "e2e", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"],
+  "include": ["src", "e2e", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "assetHashes.ts"],
   "exclude": []
 }

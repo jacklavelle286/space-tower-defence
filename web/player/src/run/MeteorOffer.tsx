@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { COPY } from "../copy/en-GB";
 import type { AckTracker } from "./ackTracker";
 import type { SyncedRun } from "./syncedRun";
+import { assetUrl } from "@scd/shared/assets";
 
 export function MeteorOffer({
   run,
@@ -65,7 +66,7 @@ export function MeteorOffer({
           <>
             <p>{COPY.meteor.pitch}</p>
             <p className="meteor-power">
-              <img src={`/assets/common/power-${powerId}-icon.png`} alt="" width={96} height={96} />
+              <img src={assetUrl(`/assets/common/power-${powerId}-icon.png`)} alt="" width={96} height={96} />
               <strong>{powerName}</strong>
             </p>
             {held >= cap ? <p>{COPY.meteor.full(powerName, cap)}</p> : null}

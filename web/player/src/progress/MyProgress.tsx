@@ -9,6 +9,7 @@ import { topicById, type Planets, type Progress, type TopicSummary } from "@scd/
 import { useEffect, useState } from "react";
 import type { PlayerApi } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
+import { assetUrl } from "@scd/shared/assets";
 
 const SUBJECTS = ["maths", "phonics", "spelling", "grammar"] as const;
 /** YG2: phonics stops at Year 2 and grammar starts at Year 3, so their cards show only once the child has played them. */
@@ -133,7 +134,7 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
                 const have = badges.includes(badge.id);
                 return (
                   <li key={badge.id} className={have ? "badge badge-earned" : "badge"}>
-                    <img src={`/assets/ui/badge-${badge.art}${have ? "" : "-outline"}.png`} alt="" width={88} height={88} />
+                    <img src={assetUrl(`/assets/ui/badge-${badge.art}${have ? "" : "-outline"}.png`)} alt="" width={88} height={88} />
                     <strong>{badge.name}</strong>
                     <span className="visually-hidden">{have ? COPY.progress.earned : COPY.progress.notYet}</span>
                     {have ? null : <span className="badge-rule">{badge.rule}</span>}

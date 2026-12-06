@@ -21,7 +21,7 @@ What it does, in this order:
           scripts/s3_put_create_only.sh. A 412 for a file already published with the same bytes is accepted (a
           re-run or a rollback); a published file with different bytes stops the publish (H.8.5 b, spine S5.1).
        b. content-hashed Vite output ("hashed")      Cache-Control: public, max-age=31536000, immutable
-       c. unhashed files copied from public/          Cache-Control: no-cache   (ADR-0013, until Phase 64 hashes them)
+       c. unhashed files copied from public/          Cache-Control: no-cache   (ADR-0013; Phase 64 adds hashed copies)
        d. game-data/current.json ("gameDataCurrent")  Cache-Control: no-cache   (after the files it names, H.8.5 e)
           From Gate M (LD6) the game-data publisher owns current.json: it is written CREATE-ONLY too, and an existing
           one is kept whatever it says (s3_put_create_only.sh --keep-existing), so a release never reverts an admin

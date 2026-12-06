@@ -5,6 +5,7 @@
 import { libraryPictureUrl, LIMITS } from "@scd/shared";
 import { frameUrl, MAP_ART, TILE_PX } from "@scd/shared/map";
 import { useEffect, useState } from "react";
+import { assetUrl } from "@scd/shared/assets";
 
 const COLS = 20;
 const ROWS = 11;
@@ -74,7 +75,7 @@ export function MapPicture({ version, sketch: given }: { version?: string; sketc
   }, [version, given]);
   return (
     <svg className="map-picture" viewBox={`0 0 ${COLS * TILE_PX} ${ROWS * TILE_PX}`} aria-hidden="true" focusable="false">
-      <image href={sketch?.ground ?? GROUND} width={COLS * TILE_PX} height={ROWS * TILE_PX} preserveAspectRatio="xMidYMid slice" />
+      <image href={assetUrl(sketch?.ground ?? GROUND)} width={COLS * TILE_PX} height={ROWS * TILE_PX} preserveAspectRatio="xMidYMid slice" />
       {sketch !== null && (
         <>
           <polyline

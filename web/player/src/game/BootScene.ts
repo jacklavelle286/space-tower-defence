@@ -1,4 +1,5 @@
 import { Scene } from "phaser";
+import { assetUrl } from "@scd/shared/assets";
 
 /** First scene: proves Phaser renders inside React and loads art from public/assets. */
 export class BootScene extends Scene {
@@ -7,7 +8,7 @@ export class BootScene extends Scene {
   }
 
   preload(): void {
-    this.load.image("nova", "/assets/common/nova-l1-idle-01.png");
+    this.load.image("nova", assetUrl("/assets/common/nova-l1-idle-01.png"));
   }
 
   create(): void {

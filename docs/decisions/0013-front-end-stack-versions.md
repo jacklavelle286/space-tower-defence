@@ -38,7 +38,8 @@ Consequences:
 - Open for Phase 4 (publish, H.8.5 c/d): Vite's hashed bundles and the unhashed art both live under `/assets/`; the
   planned cache rule (`assets/*` immutable, [H §H.8](../plan/H-infrastructure-and-delivery.md#h8-the-manual-release-spine-s111))
   must cover only Vite's hashed bundles (`assets/*-<hash>.js`). The art copied from `public/assets` gets `no-cache`
-  (H.8.5 d) until Phase 64 hashes it.
+  (H.8.5 d). From Phase 64 (2026-12-06) the player build also writes each picture as `<name>-<8 hex>`, uploaded
+  immutable, and the app loads those (`web/player/assetHashes.ts`); the plain copies stay `no-cache`.
 
 Evidence: local run on 2026-11-15: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (3 passed), `npm run build`
 (player: index 221 kB + phaser chunk 1.37 MB; admin 220 kB). An `import "phaser"` and a `window` use added to `game-core`

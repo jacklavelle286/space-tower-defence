@@ -79,6 +79,19 @@ def test_public_file_with_a_hash_like_name_stays_unhashed(tmp_path: Path) -> Non
     assert release_manifest.classify_dist(dist, public)["unhashed"] == ["assets/luna-1/crater-abcdefgh.png"]
 
 
+def test_a_content_hashed_copy_of_public_art_is_hashed(tmp_path: Path) -> None:
+    """Phase 64: the player build writes each picture twice, as copied from public/ (no-cache, for open pages and plain
+    paths) and as <name>-<8 hex> (web/player/assetHashes.ts), which is immutable."""
+    public, dist = tmp_path / "public", tmp_path / "dist"
+    touch(public, "assets/common/nova-l1-idle-01.png")
+    touch(dist, "assets/common/nova-l1-idle-01.png")
+    touch(dist, "assets/common/nova-l1-idle-01-1a2b3c4d.png")
+    touch(dist, "index.html")
+    groups = release_manifest.classify_dist(dist, public)
+    assert groups["unhashed"] == ["assets/common/nova-l1-idle-01.png"]
+    assert groups["hashed"] == ["assets/common/nova-l1-idle-01-1a2b3c4d.png"]
+
+
 def test_unclassified_file_stops_the_build(player: tuple[Path, Path]) -> None:
     dist, public = player
     touch(dist, "robots.txt")  # not hashed, not in public/: publish could not pick a cache header
