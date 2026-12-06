@@ -54,6 +54,7 @@ export const PROBLEM_TEXT = {
   padCount: "A map has 12 to 16 pads.",
   padsTooClose: "Pads must be at least two tiles apart, so they are easy to tap.",
   padFar: "Every pad must be within two tiles of the route.",
+  padTopRow: "An astronaut on a pad in the top row has its head cut off by the top of the battlefield.",
   fewStartPads: "Fewer than six pads are open at the start.",
   startPadReach: "A pad open at the start reaches less than 5.5 tiles of route.",
   opensAfterWave: "A pad opens after wave 0, 5, 10, 15, 20 or 25.",
@@ -244,6 +245,8 @@ function padProblems(map: PlanetMap, P: string, hasCampaign: boolean, cells: rea
     if (pads.some((q, j) => j < i && cheb(p.x, p.y, q.x, q.y) < 2)) out.push({ field: `${P}.pads[${i}]`, rule: "padsTooClose", severity: "block", at });
     const near = cells.reduce((best, c) => Math.min(best, cheb(p.x, p.y, c.x, c.y)), Number.POSITIVE_INFINITY);
     if (near > 2) out.push({ field: `${P}.pads[${i}]`, rule: "padFar", severity: "block", at });
+    // Phase 65b: an astronaut stands about a tile tall above its pad, so on the top row its head leaves the canvas.
+    if (p.y === 0) out.push({ field: `${P}.pads[${i}]`, rule: "padTopRow", severity: "warn", at });
     if (!PAD_OPEN_WAVES.includes(p.opensAfterWave)) out.push({ field: `${P}.pads[${i}].opensAfterWave`, rule: "opensAfterWave", severity: "block", at });
   });
   if (!drawable(map.route)) return; // a hard route problem already says why

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadCurrent, loadGameDataVersions, type GameData } from "../game/gameData";
 import { LocalRun } from "../game/localRun";
 import { ActivityPlaceholder, PLACEHOLDER_ANSWER } from "./ActivityPlaceholder";
-import { DEV_MADE_ASTRONAUT, DEV_MADE_BOSS, devBossWaves, devPowers, devWave, simWaves, stressPlacements, stressWave, withDevDecorations, withDevMadeAstronaut, withDevMadeBoss, type SimWave } from "./devWave";
+import { DEV_MADE_ASTRONAUT, DEV_MADE_BOSS, devBossWaves, devPowers, devWave, levelPlacements, simWaves, stressPlacements, stressWave, withDevDecorations, withDevMadeAstronaut, withDevMadeBoss, type SimWave } from "./devWave";
 import { Battlefield, WAVE_SET_ID } from "./Battlefield";
 import { useGameBridge } from "./bridgeContext";
 import { EndScreen } from "./EndScreen";
@@ -36,6 +36,8 @@ interface LocalOptions {
   readonly simWave: string | null;
   /** Phase 34: the synthetic scene, C14 (b): 60 tough aliens against 16 level-3 astronauts on every pad. */
   readonly stress: boolean;
+  /** 1 to 3: every pad open and holding an astronaut at that level, the classes in turn (Phase 65b). */
+  readonly placed: number | null;
   /** Phase 34: show the frame-time recorder (minimum, 1%-low and average frame rate per wave). */
   readonly perf: boolean;
   /** Phase 50: play this planet document instead of current.json's (e.g. luna-1-c2, the 50-wave campaign). */
@@ -76,6 +78,7 @@ interface LocalOptions {
  * Stage AS (AS2) adds ?astronaut=made: Gizmo, a copy of Juno under an ID with no art, drawn, sounded and shown in the
  * shop as a made astronaut is (its frames and cards from the manifest, Nova's until it has them), placeable from wave 1.
  * Phase 65a adds ?decorations=all: every repo decoration placed on free cells of the map, the lit lamp blinking.
+ * Phase 65b adds ?placed=<1..3>: every pad open and holding an astronaut at that level, the classes in turn.
  *
  * Phase 28 adds ?powers= for trying the meteor powers of C10: the run starts with test charges ("all": two of each,
  * the cap; or a list such as ?powers=frost-pulse:2,comet-burst:2,colony-shield:1), and a dev strip under the HUD uses
@@ -92,7 +95,7 @@ function localOptions(search: string): LocalOptions {
     autoPlay: params.get("auto") === "1" ? "play" : params.get("auto") === "lose" ? "lose" : null,
     speed: params.get("speed") === "2" ? 2 : 1,
     ruleset: params.get("ruleset"),
-    allClasses: params.get("roster") === "all" || params.get("stress") === "1", // the stress board needs every class
+    allClasses: params.get("roster") === "all" || params.get("stress") === "1" || params.has("placed"), // these boards need every class
     credits: Number.isInteger(credits) && credits >= 0 && credits <= 100_000 ? credits : null,
     aliens: params.get("aliens"),
     boss: params.get("boss"),
@@ -101,6 +104,7 @@ function localOptions(search: string): LocalOptions {
     powers: params.get("powers"),
     simWave: params.get("simWave"),
     stress: params.get("stress") === "1",
+    placed: ["1", "2", "3"].includes(params.get("placed") ?? "") ? Number(params.get("placed")) : null,
     perf: params.get("perf") === "1",
     planet: params.get("planet"),
     waveSetId: params.get("set") ?? WAVE_SET_ID,
@@ -137,6 +141,7 @@ async function localGameData(options: LocalOptions): Promise<GameData> {
     const sim = (await import("../../../../tools/sim/game_data.json")).default as unknown as { waves: SimWave[] };
     dev.push(...simWaves(sim.waves, options.simWave, next()));
   }
+  if (options.placed !== null) waveSet = { ...waveSet, padsOpenAsForWave: 26 }; // every pad open for the board
   if (options.stress) {
     dev.push(stressWave(next()));
     waveSet = { ...waveSet, padsOpenAsForWave: 26 }; // every pad open for the 16 astronauts
@@ -161,7 +166,11 @@ function startingRun(data: GameData, options: LocalOptions): RunState {
       credits: options.credits ?? snapshot.credits,
       colony: { ...snapshot.colony, health: options.colonyHealth ?? snapshot.colony.health },
       powers: options.powers === null ? snapshot.powers : devPowers(data.ruleset, options.powers),
-      placements: options.stress ? stressPlacements(data.ruleset, config.pads.map((p) => p.id)) : snapshot.placements,
+      placements: options.stress
+        ? stressPlacements(data.ruleset, config.pads.map((p) => p.id))
+        : options.placed !== null
+          ? levelPlacements(data.ruleset, config.pads.map((p) => p.id), options.placed)
+          : snapshot.placements,
     },
   };
 }

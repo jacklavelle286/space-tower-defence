@@ -220,6 +220,11 @@ export class GameBridge {
     return this.#selectedPad;
   }
 
+  /** The game speed, 1 or 2: the battlefield plays its animations at it too (Phase 65b). */
+  get speed(): Speed {
+    return this.#speed;
+  }
+
   /** The shop card chosen to place next, or null. */
   get armed(): string | null {
     return this.#armed;

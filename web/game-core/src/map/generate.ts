@@ -200,7 +200,8 @@ function padSetup(route: readonly (readonly [number, number])[]): PadSetup {
   const ends = routeEnds(cells.map((c) => [c.x, c.y] as const));
   const covered = new Set([...(ends?.portalCells ?? []), ...(ends?.colonyCells ?? [])].map(([x, y]) => key(x, y)));
   const candidates: Candidate[] = [];
-  for (let y = 0; y < GRID_ROWS; y += 1) {
+  // No pad on the top row: its astronaut's head would leave the canvas (the padTopRow warning, Phase 65b).
+  for (let y = 1; y < GRID_ROWS; y += 1) {
     for (let x = 0; x < GRID_COLS; x += 1) {
       if (onRoute.has(key(x, y)) || covered.has(key(x, y))) continue;
       if (cells.some((c) => cheb(x, y, c.x, c.y) <= 2)) candidates.push({ id: `c${candidates.length}`, x, y });

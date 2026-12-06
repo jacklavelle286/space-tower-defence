@@ -187,3 +187,17 @@ export function withDevDecorations(planet: PlanetDocument): PlanetDocument {
   );
   return { ...planet, maps };
 }
+
+/**
+ * The ?placed=<1..3> dev board (Phase 65b): every pad holds an astronaut at that level, the classes in turn (unlock
+ * order), so how each class and level stands on a pad can be looked at side by side. Caps are ignored: a dev board.
+ */
+export function levelPlacements(ruleset: Ruleset, padIds: readonly string[], level: number): Snapshot["placements"] {
+  const classes = Object.entries(ruleset.classes)
+    .sort(([, a], [, b]) => a.unlockAfterWave - b.unlockAfterWave)
+    .map(([id]) => id);
+  return padIds.map((padId, i) => {
+    const classId = classes[i % classes.length] ?? "nova";
+    return { padId, classId, level, targeting: ruleset.classes[classId]?.defaultTargeting ?? "FRONT" };
+  });
+}

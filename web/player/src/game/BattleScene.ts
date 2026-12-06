@@ -349,6 +349,9 @@ export class BattleScene extends Scene {
     if (battle !== this.#battle) this.#newBattle(battle);
     if (this.#bridge.paused && battle?.status === "IN_WAVE") this.anims.pauseAll();
     else this.anims.resumeAll();
+    // At 2x the aliens walk and the astronauts shoot twice as often, so the walks and actions play twice as fast:
+    // Nova fires every 0.3 s at level 2, and her 0.5 s action would restart before it ends (Phase 65b).
+    this.anims.globalTimeScale = this.#bridge.speed;
     this.#drawPads(battle);
     const lit = lampLit(this.time.now);
     for (const lamp of this.#lamps) lamp.image.setTexture(lit ? lamp.lit : lamp.dark);

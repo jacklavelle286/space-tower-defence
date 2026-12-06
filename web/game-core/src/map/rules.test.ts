@@ -42,6 +42,8 @@ describe("published planets", () => {
     expect(problems.filter((p) => p.severity !== "warn")).toEqual([]);
     // Moonbeam's pads are numbered by column, not by route (a copy of it warns; a new map blocks, below).
     expect(rules(problems)).toContain("padOrder");
+    // Moonbeam's p01 (opens after wave 20) is on the top row: its astronaut's head is cut off (Phase 65b).
+    expect(rules(problems)).toContain("padTopRow");
   });
 });
 
@@ -63,6 +65,7 @@ describe("one broken document per rule", () => {
     ["padCount", "block", doc((d) => (main(d).pads = main(d).pads.slice(0, 11)))],
     ["padsTooClose", "block", doc((d) => Object.assign(pad(d, "p01"), { x: 3, y: 5 }))],
     ["padFar", "block", doc((d) => Object.assign(pad(d, "p06"), { x: 1, y: 6 }))],
+    ["padTopRow", "warn", doc((d) => Object.assign(pad(d, "p07"), { y: 0 }))],
     ["fewStartPads", "warn", doc((d) => ["p02", "p04", "p05"].forEach((id) => (pad(d, id).opensAfterWave = 5)))],
     ["startPadReach", "warn", doc((d) => (pad(d, "p01").opensAfterWave = 0))],
     ["opensAfterWave", "block", doc((d) => (pad(d, "p03").opensAfterWave = 7))],
