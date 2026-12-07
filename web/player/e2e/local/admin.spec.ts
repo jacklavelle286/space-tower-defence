@@ -43,7 +43,8 @@ test("every sidebar page by keyboard: axe clean, every Tab stop shows its focus"
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`${item.href}$`, "u"));
     await settled(page);
-    await expect(page.getByRole("link", { name: item.label })).toHaveAttribute("aria-current", "page");
+    const sidebar = page.getByRole("navigation", { name: "Admin pages" });
+    await expect(sidebar.getByRole("link", { name: item.label })).toHaveAttribute("aria-current", "page");
     await axe(page, `admin: ${item.label}`);
     await tabWalk(page, `admin: ${item.label}`, 80);
   }
