@@ -1,28 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminApi, ApiError, makeRequest, type Request } from "./api";
 import { completeSignIn, forgetSession, freshSession, isCallback, signOut, startSignIn, TRUST_DAYS, trustsThisBrowser, type Session } from "./auth/session";
 import { loadConfig, type AdminConfig } from "./config";
 import { accessDetail, checkAccess, NOT_AUTHORISED } from "./guard";
-import { ActivityListPage } from "./pages/ActivityListPage";
-import { ActivityPage } from "./pages/ActivityPage";
-import { NewActivityPage } from "./editor/NewActivity";
-import { DraftPage } from "./pages/DraftPage";
-import { PublishDrafts } from "./pages/PublishDrafts";
-import { BankStatusPage } from "./pages/BankStatusPage";
-import { PicturesPage } from "./pages/PicturesPage";
-import { SpeechPage } from "./pages/SpeechPage";
+import { AdminShell } from "./AdminShell";
 import { parseRoute, type Route } from "./routes";
-import { Sidebar } from "./Sidebar";
 import { Loading } from "@scd/shared/spinner";
-
-// The level designer (Gate M) loads on demand: game-core, the design rules and the map art stay out of the rest of the
-// admin's first load (LD0 measured game-core and the test players at +17 KiB gzip).
-const LevelListPage = lazy(() => import("./levels/LevelListPage").then((m) => ({ default: m.LevelListPage })));
-const LevelEditor = lazy(() => import("./levels/LevelEditor").then((m) => ({ default: m.LevelEditor })));
-const VersionsPage = lazy(() => import("./levels/publish/VersionsPage").then((m) => ({ default: m.VersionsPage })));
-const AliensPage = lazy(() => import("./levels/aliens/AliensPage").then((m) => ({ default: m.AliensPage })));
-const BossesPage = lazy(() => import("./levels/bosses/BossesPage").then((m) => ({ default: m.BossesPage })));
-const AstronautsPage = lazy(() => import("./levels/astronauts/AstronautsPage").then((m) => ({ default: m.AstronautsPage })));
 
 // The admin app shell (Phase 35, M3-01; D §D8): sign-in, the route guard, navigation and the pages. The order matters:
 // config, then the session, then the guard on the token's claims, and only then the API client. A token that is not an
@@ -189,40 +172,5 @@ export function App() {
     );
   }
 
-  // Layout (owner's choice, 2026-11-16, "Mission control"): the header is the night-blue sidebar (a top bar on narrow
-  // screens); the offline banner and the page sit beside it.
-  return (
-    <div className="shell">
-      <Sidebar route={route} username={session.claims.username} onSignOut={() => signOut(config)} />
-      <div className="content">
-        {banner}
-        <main className="page">
-          {route.page === "activities" && <ActivityListPage api={api} />}
-          {route.page === "activity" && <ActivityPage key={route.id} api={api} activityId={route.id} />}
-          {route.page === "new" && <NewActivityPage api={api} />}
-          {route.page === "drafts" && <DraftPage api={api} />}
-          {route.page === "publish" && <PublishDrafts api={api} />}
-          {route.page === "speech" && <SpeechPage key={route.id ?? ""} api={api} initial={route.id} />}
-          {route.page === "pictures" && <PicturesPage api={api} tab={route.tab} />}
-          {route.page === "bank" && <BankStatusPage api={api} />}
-          {(route.page === "levels" || route.page === "level" || route.page === "versions" || route.page === "aliens" || route.page === "bosses" || route.page === "astronauts") && (
-            <Suspense
-              fallback={
-                <p>
-                  <Loading size="large">Loading…</Loading>
-                </p>
-              }
-            >
-              {route.page === "levels" && <LevelListPage api={api} />}
-              {route.page === "level" && <LevelEditor key={route.id} api={api} levelId={route.id} />}
-              {route.page === "versions" && <VersionsPage api={api} />}
-              {route.page === "aliens" && <AliensPage api={api} />}
-              {route.page === "bosses" && <BossesPage api={api} />}
-              {route.page === "astronauts" && <AstronautsPage api={api} />}
-            </Suspense>
-          )}
-        </main>
-      </div>
-    </div>
-  );
+  return <AdminShell route={route} api={api} username={session.claims.username} onSignOut={() => signOut(config)} banner={banner} />;
 }

@@ -1,4 +1,4 @@
-import { type ApiClient, createApiClient, type Me, type ProfileInput, tokenSub, trapTab } from "@scd/shared";
+import { type ApiClient, createApiClient, type Me, type ProfileInput, escapeOrTrap, ReturnFocus, tokenSub } from "@scd/shared";
 import { Spinner } from "@scd/shared/spinner";
 import { ClipPlayer, htmlAudioOutput, idbClipStore, localDbName, memoryClipStore, openLocalDb } from "@scd/shared/audio";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -364,7 +364,8 @@ export function Shell({ services }: { services: Services }) {
       </Routes>
       {confirmSignOut ? (
         <div className="dialog-backdrop">
-          <div className="panel dialog" role="alertdialog" aria-modal="true" aria-labelledby="signout-warning" onKeyDown={trapTab}>
+          <div className="panel dialog" role="alertdialog" aria-modal="true" aria-labelledby="signout-warning" onKeyDown={escapeOrTrap(() => setConfirmSignOut(false))}>
+            <ReturnFocus />
             <p id="signout-warning">{COPY.signOut.pendingWarning}</p>
             <div className="dialog-buttons">
               {/* Focus starts on the safe choice (D1 rule 12). */}

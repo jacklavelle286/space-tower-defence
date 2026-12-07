@@ -54,7 +54,7 @@ export const PANEL_COPY = {
   stillToSort: "Still to sort", // [PROPOSAL] the tray's name
   notSorted: "not sorted yet", // [PROPOSAL]
   sortObjectName: (name: string, where: string) => `${name}, ${where}`, // [PROPOSAL] "sea, like tree"
-  binDrop: (label: string) => `Put in ${label}`, // [PROPOSAL]
+  binDrop: (label: string, n: number) => `Put in ${n}: ${label}`, // [PROPOSAL]; Phase 68: the badge's number too (WCAG 2.5.3)
   trayDrop: "Back to the start", // [PROPOSAL] sends a lifted object back to the tray
   sortedInto: (name: string, bin: string) => `${name} put in ${bin}.`, // [PROPOSAL]
   backToTray: (name: string) => `${name} is back with the others.`, // [PROPOSAL]

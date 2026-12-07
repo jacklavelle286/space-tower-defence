@@ -106,12 +106,22 @@ export function PictureLibrary({ api, pictures, onChanged, tools = browserTools 
                 else items.current.set(p.id, el);
               }}
               className="library-item"
-              aria-pressed={open === p.id} aria-label={`${p.name} (${STATE_LABEL[p.state]})`} onClick={() => setOpen(open === p.id ? null : p.id)}>
-              {p.url !== undefined ? <img src={p.url} alt="" width={96} height={96} loading="lazy" /> : <span className="thumb empty library-draft">Draft</span>}
-              <span>{p.name}</span>
+              aria-pressed={open === p.id}
+              onClick={() => setOpen(open === p.id ? null : p.id)}
+            >
+              {/* Phase 68 (WCAG 2.5.3): the button's name is its visible text, "moon Draft · Upload Activity picture
+                  (one object)". The spaces keep its parts apart when it is read out. */}
+              {p.url !== undefined ? (
+                <img src={p.url} alt="" width={96} height={96} loading="lazy" />
+              ) : (
+                <span className="thumb empty library-draft" aria-hidden="true">
+                  Draft
+                </span>
+              )}
+              <span>{p.name}</span>{" "}
               <small className={`state state-${p.state.toLowerCase()}`}>
                 {STATE_LABEL[p.state]} · {SOURCE_LABEL[p.source]}
-              </small>
+              </small>{" "}
               <small className="kind-tag">{pictureKindLabel(pictureKindOf(p.kind))}</small>
             </button>
           </li>

@@ -256,10 +256,10 @@ describe("OBJECT_MOVE sort (SORT)", () => {
     const word = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}, `) });
     fireEvent.click(word("sea"));
     expect(word("sea").getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(button(COPY.binDrop("like tree")));
+    fireEvent.click(button(COPY.binDrop("like tree", 1)));
     expect(word("sea").getAttribute("aria-label")).toBe("sea, like tree");
     fireEvent.click(word("head"));
-    fireEvent.click(button(COPY.binDrop("like tree")));
+    fireEvent.click(button(COPY.binDrop("like tree", 1)));
     fireEvent.click(word("head"));
     fireEvent.click(button(COPY.trayDrop));
     expect(word("head").getAttribute("aria-label")).toBe(`head, ${COPY.notSorted}`);
@@ -267,7 +267,7 @@ describe("OBJECT_MOVE sort (SORT)", () => {
     expect(screen.getByText(COPY.moveFirst)).toBeTruthy();
     for (const [name, bin] of [["head", "like bed"], ["dream", "like tree"], ["bread", "like bed"]] as const) {
       fireEvent.click(word(name));
-      fireEvent.click(button(COPY.binDrop(bin)));
+      fireEvent.click(button(COPY.binDrop(bin, bin === "like tree" ? 1 : 2)));
     }
     await clickCheck();
     expect(spy).toHaveBeenLastCalledWith("o1=ee;o2=e;o3=ee;o4=e");
@@ -277,7 +277,7 @@ describe("OBJECT_MOVE sort (SORT)", () => {
   it("mouse only: a click in the big box under a bin's name drops the lifted word there", () => {
     render(<Harness activity={SORT} />);
     const word = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}, `) });
-    const box = (bin: string) => button(COPY.binDrop(bin)).closest(".lp-bin")!.querySelector(".lp-bin-objects")!;
+    const box = (bin: string) => button(COPY.binDrop(bin, bin === "like tree" ? 1 : 2)).closest(".lp-bin")!.querySelector(".lp-bin-objects")!;
     fireEvent.click(box("like bed")); // nothing lifted: nothing happens
     expect(word("head").getAttribute("aria-label")).toBe(`head, ${COPY.notSorted}`);
     fireEvent.click(word("head"));
@@ -290,9 +290,9 @@ describe("OBJECT_MOVE sort (SORT)", () => {
     render(<Harness activity={SORT} onCheckSpy={spy} />);
     tabTo((el) => el.getAttribute("aria-label")?.startsWith("sea") ?? false);
     press("Enter"); // lift sea
-    expect(focusedName()).toBe(COPY.binDrop("like tree"));
+    expect(focusedName()).toBe(COPY.binDrop("like tree", 1));
     press("ArrowRight");
-    expect(focusedName()).toBe(COPY.binDrop("like bed"));
+    expect(focusedName()).toBe(COPY.binDrop("like bed", 2));
     press("ArrowLeft");
     press("Enter"); // drop in like tree
     expect(focusedName()).toBe("sea, like tree");

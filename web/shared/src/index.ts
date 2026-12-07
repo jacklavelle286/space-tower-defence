@@ -2,7 +2,7 @@
 // so the admin build stays small.
 export { LIMITS, type Limits } from "./limits";
 export { bandName, bandRangeName, yearName } from "./schoolYears";
-export { tabbable, trapTab } from "./focusTrap";
+export { escapeOrTrap, ReturnFocus, tabbable, trapTab } from "./focusTrap";
 export { TOPICS, TOPICS_VERSION, topicById, type Topic } from "./topics";
 export {
   canonicalise,

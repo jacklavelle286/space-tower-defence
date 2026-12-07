@@ -18,7 +18,7 @@
 //   attempts as they were when Check was pressed, so the result is never shown before it is saved.
 // - Nothing here uses up a try except `onCheck`: Play, a sound that fails, choosing, moving, typing, and Check on an
 //   incomplete answer never do (D6.2, AC-22).
-import { trapTab } from "../focusTrap";
+import { ReturnFocus, trapTab } from "../focusTrap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClipAvailability } from "../audio/useClip";
 import type { PlayState } from "../audio/clipPlayer";
@@ -440,6 +440,7 @@ export function LearningPanel({
         aria-labelledby={headingId}
         onKeyDown={trapTab}
       >
+        <ReturnFocus />
         <h2
           className="lp-heading lp-reading"
           id={headingId}

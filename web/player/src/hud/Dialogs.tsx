@@ -1,6 +1,8 @@
 // The battlefield's dialogs (Phase 31, D5.4): focus trapped inside, the safe choice focused first, Esc is the safe
 // choice, the destructive button never the default. aria-modal marks them, so useBattlefieldKeys stands down while one
-// is open. Opening one during a wave pauses the battle (C2.1); it stays paused until Resume.
+// is open. Opening one during a wave pauses the battle (C2.1); it stays paused until Resume. Closing one gives the
+// focus back to what had it (Phase 68).
+import { ReturnFocus } from "@scd/shared";
 import { useEffect, useRef, type ReactNode } from "react";
 
 function Modal({ label, onEscape, children }: { label: string; onEscape: () => void; children: ReactNode }) {
@@ -34,6 +36,7 @@ function Modal({ label, onEscape, children }: { label: string; onEscape: () => v
           }
         }}
       >
+        <ReturnFocus />
         {children}
       </div>
     </div>

@@ -71,6 +71,47 @@ jobs:
         working-directory: .
         run: python3 scripts/scan_dist.py web/player/dist web/admin/dist
 
+  a11y:
+    # Phase 68 (M6-03): the keyboard-only journeys and axe scans (web/player/e2e/local; docs/validation/
+    # phase-68-keyboard.md) against the player and admin development servers: fake sign-in, in-memory API, no account,
+    # no AWS. Chrome is the one already on the runner (the config's channel "chrome"), so nothing is downloaded.
+    name: a11y (keyboard journeys, axe)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install (exact lockfile)
+        run: npm ci
+
+      - name: Keyboard journeys and axe
+        working-directory: web/player
+        run: npx playwright test -c playwright.local.config.ts
+
+      # One line per scanned screen, moderate and minor findings included (the record the validation page quotes); on a
+      # failure, the screenshots too (the game screen with a made-up dev player, nothing personal).
+      - name: Keep the axe record
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: a11y-results
+          path: web/player/test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+
   repo:
     name: repo (terraform fmt and tests, simulator self-test)
     runs-on: ubuntu-24.04

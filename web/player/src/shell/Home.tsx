@@ -1,4 +1,4 @@
-import { bandName, type Difficulty, type Me, type Planets, trapTab, type WaveSetEntry, yearName } from "@scd/shared";
+import { bandName, type Difficulty, type Me, type Planets, escapeOrTrap, ReturnFocus, type WaveSetEntry, yearName } from "@scd/shared";
 import { useEffect, useRef, useState } from "react";
 import { COPY } from "../copy/en-GB";
 import type { PlayerApi } from "../api/playerApi";
@@ -332,7 +332,8 @@ export function Home({
 
       {asking !== null && easyBand !== null && hardBand !== null ? (
         <div className="dialog-backdrop">
-          <div className="panel dialog" role="dialog" aria-modal="true" aria-labelledby="how-hard" onKeyDown={trapTab}>
+          <div className="panel dialog" role="dialog" aria-modal="true" aria-labelledby="how-hard" onKeyDown={escapeOrTrap(() => setAsking(null))}>
+            <ReturnFocus />
             <h2 id="how-hard">{COPY.home.howHard}</h2>
             <div className="dialog-buttons difficulty-buttons">
               <button
@@ -368,9 +369,10 @@ export function Home({
 
       {yearDraft !== undefined ? (
         <div className="dialog-backdrop">
-          <div className="panel dialog" role="dialog" aria-modal="true" aria-labelledby="choose-year" onKeyDown={trapTab}>
+          <div className="panel dialog" role="dialog" aria-modal="true" aria-labelledby="choose-year" onKeyDown={escapeOrTrap(() => setYearDraft(undefined))}>
+            <ReturnFocus />
             <h2 id="choose-year">{COPY.home.chooseYearHeading}</h2>
-            <SchoolYearPicker name="home-year" value={yearDraft} onChange={setYearDraft} />
+            <SchoolYearPicker name="home-year" value={yearDraft} onChange={setYearDraft} labelledBy="choose-year" autoFocus />
             {yearFailed ? (
               <p className="notice" role="alert">
                 {COPY.home.yearFailed}
@@ -390,7 +392,8 @@ export function Home({
 
       {takeover !== null ? (
         <div className="dialog-backdrop">
-          <div className="panel dialog" role="alertdialog" aria-modal="true" aria-labelledby="takeover-question" onKeyDown={trapTab}>
+          <div className="panel dialog" role="alertdialog" aria-modal="true" aria-labelledby="takeover-question" onKeyDown={escapeOrTrap(() => setTakeover(null))}>
+            <ReturnFocus />
             <p id="takeover-question">{COPY.run.takeover(takeover.deviceLabel || "another computer")}</p>
             <p className="reason">{COPY.run.takeoverGrownUp}</p>
             <div className="dialog-buttons">

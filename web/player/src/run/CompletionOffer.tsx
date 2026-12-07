@@ -6,7 +6,7 @@
 // expectedRevision is current), then the op goes to R12 stamped with the lease, and the run is read again because the
 // server planned the first endless slots. Finish this game is FINISH_RUN, queued like any op.
 import { sounds } from "../sound/board";
-import { trapTab } from "@scd/shared";
+import { ReturnFocus, trapTab } from "@scd/shared";
 import { useState } from "react";
 import { COPY } from "../copy/en-GB";
 import { PROTOCOL_VERSION } from "../sync/protocol";
@@ -83,6 +83,7 @@ export function CompletionOffer({
   return (
     <div className="lp-backdrop">
       <section className="lp completion" role="dialog" aria-modal="true" aria-labelledby="complete-heading" onKeyDown={trapTab}>
+        <ReturnFocus />
         <h2 className="lp-heading" id="complete-heading">
           {COPY.complete.heading}
         </h2>

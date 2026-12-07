@@ -322,7 +322,7 @@ export function SortArea({ step, labelledBy, value, disabled, onChange }: MoveAr
               type="button"
               className="lp-bin-drop"
               tabIndex={lifted !== null && index === binFocus ? 0 : -1}
-              aria-label={COPY.binDrop(bin.label)}
+              aria-label={COPY.binDrop(bin.label, index + 1)}
               aria-disabled={lifted === null || disabled ? true : undefined}
               ref={(el) => {
                 binButtons.current[index] = el;
@@ -332,7 +332,7 @@ export function SortArea({ step, labelledBy, value, disabled, onChange }: MoveAr
             >
               <span className="lp-badge" aria-hidden="true">
                 {index + 1}
-              </span>
+              </span>{" "}
               <span className="lp-reading lp-bin-label">{bin.label}</span>
             </button>
             <div className="lp-bin-objects">{step.objects.filter((o) => binOf(o.id) === bin.id).map(objectButton)}</div>

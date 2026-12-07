@@ -194,7 +194,7 @@ const SOLVE: Record<string, () => void> = {
       ["bread", "like bed"],
     ] as const) {
       panelButton(new RegExp(`^${word}, `));
-      panelButton(PANEL_COPY.binDrop(bin));
+      panelButton(PANEL_COPY.binDrop(bin, bin === "like tree" ? 1 : 2));
     }
   },
   LETTERS: () => ["c", "a", "t"].forEach((t) => fireEvent.click(within(stage().getByRole("group", { name: PANEL_COPY.tilesLabel })).getByRole("button", { name: t }))),
