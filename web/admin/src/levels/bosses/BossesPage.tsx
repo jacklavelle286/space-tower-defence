@@ -17,7 +17,6 @@ import { ConfirmDialog } from "../../ConfirmDialog";
 import { jobFailureMessage, pollDelay, tidyText } from "../../pictures/messages";
 import { blobToBase64 } from "../../pictures/normalise";
 import { TextFreeTick } from "../../pictures/TextFreeTick";
-import { hrefOf } from "../../routes";
 import { currentRulesetRaw } from "../levelFile";
 import { refusalText } from "../publish/PublishTab";
 import { NumberPick, Tick, WalkPreview, withRetry, type MadeWalk } from "../aliens/AliensPage";
@@ -169,9 +168,6 @@ export function BossesPage({ api, walkTools = browserWalkTools, delay = pollDela
 
   return (
     <section className="aliens-page" aria-labelledby="bosses-heading">
-      <p>
-        <a href={hrefOf({ page: "aliens" })}>Aliens</a>
-      </p>
       <h2 id="bosses-heading">Bosses</h2>
       <p className="muted">
         A boss is a big alien that changes as it gets hurt: each phase can make it faster or armoured, give it bubbles, bubble its friends or let more aliens

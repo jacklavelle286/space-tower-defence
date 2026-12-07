@@ -11,7 +11,8 @@ import { PublishDrafts } from "./pages/PublishDrafts";
 import { BankStatusPage } from "./pages/BankStatusPage";
 import { PicturesPage } from "./pages/PicturesPage";
 import { SpeechPage } from "./pages/SpeechPage";
-import { parseRoute, SECTIONS, sectionOf, type Route } from "./routes";
+import { parseRoute, type Route } from "./routes";
+import { Sidebar } from "./Sidebar";
 import { Loading } from "@scd/shared/spinner";
 
 // The level designer (Gate M) loads on demand: game-core, the design rules and the map art stay out of the rest of the
@@ -188,34 +189,11 @@ export function App() {
     );
   }
 
-  const section = sectionOf(route);
   // Layout (owner's choice, 2026-11-16, "Mission control"): the header is the night-blue sidebar (a top bar on narrow
   // screens); the offline banner and the page sit beside it.
   return (
     <div className="shell">
-      <header className="top">
-        <strong className="logo">
-          Colony Admin
-          <small>Space Colony Defence</small>
-        </strong>
-        <nav aria-label="Admin pages">
-          <ul>
-            {SECTIONS.map((item) => (
-              <li key={item.section}>
-                <a href={item.href} aria-current={item.section === section ? "page" : undefined}>
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <span className="who">
-          {session.claims.username}
-          <button type="button" onClick={() => signOut(config)}>
-            Sign out
-          </button>
-        </span>
-      </header>
+      <Sidebar route={route} username={session.claims.username} onSignOut={() => signOut(config)} />
       <div className="content">
         {banner}
         <main className="page">

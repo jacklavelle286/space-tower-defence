@@ -294,9 +294,9 @@ button[aria-pressed="true"]:focus-visible:not(.preview-stage *) {
   align-self: start;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   height: 100vh;
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-4) var(--space-4);
   background:
     radial-gradient(circle at 20% 12%, rgb(255 216 107 / 10%) 0 1.5px, transparent 2px) 0 0 / 46px 46px,
     radial-gradient(circle at 70% 60%, rgb(255 244 214 / 12%) 0 1px, transparent 1.5px) 0 0 / 31px 31px,
@@ -327,12 +327,29 @@ button[aria-pressed="true"]:focus-visible:not(.preview-stage *) {
   opacity: 0.85;
 }
 
+/* The links in three groups by job (2026-12-07), each under a small gold heading. */
+.top nav {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.top .nav-heading {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
 /* The link pills reach into the sidebar gutter so their text lines up with the logo and the account (border 2px +
    padding 12px = 14px). */
 .top nav ul {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   list-style: none;
   margin: 0 -14px;
   padding: 0;
@@ -342,7 +359,7 @@ button[aria-pressed="true"]:focus-visible:not(.preview-stage *) {
    fill and a marker bar, not colour alone: the bar and the bold weight change shape too). */
 .top nav a {
   display: block;
-  padding: 9px 12px;
+  padding: 5px 12px;
   border: 2px solid transparent;
   border-radius: var(--radius);
   color: var(--sidebar-ink);
@@ -443,6 +460,21 @@ button[aria-pressed="true"]:focus-visible:not(.preview-stage *) {
     grid-column: 1 / -1;
     grid-row: 2;
     min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  /* A group's heading sits before its links on the same row. */
+  .top .nav-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .top .nav-heading {
+    margin: 0;
   }
 
   /* The links wrap onto a second row when they do not fit, so none is cut off out of sight. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hrefOf, parseRoute, sectionOf, SECTIONS, type Route } from "./routes";
+import { hrefOf, NAV, navKeyOf, parseRoute, type Route } from "./routes";
 
 describe("hash routes", () => {
   it.each<[string, Route]>([
@@ -48,9 +48,14 @@ describe("hash routes", () => {
     for (const route of routes) expect(parseRoute(hrefOf(route))).toEqual(route);
   });
 
-  it("puts an activity page under the Activities tab, and every tab has a page", () => {
-    expect(sectionOf({ page: "activity", id: "ph-0102" })).toBe("activities");
-    expect(sectionOf({ page: "new" })).toBe("activities");
-    for (const item of SECTIONS) expect(sectionOf(parseRoute(item.href))).toBe(item.section);
+  it("lights the list an edited activity or map belongs to, and every sidebar link opens its own page", () => {
+    expect(navKeyOf({ page: "activity", id: "ph-0102" })).toBe("activities");
+    expect(navKeyOf({ page: "level", id: "zigzag" })).toBe("levels");
+    expect(navKeyOf({ page: "new" })).toBe("new");
+    const items = NAV.flatMap((g) => g.items);
+    for (const item of items) expect(navKeyOf(parseRoute(item.href))).toBe(item.key);
+    // Every page of the admin is in the sidebar, once.
+    expect(new Set(items.map((i) => i.key)).size).toBe(items.length);
+    expect(items).toHaveLength(12);
   });
 });

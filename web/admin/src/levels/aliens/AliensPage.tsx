@@ -17,7 +17,6 @@ import { ConfirmDialog } from "../../ConfirmDialog";
 import { jobFailureMessage, pollDelay, tidyText } from "../../pictures/messages";
 import { blobToBase64 } from "../../pictures/normalise";
 import { TextFreeTick } from "../../pictures/TextFreeTick";
-import { hrefOf } from "../../routes";
 import { refusalText } from "../publish/PublishTab";
 import { browserWalkTools, makeWalk, partsText, WalkError, type Walk, type WalkTools } from "./walk";
 import "../levels.css";
@@ -196,9 +195,6 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
 
   return (
     <section className="aliens-page" aria-labelledby="aliens-heading">
-      <p>
-        <a href={hrefOf({ page: "levels" })}>Maps</a> · <a href={hrefOf({ page: "bosses" })}>Bosses</a> · <a href={hrefOf({ page: "astronauts" })}>Astronauts</a>
-      </p>
       <h2 id="aliens-heading">Aliens</h2>
       <p className="muted">
         A made alien is a plain alien (no special powers): it walks, has health, a speed, the damage it does if it reaches the colony and the credits it

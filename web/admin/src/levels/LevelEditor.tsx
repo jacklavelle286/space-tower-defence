@@ -469,7 +469,7 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
     return (
       <section>
         <p>
-          <a href={hrefOf({ page: "levels" })}>Levels</a>
+          <a href={hrefOf({ page: "levels" })}>Maps</a>
         </p>
         <div role="status">
           {message === null ? (
@@ -502,7 +502,7 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
   return (
     <section className="level-editor">
       <p>
-        <a href={hrefOf({ page: "levels" })}>Levels</a> / {level.name}
+        <a href={hrefOf({ page: "levels" })}>Maps</a> / {level.name}
         <span className="muted">
           {" "}
           · checked against {baseVersion ?? liveBase().version}

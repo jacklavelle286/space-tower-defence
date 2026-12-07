@@ -93,20 +93,70 @@ export function hrefOf(route: Route): string {
   }
 }
 
-/** The navigation tab a route belongs to. */
-export type Section = "activities" | "speech" | "pictures" | "levels" | "aliens" | "bank";
+/**
+ * The sidebar (owner, 2026-12-07: "sort out the navigation on the side bar, as it's not very intuitive"). Every page
+ * has its own link, grouped by the job: the questions children answer, the sound and pictures they use, and the game.
+ * Before, six links reached fourteen pages: New activity, AI drafts and Publish drafts were buttons on Activities,
+ * Bosses and Astronauts small links on Aliens (whose link they lit up), and Versions a link inside a level's Publish tab.
+ */
+export type NavKey =
+  | "activities"
+  | "new"
+  | "drafts"
+  | "publish"
+  | "bank"
+  | "speech"
+  | "pictures"
+  | "levels"
+  | "versions"
+  | "aliens"
+  | "bosses"
+  | "astronauts";
 
-export function sectionOf(route: Route): Section {
-  if (route.page === "activity" || route.page === "new" || route.page === "drafts" || route.page === "publish") return "activities";
-  if (route.page === "bosses" || route.page === "astronauts") return "aliens";
-  return route.page === "level" || route.page === "versions" ? "levels" : route.page;
+export interface NavItem {
+  readonly key: NavKey;
+  readonly label: string;
+  readonly href: string;
 }
 
-export const SECTIONS: readonly { readonly section: Section; readonly label: string; readonly href: string }[] = [
-  { section: "activities", label: "Activities", href: "#activities" },
-  { section: "speech", label: "Speech", href: "#speech" },
-  { section: "pictures", label: "Pictures", href: "#pictures" },
-  { section: "levels", label: "Maps", href: "#levels" }, // LD22: maps instead of planets
-  { section: "aliens", label: "Aliens", href: "#aliens" }, // owner 2026-12-05: its own tab (made aliens, and bosses from AB4)
-  { section: "bank", label: "Bank status", href: "#bank" },
+export interface NavGroup {
+  readonly heading: string;
+  readonly items: readonly NavItem[];
+}
+
+export const NAV: readonly NavGroup[] = [
+  {
+    heading: "Questions",
+    items: [
+      { key: "activities", label: "Activities", href: hrefOf({ page: "activities" }) },
+      { key: "new", label: "New activity", href: hrefOf({ page: "new" }) },
+      { key: "drafts", label: "Draft with AI", href: hrefOf({ page: "drafts" }) }, // YG3
+      { key: "publish", label: "Review and publish", href: hrefOf({ page: "publish" }) }, // YG3
+      { key: "bank", label: "Bank status", href: hrefOf({ page: "bank" }) },
+    ],
+  },
+  {
+    heading: "Sound and pictures",
+    items: [
+      { key: "speech", label: "Speech", href: hrefOf({ page: "speech", id: null }) },
+      { key: "pictures", label: "Pictures", href: hrefOf({ page: "pictures", tab: "upload" }) },
+    ],
+  },
+  {
+    heading: "The game",
+    items: [
+      { key: "levels", label: "Maps", href: hrefOf({ page: "levels" }) }, // LD22: maps instead of planets
+      { key: "versions", label: "Versions", href: hrefOf({ page: "versions" }) },
+      { key: "aliens", label: "Aliens", href: hrefOf({ page: "aliens" }) },
+      { key: "bosses", label: "Bosses", href: hrefOf({ page: "bosses" }) }, // AB4
+      { key: "astronauts", label: "Astronauts", href: hrefOf({ page: "astronauts" }) }, // AS3
+    ],
+  },
 ];
+
+/** The sidebar link a route lights up: its own, or for an activity or a map being edited, the list it came from. */
+export function navKeyOf(route: Route): NavKey {
+  if (route.page === "activity") return "activities";
+  if (route.page === "level") return "levels";
+  return route.page;
+}

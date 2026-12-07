@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { describeError, ApiError, type AdminApi, type GameData, type WaveSetState } from "../../api";
 import { ConfirmDialog } from "../../ConfirmDialog";
-import { hrefOf } from "../../routes";
 import "../levels.css";
 import { diffPlanets, diffText, type DiffLine } from "./diff";
 import { refusalText } from "./PublishTab";
@@ -106,9 +105,6 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
 
   return (
     <section className="versions-page" aria-labelledby="versions-heading">
-      <p>
-        <a href={hrefOf({ page: "levels" })}>Levels</a>
-      </p>
       <h2 id="versions-heading">Versions</h2>
       <p className="muted">
         Live for new games:{" "}

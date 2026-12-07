@@ -29,7 +29,6 @@ import { ConfirmDialog } from "../../ConfirmDialog";
 import { jobFailureMessage, pollDelay, tidyText } from "../../pictures/messages";
 import { blobToBase64 } from "../../pictures/normalise";
 import { TextFreeTick } from "../../pictures/TextFreeTick";
-import { hrefOf } from "../../routes";
 import { refusalText } from "../publish/PublishTab";
 import { NumberPick, Tick, WalkPreview, withRetry } from "../aliens/AliensPage";
 import { browserWalkTools, WalkError, type WalkTools } from "../aliens/walk";
@@ -176,9 +175,6 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
 
   return (
     <section className="aliens-page" aria-labelledby="astronauts-heading">
-      <p>
-        <a href={hrefOf({ page: "aliens" })}>Aliens</a> · <a href={hrefOf({ page: "bosses" })}>Bosses</a>
-      </p>
       <h2 id="astronauts-heading">Astronauts</h2>
       <p className="muted">
         A made astronaut does one of the five things the six do, with three levels. Its numbers stay inside the six&apos;s, and no level may be better value for
