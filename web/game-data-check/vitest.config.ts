@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { TAGS } from "../vitest.tags";
+import { TAGS } from "../vitest.tags.ts";
 
 export default defineConfig({
   test: {

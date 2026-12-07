@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { TAGS } from "./vitest.tags";
+import { TAGS } from "./vitest.tags.ts";
 
 // Every package's tests in one run (owner ask 2026-12-07: the tests took about 80 s): one pool of workers for all five,
 // so the player's and admin's tests run beside the game engine's long ones instead of after them. Each package keeps

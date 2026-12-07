@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { TAGS } from "../vitest.tags";
+import { TAGS } from "../vitest.tags.ts";
 
 // Node by default for the player's pure parts (bridge throttle, layout, asset table, queue). Component tests opt into
 // jsdom with a `// @vitest-environment jsdom` first line and use React Testing Library. The real Phaser game is never

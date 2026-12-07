@@ -57,6 +57,7 @@ The art is hand-drawn SVG made in this repository, rendered to PNG by [tools/art
 | [art/STYLE.md](../art/STYLE.md) | The SVG drawing rules every asset follows |
 | [art/asset-catalogue.json](art/asset-catalogue.json) | Every asset: id, sizes, frames, paths |
 | [art/gallery.html](art/gallery.html) | Browsable gallery of the rendered assets (open locally) |
+| [art/not-shown-yet.md](art/not-shown-yet.md) | Drawn art the game does not show yet, and planned art not drawn, each with its reason (Phase 66c) |
 | [art/chatgpt-asset-prompts.md](art/chatgpt-asset-prompts.md) | **Historical.** The ChatGPT prompt pack, not used: the art was drawn in-repo instead. STYLE.md still builds on its style bible (section 2) |
 | [art/single-conversation-sequence.md](art/single-conversation-sequence.md) | **Historical.** Running order for the ChatGPT route, not used |
 

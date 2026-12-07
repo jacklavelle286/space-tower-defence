@@ -1,6 +1,7 @@
 {
   "name": "space-colony-defence-web",
   "private": true,
+  "type": "module",
   "description": "Front-end workspaces: game-core (pure rules), shared (React learning panel, API types), player and admin apps.",
   "workspaces": [
     "game-core",

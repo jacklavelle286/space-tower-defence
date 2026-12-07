@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, searchForWorkspaceRoot, type Connect, type Plugin } from "vite";
-import { assetHashes } from "./assetHashes";
+import { assetHashes } from "./assetHashes.ts";
 
 /** The repository's game-data/ folder (spine S5.1), published by the release under /game-data/. */
 const GAME_DATA_DIR = resolve(import.meta.dirname, "..", "..", "game-data");
