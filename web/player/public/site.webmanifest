@@ -1,0 +1,15 @@
+{
+  "name": "Space Colony Defence",
+  "short_name": "Space Colony",
+  "description": "Defend the space colony, and learn on the way.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141633",
+  "theme_color": "#141633",
+  "icons": [
+    { "src": "/assets/ui/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/ui/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/ui/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

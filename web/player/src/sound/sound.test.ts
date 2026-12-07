@@ -1,6 +1,7 @@
 // The combat sounds (Phase 66; D10.10): the 25 recipes, and when the board plays one.
 import { describe, expect, it } from "vitest";
 import { loadSettings, SoundBoard, type AudioLike } from "./board";
+import { choiceClicks, SOL_SOUND_AFTER_MS } from "./cues";
 import { classSound, lengthOf, RECIPES, SOUND_IDS } from "./recipes";
 
 /** Records what would sound; time moves only when the test says. */
@@ -67,5 +68,45 @@ describe("SoundBoard", () => {
     expect(loadSettings({ getItem: () => JSON.stringify({ volume: 0.3, muted: true }) })).toEqual({ volume: 0.3, muted: true });
     expect(loadSettings({ getItem: () => "{nope" })).toEqual({ volume: 0.6, muted: false });
     expect(loadSettings({ getItem: () => JSON.stringify({ volume: 7 }) }).volume).toBe(0.6);
+  });
+});
+
+// The player's own code (not its tests), to find where each sound is played.
+const SOURCES = import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+describe("every sound plays somewhere (Phase 66b)", () => {
+  it("each of the 25 is named where it plays; the shooters' through classSound", () => {
+    // recipes.ts lists every id, so it is left out of the search.
+    const code = Object.entries(SOURCES)
+      .filter(([path]) => !path.endsWith("/recipes.ts"))
+      .map(([, text]) => text)
+      .join("\n");
+    // Nova, Pip, Juno and Orion sound with each shot (classSound in BattleScene). Mira and Sol never shoot, so theirs
+    // are played by name: Mira's on a shield pulse, Sol's once a wave (cues.ts).
+    const byShot = new Set(["sfx-nova", "sfx-pip", "sfx-juno", "sfx-orion"]);
+    expect(code).toContain("classSound(");
+    expect(SOUND_IDS.filter((id) => !byShot.has(id) && !code.includes(`"${id}"`))).toEqual([]);
+  });
+});
+
+describe("cues", () => {
+  const none = { armed: null, pad: null };
+
+  it("clicks when a shop card or a pad is newly chosen", () => {
+    expect(choiceClicks(none, { armed: "nova", pad: null })).toBe(true);
+    expect(choiceClicks(none, { armed: null, pad: "p01" })).toBe(true);
+    expect(choiceClicks({ armed: "nova", pad: null }, { armed: "pip", pad: null })).toBe(true); // another card
+    expect(choiceClicks({ armed: null, pad: "p01" }, { armed: null, pad: "p02" })).toBe(true); // another pad
+    expect(choiceClicks({ armed: null, pad: "p01" }, { armed: "nova", pad: null })).toBe(true); // a card after a pad
+  });
+
+  it("is silent when a card or pad is put down, or a card is placed", () => {
+    expect(choiceClicks({ armed: "nova", pad: null }, none)).toBe(false); // put down, or placed (the place sound plays)
+    expect(choiceClicks({ armed: null, pad: "p01" }, none)).toBe(false);
+    expect(choiceClicks({ armed: "nova", pad: null }, { armed: "nova", pad: null })).toBe(false); // no change
+  });
+
+  it("holds Sol's sound back past the wave-start chime", () => {
+    expect(SOL_SOUND_AFTER_MS / 1000).toBeGreaterThan(lengthOf("sfx-wave-start"));
   });
 });

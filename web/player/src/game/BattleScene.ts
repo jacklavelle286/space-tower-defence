@@ -24,6 +24,7 @@
 // that class's range; a Comet Burst being aimed shows its ring on the route, and a press on the canvas drops it on
 // the route point nearest the press (C10; the bridge pauses the battle while aiming, C2.1).
 // Gate M (LD2): a map's own backdrop and decorations (mapArt.ts), each skipped if its file fails to load.
+// Phase 66b: a newly chosen shop card or pad clicks, and Sol (which never shoots) sounds once a wave (sound/cues.ts).
 import { UNITS_PER_TILE, buffSourceAt, configTwin, routePoint, type AlienState, type Battle, type BattleEvent } from "@scd/game-core";
 import { REPO_ART, type ArtBinding } from "@scd/shared/manifest";
 import { GameObjects, Loader, Scene, type Input } from "phaser";
@@ -54,6 +55,7 @@ import {
 } from "./assets";
 import type { GameBridge } from "./GameBridge";
 import { sounds } from "../sound/board";
+import { choiceClicks, SOL_SOUND_AFTER_MS, type Choice } from "../sound/cues";
 import { classSound } from "../sound/recipes";
 import { nearestProgress } from "../hud/padNav";
 import { pressedOnCanvas } from "./pointer";
@@ -192,6 +194,10 @@ export class BattleScene extends Scene {
   #dome: GameObjects.Sprite | null = null;
   /** The battle status last frame, for the wave start and clear sounds. */
   #status: Battle["status"] | null = null;
+  /** The card and pad chosen at the last frame: a new choice clicks (Phase 66b, cues.ts). */
+  #choice: Choice = { armed: null, pad: null };
+  /** The scene time from which the wave's first Sol beacon sounds sfx-sol; null once played, or outside a wave. */
+  #solSoundFrom: number | null = null;
   #domeShield = 0;
   #range: GameObjects.Graphics | null = null;
   /** The Comet Burst aiming ring (Phase 31; its drawn art from Phase 65f). */
@@ -389,6 +395,7 @@ export class BattleScene extends Scene {
     // Nova fires every 0.3 s at level 2, and her 0.5 s action would restart before it ends (Phase 65b).
     this.anims.globalTimeScale = this.#bridge.speed;
     this.#drawPads(battle);
+    this.#clickOnChoice();
     const lit = lampLit(this.time.now);
     for (const lamp of this.#lamps) lamp.image.setTexture(lit ? lamp.lit : lamp.dark);
     if (battle === null) return;
@@ -397,10 +404,21 @@ export class BattleScene extends Scene {
     this.#drawColony(battle);
     if (battle.status !== this.#status) {
       if (battle.status === "IN_WAVE" && this.#status === "PREP") sounds.play("sfx-wave-start");
+      this.#solSoundFrom = battle.status === "IN_WAVE" ? this.time.now + SOL_SOUND_AFTER_MS : null;
       if (battle.status === "CLEARED" && this.#status === "IN_WAVE") sounds.play("sfx-wave-clear");
       this.#status = battle.status;
     }
     for (const event of this.#bridge.takeSceneEvents()) this.#effect(event);
+  }
+
+  /** sfx-click when a shop card or a pad is newly chosen, however it was chosen (pointer, key, pad button). */
+  #clickOnChoice(): void {
+    const armed = this.#bridge.armed;
+    const pad = this.#bridge.selectedPad;
+    if (armed === this.#choice.armed && pad === this.#choice.pad) return;
+    const choice = { armed, pad };
+    if (choiceClicks(this.#choice, choice)) sounds.play("sfx-click");
+    this.#choice = choice;
   }
 
   /** A new wave's battle: tower sprites go, alien views return to the pool; the next sync rebuilds from the new state. */
@@ -525,6 +543,11 @@ export class BattleScene extends Scene {
         view.nextBeacon = now + SOL_BEACON_MS / this.#bridge.speed;
         const across = cls === undefined ? null : beaconAcross(cls, tower.level);
         if (across !== null) this.#playOnce(AFTER_M1_ART.solBeacon, x, y - 8, 8.5, groundRing(across));
+        // Sol's own sound, once a wave, on its first pulse after the wave-start chime (Phase 66b, cues.ts).
+        if (this.#solSoundFrom !== null && now >= this.#solSoundFrom) {
+          sounds.play("sfx-sol");
+          this.#solSoundFrom = null;
+        }
         view.sprite.play(this.#b(art.attack).id).chain(this.#b(art.idle).id);
       }
       const shot = tower.lastShotAt;
