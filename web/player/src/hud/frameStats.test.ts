@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameStats } from "./frameStats";
+import { frameStats, recordsFrames } from "./frameStats";
 
 describe("frameStats (Phase 34, AC-42)", () => {
   it("a steady 60 Hz run: 60 fps every way", () => {
@@ -24,5 +24,21 @@ describe("frameStats (Phase 34, AC-42)", () => {
   it("nothing recorded, nothing to say; nonsense deltas are ignored", () => {
     expect(frameStats([])).toBeNull();
     expect(frameStats([0, -5, Number.NaN])).toBeNull();
+  });
+});
+
+describe("recordsFrames (Phase 67)", () => {
+  const moving = { battle: "IN_WAVE", paused: false, aiming: null, announcing: null };
+
+  it("counts frames only while the wave moves", () => {
+    expect(recordsFrames(moving)).toBe(true);
+    expect(recordsFrames({ ...moving, battle: "PREP" })).toBe(false);
+    expect(recordsFrames({ ...moving, battle: "CLEARED" })).toBe(false);
+  });
+
+  it("not while the battle is held: paused, aiming a power, or a new alien's card open", () => {
+    expect(recordsFrames({ ...moving, paused: true })).toBe(false);
+    expect(recordsFrames({ ...moving, aiming: "comet-burst" })).toBe(false);
+    expect(recordsFrames({ ...moving, announcing: "guard" })).toBe(false);
   });
 });

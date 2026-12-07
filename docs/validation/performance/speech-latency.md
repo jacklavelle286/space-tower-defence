@@ -6,6 +6,11 @@ numbers is a **measured engineering goal, not a service guarantee** [PROPOSAL].
 
 Status: **template, not yet measured**. Every number below is **[UNVERIFIED]** until the owner records it.
 
+**Phase 67 (M6-02), 2026-12-07:** this has never been measured, so Phase 67's "re-measure" is the first measurement.
+Run it after the next release, so the timing is of the live speech path. Cases (b) and (c) come from the automated
+journey below (ten presses), and (a) is timed by hand. Paste the printed `press N:` lines to Claude, who fills in the
+table and proposes the target.
+
 ## The three cases
 
 | Case | What is timed | When it happens |

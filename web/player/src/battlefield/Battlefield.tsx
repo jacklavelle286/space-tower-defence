@@ -31,9 +31,11 @@ export interface BattlefieldProps {
   readonly children: ReactNode;
   /** Called once the bridge exists (the run screen needs it for Save and exit), and with null when it goes. */
   readonly onBridge?: (bridge: GameBridge | null) => void;
+  /** Hold the wave on a new alien's card (default). Off only for the local slice's frame measurement (?perf=1, Phase 67). */
+  readonly announceNewAliens?: boolean;
 }
 
-export function Battlefield({ data, waveSetId, run, seed, speed, children, onBridge }: BattlefieldProps) {
+export function Battlefield({ data, waveSetId, run, seed, speed, children, onBridge, announceNewAliens = true }: BattlefieldProps) {
   const container = useRef<HTMLDivElement>(null);
   const config = useMemo(() => compileBattleConfig(data.ruleset, data.planet, waveSetId), [data, waveSetId]);
   const [bridge, setBridge] = useState<GameBridge | null>(null);
@@ -41,7 +43,7 @@ export function Battlefield({ data, waveSetId, run, seed, speed, children, onBri
   useEffect(() => {
     const parent = container.current;
     if (!parent) return;
-    const created = new GameBridge(config, run, seed);
+    const created = new GameBridge(config, run, seed, { announceNewAliens });
     created.setSpeed(speed);
     // Created inside the effect and destroyed in its cleanup (React StrictMode mounts twice in development).
     const game = new Game({
@@ -71,7 +73,7 @@ export function Battlefield({ data, waveSetId, run, seed, speed, children, onBri
       setBridge(null);
       onBridge?.(null);
     };
-  }, [config, data.art, run, seed, speed, onBridge]);
+  }, [config, data.art, run, seed, speed, onBridge, announceNewAliens]);
 
   return (
     <div className="bf">

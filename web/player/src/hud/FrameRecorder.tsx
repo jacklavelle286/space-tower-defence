@@ -1,10 +1,10 @@
 // The frame-time recorder (Phase 34, C14 / I.3 AC-42; /play/local?perf=1): times every rendered frame while a wave is
-// running (not paused, not aiming), and when the wave ends shows the frame rates for that wave with a Copy button that
+// running (not paused, not aiming, no new-alien card), and when the wave ends shows the frame rates for that wave with a Copy button that
 // puts the record (figures, device details, scenario) on the clipboard for docs/validation/performance/. It measures
 // the browser's frames (requestAnimationFrame), which is what the child sees; the simulation's ticks are fixed (C2.1).
 import { useEffect, useRef, useState } from "react";
 import type { HudState } from "../game/GameBridge";
-import { frameStats, type FrameStats } from "./frameStats";
+import { frameStats, recordsFrames, type FrameStats } from "./frameStats";
 
 interface Result {
   readonly wave: number;
@@ -39,7 +39,7 @@ export function FrameRecorder({ hud }: { hud: HudState }) {
   }, []);
 
   useEffect(() => {
-    const live = hud.battle === "IN_WAVE" && !hud.paused && hud.aiming === null;
+    const live = recordsFrames({ battle: hud.battle, paused: hud.paused, aiming: hud.aiming, announcing: hud.announcing });
     running.current = live;
     if (live && recordingWave.current === null) recordingWave.current = latest.current.wave;
     if (hud.battle === "CLEARED" || hud.battle === "DEFEATED") {
@@ -52,9 +52,9 @@ export function FrameRecorder({ hud }: { hud: HudState }) {
         setResults((old) => [...old, { wave, outcome: battle ?? "", speed, stats }]);
       }
     }
-  }, [hud.battle, hud.paused, hud.aiming]);
+  }, [hud.battle, hud.paused, hud.aiming, hud.announcing]);
 
-  const recording = hud.battle === "IN_WAVE" && !hud.paused && hud.aiming === null;
+  const recording = recordsFrames(hud);
   const copy = async () => {
     const record = {
       when: new Date().toISOString(),

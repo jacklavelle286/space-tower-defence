@@ -8,6 +8,9 @@ ADR that amends C14.
 
 Status: **first measurement recorded** (owner, 2026-11-17; one run of each scenario). Target: [ADR-0035](../../decisions/0035-ac42-performance-target.md).
 
+**Phase 67 (M6-02), 2026-12-07: the re-measure with the final art and sound.** Use the
+[Phase 67 procedure](#phase-67-re-measure-final-art-and-sound) below, not the Phase 34 one.
+
 ## Procedure (about 15 minutes, on the children's laptop)
 
 1. On the children's laptop, in the repository: `nvm use`, then
@@ -48,3 +51,71 @@ React commits during combat stay at 10 per second or fewer: proven by test (web/
 
 Claude writes the AC-42 target into an ADR from these figures: the target is the measured 1%-low with a stated margin, so
 Phase 67 can check that art and sound did not push the busiest waves below it.
+
+## Phase 67 re-measure: final art and sound
+
+This is the same machine, browser and scenes as Phase 34, now with Phases 64 to 66's art, effects and sounds. The
+targets ([ADR-0035](../../decisions/0035-ac42-performance-target.md)) are all at 2x:
+
+| Scenario | Target | Phase 34 |
+|---|---|---|
+| (a) wave 37, weak board | 1%-low **≥ 55 fps** and average **≥ 58 fps** | 1%-low 59.5, average 60.0 |
+| (b) the stress scene | 1%-low **≥ 45 fps** | 1%-low 53.0, average 59.9 |
+
+**What changed since the Phase 34 steps (Claude, 2026-12-07) [VERIFIED]:**
+- **No `ruleset=r3`.** The pages now use the live ruleset (r4), so the measurement is of the game the children play.
+  Wave 37's aliens are the same in the live campaign (luna-1-c2) as in the simulator's wave 37.
+- **No "New alien!" cards on the measuring page.** Phase 66 added cards that hold a wave while a new alien is
+  introduced. Phase 34's frame recorder didn't know about them and kept counting while the wave was held. Now the
+  recorder skips any held time, and `perf=1` turns the cards off, so each wave runs straight through.
+- **A dry run on Claude's machine:** both scenes ran with no errors.
+  - (a) lasted 23.2 s and ended in defeat; Phase 34's run lasted 23.8 s.
+  - (b) cleared in 15.5 s.
+  - Average 16 to 17 fps, in headless Chrome with no graphics card. That doesn't count for the target. It's in
+    the same range as Phase 34's headless 15 to 21 fps, so there's no sign of a large slowdown.
+
+### Steps (about 20 minutes, on the children's laptop)
+
+1. **Get the current game onto the laptop.** In the repository, run:
+   ```sh
+   git fetch origin && git checkout family && git pull
+   nvm use
+   npm ci --prefix web
+   npm run build:perf -w player --prefix web
+   npm run preview:perf -w player --prefix web
+   ```
+   This builds the measuring version (never released) and serves it on `http://localhost:4173`.
+2. **Set up the laptop as in Phase 34:**
+   - Plug it in and close other apps.
+   - Use the same browser (VS Code's built-in browser), full screen, at the usual window size.
+   - Leave the sound on. Sounds are part of what's being measured.
+3. **Scenario (a).**
+   - Open `http://localhost:4173/play/local?roster=all&credits=300&simWave=37&speed=2&perf=1`.
+   - Press **Got it!** if a card shows before the wave.
+   - Place three Novas on empty pads, press **Ready!**, and let the wave run until it ends. It ends in defeat.
+   - Press **Copy the record** and paste it to Claude.
+   - Reload the page and repeat, for three runs in all.
+4. **Scenario (b).**
+   - Open `http://localhost:4173/play/local?stress=1&speed=2&perf=1`. Sixteen level-3 astronauts are already placed.
+   - Press **Ready!** and let the wave clear.
+   - Press **Copy the record** and paste it.
+   - Reload and repeat, for three runs in all.
+5. **Note anything that looked or felt slow.**
+
+Don't pause and don't switch tabs during a run. A hidden page pauses the game, and the recorder skips the paused time,
+but the run then has a gap in it.
+
+### Record (Phase 67)
+
+| # | Date | Laptop and browser | Scenario | Speed | Min fps | 1%-low fps | Avg fps | Slowest frame (ms) | Target met? | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| | | | (a) | 2x | | | | | | |
+| | | | (a) | 2x | | | | | | |
+| | | | (a) | 2x | | | | | | |
+| | | | (b) | 2x | | | | | | |
+| | | | (b) | 2x | | | | | | |
+| | | | (b) | 2x | | | | | | |
+
+**Rule for the result:** a scenario meets its target when its **median** run meets it. Using the median of three keeps
+one bad run, such as a browser pause, from deciding the result. Any miss becomes a task with its cause found
+(profile the run), and the target isn't lowered **[PROPOSAL]**.

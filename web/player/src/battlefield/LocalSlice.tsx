@@ -215,7 +215,7 @@ export function LocalSlice() {
     );
   else
     body = (
-      <Battlefield key={game.n} data={data} waveSetId={options.waveSetId} run={game.run} seed={options.seed} speed={options.speed}>
+      <Battlefield key={game.n} data={data} waveSetId={options.waveSetId} run={game.run} seed={options.seed} speed={options.speed} announceNewAliens={!options.perf}>
         <Overlays run={game.run} autoPlay={options.autoPlay} perf={options.perf} onNewGame={newGame} />
       </Battlefield>
     );

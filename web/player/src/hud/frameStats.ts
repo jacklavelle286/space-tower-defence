@@ -28,3 +28,12 @@ export function frameStats(deltasMs: readonly number[]): FrameStats | null {
     slowestFrameMs: round1(slowest[0] ?? 0),
   };
 }
+
+/**
+ * Whether a frame counts: only while the wave is moving. The bridge holds the battle for a pause, a Comet Burst being
+ * aimed and a new alien's card (Phase 66; GameBridge.frame), and the frames of a held battle say nothing about the
+ * game's load. Phase 67 found the card's frames were being counted.
+ */
+export function recordsFrames(hud: { readonly battle: string | null; readonly paused: boolean; readonly aiming: string | null; readonly announcing: string | null }): boolean {
+  return hud.battle === "IN_WAVE" && !hud.paused && hud.aiming === null && hud.announcing === null;
+}
