@@ -324,6 +324,7 @@ run "a_function_behind_the_api_still_cannot_exceed_29_seconds" {
     log_retention_days     = 7
     alarm_name_prefix      = "x"
     alarm_topic_arn        = "arn:aws:sns:eu-west-2:123456789012:alerts"
+    permissions_boundary   = "arn:aws:iam::123456789012:policy/x-role-boundary"
   }
 
   expect_failures = [var.timeout]

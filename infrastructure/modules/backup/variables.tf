@@ -29,3 +29,13 @@ variable "retention_days" {
   type        = number
   default     = 7
 }
+
+variable "permissions_boundary" {
+  description = "ARN of the permissions boundary the role must carry (the bootstrap root's <name_prefix>-role-boundary; Phase 69, ADR-0060). The CI role may only create or change roles that carry it."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:policy/.+-role-boundary$", var.permissions_boundary))
+    error_message = "permissions_boundary must be the bootstrap root's <name_prefix>-role-boundary policy ARN."
+  }
+}

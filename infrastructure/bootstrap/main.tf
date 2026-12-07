@@ -23,7 +23,9 @@ module "bootstrap" {
   tags             = var.extra_tags
   trusted_subs     = var.trusted_subs
   role_policy_arns = var.role_policy_arns
-  ecr_repos        = var.ecr_repos
+  # Phase 69 (ADR-0060): the scoped policy in place of AdministratorAccess (ci_policy.tf).
+  role_inline_policy_json = data.aws_iam_policy_document.ci.minified_json
+  ecr_repos               = var.ecr_repos
   # Bucket for infrastructure/main's state (not this stack's own state).
   state_bucket_name = local.state_bucket
 

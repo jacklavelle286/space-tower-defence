@@ -15,7 +15,7 @@ The commands assume **bash** (`read -s`, `set +o history`); in zsh, start `bash`
 | What | Value | Label |
 |---|---|---|
 | Account, profile, region | `263185198757`, `--profile space-tower-defence`, `eu-west-2` | **[VERIFIED]** env files |
-| Secret | `space-tower-defence-prod-openai-api-key` (AWS managed key `aws/secretsmanager`); only picture-gen's role is granted read access; account admin principals, including the CI role (AdministratorAccess), can also read it | **[PROPOSAL]** [pictures.tf](../../infrastructure/main/pictures.tf) |
+| Secret | `space-tower-defence-prod-openai-api-key` (AWS managed key `aws/secretsmanager`); only picture-gen's role is granted read access; account admin principals can also read it; the CI role cannot (explicit deny on `secretsmanager:GetSecretValue` from Phase 69, ADR-0060) | **[PROPOSAL]** [pictures.tf](../../infrastructure/main/pictures.tf) |
 | Function and log group | `space-tower-defence-prod-eu-west-2-picture-gen`, `/aws/lambda/space-tower-defence-prod-eu-west-2-picture-gen` | **[PROPOSAL]** locals.tf naming |
 | Provider settings | Terraform variables `picture_provider` (`openai`), `openai_model_id` (`gpt-6.1-sol`), `openai_base_url` (`https://eu.api.openai.com/v1`) in [variables.tf](../../infrastructure/main/variables.tf) | **[CONFIRMED by owner, 2026-11-16]** |
 

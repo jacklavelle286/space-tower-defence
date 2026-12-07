@@ -16,3 +16,8 @@ output "artifacts_bucket_name" {
   description = "Release artefacts bucket (Lambda zips, static archives, manifests, saved plans)"
   value       = aws_s3_bucket.artifacts.bucket
 }
+
+output "role_boundary_arn" {
+  description = "Permissions boundary every role in infrastructure/main must carry (Phase 69, ADR-0060)"
+  value       = aws_iam_policy.role_boundary.arn
+}

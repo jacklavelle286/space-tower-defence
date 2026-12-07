@@ -288,7 +288,8 @@ data "aws_iam_policy_document" "picture_gen" {
 }
 
 module "picture_gen" {
-  source = "../modules/lambda_function"
+  source               = "../modules/lambda_function"
+  permissions_boundary = local.role_boundary_arn
 
   function_name = local.lambda_names["picture-gen"]
   description   = "Draws a picture with the configured model (OpenAI or Bedrock) for a queued job; writes the result to S3"

@@ -9,6 +9,8 @@ mock_provider "aws" {
 variables {
   name_prefix     = "space-tower-defence-prod"
   alarm_topic_arn = "arn:aws:sns:eu-west-2:111111111111:space-tower-defence-prod-alerts"
+  # Phase 69 (ADR-0060): the bootstrap root's boundary.
+  permissions_boundary = "arn:aws:iam::111111111111:policy/space-tower-defence-prod-role-boundary"
   table_arns = {
     game    = "arn:aws:dynamodb:eu-west-2:111111111111:table/space-tower-defence-prod-game"
     content = "arn:aws:dynamodb:eu-west-2:111111111111:table/space-tower-defence-prod-content"

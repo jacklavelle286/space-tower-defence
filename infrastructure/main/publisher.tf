@@ -53,7 +53,8 @@ data "aws_iam_policy_document" "game_data_check" {
 }
 
 module "game_data_check" {
-  source = "../modules/lambda_function"
+  source               = "../modules/lambda_function"
+  permissions_boundary = local.role_boundary_arn
 
   function_name = local.lambda_names["game-data-check"]
   description   = "Game-data rules, blocking bot checks and bounds for the publisher (Node 24, no AWS access)"
@@ -146,7 +147,8 @@ data "aws_iam_policy_document" "game_data_publish" {
 }
 
 module "game_data_publish" {
-  source = "../modules/lambda_function"
+  source               = "../modules/lambda_function"
+  permissions_boundary = local.role_boundary_arn
 
   function_name = local.lambda_names["game-data-publish"]
   description   = "Publishes level drafts as game-data versions; moves current.json and versions.json (Gate M)"

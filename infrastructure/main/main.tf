@@ -238,7 +238,8 @@ data "aws_iam_policy_document" "player_api" {
 }
 
 module "player_api" {
-  source = "../modules/lambda_function"
+  source               = "../modules/lambda_function"
+  permissions_boundary = local.role_boundary_arn
 
   function_name = local.lambda_names["player-api"]
   description   = "Player routes: profile, runs, session, ops, packs, resets"
@@ -382,7 +383,8 @@ data "aws_iam_policy_document" "admin_api" {
 }
 
 module "admin_api" {
-  source = "../modules/lambda_function"
+  source               = "../modules/lambda_function"
+  permissions_boundary = local.role_boundary_arn
 
   function_name = local.lambda_names["admin-api"]
   description   = "Operator routes: content administration, speech approval and pictures"
@@ -482,7 +484,8 @@ data "aws_iam_policy_document" "tts" {
 }
 
 module "tts" {
-  source = "../modules/lambda_function"
+  source               = "../modules/lambda_function"
+  permissions_boundary = local.role_boundary_arn
 
   function_name = local.lambda_names["tts"]
   description   = "Speech: player Play (never synthesises) and operator preview"
@@ -528,7 +531,8 @@ data "aws_iam_policy_document" "cognito_presignup" {
 }
 
 module "cognito_presignup" {
-  source = "../modules/lambda_function"
+  source               = "../modules/lambda_function"
+  permissions_boundary = local.role_boundary_arn
 
   function_name = local.lambda_names["cognito-presignup"]
   description   = "Player pool pre sign-up: auto-confirm within the daily cap"

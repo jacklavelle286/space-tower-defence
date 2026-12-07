@@ -50,6 +50,10 @@ locals {
   admin_api_role_arn   = "arn:aws:iam::${var.aws_account_id}:role/${local.name_prefix}-admin-api-role"
   picture_gen_role_arn = "arn:aws:iam::${var.aws_account_id}:role/${local.name_prefix}-picture-gen-role"
 
+  # Every role this stack makes carries the bootstrap root's boundary (Phase 69, ADR-0060): the CI role may create or
+  # change a role only while it does, so no role it makes can do more than the boundary allows.
+  role_boundary_arn = "arn:aws:iam::${var.aws_account_id}:policy/${local.name_prefix}-role-boundary"
+
   # Bounds files in the player site bucket that player-api reads (spine S5.1, plan H.4.4).
   game_data_prefix = "game-data/"
 
