@@ -37,14 +37,12 @@ that one action for those three services only (`ServiceLinkedRoles`).
 workflow or release script touches DynamoDB items (`scripts/seed_content.py` does, but it is owner-run with a
 profile, not in the pipeline).
 
-## After the bootstrap apply
-
-To be filled at the gate:
+## After the bootstrap apply (2026-12-07)
 
 | Step | Result |
 |---|---|
-| Owner's bootstrap plan: expected 2 to add (`aws_iam_policy.role_boundary` and the CI role's inline policy), 1 to destroy (the AdministratorAccess attachment), nothing replaced | |
-| Owner's bootstrap apply | |
-| The check again, on the live documents | |
-| Release with the scoped role: its plan updates the eight roles in place (the boundary), nothing else | |
-| `simulate-principal-policy`, `dynamodb:DeleteTable` on both tables | |
+| Owner's bootstrap plan | 2 to add (`aws_iam_policy.role_boundary`, `module.bootstrap.aws_iam_role_policy.ci_inline[0]`), 0 to change, 1 to destroy (the AdministratorAccess attachment). OIDC provider, trust policy, state and artefacts buckets refreshed with no change. Reviewed by Claude |
+| Owner's bootstrap apply | Done. The CI role has no managed policy attached and one inline policy, `space-tower-defence-prod-github-oidc-inline`; the boundary is at version v1 [VERIFIED `iam list-attached-role-policies`, `list-role-policies`, `get-policy`] |
+| The check again, on the live documents | Both live documents are identical to the ones checked above. Same results: 162 actions in the history, the same 13 flagged and explained; all 47 simulator cases as expected; no Access Analyzer findings |
+| `simulate-principal-policy` on the role itself (read-only, Claude) | `dynamodb:DeleteTable`: **explicitDeny** on `space-tower-defence-prod-game` and on `space-tower-defence-prod-content`. State bucket: `s3:DeleteBucket` and `s3:PutBucketPolicy` explicitDeny; `s3:GetObject` and `s3:PutObject` on `main/terraform.tfstate` allowed. The CI role itself: `iam:PutRolePolicy`, `iam:AttachRolePolicy` and `iam:UpdateAssumeRolePolicy` explicitDeny |
+| Release with the scoped role: its plan updates the eight roles in place (the boundary), nothing else | Waiting on the owner |
