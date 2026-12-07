@@ -39,3 +39,4 @@ export {
   type PanelStatus,
   type PanelStimulus,
 } from "./LearningPanel";
+export { PANEL_ART } from "./icons";

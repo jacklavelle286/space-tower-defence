@@ -9,6 +9,8 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { MultipleChoiceFields, NumberSelectFields, PanelStep, PictureSelectFields } from "./activity";
 import { decimal } from "./canonical";
+import { assetUrl } from "../assets";
+import { TICK_ICON, TRIED_ICON } from "./icons";
 import { PANEL_COPY as COPY } from "./copy";
 import { isMoveKey, moveChoice, type ChoiceLayout } from "./keys";
 import { widestWordEm } from "./wordWidth";
@@ -212,11 +214,13 @@ export function ChoiceArea({ activity, labelledBy, selected, tried, resolved, bu
           >
             {item.content}
             {isSelected ? (
-              <span className="lp-tick" aria-hidden="true">
-                ✓
+              <img className="lp-tick" src={assetUrl(TICK_ICON)} alt="" />
+            ) : null}
+            {isTried ? (
+              <span className="lp-tried">
+                <img className="lp-tried-icon" src={assetUrl(TRIED_ICON)} alt="" /> {COPY.tried}
               </span>
             ) : null}
-            {isTried ? <span className="lp-tried">{COPY.tried}</span> : null}
           </button>
         );
       })}

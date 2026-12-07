@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PANEL_COPY as COPY } from "./copy";
+import { PLAY_ICONS, READ_ICON, SPARKLE_FRAMES, TICK_ICON, TRY_LEFT_ICON, TRY_USED_ICON } from "./icons";
 import {
   LearningPanel,
   type CheckResult,
@@ -109,6 +110,50 @@ describe("LearningPanel", () => {
       screen.getByRole("heading", { name: ACTIVITY.prompt }),
     );
     expect(screen.getByText(COPY.triesLeft(3))).toBeTruthy();
+  });
+
+  it("draws a star per try, gold for each try left (Phase 66a)", async () => {
+    render(<Harness />);
+    const stars = () => [...document.querySelectorAll(".lp-try")].map((img) => img.getAttribute("src"));
+    expect(stars()).toEqual([TRY_LEFT_ICON, TRY_LEFT_ICON, TRY_LEFT_ICON]);
+    fireEvent.click(screen.getByRole("button", { name: /Play/ }));
+    fireEvent.click(option("s"));
+    await act(async () => check());
+    expect(stars()).toEqual([TRY_LEFT_ICON, TRY_LEFT_ICON, TRY_USED_ICON]);
+  });
+
+  it("draws the Play control's icon for its state, and the small speaker for 'Read it to me' (Phase 66a)", () => {
+    const icon = (name: RegExp | string) => screen.getByRole("button", { name }).querySelector("img")?.getAttribute("src");
+    render(
+      <LearningPanel
+        activity={ACTIVITY}
+        attempts={[]}
+        status="UNRESOLVED"
+        audio={audio({ state: "playing" })}
+        readToMe={audio()}
+        onCheck={async () => ({ kind: "recorded" })}
+        onContinue={() => undefined}
+      />,
+    );
+    expect(icon(COPY.stop)).toBe(PLAY_ICONS.playing);
+    expect(icon(COPY.readToMe)).toBe(READ_ICON);
+  });
+
+  it("plays the sparkle, and the coin for a credits reward, when the answer turns right (Phase 66a)", async () => {
+    render(<Harness activity={{ ...ACTIVITY, reward: { credits: 5 } }} />);
+    expect(screen.queryByTestId("lp-fx")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Play/ }));
+    fireEvent.click(option("sh"));
+    await act(async () => check());
+    const fx = screen.getAllByTestId("lp-fx");
+    expect(fx.map((img) => img.className)).toEqual(["lp-fx lp-fx-sparkle", "lp-fx lp-fx-credits"]);
+    expect(fx[0]?.getAttribute("src")).toBe(SPARKLE_FRAMES[0]);
+  });
+
+  it("does not play them when the panel opens on an item already solved", () => {
+    render(<Harness initial={[{ answer: "sh", correct: true }]} />);
+    expect(screen.getByText(COPY.correct)).toBeTruthy();
+    expect(screen.queryByTestId("lp-fx")).toBeNull();
   });
 
   it("Check with nothing chosen, or before Play, uses no try", () => {
@@ -276,9 +321,10 @@ describe("LearningPanel", () => {
   it("Check and Continue pair the word with a symbol (D6.1), hidden from screen readers", async () => {
     render(<Harness />);
     const checkButton = screen.getByRole("button", { name: COPY.check });
-    expect(
-      checkButton.querySelector("[aria-hidden='true']")?.textContent?.trim(),
-    ).toBe("✓");
+    // Phase 66a: Check's symbol is the drawn tick, with empty alt text so the name stays the word.
+    const tick = checkButton.querySelector("img");
+    expect(tick?.getAttribute("src")).toBe(TICK_ICON);
+    expect(tick?.getAttribute("alt")).toBe("");
     fireEvent.click(screen.getByRole("button", { name: /Play/ }));
     fireEvent.click(option("sh"));
     await act(async () => check());

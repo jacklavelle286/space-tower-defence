@@ -3,7 +3,7 @@ import type { Progress } from "@scd/shared";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PlayerApi } from "../api/playerApi";
-import { badgeShelf, MyProgress, subjectTotals } from "./MyProgress";
+import { badgeShelf, MyProgress, SUBJECT_ICONS, subjectTotals } from "./MyProgress";
 
 afterEach(cleanup);
 
@@ -34,7 +34,8 @@ describe("MyProgress (Phase 43, D4 P12)", () => {
     render(<MyProgress api={api(PROGRESS)} onBack={() => {}} />);
     expect(await screen.findByText("Activities done: 7 · Stars: 6")).toBeTruthy();
     expect(screen.getByText("Still practising: 1")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Spelling" })).toBeTruthy();
+    const spelling = screen.getByRole("heading", { name: "Spelling" }); // the icon's empty alt keeps the name the word
+    expect(spelling.querySelector("img")?.getAttribute("src")).toBe(SUBJECT_ICONS.spelling); // Phase 66a
     expect(await screen.findByText("Moonbeam Colony: best 2 waves cleared")).toBeTruthy();
     act(() => screen.getAllByRole("button", { name: "Show topics" })[0]?.click());
     expect(screen.getByText("Count objects to 10")).toBeTruthy();

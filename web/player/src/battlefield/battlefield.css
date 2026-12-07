@@ -457,6 +457,24 @@
   text-align: center;
 }
 
+/* Phase 66a: the deploy-cap tokens and the padlock on a locked card. */
+.bf-shop-tokens {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.bf-shop-tokens img {
+  width: 16px;
+  height: 16px;
+}
+
+.bf-shop-lock {
+  width: 14px;
+  height: 14px;
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+
 .bf .bf-shop-card.bf-shop-dim {
   opacity: 0.55;
 }
@@ -538,6 +556,17 @@
 
 .bf-aim [aria-pressed="true"] {
   background: #7ee0b5;
+}
+
+.bf-aim .bf-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bf-aim-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .bf-modal-backdrop {

@@ -4,7 +4,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { bridgeWith } from "../hud/testing";
-import { AIM_TIPS, PadPanel } from "./PadPanel";
+import { AIM_ICONS, AIM_TIPS, PadPanel } from "./PadPanel";
 
 afterEach(cleanup);
 
@@ -20,6 +20,9 @@ describe("PadPanel aim choices", () => {
     const fastest = screen.getByRole("button", { name: "Fastest" });
     expect(document.getElementById(front.getAttribute("aria-describedby") ?? "")?.textContent).toBe(AIM_TIPS.FRONT);
     expect(document.getElementById(fastest.getAttribute("aria-describedby") ?? "")?.textContent).toBe(AIM_TIPS.FAST);
+    // Phase 66a: each aim has its drawn icon, with empty alt text so the button's name stays the word.
+    expect(front.querySelector("img")?.getAttribute("src")).toBe(AIM_ICONS.FRONT);
+    expect(fastest.querySelector("img")?.getAttribute("src")).toBe(AIM_ICONS.FAST);
     expect(screen.getAllByRole("tooltip", { hidden: true }).map((t) => t.textContent)).toEqual([AIM_TIPS.FRONT, AIM_TIPS.FAST]);
   });
 });

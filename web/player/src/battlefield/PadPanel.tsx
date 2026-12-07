@@ -14,6 +14,14 @@ import { ClassCard } from "../hud/ClassCard";
 
 const AIM_NAMES = { FRONT: "Front", FAST: "Fastest", CROWD: "Biggest group", STRONG: "Strongest" } as const;
 
+/** Each aim's drawn icon (Phase 66a), beside its word for children who do not read yet (D6.1). */
+export const AIM_ICONS = {
+  FRONT: "/assets/ui/icon-target-front.svg",
+  FAST: "/assets/ui/icon-target-fast.svg",
+  CROWD: "/assets/ui/icon-target-crowd.svg",
+  STRONG: "/assets/ui/icon-target-strong.svg",
+} as const;
+
 /** What each aim does (C5.3), shown over its button on hover and keyboard focus, in words a young player can follow. */
 export const AIM_TIPS = {
   FRONT: "Shoots the alien closest to your colony.",
@@ -90,6 +98,7 @@ export function PadPanel({ bridge, credits, onSendHome }: { bridge: GameBridge; 
                     aria-describedby={`bf-aim-tip-${mode}`}
                     onClick={() => bridge.setTargeting(padId, mode)}
                   >
+                    <img className="bf-aim-icon" src={assetUrl(AIM_ICONS[mode])} alt="" />
                     {AIM_NAMES[mode]}
                   </button>
                   <span className="bf-tip bf-tip-aim" id={`bf-aim-tip-${mode}`} role="tooltip">

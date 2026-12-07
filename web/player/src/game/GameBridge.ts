@@ -134,6 +134,9 @@ export interface ShopCard {
   readonly unlockAfterWave: number;
   /** "ok", or the reason no pad would take it: still locked, at its deploy cap, or not enough credits. */
   readonly state: "ok" | "locked" | "cap" | "credits";
+  /** How many of the class are out now, and the most there may be (null: no limit); drawn as tokens (Phase 66a). */
+  readonly placed: number;
+  readonly deployCap: number | null;
 }
 
 /** Half a tile per arrow press when moving the Comet Burst ring (D5.2). */
@@ -362,7 +365,7 @@ export class GameBridge {
             : credits < cost
               ? "credits"
               : "ok";
-      return [{ classId, name: cls.name, cost, unlockAfterWave: cls.unlockAfterWave, state }];
+      return [{ classId, name: cls.name, cost, unlockAfterWave: cls.unlockAfterWave, state, placed, deployCap: cls.deployCap }];
     });
   }
 

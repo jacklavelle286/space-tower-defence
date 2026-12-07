@@ -15,6 +15,7 @@ import { useMemo, useRef, useState } from "react";
 import type { AdminApi, Definition } from "../api";
 import { previewBody } from "../review";
 import { pictureUrl } from "./assets";
+import { registerPanelArt } from "../panelArt";
 
 /** Plays a URL; the default uses an audio element. Tests pass their own. */
 export type PlayUrl = (url: string) => Promise<void>;
@@ -66,6 +67,8 @@ function usePreviewClip(api: AdminApi, speechId: string | null, play: PlayUrl): 
   };
   return { state, availability: "ready", press, retry: press };
 }
+
+registerPanelArt();
 
 type Props = {
   readonly api: AdminApi;

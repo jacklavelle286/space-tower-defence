@@ -98,6 +98,30 @@
   background: #7bea8c;
 }
 
+/* Phase 66a: the drawn icons inside buttons (Check's tick, the Play control's states) sit on the text's middle. */
+.lp-btn-icon,
+.lp-play-icon,
+.lp-mark-tick {
+  vertical-align: middle;
+}
+
+.lp-btn-icon {
+  width: 30px;
+  height: 30px;
+  margin-left: 6px;
+}
+
+.lp-play-icon {
+  width: 40px;
+  height: 40px;
+  margin: -6px 0;
+}
+
+.lp-mark-tick {
+  width: 26px;
+  height: 26px;
+}
+
 .lp-btn.lp-small {
   align-self: flex-end;
   min-height: 48px;
@@ -164,10 +188,10 @@
 
 .lp-tick {
   position: absolute;
-  top: 2px;
-  right: 8px;
-  font-size: 22px;
-  font-weight: 700;
+  top: 4px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
 }
 
 .lp-option.is-tried {
@@ -177,7 +201,15 @@
 }
 
 .lp-tried {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 18px;
+}
+
+.lp-tried-icon {
+  width: 22px;
+  height: 22px;
 }
 
 .lp-option.is-answer {
@@ -212,16 +244,47 @@
   margin: 0;
 }
 
+/* Phase 66a: the drawn tries, a gold star per try left and an empty one per try used (D10.8). */
 .lp-tries-icons {
-  letter-spacing: 4px;
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.lp-try {
+  width: 28px;
+  height: 28px;
 }
 
 .lp-message {
+  position: relative;
   flex: 1 1 200px;
   text-align: center;
 }
 
+/* Phase 66a: the one-shot feedback animations (FxBurst). Decoration over the words, never in the way of a press. */
+.lp-fx {
+  pointer-events: none;
+}
+
+.lp-fx-sparkle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 128px;
+  height: 128px;
+  transform: translate(-50%, -50%);
+}
+
+.lp-fx-credits {
+  width: 48px;
+  height: 48px;
+  margin: -12px 0 -12px 4px;
+  vertical-align: middle;
+}
+
 .lp-message p {
+  position: relative; /* drawn over the sparkle (.lp-fx-sparkle), so the words stay readable */
   margin: 0;
 }
 
@@ -348,15 +411,21 @@
 }
 
 .lp-number .lp-tick {
-  top: -2px;
-  right: 3px;
-  font-size: 16px;
+  top: 1px;
+  right: 1px;
+  width: 18px;
+  height: 18px;
 }
 
 .lp-number .lp-tried {
   position: absolute;
   bottom: 1px;
   font-size: 12px;
+}
+
+.lp-number .lp-tried-icon {
+  width: 12px;
+  height: 12px;
 }
 
 .lp-option.lp-number.is-selected {

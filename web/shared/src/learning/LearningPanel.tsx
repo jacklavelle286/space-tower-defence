@@ -47,6 +47,9 @@ import { DistributeArea, SortArea } from "./ObjectMoveArea";
 import { TypedArea } from "./TypedArea";
 import "./panel.css";
 import { Loading, Spinner } from "../spinner";
+import { assetUrl } from "../assets";
+import { FxBurst } from "./FxBurst";
+import { CREDITS_FRAMES, PLAY_ICONS, READ_ICON, SPARKLE_FRAMES, TICK_ICON, TRY_LEFT_ICON, TRY_USED_ICON } from "./icons";
 
 export type {
   PanelActivity,
@@ -181,6 +184,10 @@ export function LearningPanel({
   const shownAttempts = frozen?.attempts ?? attempts;
   const shownStatus = frozen?.status ?? status;
   const resolved = shownStatus !== "UNRESOLVED";
+  // Phase 66a: the sparkle (and the coin for credits) play when the answer turns right while the panel is open, not
+  // when a panel opens on an item already solved.
+  const [openedStatus] = useState(shownStatus);
+  const celebrate = shownStatus === "SUCCEEDED" && openedStatus !== "SUCCEEDED";
   const triesLeft = Math.max(0, maxTries - shownAttempts.length);
   const soundGate =
     activity.audioRequired && audio !== null && audio.availability !== "ready";
@@ -497,7 +504,7 @@ export function LearningPanel({
                   >
                     {mark === "right" ? (
                       <>
-                        <span aria-hidden="true">✓ </span>
+                        <img className="lp-mark-tick" src={assetUrl(TICK_ICON)} alt="" />{" "}
                         {COPY.partRight}
                       </>
                     ) : (
@@ -516,15 +523,22 @@ export function LearningPanel({
         <div className="lp-footer">
           <p className="lp-tries">
             <span aria-hidden="true" className="lp-tries-icons">
-              {"●".repeat(triesLeft)}
-              {"○".repeat(maxTries - triesLeft)}
+              {Array.from({ length: maxTries }, (_, i) => (
+                <img key={i} className="lp-try" src={assetUrl(i < triesLeft ? TRY_LEFT_ICON : TRY_USED_ICON)} alt="" />
+              ))}
             </span>{" "}
             {COPY.triesLeft(triesLeft)}
           </p>
           <div className="lp-message" role="status" aria-live="polite">
+            {celebrate ? <FxBurst frames={SPARKLE_FRAMES} className="lp-fx-sparkle" /> : null}
             {line !== null ? <p>{line}</p> : null}
             {rewardLine !== null ? (
-              <p className="lp-reward">{rewardLine}</p>
+              <p className="lp-reward">
+                {rewardLine}
+                {celebrate && activity.reward.powerName === undefined ? (
+                  <FxBurst frames={CREDITS_FRAMES} className="lp-fx-credits" />
+                ) : null}
+              </p>
             ) : null}
             {shownStatus === "FAILED" && answerText !== "" ? (
               <p>
@@ -552,7 +566,7 @@ export function LearningPanel({
               onClick={() => void check()}
             >
               {checking ? COPY.checking : COPY.check}
-              {checking ? null : <span aria-hidden="true"> ✓</span>}
+              {checking ? null : <img className="lp-btn-icon" src={assetUrl(TICK_ICON)} alt="" />}
             </button>
           )}
         </div>
@@ -586,16 +600,9 @@ function Cue({ cue }: { cue: PanelCue }) {
   );
 }
 
-// D6.1: every main action pairs its word with a symbol, for children who do not read yet (Check ✓, Continue ➜, and
-// the Play button's icons below). The symbols are hidden from screen readers, so the buttons' names stay the words.
-const PLAY_ICONS: Record<PlayState, string> = {
-  idle: "▶",
-  loading: "…", // drawn as the spinner (owner ask 2026-12-06)
-  playing: "■",
-  played: "↻",
-  failed: "▶",
-};
-
+// D6.1: every main action pairs its word with a symbol, for children who do not read yet (Check with the tick,
+// Continue ➜, and the Play button's drawn icons, Phase 66a). The symbols have empty alt text, so the buttons' names
+// stay the words.
 function PlayButton({
   control,
   label,
@@ -623,7 +630,16 @@ function PlayButton({
         aria-busy={control.state === "loading" ? true : undefined}
         onClick={onPress}
       >
-        {control.state === "loading" ? <Spinner /> : <span aria-hidden="true">{PLAY_ICONS[control.state]}</span>} {text}
+        {control.state === "loading" ? (
+          <Spinner />
+        ) : (
+          <img
+            className="lp-play-icon"
+            src={assetUrl(label !== undefined && control.state === "idle" ? READ_ICON : PLAY_ICONS[control.state])}
+            alt=""
+          />
+        )}{" "}
+        {text}
       </button>
       {control.state === "failed" ? (
         <span className="lp-play-failed">{COPY.soundFailed}</span>

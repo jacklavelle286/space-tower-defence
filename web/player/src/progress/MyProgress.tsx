@@ -15,6 +15,13 @@ import { Loading } from "@scd/shared/spinner";
 const SUBJECTS = ["maths", "phonics", "spelling", "grammar"] as const;
 /** YG2: phonics stops at Year 2 and grammar starts at Year 3, so their cards show only once the child has played them. */
 const ALWAYS_SHOWN: readonly string[] = ["maths", "spelling"];
+/** Phase 66a: each subject's drawn icon beside its name (D10.8). Grammar (a later school year) has none drawn yet. */
+export const SUBJECT_ICONS: Readonly<Record<(typeof SUBJECTS)[number], string | null>> = {
+  maths: "/assets/ui/icon-maths.svg",
+  phonics: "/assets/ui/icon-phonics.svg",
+  spelling: "/assets/ui/icon-spelling.svg",
+  grammar: null,
+};
 
 export interface SubjectTotals {
   readonly done: number;
@@ -94,7 +101,10 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
             const expanded = open === subject;
             return (
               <article key={subject} className="panel progress-card" aria-labelledby={`progress-${subject}`}>
-                <h2 id={`progress-${subject}`}>{COPY.progress.subjects[subject]}</h2>
+                <h2 id={`progress-${subject}`} className="progress-subject">
+                  {SUBJECT_ICONS[subject] !== null ? <img src={assetUrl(SUBJECT_ICONS[subject])} alt="" /> : null}
+                  {COPY.progress.subjects[subject]}
+                </h2>
                 <p>
                   {COPY.progress.done(totals.done)} · {COPY.progress.stars(totals.stars)}
                 </p>
