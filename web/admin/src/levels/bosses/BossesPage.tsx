@@ -280,7 +280,6 @@ export function BossesPage({ api, walkTools = browserWalkTools, delay = pollDela
         </p>
         {taken && <p className="error">The game already has an alien or boss with this ID.</p>}
         <button type="submit" disabled={!ok || busy}>
-          {busy && <Spinner gap />}
           Make boss
         </button>
       </form>
@@ -442,9 +441,6 @@ function BossEditor({
   const [fields, setFields] = useState<BossFields>(saved);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // The request in flight, for the spinner on its button ("delete" runs after its dialog has closed).
-  const [doing, setDoing] = useState<"save" | "walk" | "publish" | "delete" | null>(null);
-  const [starting, setStarting] = useState<number | null>(null); // the phase whose drawing job is being started
   const [deleting, setDeleting] = useState(false);
   const [ticks, setTicks] = useState<BossTicks>(NO_TICKS);
   const [trial, setTrial] = useState<{ variants: BossTrialVariant[]; wave: number; done: boolean } | null>(null);
@@ -472,19 +468,15 @@ function BossEditor({
   const changed = JSON.stringify(cleanFields(fields)) !== JSON.stringify(cleanFields(saved));
   const artFor = (phases: number): string[][] => Array.from({ length: phases }, (_, i) => boss.art[i] ?? []);
 
-  async function run(name: "save" | "walk" | "publish", action: () => Promise<string | null>) {
+  async function run(action: () => Promise<string | null>) {
     setBusy(true);
-    setDoing(name);
     setError(null);
     try {
       onChanged(await action());
     } catch (e) {
       if (alive.current) setError(e instanceof WalkError ? e.message : errorText(e));
     } finally {
-      if (alive.current) {
-        setBusy(false);
-        setDoing(null);
-      }
+      if (alive.current) setBusy(false);
     }
   }
 
@@ -573,7 +565,6 @@ function BossEditor({
     setMade(null);
     setChecks({ textFree: false, friendly: false, edges: false });
     const id = newJobId();
-    setStarting(i);
     try {
       const text = tidyText(words[i] ?? "");
       if (i === 0) {
@@ -588,8 +579,6 @@ function BossEditor({
       setJobId(id);
     } catch (e) {
       setError(e instanceof WalkError ? e.message : errorText(e));
-    } finally {
-      if (alive.current) setStarting(null);
     }
   }
 
@@ -679,13 +668,11 @@ function BossEditor({
             <button
               type="button"
               disabled={!changed || problems.length > 0}
-              onClick={() => void run("save", async () => (await api.updateBoss(boss.bossId, { ...cleanFields(fields), art: artFor(fields.phases.length) }), "Saved."))}
+              onClick={() => void run(async () => (await api.updateBoss(boss.bossId, { ...cleanFields(fields), art: artFor(fields.phases.length) }), "Saved."))}
             >
-              {doing === "save" && <Spinner gap />}
               Save
             </button>
             <button type="button" disabled={problems.length > 0 || (trial !== null && !trial.done)} onClick={() => void check()}>
-              {trial !== null && !trial.done && <Spinner gap />}
               Check it is fair
             </button>
           </p>
@@ -719,7 +706,6 @@ function BossEditor({
                   disabled={jobId !== null || busy || changed || tidyText(words[i] ?? "").length < (i === 0 ? LIMITS.picture.descriptionMinLength : 1)}
                   onClick={() => void draw(i)}
                 >
-                  {starting === i && <Spinner gap />}
                   {urls.length > 0 ? "Draw it again" : i === 0 ? "Draw it" : `Redraw from phase ${i}`}
                 </button>
                 {changed && <span className="muted"> Save first.</span>}
@@ -739,8 +725,7 @@ function BossEditor({
                     <TextFreeTick checked={checks.textFree} onChange={(v) => setChecks({ ...checks, textFree: v })} />
                     <Tick checked={checks.friendly} onChange={(v) => setChecks({ ...checks, friendly: v })} label="Big and silly, never scary: no teeth, claws, horns or angry eyebrows" />
                     <Tick checked={checks.edges} onChange={(v) => setChecks({ ...checks, edges: v })} label="Nothing is cut off at the edges in any frame" />
-                    <button type="button" className="primary" disabled={!allChecks || busy} onClick={() => void run("walk", () => useWalk(made))}>
-                      {doing === "walk" && <Spinner gap />}
+                    <button type="button" className="primary" disabled={!allChecks || busy} onClick={() => void run(() => useWalk(made))}>
                       Use this walk for phase {i + 1}
                     </button>
                   </div>
@@ -762,9 +747,8 @@ function BossEditor({
             type="button"
             className="primary"
             disabled={!allTicks || changed}
-            onClick={() => void run("publish", async () => (await api.publishBoss(boss.bossId, ticks), "Publishing. The test player tries it first; this takes a minute or two."))}
+            onClick={() => void run(async () => (await api.publishBoss(boss.bossId, ticks), "Publishing. The test player tries it first; this takes a minute or two."))}
           >
-            {doing === "publish" && <Spinner gap />}
             Publish
           </button>
           {changed && <span className="muted"> Save first.</span>}
@@ -774,7 +758,6 @@ function BossEditor({
       <p className="row">
         {boss.status === "DRAFT" && !fixed && (
           <button type="button" disabled={busy} onClick={() => setDeleting(true)}>
-            {doing === "delete" && <Spinner gap />}
             Delete draft
           </button>
         )}
@@ -797,18 +780,7 @@ function BossEditor({
                   className="primary"
                   onClick={() => {
                     setDeleting(false);
-                    setDoing("delete");
-                    void api.deleteBoss(boss.bossId).then(
-                      () => {
-                        if (alive.current) setDoing(null);
-                        onDeleted();
-                      },
-                      (e: unknown) => {
-                        if (!alive.current) return;
-                        setDoing(null);
-                        setError(errorText(e));
-                      },
-                    );
+                    void api.deleteBoss(boss.bossId).then(onDeleted, (e: unknown) => setError(errorText(e)));
                   }}
                 >
                   Delete

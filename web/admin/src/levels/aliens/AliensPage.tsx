@@ -316,7 +316,6 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
           <StatSlider key={s} stat={s} value={form[s]} onChange={(v) => setForm({ ...form, [s]: v })} />
         ))}
         <button type="submit" disabled={!ok || busy}>
-          {busy && <Spinner gap />}
           Make alien
         </button>
       </form>
@@ -362,9 +361,6 @@ function AlienEditor({
   const [ticks, setTicks] = useState<AlienTicks>(NO_TICKS);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // The request in flight, for the spinner on its button ("delete" runs after its dialog has closed).
-  const [doing, setDoing] = useState<"save" | "walk" | "publish" | "delete" | null>(null);
-  const [starting, setStarting] = useState(false); // the drawing job is being started
   const [deleting, setDeleting] = useState(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -389,9 +385,8 @@ function AlienEditor({
     setTraits(next);
   };
 
-  async function run(name: "save" | "walk" | "publish", action: () => Promise<string | null>) {
+  async function run(action: () => Promise<string | null>) {
     setBusy(true);
-    setDoing(name);
     setError(null);
     try {
       const text = await action();
@@ -399,10 +394,7 @@ function AlienEditor({
     } catch (e) {
       if (alive.current) setError(e instanceof WalkError ? e.message : errorText(e));
     } finally {
-      if (alive.current) {
-        setBusy(false);
-        setDoing(null);
-      }
+      if (alive.current) setBusy(false);
     }
   }
 
@@ -448,15 +440,12 @@ function AlienEditor({
     setMade(null);
     setChecks({ textFree: false, friendly: false, edges: false });
     const id = newJobId();
-    setStarting(true);
     try {
       await api.startPictureJob({ jobId: id, description: tidyText(description), kind: "alien" });
       setStep("Waiting to start");
       setJobId(id);
     } catch (e) {
       setError(errorText(e));
-    } finally {
-      if (alive.current) setStarting(false);
     }
   }
 
@@ -577,9 +566,8 @@ function AlienEditor({
           <button
             type="button"
             disabled={!changed || !nameOk || traitProblems.length > 0 || !hpOk}
-            onClick={() => void run("save", async () => (await api.updateAlien(alien.alienId, { ...stats, name: stats.name.trim(), traits, art: alien.art }), "Saved."))}
+            onClick={() => void run(async () => (await api.updateAlien(alien.alienId, { ...stats, name: stats.name.trim(), traits, art: alien.art }), "Saved."))}
           >
-            {doing === "save" && <Spinner gap />}
             Save
           </button>
         )}
@@ -601,7 +589,6 @@ function AlienEditor({
             />
           </label>
           <button type="button" disabled={jobId !== null || busy || tidyText(description).length < LIMITS.picture.descriptionMinLength} onClick={() => void draw()}>
-            {starting && <Spinner gap />}
             {savedUrls.length > 0 ? "Draw it again" : "Draw it"}
           </button>
           {jobId !== null && (
@@ -620,8 +607,7 @@ function AlienEditor({
               <TextFreeTick checked={checks.textFree} onChange={(v) => setChecks({ ...checks, textFree: v })} />
               <Tick checked={checks.friendly} onChange={(v) => setChecks({ ...checks, friendly: v })} label="Friendly, never scary: no teeth, claws, horns or angry eyebrows" />
               <Tick checked={checks.edges} onChange={(v) => setChecks({ ...checks, edges: v })} label="Nothing is cut off at the edges in any frame" />
-              <button type="button" className="primary" disabled={!allChecks || busy || !nameOk || changed} onClick={() => void run("walk", () => useWalk(made))}>
-                {doing === "walk" && <Spinner gap />}
+              <button type="button" className="primary" disabled={!allChecks || busy || !nameOk || changed} onClick={() => void run(() => useWalk(made))}>
                 Use this walk
               </button>
               {changed && <span className="muted"> Save the stats first.</span>}
@@ -640,9 +626,8 @@ function AlienEditor({
             type="button"
             className="primary"
             disabled={!allTicks || changed}
-            onClick={() => void run("publish", async () => (await api.publishAlien(alien.alienId, ticks), "Publishing. New games get the alien when it is done."))}
+            onClick={() => void run(async () => (await api.publishAlien(alien.alienId, ticks), "Publishing. New games get the alien when it is done."))}
           >
-            {doing === "publish" && <Spinner gap />}
             Publish
           </button>
           {changed && <span className="muted"> Save the stats first.</span>}
@@ -652,7 +637,6 @@ function AlienEditor({
       <p className="row">
         {alien.status === "DRAFT" && !fixed && (
           <button type="button" disabled={busy} onClick={() => setDeleting(true)}>
-            {doing === "delete" && <Spinner gap />}
             Delete draft
           </button>
         )}
@@ -675,18 +659,7 @@ function AlienEditor({
                   className="primary"
                   onClick={() => {
                     setDeleting(false);
-                    setDoing("delete");
-                    void api.deleteAlien(alien.alienId).then(
-                      () => {
-                        if (alive.current) setDoing(null);
-                        onDeleted();
-                      },
-                      (e: unknown) => {
-                        if (!alive.current) return;
-                        setDoing(null);
-                        setError(errorText(e));
-                      },
-                    );
+                    void api.deleteAlien(alien.alienId).then(onDeleted, (e: unknown) => setError(errorText(e)));
                   }}
                 >
                   Delete

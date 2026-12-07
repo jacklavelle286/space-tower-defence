@@ -12,7 +12,7 @@ import { BankStatusPage } from "./pages/BankStatusPage";
 import { PicturesPage } from "./pages/PicturesPage";
 import { SpeechPage } from "./pages/SpeechPage";
 import { parseRoute, SECTIONS, sectionOf, type Route } from "./routes";
-import { Loading, Spinner } from "@scd/shared/spinner";
+import { Loading } from "@scd/shared/spinner";
 
 // The level designer (Gate M) loads on demand: game-core, the design rules and the map art stay out of the rest of the
 // admin's first load (LD0 measured game-core and the test players at +17 KiB gzip).
@@ -100,17 +100,8 @@ export function App() {
   const [state, setState] = useState<Boot>({ step: "loading" });
   const [refused, setRefused] = useState(false);
   const [trust, setTrust] = useState(trustsThisBrowser);
-  // Which sign-in button was pressed: the page is leaving for the sign-in or sign-out page.
-  const [leaving, setLeaving] = useState<"in" | "out" | null>(null);
   const route = useRoute();
   const online = useOnline();
-
-  useEffect(() => {
-    // Back from the sign-in page (the browser's page cache): no spinner left turning.
-    const back = () => setLeaving(null);
-    window.addEventListener("pageshow", back);
-    return () => window.removeEventListener("pageshow", back);
-  }, []);
 
   useEffect(() => {
     let live = true;
@@ -175,15 +166,7 @@ export function App() {
           <input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} /> Trust this browser for {TRUST_DAYS} days (no
           sign-in or authenticator code until then). Only on your own computer, never one the children use.
         </label>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => {
-            setLeaving("in");
-            void startSignIn(config, trust);
-          }}
-        >
-          {leaving === "in" && <Spinner gap />}
+        <button type="button" className="primary" onClick={() => void startSignIn(config, trust)}>
           Sign in
         </button>
       </main>
@@ -198,14 +181,7 @@ export function App() {
         <h1>Not authorised</h1>
         <p className="error">{NOT_AUTHORISED}</p>
         <p className="muted">{accessDetail(reason)}</p>
-        <button
-          type="button"
-          onClick={() => {
-            setLeaving("out");
-            signOut(config);
-          }}
-        >
-          {leaving === "out" && <Spinner gap />}
+        <button type="button" onClick={() => signOut(config)}>
           Sign out
         </button>
       </main>
@@ -235,14 +211,7 @@ export function App() {
         </nav>
         <span className="who">
           {session.claims.username}
-          <button
-            type="button"
-            onClick={() => {
-              setLeaving("out");
-              signOut(config);
-            }}
-          >
-            {leaving === "out" && <Spinner gap />}
+          <button type="button" onClick={() => signOut(config)}>
             Sign out
           </button>
         </span>

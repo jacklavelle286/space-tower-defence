@@ -4,7 +4,6 @@ import { COPY } from "../copy/en-GB";
 import { SchoolYearPicker } from "./SchoolYearPicker";
 import { useOnline } from "./useOnline";
 import { assetUrl } from "@scd/shared/assets";
-import { Spinner } from "@scd/shared/spinner";
 
 const NICKNAME = new RegExp(LIMITS.nickname.pattern);
 
@@ -127,7 +126,6 @@ export function ProfileSetup({ save }: { save: (input: ProfileInput) => Promise<
             />
           </fieldset>
           <button type="submit" className="btn btn-big btn-go" disabled={!online || saving}>
-            {saving && <Spinner gap />}
             {saving ? COPY.setup.saving : COPY.setup.done}
           </button>
         </div>

@@ -58,8 +58,6 @@ const RELOAD_DELAY_MS = 1500;
 export function Shell({ services }: { services: Services }) {
   const [state, setState] = useState<ShellState>({ kind: "starting" });
   const [confirmSignOut, setConfirmSignOut] = useState(false);
-  // From the press until the page leaves for the sign-out: the button that was pressed spins.
-  const [signingOut, setSigningOut] = useState(false);
   const session = useRef<PlayerSession | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -156,7 +154,6 @@ export function Shell({ services }: { services: Services }) {
   );
 
   const doSignOut = useCallback(async () => {
-    setSigningOut(true);
     const s = session.current;
     // E.7.4 point 3: release the play session (after the queue), send nothing more, tell other tabs, then Cognito
     // /logout and a fresh page load at "/".
@@ -308,7 +305,6 @@ export function Shell({ services }: { services: Services }) {
                     api={s.api}
                     queue={s.queue}
                     onSignOut={requestSignOut}
-                    signingOut={signingOut}
                     onSignInAgain={() => signIn("sign-in")}
                     onContinue={(runId) => navigate(`/play/${runId}`)}
                     onSavedGames={() => navigate("/games")}
@@ -375,8 +371,7 @@ export function Shell({ services }: { services: Services }) {
               <button type="button" className="btn btn-big btn-go" autoFocus onClick={() => setConfirmSignOut(false)}>
                 {COPY.signOut.stay}
               </button>
-              <button type="button" className="btn btn-small" disabled={signingOut} onClick={() => void doSignOut()}>
-                {signingOut && <Spinner gap />}
+              <button type="button" className="btn btn-small" onClick={() => void doSignOut()}>
                 {COPY.signOut.anyway}
               </button>
             </div>

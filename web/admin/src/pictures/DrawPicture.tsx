@@ -262,7 +262,6 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
   const [name, setName] = useState(() => nameFromDescription(spec.description));
   const [textFree, setTextFree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState<"approve" | "draft" | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
   const [change, setChange] = useState("");
@@ -389,7 +388,6 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
   async function save(approve: boolean) {
     if (status.step !== "ready") return;
     setBusy(true);
-    setSaving(approve ? "approve" : "draft");
     setSaveError(null);
     try {
       const pngBase64 = await blobToBase64(status.png);
@@ -404,7 +402,6 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
       setSaveError(pictureError(error));
     } finally {
       setBusy(false);
-      setSaving(null);
     }
   }
 
@@ -470,7 +467,6 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
             <TextFreeTick checked={textFree} onChange={setTextFree} />
             <p className="actions">
               <button type="button" className="primary" disabled={busy || !textFree || !nameGood} onClick={() => void save(true)}>
-                {saving === "approve" && <Spinner gap />}
                 Approve
               </button>
               <button type="button" disabled={busy} onClick={() => onRetry()}>
@@ -483,7 +479,6 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
                 Discard
               </button>
               <button type="button" disabled={busy || !nameGood} onClick={() => void save(false)}>
-                {saving === "draft" && <Spinner gap />}
                 Save as draft
               </button>
             </p>

@@ -48,8 +48,8 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
   const [heard, setHeard] = useState<Heard | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The press whose request is in flight (skip sends none).
-  const [doing, setDoing] = useState<"approve" | "take" | null>(null);
+  // Try another take renders a new clip in Polly (seconds): its button spins.
+  const [doing, setDoing] = useState<"take" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const audio = useRef<HTMLAudioElement>(null);
@@ -124,7 +124,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
   };
 
   /** One press on the current item. "next" moves on; a thrown error is recorded and the queue moves on too. */
-  const act = async (action: (speechId: string, token: number) => Promise<"next" | "stay">, name: "approve" | "take" | null = null) => {
+  const act = async (action: (speechId: string, token: number) => Promise<"next" | "stay">, name: "take" | null = null) => {
     if (busy || current === undefined) return;
     const token = run.current;
     const speechId = current.speechId;
@@ -168,7 +168,7 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
       record({ speechId, result: "approved", detail: `version ${result.versionId}, take ${heard.take}` });
       onChange();
       return "next";
-    }, "approve");
+    });
 
   const anotherTake = () =>
     act(async (speechId, token) => {
@@ -387,7 +387,6 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
       )}
       <div className="queue-actions">
         <button type="button" className="primary" onClick={() => void approve()} disabled={busy || !gate.ok} aria-keyshortcuts="A">
-          {doing === "approve" && <Spinner gap />}
           Approve<kbd aria-hidden="true">A</kbd>
         </button>
         <button

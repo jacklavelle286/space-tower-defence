@@ -14,7 +14,7 @@ import { MAX_DRAFTS, POLL_MS, saveDraft, topicsFor } from "./draftSave";
 
 export { MAX_DRAFTS, POLL_MS, topicsFor };
 import { hrefOf } from "../routes";
-import { Loading, Spinner } from "@scd/shared/spinner";
+import { Loading } from "@scd/shared/spinner";
 
 const TYPES = [
   { value: "MULTIPLE_CHOICE", label: "Multiple choice (four options)" },
@@ -39,8 +39,7 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
   const [taken, setTaken] = useState<string[] | null>(null);
   const [saved, setSaved] = useState<Record<number, Saved>>({});
   const [dropped, setDropped] = useState<Set<number>>(new Set());
-  const [starting, setStarting] = useState(false);
-  // Drafts whose save is in flight: their button turns and is off, so a double click saves once.
+  // Drafts whose save is in flight: their button is off, so a double click saves once.
   const [saving, setSaving] = useState<ReadonlySet<number>>(new Set());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -74,7 +73,6 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
     setMessage(null);
     setSaved({});
     setDropped(new Set());
-    setStarting(true);
     try {
       const started = await api.startDraftJob({
         jobId: newJobId(),
@@ -88,8 +86,6 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
       follow(started.jobId);
     } catch (error) {
       setMessage(describeError(error));
-    } finally {
-      setStarting(false);
     }
   };
 
@@ -187,7 +183,6 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
         </span>
         <p>
           <button type="button" className="primary" disabled={topic === null} onClick={() => void start()}>
-            {starting && <Spinner gap />}
             Draft {count} question{count === 1 ? "" : "s"}
           </button>
         </p>
@@ -306,7 +301,6 @@ function DraftActions({
   return (
     <p>
       <button type="button" disabled={!canSave || saving} onClick={onSave}>
-        {saving && <Spinner gap />}
         Save as a draft
       </button>{" "}
       <button type="button" onClick={onDiscard}>

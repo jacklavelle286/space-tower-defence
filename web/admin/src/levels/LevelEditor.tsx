@@ -234,8 +234,6 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
   useEffect(clearFlash, []);
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Keep mine and save is running (it reads the saved revision, then saves): its spinner, not Save's.
-  const [keeping, setKeeping] = useState(false);
   const [showCoverage, setShowCoverage] = useState(false);
   const [tab, setTab] = useState<"map" | "waves" | "sets" | "test" | "publish">("map");
   const [pictures, setPictures] = useState<{
@@ -407,13 +405,8 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
   );
 
   const keepMine = async () => {
-    setKeeping(true);
-    try {
-      const latest = await api.getLevel(levelId);
-      await save(latest.draft.draftRevision);
-    } finally {
-      setKeeping(false);
-    }
+    const latest = await api.getLevel(levelId);
+    await save(latest.draft.draftRevision);
   };
 
   const download = () => {
@@ -554,7 +547,6 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
           disabled={!dirty || busy}
           aria-keyshortcuts="Control+S"
         >
-          {busy && !keeping && <Spinner gap />}
           Save
         </button>
         <button
@@ -605,7 +597,6 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
             Load the saved version
           </button>
           <button type="button" onClick={() => void keepMine()} disabled={busy}>
-            {keeping && <Spinner gap />}
             Keep mine and save
           </button>
         </div>

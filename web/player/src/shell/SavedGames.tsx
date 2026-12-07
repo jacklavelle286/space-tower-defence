@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import type { PlayerApi } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
 import { useOnline } from "./useOnline";
-import { Loading, Spinner } from "@scd/shared/spinner";
+import { Loading } from "@scd/shared/spinner";
 
 type Tab = "open" | "done";
 
@@ -151,7 +151,6 @@ export function SavedGames({
       </ul>
       {cursor !== null ? (
         <button type="button" className="btn btn-small" disabled={loadingMore} onClick={() => void more()}>
-          {loadingMore && <Spinner gap />}
           {COPY.games.more}
         </button>
       ) : null}

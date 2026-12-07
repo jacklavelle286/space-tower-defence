@@ -551,7 +551,6 @@ export function LearningPanel({
               }
               onClick={() => void check()}
             >
-              {checking ? <Spinner gap /> : null}
               {checking ? COPY.checking : COPY.check}
               {checking ? null : <span aria-hidden="true"> ✓</span>}
             </button>

@@ -15,7 +15,7 @@ import { SelectField, TextField } from "./fields";
 import { agesText, defaultAges, nextActivityId, oldestChoices, subjectName, topicGroups, topicLabel, topicSuits } from "./identity";
 import { blankStep, fromDefinition, KINDS, kindInfo, REWARD_OPTIONS, rewardHint, toDefinition, type StepKind } from "./model";
 import { fieldId } from "./problems";
-import { Loading, Spinner } from "@scd/shared/spinner";
+import { Loading } from "@scd/shared/spinner";
 
 /** How many IDs Create tries when the proposed one turns out to be taken. */
 export const ID_TRIES = 5;
@@ -186,7 +186,6 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
           />
         </div>
         <button type="button" className="primary" disabled={busy || !ready} onClick={() => void create()}>
-          {busy && <Spinner gap />}
           Create draft
         </button>
       </fieldset>

@@ -10,7 +10,6 @@ import type { PlayerApi, ResetType } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
 import { useOnline } from "../shell/useOnline";
 import type { SyncQueue } from "../sync/queue";
-import { Spinner } from "@scd/shared/spinner";
 
 export function Settings({
   api,
@@ -119,7 +118,6 @@ export function Settings({
                 disabled={busy || blocked !== null || typed.trim().toLowerCase() !== chosen.word}
                 onClick={() => void confirm(chosen.type)}
               >
-                {busy && <Spinner gap />}
                 {chosen.button}
               </button>
             </div>

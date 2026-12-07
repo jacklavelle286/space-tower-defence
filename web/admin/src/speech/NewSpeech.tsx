@@ -105,7 +105,6 @@ export function NewSpeech({ api, taken, onOpen }: Props) {
         )}
       </p>
       <button type="submit" disabled={busy || !ready || !plan.ok}>
-        {busy && <Spinner gap />}
         {plan.ok && plan.exists ? "Open" : "Create"}
       </button>
       {message !== null && (

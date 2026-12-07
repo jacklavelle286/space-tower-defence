@@ -9,8 +9,8 @@ import { useRef, useState } from "react";
 import { describeError, type AdminApi, type LevelSummary, type PlanetSummary } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
 import { hrefOf } from "../routes";
+import { Loading } from "@scd/shared/spinner";
 import { freeId, makeOwnMap, MAP_ID, mapIdFor, MOON, onTheMoon, planetOf, stillOnTheMoon } from "./maps";
-import { Loading, Spinner } from "@scd/shared/spinner";
 
 /** The repository's first map (game-data/campaign/luna-1-c*.json): released with the game, not saved here. */
 const MOONBEAM_NAME = "Moonbeam Colony";
@@ -30,8 +30,6 @@ type Props = {
   readonly onHomeChanged: () => void;
   /** Make an editable map from the built-in Moonbeam Colony (owner 2026-12-06: "completely editable standalone maps"). */
   readonly onEditBuiltIn: () => void;
-  /** True while the editable copy of the built-in map is being made. */
-  readonly copying?: boolean;
 };
 
 /** Where a map is for children: on Home, a preview for testers, or not yet. */
@@ -42,10 +40,8 @@ export function homeText(planet: PlanetSummary | undefined): string {
   return "Not yet";
 }
 
-export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onConverted, onHomeChanged, onEditBuiltIn, copying = false }: Props) {
+export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy, onDelete, onConverted, onHomeChanged, onEditBuiltIn }: Props) {
   const [confirming, setConfirming] = useState(false);
-  // The request in flight from this list: "hide:<planet>", "back:<planet>" or "convert".
-  const [doing, setDoing] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -60,7 +56,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
   /** Take a map off Home (R71), after the dialog. */
   const hide = async (target: { planetId: string; name: string }): Promise<void> => {
     onBusy(true);
-    setDoing(`hide:${target.planetId}`);
     setError(null);
     setNotice(null);
     try {
@@ -72,14 +67,12 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
     } finally {
       setHiding(null);
       onBusy(false);
-      setDoing(null);
     }
   };
 
   /** Put a map that was taken off Home back on it (R56: the same checks as its first release). */
   const putBack = async (planetId: string, name: string): Promise<void> => {
     onBusy(true);
-    setDoing(`back:${planetId}`);
     setError(null);
     setNotice(null);
     try {
@@ -90,7 +83,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
       setError(`${name} is not back on Home: ${describeError(e)}`);
     } finally {
       onBusy(false);
-      setDoing(null);
     }
   };
 
@@ -112,7 +104,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
     if (planet?.status === "HIDDEN")
       return (
         <button type="button" disabled={busy} onClick={() => void putBack(planetId, name)}>
-          {doing === `back:${planetId}` && <Spinner gap />}
           Put back on Home
         </button>
       );
@@ -126,7 +117,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
    *  (its ID kept when it can be a map ID); a published one is copied into mapIdFor(id) and stays on the Moon. */
   const convertAll = async (): Promise<void> => {
     onBusy(true);
-    setDoing("convert");
     setError(null);
     const taken = new Set([...levelIds, ...planetIds]);
     const failed: string[] = [];
@@ -144,7 +134,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
     setProgress(null);
     setConfirming(false);
     onBusy(false);
-    setDoing(null);
     if (failed.length > 0) setError(`Not turned into maps: ${failed.join("; ")}`);
     onConverted(failed.length === 0 ? `${older.length} older level${older.length === 1 ? " is" : "s are"} maps now. Get each ready and publish it to put it on Home.` : null);
   };
@@ -196,7 +185,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
                 </td>
                 <td className="row">
                   <button type="button" disabled={busy} onClick={onEditBuiltIn}>
-                    {copying && <Spinner gap />}
                     Make an editable copy
                   </button>
                   {homeButton(moonbeam, MOON, MOONBEAM_NAME)}
@@ -240,7 +228,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
                   Cancel
                 </button>
                 <button type="button" className="primary" disabled={busy} onClick={() => void hide(hiding)}>
-                  {doing === `hide:${hiding.planetId}` && <Spinner gap />}
                   Take it off Home
                 </button>
               </div>
@@ -273,7 +260,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
                   Cancel
                 </button>
                 <button type="button" className="primary" disabled={busy} onClick={() => void convertAll()}>
-                  {doing === "convert" && <Spinner gap />}
                   Turn them into maps
                 </button>
               </div>

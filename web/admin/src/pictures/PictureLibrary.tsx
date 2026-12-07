@@ -261,7 +261,6 @@ function PictureDetails({
               <TextFreeTick checked={textFree} onChange={setTextFree} />
               <p className="actions">
                 <button type="button" className="primary" disabled={busy || !textFree} onClick={() => void approve()}>
-                  {busy && <Spinner gap />}
                   Approve
                 </button>
               </p>
@@ -305,7 +304,6 @@ function RenamePicture({ api, picture, onRenamed }: { readonly api: AdminApi; re
         <input type="text" value={name} maxLength={LIMITS.picture.nameMaxLength} onChange={(e) => setName(e.target.value)} />
       </label>{" "}
       <button type="button" disabled={busy || !changed} onClick={() => void save()}>
-        {busy && <Spinner gap />}
         Rename
       </button>
       {error !== null && <span className="error"> {error}</span>}
@@ -382,7 +380,6 @@ function DeletePicture({ api, picture, onDeleted }: { readonly api: AdminApi; re
                   Cancel
                 </button>
                 <button type="button" className="danger" onClick={() => void confirm()} disabled={busy}>
-                  {busy && <Spinner gap />}
                   {busy ? "Deleting…" : "Delete picture"}
                 </button>
               </p>

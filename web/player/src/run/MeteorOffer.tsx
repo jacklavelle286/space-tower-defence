@@ -10,7 +10,6 @@ import { COPY } from "../copy/en-GB";
 import type { AckTracker } from "./ackTracker";
 import type { SyncedRun } from "./syncedRun";
 import { assetUrl } from "@scd/shared/assets";
-import { Spinner } from "@scd/shared/spinner";
 
 export function MeteorOffer({
   run,
@@ -76,7 +75,6 @@ export function MeteorOffer({
                 {COPY.meteor.haveAGo}
               </button>
               <button type="button" className="lp-btn lp-small" disabled={busy} onClick={() => void noThanks()}>
-                {busy && <Spinner gap />}
                 {COPY.meteor.noThanks}
               </button>
             </div>

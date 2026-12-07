@@ -36,7 +36,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [doing, setDoing] = useState<"save" | "preview" | "take" | "approve" | null>(null);
+  const [doing, setDoing] = useState<"preview" | "take" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
@@ -66,7 +66,8 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
     ticks,
   });
 
-  const run = async (name: "save" | "preview" | "take" | "approve", action: () => Promise<void>) => {
+  // `name` is set for a Polly render (seconds), whose button spins.
+  const run = async (name: "preview" | "take" | null, action: () => Promise<void>) => {
     setBusy(true);
     setDoing(name);
     setMessage(null);
@@ -87,7 +88,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
   };
 
   const save = () =>
-    run("save", async () => {
+    run(null, async () => {
       adopt(await api.saveSpeech(speechId, { draftRevision: draft.draftRevision, [field]: value }));
       forget();
       onChange();
@@ -113,7 +114,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
     });
 
   const approve = () =>
-    run("approve", async () => {
+    run(null, async () => {
       if (preview === null) return;
       const result = await api.approve(speechId, {
         draftRevision: draft.draftRevision,
@@ -165,7 +166,6 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
         )}
         <textarea aria-label="Draft" value={value} onChange={(e) => setValue(e.target.value)} rows={3} maxLength={300} spellCheck={false} />
         <button type="button" onClick={() => void save()} disabled={busy || !dirty || value.trim() === ""}>
-          {doing === "save" && <Spinner gap />}
           Save draft
         </button>
         {dirty && <span className="muted"> Unsaved changes.</span>}
@@ -220,7 +220,6 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
           Review note (optional) <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         </label>
         <button type="button" className="primary" onClick={() => void approve()} disabled={busy || !gate.ok}>
-          {doing === "approve" && <Spinner gap />}
           Approve
         </button>
         {!gate.ok && <span className="muted"> {gate.reason}</span>}

@@ -3,7 +3,6 @@ import { ApiError, speechUsers, type AdminApi } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
 import { hrefOf } from "../routes";
 import { speechError } from "./messages";
-import { Spinner } from "@scd/shared/spinner";
 
 // "Delete speech" (owner ask 2026-11-16, "I can't delete sounds"): removes a speech definition through R32, behind
 // one confirm dialog with Cancel focused. admin-api deletes the header, the draft and every approved version, and
@@ -91,7 +90,6 @@ export function DeleteSpeech({ api, speechId, onDeleted }: Props) {
                   Cancel
                 </button>
                 <button type="button" className="danger" onClick={() => void confirm()} disabled={busy}>
-                  {busy && <Spinner gap />}
                   {busy ? "Deleting…" : "Delete speech"}
                 </button>
               </p>

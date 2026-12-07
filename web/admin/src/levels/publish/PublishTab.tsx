@@ -103,13 +103,12 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
   const [validation, setValidation] = useState<{ revision: number; result: LevelValidation } | null>(null);
   const [ticks, setTicks] = useState<Record<HandTick, boolean>>(() => Object.fromEntries(HAND_TICKS.map(([k]) => [k, false])) as Record<HandTick, boolean>);
   const [busy, setBusy] = useState(false);
-  // Which press the shared busy flag is for, for the spinner on that button.
-  const [doing, setDoing] = useState<"ready" | "validate" | "home" | "testers" | "publish" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmLive, setConfirmLive] = useState(false);
   // Publish on a map not on Home yet: the draft revision whose publish is followed by its planet's release (LD22).
   const releaseAfter = useRef<number | null>(null);
   const [homeText, setHomeText] = useState<string | null>(null);
+  const [homing, setHoming] = useState(false); // "Putting it on Home…" is in flight
   const [step, setStep] = useState<string | null>(null);
   const [readyText, setReadyText] = useState<string | null>(null);
   const polls = useRef(0);
@@ -159,7 +158,6 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
 
   async function validate() {
     setBusy(true);
-    setDoing("validate");
     setMessage(null);
     setReadyText(null);
     try {
@@ -169,7 +167,6 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       setMessage(refusal !== null ? refusalText(refusal) : describeError(error));
     } finally {
       setBusy(false);
-      setDoing(null);
     }
   }
 
@@ -177,7 +174,6 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
   async function getReady() {
     if (onGetReady === undefined) return;
     setBusy(true);
-    setDoing("ready");
     setMessage(null);
     setReadyText(null);
     try {
@@ -198,7 +194,6 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
     } finally {
       setStep(null);
       setBusy(false);
-      setDoing(null);
     }
   }
 
@@ -207,9 +202,9 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
     if (planetId === undefined) return;
     setConfirmLive(false);
     setBusy(true);
-    setDoing("home");
     setMessage(null);
     setHomeText("Putting it on Home…");
+    setHoming(true);
     try {
       await api.releasePlanet(planetId);
       setHomeText(`${level.name} is on Home for every child, for new games in about a minute.`);
@@ -221,7 +216,7 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       setMessage(`It was published, but could not be put on Home: ${why} Try Put it on Home again.`);
     } finally {
       setBusy(false);
-      setDoing(null);
+      setHoming(false);
     }
   }, [api, planetId, level.name, onReleased]);
 
@@ -237,7 +232,6 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
     if (baseVersion === null) return;
     setConfirmLive(false);
     setBusy(true);
-    setDoing(live ? "publish" : "testers");
     setMessage(null);
     setHomeText(null);
     releaseAfter.current = live && !released ? draftRevision : null;
@@ -250,7 +244,6 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       setMessage(refusal !== null ? refusalText(refusal) : describeError(error));
     } finally {
       setBusy(false);
-      setDoing(null);
     }
   }
 
@@ -297,12 +290,10 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       <p className="row">
         {onGetReady !== undefined && (
           <button type="button" className="primary" onClick={() => void getReady()} disabled={busy || running || baseVersion === null}>
-            {doing === "ready" && <Spinner gap />}
             Get it ready
           </button>
         )}
         <button type="button" onClick={() => void validate()} disabled={busy || dirty}>
-          {doing === "validate" && <Spinner gap />}
           Validate on the server
         </button>
       </p>
@@ -340,16 +331,13 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
 
       <div className="publish-actions">
         <button type="button" onClick={() => void send(false)} disabled={!ready || busy || running}>
-          {doing === "testers" && <Spinner gap />}
           Send to testers
         </button>
         <button type="button" className="primary" onClick={() => setConfirmLive(true)} disabled={!ready || busy || running || (!released && planetId === undefined)}>
-          {doing === "publish" && <Spinner gap />}
           Publish
         </button>
         {!released && planetId !== undefined && versions.length > 0 && (
           <button type="button" onClick={() => void putOnHome()} disabled={busy || running}>
-            {doing === "home" && <Spinner gap />}
             Put it on Home
           </button>
         )}
@@ -361,7 +349,7 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       </div>
       {homeText !== null && (
         <p role="status">
-          {doing === "home" && <Spinner gap />}
+          {homing && <Spinner gap />}
           {homeText}
         </p>
       )}

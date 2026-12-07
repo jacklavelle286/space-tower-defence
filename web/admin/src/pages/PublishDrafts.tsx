@@ -14,7 +14,7 @@ import { subjectName } from "../editor/identity";
 import { PUBLISH_CHECKLIST, tickAll } from "../review";
 import { hrefOf } from "../routes";
 import { DraftView } from "./DraftPage";
-import { Loading, Spinner } from "@scd/shared/spinner";
+import { Loading } from "@scd/shared/spinner";
 
 /** Activities read, validated or published at the same time. */
 export const AT_ONCE = 3;
@@ -172,7 +172,6 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
                       disabled={running || row.outcome?.kind === "published"}
                       onChange={(e) => update(row.activityId, { ticked: e.target.checked })}
                     />{" "}
-                    {running && row.ticked && row.outcome === undefined && <Spinner gap />}
                     <a href={hrefOf({ page: "activity", id: row.activityId })}>{row.activityId}</a>
                     <span className="muted">
                       {" "}
@@ -198,9 +197,15 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
             </label>
             <p>
               <button type="button" className="primary" disabled={!checked} onClick={() => void publishAll()}>
-                {running && <Spinner gap />}
                 Validate and publish {ticked.length}
               </button>
+              {/* A run checks and publishes one draft after another: it can take a while. */}
+              {running && (
+                <>
+                  {" "}
+                  <Loading>Publishing…</Loading>
+                </>
+              )}
             </p>
           </fieldset>
           {(published > 0 || failed > 0) && (

@@ -18,7 +18,7 @@ import { describeProblem, fieldId, focusTarget, LEGACY_NOTICE_ID } from "./probl
 import { StepEditor } from "./StepEditor";
 import { TemplateView } from "./TemplateView";
 import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsaved";
-import { Loading, Spinner } from "@scd/shared/spinner";
+import { Loading } from "@scd/shared/spinner";
 
 /** YG1: every question band, labelled by its school year (5 Reception, 6 Year 1, ...). */
 const BAND_OPTIONS = LIMITS.ageBands.map((band) => ({ value: String(band), label: bandName(band) }));
@@ -42,7 +42,6 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
   const [solvedRevision, setSolvedRevision] = useState<number | null>(null);
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
-  const [doing, setDoing] = useState<"save" | "validate" | "publish" | null>(null);
   const [message, setMessage] = useState<{ text: string; ok: boolean; problems?: readonly Problem[] } | null>(null);
 
   const adopt = useCallback((next: ActivityView, restore: boolean) => {
@@ -100,9 +99,8 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
 
   const set = (patch: Partial<EditorState>) => setState({ ...state, ...patch });
 
-  const run = async (name: "save" | "validate" | "publish", action: () => Promise<void>) => {
+  const run = async (action: () => Promise<void>) => {
     setBusy(true);
-    setDoing(name);
     setMessage(null);
     try {
       await action();
@@ -110,12 +108,11 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
       setMessage({ text: describeError(error), ok: false, problems: error instanceof ApiError ? error.details : [] });
     } finally {
       setBusy(false);
-      setDoing(null);
     }
   };
 
   const save = () =>
-    run("save", async () => {
+    run(async () => {
       const next = await api.saveActivity(activityId, { draftRevision: revision, definition: edited });
       forgetUnsaved(activityId);
       adopt(next, false);
@@ -132,12 +129,12 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
   };
 
   const validate = () =>
-    run("validate", async () => {
+    run(async () => {
       setValidated(await api.validate(activityId, revision));
     });
 
   const publish = () =>
-    run("publish", async () => {
+    run(async () => {
       const result = await api.publish(activityId, {
         draftRevision: revision,
         review: { checklist: ticks, previewSolvedDraftRevision: revision },
@@ -250,7 +247,6 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
 
       <div className="actions">
         <button type="button" className="primary" onClick={() => void save()} disabled={busy || (!dirty && legacy.length === 0)}>
-          {doing === "save" && <Spinner gap />}
           Save draft
         </button>
         {dirty && <span className="muted"> Unsaved changes.</span>}
@@ -277,7 +273,6 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
         <legend>Validate</legend>
         <span>
           <button type="button" onClick={() => void validate()} disabled={busy || dirty}>
-            {doing === "validate" && <Spinner gap />}
             Validate
           </button>
           {dirty && <span className="muted"> Save first.</span>}
@@ -316,7 +311,6 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
         <CheckAll items={PUBLISH_CHECKLIST} ticks={ticks} onChange={setTicks} label="I have checked this activity" />
         <span>
           <button type="button" className="primary" onClick={() => void publish()} disabled={busy || !gate.ok}>
-            {doing === "publish" && <Spinner gap />}
             Publish
           </button>
           {!gate.ok && <span className="muted"> {gate.reason}</span>}

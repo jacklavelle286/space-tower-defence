@@ -3,13 +3,13 @@ import { ApiError, describeError, type AdminApi, type LevelFile, type LevelSumma
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
 import { clearFlash, peekFlash, setFlash } from "../flash";
 import { hrefOf } from "../routes";
+import { Loading } from "@scd/shared/spinner";
 import { LEVEL_ID, NAME_MAX, newLevel, readLevelFile, TEMPLATES } from "./levelFile";
 import { loadLiveBase } from "./liveBase";
 import { loadCast, NO_CAST, type Cast } from "./maker/cast";
 import { LevelMaker } from "./maker/LevelMaker";
 import { MapList } from "./MapList";
 import { createMap, emptyPlanet, freeId, MAP_ID, MAP_ID_MAX } from "./maps";
-import { Loading, Spinner } from "@scd/shared/spinner";
 
 // Admin → Maps (Gate M, LD3; maps instead of planets, LD22 and ADR-0043): the maps (each its own adventure on Home)
 // and the older levels made on the Moon (MapList.tsx), New map made whole (LD18, maker/) or from a template, Upload
@@ -52,8 +52,6 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
   const [idTouched, setIdTouched] = useState(false);
   const [template, setTemplate] = useState(MAKE);
   const [busy, setBusy] = useState(false);
-  // What the shared busy flag is for here, for the spinner on the button that was pressed.
-  const [doing, setDoing] = useState<"create" | "make" | "upload" | "copy" | "delete" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   // AB5: the owner's published bosses and approved backgrounds, which Make it all for me uses.
   const [cast, setCast] = useState<Cast>(NO_CAST);
@@ -97,9 +95,8 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
   const idOk = LEVEL_ID.test(id) && MAP_ID.test(id) && !taken;
   const nameOk = name.trim() !== "" && name.length <= NAME_MAX;
 
-  const create = async (level: LevelFile, carry?: string, what: "create" | "make" | "upload" | "copy" = "create"): Promise<void> => {
+  const create = async (level: LevelFile, carry?: string): Promise<void> => {
     setBusy(true);
-    setDoing(what);
     setMessage(null);
     try {
       await createMap(api, level, reusable(level.levelId));
@@ -110,7 +107,6 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
       reloadPlanets();
     } finally {
       setBusy(false);
-      setDoing(null);
     }
   };
 
@@ -125,12 +121,11 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
       setMessage(`That file's map ID (${read.level.levelId}) is taken or too long for a map (a letter first, at most ${MAP_ID_MAX} characters).`);
       return;
     }
-    await create(read.level, undefined, "upload");
+    await create(read.level);
   };
 
   const remove = async (target: string): Promise<void> => {
     setBusy(true);
-    setDoing("delete");
     try {
       await api.deleteLevel(target);
       setFlash(`${target} deleted.`);
@@ -141,7 +136,6 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
       setMessage(describeError(error));
     } finally {
       setBusy(false);
-      setDoing(null);
     }
   };
 
@@ -198,12 +192,11 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
           </select>
         </label>
         {template === MAKE ? (
-          <LevelMaker levelId={id} name={name.trim()} ready={idOk && nameOk && !busy} onMade={(level, notes) => create(level, notes.join(" "), "make")} cast={cast} {...maker} />
+          <LevelMaker levelId={id} name={name.trim()} ready={idOk && nameOk && !busy} onMade={(level, notes) => create(level, notes.join(" "))} cast={cast} {...maker} />
         ) : (
           <>
             <p className="muted">A map that starts without waves of its own gets the starter 50 (Make it all again on its Map tab makes new ones).</p>
             <button type="submit" disabled={!idOk || !nameOk || busy}>
-              {doing === "create" && <Spinner gap />}
               Create
             </button>
           </>
@@ -212,7 +205,6 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
 
       <p>
         <label className="button-like">
-          {doing === "upload" && <Spinner gap />}
           Upload level file{" "}
           <input
             type="file"
@@ -247,12 +239,10 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
             setDeleting(target);
           }}
           onHomeChanged={reloadPlanets}
-          copying={doing === "copy"}
           onEditBuiltIn={() =>
             void create(
               newLevel(freeId("Moonbeam Colony", new Set([...levelIds, ...planetIds])), "Moonbeam Colony", "moonbeam-campaign"),
               "An editable copy of Moonbeam Colony, with its 50 waves. Publish it and put it on Home, then take the built-in Moonbeam Colony off Home on the Maps page.",
-              "copy",
             )
           }
           onConverted={(text) => {
@@ -275,7 +265,6 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
                   Cancel
                 </button>
                 <button type="button" className="danger" disabled={busy} onClick={() => void remove(deleting)}>
-                  {doing === "delete" && <Spinner gap />}
                   Delete
                 </button>
               </div>

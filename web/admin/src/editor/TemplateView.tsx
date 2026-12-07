@@ -6,7 +6,6 @@ import { bandRangeName } from "@scd/shared";
 import { useState } from "react";
 import { describeError, type AdminApi, type Definition, type Validation } from "../api";
 import { describeProblem } from "./problems";
-import { Spinner } from "@scd/shared/spinner";
 
 type Props = {
   readonly api: AdminApi;
@@ -56,7 +55,6 @@ export function TemplateView({ api, activityId, definition, draftRevision }: Pro
       </details>
       <div className="actions">
         <button type="button" onClick={() => void check()} disabled={busy}>
-          {busy && <Spinner gap />}
           Check the template
         </button>
         {error !== null && (

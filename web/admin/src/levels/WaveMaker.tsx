@@ -12,7 +12,7 @@ import { tuneWaves, type TuneProgress, type TuneRun } from "./curves/tune";
 import { campaignCard, currentRuleset, routeTiles } from "./levelFile";
 import { BUILT_IN_CHOICE, bossesFor, NO_CAST, type Cast, type CastChoice } from "./maker/cast";
 import { CastPicker } from "./maker/LevelMaker";
-import { Loading, Spinner } from "@scd/shared/spinner";
+import { Loading } from "@scd/shared/spinner";
 
 type Props = {
   readonly level: LevelFile;
@@ -37,8 +37,6 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker, cast = NO_CAST
   const [choice, setChoice] = useState<CastChoice>(BUILT_IN_CHOICE);
   const [progress, setProgress] = useState<TuneProgress | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  // Which of the two buttons started the run in progress.
-  const [pressed, setPressed] = useState<"make" | "another">("make");
   const run = useRef<TuneRun | null>(null);
   useEffect(() => () => run.current?.cancel(), []);
   const ownsCampaign = (level.waves?.length ?? 0) > 0;
@@ -130,26 +128,10 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker, cast = NO_CAST
       <label htmlFor={`${id}-seed`}>Waves number</label>
       <input id={`${id}-seed`} type="number" min={1} max={SEED_MAX} value={seed} disabled={busy} onChange={(e) => setSeed(Math.max(1, Math.min(SEED_MAX, Math.round(Number(e.target.value)) || 1)))} />
       <p className="row">
-        <button
-          type="button"
-          disabled={busy || !hasRoute}
-          onClick={() => {
-            setPressed("make");
-            void make(seed);
-          }}
-        >
-          {busy && pressed === "make" && <Spinner gap />}
+        <button type="button" disabled={busy || !hasRoute} onClick={() => void make(seed)}>
           Make the waves
         </button>
-        <button
-          type="button"
-          disabled={busy || !hasRoute}
-          onClick={() => {
-            setPressed("another");
-            void make(seed >= SEED_MAX ? 1 : seed + 1);
-          }}
-        >
-          {busy && pressed === "another" && <Spinner gap />}
+        <button type="button" disabled={busy || !hasRoute} onClick={() => void make(seed >= SEED_MAX ? 1 : seed + 1)}>
           Another set
         </button>
         {busy && (

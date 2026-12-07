@@ -110,7 +110,6 @@ export function Home({
   api,
   queue,
   onSignOut,
-  signingOut = false,
   onSignInAgain,
   onContinue,
   onSavedGames,
@@ -124,8 +123,6 @@ export function Home({
   api: Pick<PlayerApi, "getPlanets">;
   queue: SyncQueue;
   onSignOut: () => void;
-  /** True from the sign-out press until the page leaves: the button spins. */
-  signingOut?: boolean;
   onSignInAgain: () => void;
   onContinue: (runId: string) => void;
   /** Opens P5 Saved games (Phase 32). Optional so older callers keep working. */
@@ -384,7 +381,6 @@ export function Home({
                 {COPY.home.cancel}
               </button>
               <button type="button" className="btn btn-big btn-go" disabled={yearDraft === null || busy || !online} onClick={() => void saveYear()}>
-                {busy && <Spinner gap />}
                 {COPY.home.saveYear}
               </button>
             </div>
@@ -420,8 +416,7 @@ export function Home({
             {COPY.home.practice}
           </a>
         ) : null}
-        <button type="button" className="btn btn-small" disabled={!online || signingOut} onClick={onSignOut}>
-          {signingOut && <Spinner gap />}
+        <button type="button" className="btn btn-small" disabled={!online} onClick={onSignOut}>
           {COPY.home.signOut}
         </button>
         {online ? null : <span className="reason">{COPY.signOut.offline}</span>}
