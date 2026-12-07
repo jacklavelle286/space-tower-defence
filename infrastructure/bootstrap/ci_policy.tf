@@ -223,6 +223,18 @@ data "aws_iam_policy_document" "ci" {
       values   = ["lambda.amazonaws.com", "backup.amazonaws.com"]
     }
   }
+  # The service-linked roles the stack's services make on first use, and that API Gateway asks for again when it
+  # creates a domain (CloudTrail, 2026-11-15 to 11-17). They exist now; the call must still not be refused.
+  statement {
+    sid       = "ServiceLinkedRoles"
+    actions   = ["iam:CreateServiceLinkedRole"]
+    resources = ["arn:aws:iam::${local.account_id}:role/aws-service-role/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = ["ops.apigateway.amazonaws.com", "logger.cloudfront.amazonaws.com", "backup.amazonaws.com"]
+    }
+  }
 
   # ---- Explicit denies (H.5.1): an allow above never overrides these. ----
 

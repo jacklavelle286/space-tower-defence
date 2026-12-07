@@ -12,7 +12,9 @@ Decision [PROPOSAL until the Phase 69 gate]:
    (`role_policy_arns: []`). It allows reads (Describe, Get, List) on the services the main stack uses; the state
    objects; the artefacts bucket's objects; the stack's buckets, tables, functions, queues, topics, secret and
    parameters by name; the services whose ARNs carry IDs (CloudFront, ACM, Cognito, API Gateway, CloudWatch, Logs,
-   Backup, Budgets) within the account.
+   Backup, Budgets) within the account; `iam:CreateServiceLinkedRole` for API Gateway, the CloudFront logger and
+   Backup only. Checked against the role's 90-day CloudTrail history, IAM's simulator and Access Analyzer
+   ([phase-69-ci-role.md](../validation/phase-69-ci-role.md)).
 2. Explicit denies, which no allow overrides: changing or deleting the state and artefacts buckets' settings or
    object versions; deleting artefacts; `dynamodb:DeleteTable` and `DeleteBackup`; `cognito-idp:DeleteUserPool`;
    `backup:DeleteBackupVault` and `DeleteRecoveryPoint`; `secretsmanager:GetSecretValue`; any change to the CI role,
