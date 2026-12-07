@@ -3,7 +3,7 @@
 // the test player tunes each wave's health to the difficulty target (curves/tune.ts). The result goes in as one edit,
 // so Ctrl+Z puts back the waves there were. On a level without the campaign, it also gives the level the campaign
 // card (the live campaign's credits, colony health, classes and pads), so this map becomes the planet's campaign map.
-// AB5: the bosses are the five unless the owner picks their own (a published made boss, for the wave it was tried in).
+// AB5: the bosses are the five unless the owner picks others (any built-in or published made boss, on any boss wave).
 import { generateWaves, introductionOrder, MARGIN_PRESETS, type MarginPreset } from "@scd/game-core";
 import { useEffect, useId, useRef, useState } from "react";
 import type { LevelFile, LevelWave } from "../api";
@@ -113,7 +113,7 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker, cast = NO_CAST
           </label>
         ))}
       </fieldset>
-      <CastPicker cast={cast} choice={choice} disabled={busy} onChange={setChoice} backdrop={false} hint="The five bosses unless you pick one of yours (each is offered for the boss wave it was checked in)." />
+      <CastPicker cast={cast} choice={choice} disabled={busy} onChange={setChoice} backdrop={false} hint="The five bosses in their usual waves, unless you pick another: any boss can go on any boss wave." />
       <label htmlFor={`${id}-preset`}>Difficulty</label>
       <select id={`${id}-preset`} value={presetId} disabled={busy} onChange={(e) => setPresetId(e.target.value)}>
         {MARGIN_PRESETS.map((p) => (

@@ -96,6 +96,20 @@ describe("WaveMaker", () => {
     fireEvent.change(screen.getByLabelText(/^Wave 30/u), { target: { value: "grumble" } });
     fireEvent.click(screen.getByRole("button", { name: "Make the waves" }));
     expect([10, 20, 30, 40, 50].map((w) => bossAt(onEdit.mock.calls[1]?.[0], w))).toEqual(["boss1", "boss2", "grumble", "boss4", "boss5"]);
+    // Any boss on any boss wave (owner 2026-12-07): a built-in one moved, and mine on a wave it was not made for.
+    const wave10 = screen.getByLabelText<HTMLSelectElement>(/^Wave 10/u);
+    expect([...wave10.options].map((o) => o.textContent)).toEqual([
+      "King Wobble (usual for wave 10)",
+      "Captain Clank",
+      "Queen Bubbla",
+      "The Mothership",
+      "The Great Glorp",
+      "Grumble (yours, made for wave 30)",
+    ]);
+    fireEvent.change(wave10, { target: { value: "boss5" } });
+    fireEvent.change(screen.getByLabelText(/^Wave 50/u), { target: { value: "grumble" } });
+    fireEvent.click(screen.getByRole("button", { name: "Make the waves" }));
+    expect([10, 20, 30, 40, 50].map((w) => bossAt(onEdit.mock.calls[2]?.[0], w))).toEqual(["boss5", "boss2", "grumble", "boss4", "grumble"]);
   });
 
   it("Stop leaves the waves as they were", async () => {

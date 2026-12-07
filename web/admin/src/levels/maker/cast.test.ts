@@ -86,6 +86,11 @@ describe("cast", () => {
     const waves = [10, 20, 30].map((wave) => ({ wave, groups: [{ type: "blob" }, { type: wave === 30 ? "grumble" : `boss${wave / 10}` }] }));
     expect(choiceFromLevel(ruleset, { waves, map: { art: { backdrop: "pic-a" } } })).toEqual({ bosses: { 10: BUILT_IN, 20: BUILT_IN, 30: "grumble" }, backdrop: "pic-a" });
     expect(choiceFromLevel(ruleset, { map: { art: { backdrop: null } } })).toEqual({ bosses: {}, backdrop: BUILT_IN });
+    // A built-in boss moved to another wave (owner 2026-12-07) stays there: it reads by its ID, not as that wave's usual.
+    const moved = [{ wave: 10, groups: [{ type: "boss3" }] }];
+    const choice = choiceFromLevel(ruleset, { waves: moved, map: { art: { backdrop: null } } });
+    expect(choice.bosses).toEqual({ 10: "boss3" });
+    expect(bossesFor(ruleset, CAST, choice, 7)[0]).toBe("boss3");
   });
 });
 

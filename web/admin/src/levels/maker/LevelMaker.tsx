@@ -136,7 +136,7 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
         disabled={busy}
         onChange={setChoice}
         astronauts={ownsCampaign}
-        hint="Left as they are, each boss wave gets one of your bosses made for it, each astronaut one of yours that plays like it, and the map one of your backgrounds, picked by the level number."
+        hint="Any boss can go on any boss wave. Left as they are, each boss wave gets one of your bosses made for it (or its usual boss), each astronaut one of yours that plays like it, and the map one of your backgrounds, picked by the level number."
       />
       <label htmlFor={`${id}-seed`}>Level number</label>
       <input
@@ -169,8 +169,10 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
   );
 }
 
-/** Bosses and backdrop (AB5): shown when the owner has made a boss (or, with `backdrop`, approved a background). A
- *  published made boss is offered only for the boss wave it was tried in. */
+/** Bosses and backdrop (AB5): every boss wave offers every boss, built-in and published made ones (owner 2026-12-07;
+ *  until then only the wave's own built-in boss and made bosses tried in that wave). "One of mine, picked for me"
+ *  still picks only among bosses made for that wave. The Test tab's boss trial says if a boss is too strong where it
+ *  is put. */
 export function CastPicker({
   cast,
   choice,
@@ -191,7 +193,8 @@ export function CastPicker({
 }) {
   const ruleset = currentRuleset();
   const builtIn = builtInBosses(ruleset);
-  const anyBoss = BOSS_WAVES.some((w) => madeBossesFor(ruleset, cast, w).length > 0);
+  const madeLive = cast.madeBosses.filter((b) => Object.hasOwn(ruleset.bosses, b.bossId));
+  const anyBoss = builtIn.length > 0 || madeLive.length > 0;
   const anyBackdrop = backdrop && cast.backgrounds.length > 0;
   const mineAstronauts = astronauts ? madeAstronauts(ruleset) : [];
   if (!anyBoss && !anyBackdrop && mineAstronauts.length === 0) return null;
@@ -204,19 +207,33 @@ export function CastPicker({
       {anyBoss &&
         BOSS_WAVES.map((wave, i) => {
           const mine = madeBossesFor(ruleset, cast, wave);
-          const fallback = ruleset.bosses[builtIn[Math.min(i, builtIn.length - 1)] ?? ""]?.name ?? "the built-in boss";
+          const usualId = builtIn[Math.min(i, builtIn.length - 1)] ?? "";
+          const fallback = ruleset.bosses[usualId]?.name ?? "the built-in boss";
           const value = choice.bosses[wave] ?? AUTO;
           return (
             <label key={wave}>
               Wave {wave}{" "}
               <select value={mine.length === 0 && value === AUTO ? BUILT_IN : value} disabled={disabled} onChange={(e) => setBoss(wave, e.target.value)}>
                 {mine.length > 0 && <option value={AUTO}>One of mine, picked for me</option>}
-                <option value={BUILT_IN}>{fallback}</option>
-                {mine.map((b) => (
-                  <option key={b.bossId} value={b.bossId}>
-                    {b.name} (yours)
-                  </option>
-                ))}
+                <option value={BUILT_IN}>{fallback} (usual for wave {wave})</option>
+                <optgroup label="Built-in bosses">
+                  {builtIn
+                    .filter((id) => id !== usualId)
+                    .map((id) => (
+                      <option key={id} value={id}>
+                        {ruleset.bosses[id]?.name ?? id}
+                      </option>
+                    ))}
+                </optgroup>
+                {madeLive.length > 0 && (
+                  <optgroup label="Yours">
+                    {madeLive.map((b) => (
+                      <option key={b.bossId} value={b.bossId}>
+                        {b.name} (yours{b.wave === wave ? "" : `, made for wave ${b.wave}`})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </label>
           );

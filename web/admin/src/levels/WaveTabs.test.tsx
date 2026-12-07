@@ -106,4 +106,27 @@ describe("Waves tab", () => {
     expect(within(wave(3)).getByLabelText<HTMLSelectElement>("Wave 3, group 1, alien").value).toBe("mite");
     expect(before()?.groups[0]?.type).toBe("mite"); // nothing saved yet
   });
+
+  it("a boss wave keeps one boss: a group changed to a boss is one boss, and no other group offers a second (bug 2026-12-07)", async () => {
+    await open("moonbeam-campaign", "moon2");
+    fireEvent.click(screen.getByRole("tab", { name: "Waves" }));
+    const row = screen.getByRole("group", { name: "Wave 10 (boss)" });
+    const select = (j: number) => within(row).getByLabelText<HTMLSelectElement>(`Wave 10 (boss), group ${j}, alien`);
+    const count = (j: number) => within(row).getByLabelText<HTMLInputElement>(`Wave 10 (boss), group ${j}, count`);
+    const offers = (j: number, id: string) => [...select(j).options].some((o) => o.value === id);
+    const groups = within(row).getAllByLabelText(/, alien$/u).length;
+    const bossGroup = [...Array(groups).keys()].map((k) => k + 1).find((j) => select(j).value === "boss1");
+    if (bossGroup === undefined) throw new Error("wave 10 has King Wobble");
+    const other = bossGroup === 1 ? 2 : 1;
+    expect(offers(bossGroup, "boss3")).toBe(true); // swap the boss in its own group
+    expect(offers(other, "boss3")).toBe(false); // never a second boss
+    // With the boss group made an alien, any group can take the boss, and becomes one boss.
+    fireEvent.change(select(bossGroup), { target: { value: "blob" } });
+    fireEvent.change(count(other), { target: { value: "4" } });
+    fireEvent.change(select(other), { target: { value: "boss3" } });
+    expect(count(other).value).toBe("1");
+    expect(within(row).queryByText(/at most one boss/u)).toBeNull();
+    fireEvent.change(count(other), { target: { value: "4" } });
+    expect(count(other).value).toBe("1");
+  });
 });

@@ -128,10 +128,12 @@ export function choiceFromLevel(
   },
 ): CastChoice {
   const bosses: Partial<Record<BossWave, string>> = {};
-  for (const wave of BOSS_WAVES) {
+  const builtIn = builtInBosses(ruleset);
+  BOSS_WAVES.forEach((wave, i) => {
     const boss = level.waves?.find((w) => w.wave === wave)?.groups.find((g) => Object.hasOwn(ruleset.bosses, g.type))?.type;
-    if (boss !== undefined) bosses[wave] = Object.hasOwn(REPO_RULESET.bosses, boss) ? BUILT_IN : boss;
-  }
+    // The wave's usual built-in boss reads as BUILT_IN; any other boss (a built-in one moved, or one of mine) by its ID.
+    if (boss !== undefined) bosses[wave] = boss === builtIn[Math.min(i, builtIn.length - 1)] ? BUILT_IN : boss;
+  });
   const astronauts = astronautChoiceFromLevel(ruleset, level.waveSets?.["campaign"]?.classes);
   return { bosses, ...(Object.keys(astronauts).length > 0 ? { astronauts } : {}), backdrop: level.map.art.backdrop ?? BUILT_IN };
 }

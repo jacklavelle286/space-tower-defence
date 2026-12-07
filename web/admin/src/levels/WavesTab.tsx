@@ -57,9 +57,20 @@ function WaveEditor({
   onChange: (body: LevelWaveBody) => void;
   extra?: React.ReactNode;
 }) {
-  const stats = waveStats(currentRuleset(), body as WaveBody, routeTiles);
+  const ruleset = currentRuleset();
+  const stats = waveStats(ruleset, body as WaveBody, routeTiles);
   const setGroup = (j: number, patch: Partial<LevelGroup>) => onChange({ ...body, groups: body.groups.map((g, k) => (k === j ? { ...g, ...patch } : g)) });
-  const types = bossAllowed ? [...aliens(), ...bosses()] : aliens();
+  const all = [...aliens(), ...bosses()];
+  // A boss wave has one boss, once (game-data's rule): bosses are offered only in the group that has the boss, or in
+  // every group while none has, so a second boss cannot be picked; a group's own type is always listed.
+  const typesFor = (j: number) => {
+    const otherBoss = body.groups.some((g, k) => k !== j && isBoss(ruleset, g.type));
+    const offered = bossAllowed && !otherBoss ? all : aliens();
+    const own = body.groups[j]?.type;
+    return own === undefined || offered.some((t) => t.id === own) ? offered : [...offered, ...all.filter((t) => t.id === own)];
+  };
+  // Choosing a boss makes the group one boss (bug 2026-12-07: a group of four aliens changed to a boss kept its four).
+  const setType = (j: number, type: string) => setGroup(j, isBoss(ruleset, type) ? { type, count: 1 } : { type });
   return (
     <fieldset className="wave-row">
       <legend>{label}</legend>
@@ -79,8 +90,8 @@ function WaveEditor({
           {body.groups.map((g, j) => (
             <tr key={j}>
               <td>
-                <select aria-label={`${label}, group ${j + 1}, alien`} value={g.type} onChange={(e) => setGroup(j, { type: e.target.value })}>
-                  {types.map((t) => (
+                <select aria-label={`${label}, group ${j + 1}, alien`} value={g.type} onChange={(e) => setType(j, e.target.value)}>
+                  {typesFor(j).map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
@@ -92,9 +103,9 @@ function WaveEditor({
                   type="number"
                   aria-label={`${label}, group ${j + 1}, count`}
                   min={R.groupCount.min}
-                  max={isBoss(currentRuleset(), g.type) ? 1 : R.groupCount.max}
+                  max={isBoss(ruleset, g.type) ? 1 : R.groupCount.max}
                   value={g.count}
-                  onChange={(e) => setGroup(j, { count: Math.round(num(e.target.value, R.groupCount.min, R.groupCount.max, g.count)) })}
+                  onChange={(e) => setGroup(j, { count: Math.round(num(e.target.value, R.groupCount.min, isBoss(ruleset, g.type) ? 1 : R.groupCount.max, g.count)) })}
                 />
               </td>
               <td>
