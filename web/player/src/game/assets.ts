@@ -130,6 +130,7 @@ export type ArtKey = keyof typeof ART;
  *   junoBlast1..3   Juno's blast ring, the splash radius    orionShot    Orion's tracer, stretched like Nova's beam
  *   miraPulse       Mira's shield ripple at each pulse      miraRepair   her repair at the colony when a wave clears
  *   solBeacon       Sol's beacon ring, the boost's reach
+ *   cometTarget     D10.7 (65f): the Comet Burst aiming ring, its two frames swapped by the scene so the dashes turn
  */
 export const AFTER_M1_ART = {
   padValidTarget: still("pad-valid-target", LUNA_DIR, CENTRE, [128, 128]),
@@ -144,11 +145,14 @@ export const AFTER_M1_ART = {
   miraPulse: anim("fx-mira-shield-pulse", C, 6, CENTRE, [128, 128]),
   miraRepair: anim("fx-mira-repair", C, 6, CENTRE, [128, 128]),
   solBeacon: anim("fx-sol-beacon", C, 6, CENTRE, [128, 128]),
+  cometTarget: anim("fx-comet-target", C, 2, CENTRE, [288, 288]),
 } as const satisfies Record<string, ArtAsset>;
 
-/** The 65c effects that loop (the rest play once). */
+/** The 65c effects that loop (the rest play once; the aiming ring's frames are swapped by the scene, not played). */
 export const AFTER_M1_LOOPED: readonly ArtAsset[] = [AFTER_M1_ART.slowed, AFTER_M1_ART.junoComet, AFTER_M1_ART.orionShot];
-export const AFTER_M1_ONE_SHOT: readonly ArtAsset[] = Object.values(AFTER_M1_ART).filter((a) => a.frames > 1 && !AFTER_M1_LOOPED.includes(a));
+export const AFTER_M1_ONE_SHOT: readonly ArtAsset[] = Object.values(AFTER_M1_ART).filter(
+  (a) => a.frames > 1 && !AFTER_M1_LOOPED.includes(a) && a !== AFTER_M1_ART.cometTarget,
+);
 
 /** Every [textureKey, url] pair to preload. */
 export function allFrames(): [string, string][] {

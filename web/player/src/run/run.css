@@ -108,6 +108,11 @@
   font-size: 26px;
 }
 
+.meteor-offer-art {
+  display: block;
+  margin: 0 auto;
+}
+
 .meteor-buttons {
   display: flex;
   flex-wrap: wrap;

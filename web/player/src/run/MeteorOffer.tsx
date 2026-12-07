@@ -64,6 +64,8 @@ export function MeteorOffer({
           </>
         ) : (
           <>
+            {/* The offer's own picture (D10.7 meteor-offer-art; Phase 65f), then the power it wins. */}
+            <img className="meteor-offer-art" src={assetUrl("/assets/ui/meteor-offer-art.png")} alt="" width={160} height={160} />
             <p>{COPY.meteor.pitch}</p>
             <p className="meteor-power">
               <img src={assetUrl(`/assets/common/power-${powerId}-icon.png`)} alt="" width={96} height={96} />

@@ -60,7 +60,7 @@ import { pressedOnCanvas } from "./pointer";
 import { Pool } from "./pool";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, colonyArt, mapEnds, routeTiles, TILE_PX, tileToPx, unitsToPx, validTargetAlpha } from "./layout";
 import { backdropKey, lampLit, mapPicturesToLoad, placedDecorations } from "./mapArt";
-import { beaconAcross, frostSize, groundRing, SOL_BEACON_MS, shotLook, type ShotLook } from "./effects";
+import { beaconAcross, cometTargetFrame, cometTargetSize, frostSize, groundRing, SOL_BEACON_MS, shotLook, type ShotLook } from "./effects";
 import { alienTraits, TRAIT_ICON, TRAIT_ICON_PX, traitIconOffsets, type Trait } from "./traits";
 import { assetUrl } from "@scd/shared/assets";
 
@@ -194,8 +194,8 @@ export class BattleScene extends Scene {
   #status: Battle["status"] | null = null;
   #domeShield = 0;
   #range: GameObjects.Graphics | null = null;
-  /** The Comet Burst aiming ring (Phase 31). */
-  #aimRing: GameObjects.Graphics | null = null;
+  /** The Comet Burst aiming ring (Phase 31; its drawn art from Phase 65f). */
+  #aimRing: GameObjects.Image | null = null;
   /** Glows under the astronauts a Sol is boosting, so a Sol's work shows on the field (Sol never shoots). */
   #boost: GameObjects.Graphics | null = null;
   /** The pluses above boosted astronauts (drawn over the sprites). */
@@ -336,7 +336,7 @@ export class BattleScene extends Scene {
     }
 
     this.#range = this.add.graphics().setDepth(5);
-    this.#aimRing = this.add.graphics().setDepth(26);
+    this.#aimRing = this.add.image(0, 0, frameKey(this.#b(AFTER_M1_ART.cometTarget), 1)).setDepth(26).setVisible(false);
     // While aiming a Comet Burst, a press anywhere on the canvas drops it on the nearest route point.
     this.input.on("pointerdown", (pointer: Input.Pointer) => {
       if (this.#bridge.aim === null || !pressedOnCanvas(pointer, this.game.canvas)) return;
@@ -603,21 +603,23 @@ export class BattleScene extends Scene {
     });
   }
 
-  /** The Comet Burst ring while aiming: its true radius on the ground, squashed to 4:3 like the impact art. */
+  /** The Comet Burst ring while aiming: its drawn target (fx-comet-target) at its true radius on the ground. */
   #drawAim(): void {
     const ring = this.#aimRing;
     if (ring === null) return;
-    ring.clear();
     const aim = this.#bridge.aim;
+    ring.setVisible(aim !== null);
     if (aim === null) return;
     const effect = this.#bridge.config.powers[aim.powerId]?.effect;
     const radius = (effect?.kind === "burst" ? effect.radiusTiles : 1.5) * TILE_PX;
     const at = routePoint(this.#bridge.config.route, aim.target);
     const x = unitsToPx(at.x);
     const y = unitsToPx(at.y);
-    ring.fillStyle(0xff9f43, 0.18).fillEllipse(x, y, radius * 2, radius * 1.5);
-    ring.lineStyle(6, 0xff9f43, 0.95).strokeEllipse(x, y, radius * 2, radius * 1.5);
-    ring.lineStyle(4, 0x2a1e3d, 0.9).lineBetween(x - 14, y, x + 14, y).lineBetween(x, y - 14, x, y + 14);
+    const [w, h] = cometTargetSize(radius);
+    ring
+      .setTexture(frameKey(this.#b(AFTER_M1_ART.cometTarget), cometTargetFrame(this.time.now)))
+      .setPosition(x, y)
+      .setDisplaySize(w, h);
   }
 
   /** An alien's feet on the canvas, in pixels. */

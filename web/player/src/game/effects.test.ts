@@ -5,7 +5,8 @@ import { compileBattleConfig, parsePlanet, parseRuleset, type ClassStats } from 
 import { TILE_PX } from "@scd/shared/map";
 import { describe, expect, it } from "vitest";
 import { AFTER_M1_ART, ART } from "./assets";
-import { BEACON_ACROSS, beaconAcross, frostSize, GADGET, groundRing, radiusPx, shotLook } from "./effects";
+import { BEACON_ACROSS, beaconAcross, COMET_TARGET_SWAP_MS, cometTargetFrame, cometTargetSize, frostSize, GADGET, groundRing, radiusPx, shotLook } from "./effects";
+import { powerIconPath } from "../hud/PowersTray";
 
 const GAME_DATA = join(import.meta.dirname, "..", "..", "..", "..", "game-data");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(join(GAME_DATA, path), "utf8"));
@@ -57,5 +58,23 @@ describe("sizes", () => {
     expect(groundRing(192)).toEqual([192, 144]);
     expect(frostSize(128)).toEqual([64, 64]);
     expect(radiusPx(60_000 * 60_000)).toBe(TILE_PX);
+  });
+});
+
+describe("the meteor powers' art (Phase 65f, D10.7)", () => {
+  it("the aiming ring swaps its two frames slowly, and is drawn the burst's width each way", () => {
+    expect([0, COMET_TARGET_SWAP_MS - 1, COMET_TARGET_SWAP_MS, 2 * COMET_TARGET_SWAP_MS].map(cometTargetFrame)).toEqual([1, 1, 2, 1]);
+    expect(COMET_TARGET_SWAP_MS).toBeGreaterThanOrEqual(333); // at most 3 swaps a second: never a flash
+    expect(cometTargetSize(1.5 * TILE_PX)).toEqual([3 * TILE_PX, 3 * TILE_PX]);
+    expect(AFTER_M1_ART.cometTarget.frames).toBe(2);
+  });
+
+  it("the tray shows a power's faded used icon when none is left", () => {
+    expect(powerIconPath("comet-burst", 2)).toBe("/assets/common/power-comet-burst-icon.png");
+    expect(powerIconPath("comet-burst", 0)).toBe("/assets/common/power-comet-burst-icon-used.png");
+    for (const id of ["frost-pulse", "comet-burst", "colony-shield"]) {
+      const file = join(import.meta.dirname, "..", "..", "public", powerIconPath(id, 0));
+      expect(readFileSync(file).length, file).toBeGreaterThan(0);
+    }
   });
 });

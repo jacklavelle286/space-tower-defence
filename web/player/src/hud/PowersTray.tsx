@@ -85,7 +85,8 @@ export function PowersTray({ bridge, hud }: { bridge: GameBridge; hud: HudState 
               firePower(bridge, p);
             }}
           >
-            <img src={assetUrl(`/assets/common/power-${p.id}-icon.png`)} alt="" />
+            {/* None left: the faded, dashed "used" icon (D10.7; Phase 65f), not only the greyed button. */}
+            <img src={assetUrl(powerIconPath(p.id, hud.powers[p.id] ?? 0))} alt="" />
             <span>
               {p.key} · {hud.powers[p.id] ?? 0}
             </span>
@@ -99,4 +100,9 @@ export function PowersTray({ bridge, hud }: { bridge: GameBridge; hud: HudState 
       )}
     </div>
   );
+}
+
+/** A power's tray icon: the ready icon while a charge is left, the "used" one (faded, dashed outline) at none. */
+export function powerIconPath(powerId: string, left: number): string {
+  return `/assets/common/power-${powerId}-icon${left > 0 ? "" : "-used"}.png`;
 }

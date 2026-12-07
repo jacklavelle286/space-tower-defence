@@ -57,6 +57,8 @@ describe("MeteorOffer (Phase 51)", () => {
     const { onHaveAGo, queued } = setUp();
     expect(screen.getByRole("heading", { name: "Meteor challenge!" })).toBeTruthy();
     expect(screen.getByText("Frost Pulse")).toBeTruthy();
+    // Phase 65f: the offer's own picture (D10.7 meteor-offer-art), decoration beside the words.
+    expect(document.querySelector('img[src$="/assets/ui/meteor-offer-art.png"]')?.getAttribute("alt")).toBe("");
     expect(document.activeElement?.textContent).toBe("Have a go");
     act(() => screen.getByRole("button", { name: "Have a go" }).click());
     expect(onHaveAGo).toHaveBeenCalled();

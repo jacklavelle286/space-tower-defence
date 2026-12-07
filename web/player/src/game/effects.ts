@@ -71,3 +71,16 @@ export function frostSize(alienWidth: number): [number, number] {
   const w = Math.round(alienWidth / 2);
   return [w, w];
 }
+
+/** The Comet Burst aiming ring (D10.7 fx-comet-target, Phase 65f): its two frames swap every this many ms of scene
+ *  time, so its dashes turn slowly (a gentle cue, never a flash). */
+export const COMET_TARGET_SWAP_MS = 450;
+export function cometTargetFrame(ms: number): 1 | 2 {
+  return Math.floor(ms / COMET_TARGET_SWAP_MS) % 2 === 0 ? 1 : 2;
+}
+
+/** The aiming ring's size: its art is the ground ring already squashed to 4:3 on a square canvas, so the picture is
+ *  the burst's width each way (the true radius on the ground) in both directions. */
+export function cometTargetSize(radius: number): [number, number] {
+  return [radius * 2, radius * 2];
+}
