@@ -24,6 +24,7 @@ async function editableCopy(page: Page): Promise<void> {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#levels\/./u);
   await settled(page);
+  await page.getByRole("tab").first().waitFor(); // the editor holds its level: a Ctrl+S before this saves nothing
 }
 
 test("every sidebar page by keyboard: axe clean, every Tab stop shows its focus", async ({ page }) => {
@@ -66,7 +67,6 @@ test("the Pictures tabs, an activity and a map's editor", async ({ page }) => {
 
   await editableCopy(page);
   const tabs = page.getByRole("tab");
-  await tabs.first().waitFor();
   for (const name of await tabs.allInnerTexts()) {
     await page.getByRole("tab", { name }).click();
     await axe(page, `admin: map editor, ${name} tab`);
