@@ -21,13 +21,15 @@ interface Scenario {
   readonly planet: string;
   readonly waveSet: string;
   readonly waves: readonly number[];
+  /** A whole campaign (over 10 s): tagged slow, so `npm test` leaves it to `npm run test:all` and CI. */
+  readonly slow?: boolean;
 }
 
 const SCENARIOS: readonly Scenario[] = [
   { id: "m1-first-contact", ruleset: "r1", planet: "luna-1-c1", waveSet: "first-contact", waves: [1, 2] },
   { id: "m2-first-contact", ruleset: "r2", planet: "luna-1-c1", waveSet: "first-contact", waves: [1, 2] },
-  { id: "m3-campaign", ruleset: "r3", planet: "luna-1-c2", waveSet: "campaign", waves: [3, 10, 22, 30] },
-  { id: "m4-campaign-and-endless", ruleset: "r4", planet: "luna-1-c2", waveSet: "campaign", waves: [12, 27, 40, 50, 55, 60] },
+  { id: "m3-campaign", ruleset: "r3", planet: "luna-1-c2", waveSet: "campaign", waves: [3, 10, 22, 30], slow: true },
+  { id: "m4-campaign-and-endless", ruleset: "r4", planet: "luna-1-c2", waveSet: "campaign", waves: [12, 27, 40, 50, 55, 60], slow: true },
 ];
 
 const readJson = (dir: string, name: string): unknown => JSON.parse(readFileSync(join(GAME_DATA_DIR, dir, `${name}.json`), "utf8"));
@@ -54,14 +56,22 @@ function play(s: Scenario) {
   return { kind: "golden", id: s.id, mechanics: ruleset.mechanics, ruleset: s.ruleset, planet: s.planet, waveSet: s.waveSet, rows };
 }
 
+function replays(id: string, s: Scenario): void {
+  const file = join(GOLDEN, `${id}.json`);
+  const now = play(s);
+  if (env["WRITE_GOLDEN"] === "1" && !existsSync(file)) writeFileSync(file, `${JSON.stringify(now, null, 1)}\n`);
+  expect(existsSync(file), `${file} is missing: record it once with WRITE_GOLDEN=1`).toBe(true);
+  expect(now).toEqual(JSON.parse(readFileSync(file, "utf8")));
+}
+
+const cases = (slow: boolean) => SCENARIOS.filter((s) => (s.slow ?? false) === slow).map((s) => [s.id, s] as const);
+
 describe("golden scenarios (G-9)", () => {
-  it.each(SCENARIOS.map((s) => [s.id, s] as const))("%s plays as it did when it was recorded", (id, s) => {
-    const file = join(GOLDEN, `${id}.json`);
-    const now = play(s);
-    if (env["WRITE_GOLDEN"] === "1" && !existsSync(file)) writeFileSync(file, `${JSON.stringify(now, null, 1)}\n`);
-    expect(existsSync(file), `${file} is missing: record it once with WRITE_GOLDEN=1`).toBe(true);
-    expect(now).toEqual(JSON.parse(readFileSync(file, "utf8")));
-  }, 120_000);
+  it.each(cases(false))("%s plays as it did when it was recorded", replays, 120_000);
+
+  describe("whole campaigns", { tags: ["slow"] }, () => {
+    it.each(cases(true))("%s plays as it did when it was recorded", replays, 120_000);
+  });
 
   it("covers every mechanics number the repository's rulesets use", () => {
     const used = new Set(["r1", "r2", "r3", "r4"].map((r) => parseRuleset(readJson("ruleset", r)).mechanics));

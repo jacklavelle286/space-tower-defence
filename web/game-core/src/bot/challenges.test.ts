@@ -55,7 +55,7 @@ describe("planChallenges", () => {
 });
 
 describe("makeChallenges", () => {
-  it("makes challenges that parse and that the competent player wins at 0 %", { timeout: 120_000 }, () => {
+  it("makes challenges that parse and that the competent player wins at 0 %", { timeout: 120_000, tags: ["slow"] }, () => {
     for (const seed of [3, 11]) {
       const { sections, made } = make(seed, 4, true);
       const ids = Object.keys(made.waveSets);
@@ -75,7 +75,7 @@ describe("makeChallenges", () => {
     }
   });
 
-  it("is the same from the same number, and one made on its own (a worker's) is the same as in the list", { timeout: 120_000 }, () => {
+  it("is the same from the same number, and one made on its own (a worker's) is the same as in the list", { timeout: 120_000, tags: ["slow"] }, () => {
     const { sections, made } = make(5, 2, true);
     expect(make(5, 2, true).made).toEqual(made);
     const plan = planChallenges(5, 2, { bosses: true })[1];
@@ -95,7 +95,7 @@ describe("makeChallenges", () => {
     expect(Object.keys(long.waveSets)).toEqual(["a-very-long-level-id-thirty-chars-c1"]);
   });
 
-  it("gives a level without the campaign its own challenge waves, never a boss", { timeout: 120_000 }, () => {
+  it("gives a level without the campaign its own challenge waves, never a boss", { timeout: 120_000, tags: ["slow"] }, () => {
     const { sections, made } = make(3, 3, false);
     const refs = Object.values(made.waveSets).flatMap((s) => s.waves);
     expect(refs.every((r) => typeof r === "string" && r.startsWith("lvl-w"))).toBe(true);

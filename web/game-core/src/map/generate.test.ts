@@ -27,7 +27,7 @@ describe("generateMap", () => {
   const TWIST_IDS = Object.keys(TWISTS) as Twist[];
   const EDGES: (MapEdge | "any")[] = ["any", "left", "right", "top", "bottom"];
 
-  it("makes a map with no hard or blocking problem, as asked, for 150 seeds", () => {
+  it("makes a map with no hard or blocking problem, as asked, for 150 seeds", { tags: ["slow"], timeout: 60_000 } /* about 35 ms a map */, () => {
     let warned = 0;
     for (let seed = 1; seed <= 150; seed += 1) {
       const twist = TWIST_IDS[seed % 3] as Twist;
@@ -52,7 +52,7 @@ describe("generateMap", () => {
     // Warnings are allowed (they do not block publishing) but rare: some choices cannot avoid one, such as a gentle
     // route that starts and ends on the top edge (too little room for 36 tiles). Measured 2026-11-18: 14 of 150.
     expect(warned).toBeLessThanOrEqual(25);
-  }, 60_000); // about 35 ms a map
+  });
 
   it("makes the same map from the same seed, and another from the next", () => {
     const a = made(generateMap({ seed: 42 }));

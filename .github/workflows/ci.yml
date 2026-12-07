@@ -48,7 +48,8 @@ jobs:
         run: npm run typecheck
 
       - name: Test
-        run: npm test
+        # Every test, the slow simulation ones included (npm test, for quick local runs, leaves those out).
+        run: npm run test:all
 
       - name: Build
         run: npm run build

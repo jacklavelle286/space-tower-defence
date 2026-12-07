@@ -57,7 +57,7 @@ describe("a made astronaut's twin", () => {
 });
 
 describe("the competent player with made astronauts", () => {
-  it("buys each made astronaut where its plan has the twin, beside the six", () => {
+  it("buys each made astronaut where its plan has the twin, beside the six", { tags: ["slow"], timeout: 120_000 }, () => {
     const { ruleset, config } = withMade();
     const seen = new Set<string>();
     const r = playWaveSet(ruleset, config, watched(competentPolicy(config), seen), { learn: 0.6, meteors: false, maxWave: 40 });
@@ -66,5 +66,5 @@ describe("the competent player with made astronauts", () => {
     // The colony shield is held by the made shield astronaut instead of Mira (one holder, as Mira's rule; from wave 36).
     expect(seen.has("bubble")).toBe(true);
     expect(seen.has("mira")).toBe(false);
-  }, 120_000);
+  });
 });

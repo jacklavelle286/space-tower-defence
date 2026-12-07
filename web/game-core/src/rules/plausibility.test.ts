@@ -91,7 +91,7 @@ function randomCommand(battle: Battle, rand: (n: number) => number): Command {
 const op = (type: string, payload: object): Op => ({ opId: "x", expectedRevision: 0, type, payload, clientTime: "x" }) as unknown as Op;
 
 describe("property: legitimate play never trips a bound", () => {
-  it(`${WAVES_TO_PLAY} random legal waves on the 50-wave campaign with ruleset r3`, () => {
+  it(`${WAVES_TO_PLAY} random legal waves on the 50-wave campaign with ruleset r3`, { tags: ["slow"], timeout: 120_000 }, () => {
     const rand = generator(20261117);
     let cleared = 0;
     let checked = 0;
@@ -128,7 +128,7 @@ describe("property: legitimate play never trips a bound", () => {
     // Not vacuous: most samples clear their wave, so COMPLETE_WAVE is checked thousands of times too.
     expect(cleared).toBeGreaterThan(WAVES_TO_PLAY / 2);
     expect(checked).toBeGreaterThan(2 * WAVES_TO_PLAY);
-  }, 120_000);
+  });
 
   it("the bounds file carries Orion's level-3 STRONG, and a forged wave is caught", () => {
     expect(bounds.classes["orion"]?.targetingFromLevel).toEqual({ STRONG: 3 });

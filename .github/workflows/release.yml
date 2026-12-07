@@ -251,7 +251,8 @@ jobs:
 
       - name: G-2 unit tests
         working-directory: web
-        run: npm test
+        # Every test, the slow simulation ones included (npm test leaves those out).
+        run: npm run test:all
 
       - name: G-15 game data (every file parses, wave sets within 100 create-run actions, bounds fixture current)
         working-directory: web
