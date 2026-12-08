@@ -71,6 +71,8 @@ export interface PlaySummary {
   revision: number;
   score: PlayScore;
   finishedAt?: string;
+  /** Rocket Countdown (MG5): the countdown pinned at the start, by the child's school year (D4). */
+  countdownSeconds?: number;
 }
 
 export interface PlayView extends PlaySummary {
@@ -112,6 +114,7 @@ function need(ok: boolean, what: string): void {
 function checkSummary(p: Record<string, unknown>): void {
   need(isString(p.playId) && isString(p.gameId) && isString(p.deckId) && isString(p.status), "play fields");
   need(isObject(p.score) && isInt(p.score.succeeded) && isInt(p.score.answered), "play score");
+  need(p.countdownSeconds === undefined || (isInt(p.countdownSeconds) && p.countdownSeconds > 0), "countdown");
 }
 
 export function parsePlayView(body: unknown): PlayView {

@@ -126,8 +126,8 @@ carry a letter. Backgrounds reuse **`background`**.
 
 The kinds each game draws, fixed in code (`api/shared/games.py` `ASSET_KINDS`) **[PROPOSAL until the MG2 gate]**:
 Flashcards background and card; Alien Match background, card and alien; Rocket Countdown background and rocket;
-Word Lab background and alien. MG4 added `card` (2026-12-08); until MG5 adds `rocket`, that list stays empty and
-the Games page says so.
+Word Lab background and alien. MG4 added `card` and MG5 `rocket` (2026-12-08), both 256×256 like the other object kinds; a game lists a
+kind's approved pictures on the Games page.
 
 ### 3.6 Player and admin
 
@@ -192,7 +192,9 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
   item's first accepted answer; deck depth is counted in card pairs.)*
 - **Rocket Countdown (1 phase).** Each right answer adds fuel; the rocket launches when the countdown ends, higher
   with more fuel. Template questions (times tables, bonds) and spelling words. Typed or number-select answers. See
-  decision D4 on time pressure for the youngest.
+  decision D4 on time pressure for the youngest. *(MG5, 2026-12-08: the play pins its countdown at the start by the
+  child's school year, Reception to Year 2 the young one; fuel is right answers; how high is a place, from just off
+  the launch pad to the stars; the rocket launches when the countdown ends or the questions run out.)*
 - **Word Lab (2 phases).**
   - *Spell it:* letter aliens float past; tap or press their letters in order. It is ARRANGE LETTERS shown as
     catching, so the existing spelling questions work as they are.

@@ -1,0 +1,214 @@
+/* Rocket Countdown (MG5): a tall sky beside the question. Before the launch the rocket stands on its pad with a fuel
+   gauge; at the launch it flies up to its height (--rocket-height, 0 just off the pad to 1 the top of the sky) with a
+   flame under it. Without motion (prefers-reduced-motion) it is simply there. Colours from the shell's tokens
+   (shell.css, art/STYLE.md). */
+.rocket-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rocket-countdown-top {
+  text-align: center;
+}
+
+.rocket-countdown-top h1 {
+  margin-bottom: 0.25rem;
+}
+
+.rocket-countdown-deck,
+.rocket-countdown-saving {
+  margin: 0.25rem 0;
+  font-size: 1.25rem;
+}
+
+.rocket-countdown-clock {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  margin: 0.25rem 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.rocket-countdown-stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: center;
+  width: min(60rem, 96vw);
+}
+
+.rocket-countdown-stage > .panel {
+  flex: 1 1 24rem;
+  max-width: 40rem;
+}
+
+/* The learning panel sits beside the sky, not over the screen: the countdown and the rocket stay in view. */
+.rocket-countdown-stage > .lp-backdrop {
+  position: static;
+  z-index: auto;
+  flex: 1 1 24rem;
+  max-width: 40rem;
+  padding: 0;
+  background: none;
+}
+
+.rocket-countdown-ready,
+.rocket-countdown-end {
+  text-align: center;
+}
+
+.rocket-countdown-ready .rocket-countdown-time {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+/* The sky is 26rem tall. The rocket (a 5rem square picture, the rocket its full height) flies to bottom = 2.5rem +
+   share x 18rem, so its nose reaches 7.5rem + share x 18rem: each place below is drawn at the height the nose
+   reaches for it (flight.ts LANDMARKS: clouds 1/6, space 2/6, the Moon 3/6, Mars 4/6, Jupiter 5/6, the stars 1). */
+.rocket-countdown-sky {
+  position: relative;
+  flex: 0 0 auto;
+  width: 11rem;
+  height: 26rem;
+  overflow: hidden;
+  border: 4px solid var(--plum);
+  border-radius: 1rem;
+  background:
+    radial-gradient(circle at 22% 6%, #ffe79a 0 1.5%, transparent 2%),
+    radial-gradient(circle at 78% 4%, #ffe79a 0 1.2%, transparent 1.7%),
+    radial-gradient(circle at 55% 9%, #ffe79a 0 1%, transparent 1.5%),
+    radial-gradient(circle at 15% 40%, #ffe79a 0 0.8%, transparent 1.3%),
+    linear-gradient(to top, #8ed8ff 0%, #5a7fd6 38%, var(--night-blue) 56%);
+}
+
+.rocket-countdown-cloud,
+.rocket-countdown-moon,
+.rocket-countdown-mars,
+.rocket-countdown-jupiter {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.rocket-countdown-cloud {
+  bottom: 9.5rem; /* the nose at 1/6: 10.5rem */
+  left: -1rem;
+  width: 5.5rem;
+  height: 1.8rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 85%);
+}
+
+.rocket-countdown-moon {
+  bottom: 15.4rem; /* 3/6: 16.5rem */
+  right: 0.8rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: #f4f1ea;
+  box-shadow: inset -6px -4px 0 #c9c3b5;
+}
+
+.rocket-countdown-mars {
+  bottom: 18.8rem; /* 4/6: 19.5rem */
+  left: 0.9rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: #e2603a;
+  box-shadow: inset -4px -3px 0 #a8402a;
+}
+
+.rocket-countdown-jupiter {
+  bottom: 21.3rem; /* 5/6: 22.5rem */
+  right: 0.6rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: repeating-linear-gradient(to bottom, #f0c48a 0 0.35rem, #c98a4b 0.35rem 0.6rem);
+}
+
+.rocket-countdown-pad {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1.4rem;
+  background: #a7b0c8;
+  border-top: 4px solid var(--plum);
+}
+
+.rocket-countdown-rocket {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem; /* the nozzles on the pad's top edge */
+  width: 5rem;
+  transform: translateX(-50%);
+}
+
+.rocket-countdown-sky.is-flying .rocket-countdown-rocket {
+  /* Always off the ground: no fuel still lifts it off the pad (D4). */
+  bottom: calc(2.5rem + var(--rocket-height, 0) * 18rem);
+}
+
+.rocket-countdown-rocket img,
+.rocket-countdown-built-in {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rocket-countdown-flame {
+  position: absolute;
+  left: 50%;
+  bottom: -1.1rem;
+  width: 1.5rem;
+  height: 1.6rem;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  background: radial-gradient(circle at 50% 30%, #fff4d6 0 25%, #ffd23f 45%, #ff8a2a 75%);
+}
+
+.rocket-countdown-gauge {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 2rem;
+  width: 1rem;
+  height: 9rem;
+  overflow: hidden;
+  border: 3px solid var(--plum);
+  border-radius: 0.5rem;
+  background: var(--cream);
+}
+
+.rocket-countdown-gauge-level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ff8a2a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rocket-countdown-rocket {
+    transition: bottom 2.5s ease-in;
+  }
+
+  .rocket-countdown-gauge-level {
+    transition: height 0.3s ease-out;
+  }
+
+  .rocket-countdown-flame {
+    animation: rocket-countdown-flicker 0.2s infinite alternate;
+  }
+
+  @keyframes rocket-countdown-flicker {
+    from {
+      transform: translateX(-50%) scaleY(1);
+    }
+
+    to {
+      transform: translateX(-50%) scaleY(1.25);
+    }
+  }
+}

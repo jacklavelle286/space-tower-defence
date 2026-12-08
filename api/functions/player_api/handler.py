@@ -54,7 +54,7 @@ from shared.data import (
 )
 from shared.errors import ApiError, json_response
 from shared.game_data import DEFAULT_MANIFEST_VERSION, GameDataReader, GameDataUnavailable, Planet, reader_from_env
-from shared.games import ITEMS_PER_PLAY_MAX, find_deck
+from shared.games import ITEMS_PER_PLAY_MAX, ROCKET_COUNTDOWN, countdown_seconds, find_deck
 from shared.log import ApiLogger
 from shared.ops import ENDLESS_ENVELOPE, OPS_ENVELOPE, OPS_MAX_BYTES, OpsBatch, accepted_answers, check_envelope
 from shared.plays import (
@@ -951,6 +951,10 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                 "CONTENT_UNAVAILABLE", "Activities for this game are not ready", details={"reason": "BANK_NOT_READY"}
             ) from None
 
+        # Rocket Countdown (D4): the countdown for the child's own school year, pinned on the play.
+        own_band = band - (1 if difficulty == HARD else 0)
+        countdown = countdown_seconds(deck.options, own_band) if deck.game_id == ROCKET_COUNTDOWN else None
+
         for attempt in range(ATTEMPTS):
             now = deps.now()
             session = table.get_item(pk, SESSION_SK)
@@ -975,6 +979,7 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                 generation=generation,
                 plans=plans,
                 now=iso_z(now),
+                countdown=countdown,
             )
             # Action order is fixed: CancellationReasons come back in this order (F §12.3).
             actions = [

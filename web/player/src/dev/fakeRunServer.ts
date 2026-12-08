@@ -535,15 +535,16 @@ export class FakeRunServer {
     return this.#state.plays;
   }
 
-  /** R77: a new play (or the same playId again), claiming the lease for it. */
-  async startPlay(body: Record<string, unknown>): Promise<FakeReply> {
+  /** R77: a new play (or the same playId again), claiming the lease for it. `schoolYear` is the profile's (the
+   * development backend keeps profiles apart from this server), for Rocket Countdown's countdown. */
+  async startPlay(body: Record<string, unknown>, schoolYear?: number): Promise<FakeReply> {
     this.log.push("POST /api/plays");
     const plays = this.#plays();
     let play = plays.plays.find((p) => p.playId === body.playId);
     if (play !== undefined && play.status !== "IN_PROGRESS") return err(409, "PLAY_FINISHED");
     const created = play === undefined;
     if (play === undefined) {
-      play = newPlay(body, plays, this.#now());
+      play = newPlay(body, plays, this.#now(), schoolYear);
       plays.plays.push(play);
     }
     const lease = this.#claim(play.playId, String(body.sessionId));

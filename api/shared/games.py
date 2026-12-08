@@ -78,8 +78,8 @@ WORD_LAB_TYPES: Mapping[str, tuple[str, ...]] = {
     "fix": ("MULTIPLE_CHOICE", "ARRANGE"),
     "punctuate": (),
 }
-# The picture kinds each game draws (scope section 3.5, D7) [PROPOSAL until the MG2 gate]. `card` and `rocket` are new
-# library kinds that MG4 and MG5 add; until then no picture has them, so those lists stay empty.
+# The picture kinds each game draws (scope section 3.5, D7) [PROPOSAL until the MG2 gate]. `card` (MG4) and `rocket`
+# (MG5) are the library kinds the games added.
 ASSET_KINDS: Mapping[str, tuple[str, ...]] = {
     "flashcards": ("background", "card"),
     "alien-match": ("background", "card", "alien"),
@@ -103,6 +103,24 @@ OPTIONS: Mapping[str, tuple[str, ...]] = {
     "rocket-countdown": ("countdownSeconds", "youngCountdownSeconds"),
     "word-lab": (),
 }
+
+
+ROCKET_COUNTDOWN = "rocket-countdown"
+# Rocket Countdown (D4: no fail state, a longer countdown for the youngest). D4 says Years 1-2; Reception is younger
+# still, so Reception to Year 2 get `youngCountdownSeconds`, as limits.json games.$comment says [ASSUMPTION until the
+# MG5 gate].
+YOUNG_LAST_YEAR = 2
+
+
+def countdown_seconds(options: Mapping[str, Any], own_band: int) -> int:
+    """How long a Rocket Countdown play counts down for a child whose own school year plays `own_band` (band_for on
+    Easy; a legacy profile's age band): the young countdown up to Year 2, else the countdown; each the registry
+    option, or its limits.json default."""
+    name = "youngCountdownSeconds" if own_band <= FIRST_BAND + YOUNG_LAST_YEAR else "countdownSeconds"
+    value = options.get(name)
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return int(GAME_LIMITS[name]["default"])
 
 
 def types_for(game_id: str, mode: str | None = None) -> tuple[str, ...]:

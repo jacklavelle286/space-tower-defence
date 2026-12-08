@@ -237,7 +237,7 @@ function devFetch(): typeof fetch {
       else if (route === `GET /api/runs/${runId}`) reply = await server.getRun(runId);
       else if (route === `GET /api/runs/${runId}/pack`) reply = await server.getPack(runId);
       else if (route === `POST /api/runs/${runId}/ops`) reply = await server.ops(runId, body as never);
-      else if (route === "POST /api/plays") reply = await server.startPlay(body);
+      else if (route === "POST /api/plays") reply = await server.startPlay(body, profile?.schoolYear);
       else if (route === `GET /api/plays/${runId}`) reply = await server.getPlay(runId);
       else if (route === `POST /api/plays/${runId}/answers`) reply = await server.playAnswers(runId, body as never);
       else if (route === "GET /api/me/progress") reply = await server.progress();

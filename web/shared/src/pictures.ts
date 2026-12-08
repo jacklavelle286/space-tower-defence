@@ -42,10 +42,11 @@ export const ACTIVITY_PICTURE_KINDS: readonly PictureKind[] = PICTURE_KINDS.filt
  * The non-activity kinds the game shows today [VERIFIED 2026-12-08 in the code]: aliens, bosses and astronauts made in
  * the portal (their pictures go into the asset manifest the battle draws: AM1, AB4, AS3); map decorations and
  * backgrounds (a map's decorations and backdrop, web/player/src/game/mapArt.ts; a planet's backdrop on Home's map card,
- * mapSketch.tsx); game cards (MG4: the back of Alien Match's cards, web/player/src/games/alien-match). Avatars, planet
- * icons, badges and route tiles are stored but not shown yet: move a kind here in the phase that shows it.
+ * mapSketch.tsx); game cards (MG4: the back of Alien Match's cards, web/player/src/games/alien-match); Rocket
+ * Countdown's rocket (MG5, web/player/src/games/rocket-countdown). Avatars, planet icons, badges and route tiles are
+ * stored but not shown yet: move a kind here in the phase that shows it.
  */
-const SHOWN_IN_GAME: readonly PictureKindId[] = ["alien", "boss", "astronaut", "decoration", "background", "card"];
+const SHOWN_IN_GAME: readonly PictureKindId[] = ["alien", "boss", "astronaut", "decoration", "background", "card", "rocket"];
 
 /** The non-activity kinds the game shows today. */
 export const GAME_PICTURE_KINDS: readonly PictureKind[] = PICTURE_KINDS.filter((k) => k.consumer === "later" && SHOWN_IN_GAME.includes(k.id));

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- rocket-two-stage: Rocket Countdown's rocket, upright on its pad: a white-and-orange upper stage with a round
+       window and a pointed nose, a ring where the stages join, and a booster with an orange band, two fins and two
+       nozzles. No face, no flame (the game draws the flame). Single frame. Anchor bottom centre (128,242).
+       Light from the top-left. See art/STYLE.md. -->
+  <defs>
+    <clipPath id="rocket-two-stage-upper"><path d="M128 14 Q164 42 164 96 V140 H92 V96 Q92 42 128 14 Z"/></clipPath>
+    <clipPath id="rocket-two-stage-booster"><rect x="98" y="140" width="60" height="84" rx="8"/></clipPath>
+  </defs>
+  <g id="rocket-two-stage" stroke="#2A1E3D" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <g id="fins" fill="#FF8A2A">
+      <path d="M101 180 Q70 194 66 228 Q66 240 78 235 L101 220 Z"/>
+      <path d="M155 180 Q186 194 190 228 Q190 240 178 235 L155 220 Z"/>
+    </g>
+    <g id="nozzles" fill="#A7B0C8">
+      <path d="M104 220 H124 L127 242 H101 Z"/>
+      <path d="M132 220 H152 L155 242 H129 Z"/>
+    </g>
+    <g id="booster">
+      <rect x="98" y="140" width="60" height="84" rx="8" fill="#F4F1EA"/>
+      <g clip-path="url(#rocket-two-stage-booster)" stroke="none">
+        <rect id="booster-band" x="92" y="168" width="72" height="26" fill="#FF8A2A"/>
+        <rect id="booster-shade" x="144" y="136" width="18" height="92" fill="#2A1E3D" opacity="0.13"/>
+      </g>
+      <path d="M98 168 H158 M98 194 H158" fill="none" stroke-width="4"/>
+      <rect x="98" y="140" width="60" height="84" rx="8" fill="none"/>
+      <path id="booster-highlight" d="M107 214 V202" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>
+    </g>
+    <g id="upper-stage">
+      <path d="M128 14 Q164 42 164 96 V140 H92 V96 Q92 42 128 14 Z" fill="#F4F1EA"/>
+      <g clip-path="url(#rocket-two-stage-upper)">
+        <path id="nose" d="M80 0 H176 V50 Q128 68 80 50 Z" fill="#FF8A2A" stroke="none"/>
+        <path d="M80 50 Q128 68 176 50" fill="none" stroke-width="4"/>
+        <path id="upper-shade" d="M150 24 Q168 90 148 144 H172 V24 Z" fill="#2A1E3D" opacity="0.13" stroke="none"/>
+      </g>
+      <path d="M128 14 Q164 42 164 96 V140 H92 V96 Q92 42 128 14 Z" fill="none"/>
+      <path id="upper-highlight" d="M102 126 V96 Q103 76 108 64" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>
+    </g>
+    <g id="window">
+      <circle cx="128" cy="98" r="19" fill="#A7B0C8" stroke-width="5"/>
+      <circle cx="128" cy="98" r="11" fill="#8ED8FF" stroke-width="4"/>
+      <path d="M121 96 Q122 90 127 88" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+    </g>
+    <rect id="stage-ring" x="88" y="134" width="80" height="13" rx="6.5" fill="#A7B0C8" stroke-width="5"/>
+  </g>
+</svg>

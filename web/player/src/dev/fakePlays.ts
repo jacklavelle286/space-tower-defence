@@ -2,7 +2,8 @@
 // made-up deck of six questions, judged as the server judges (exact equality with the accepted answers), with the
 // server's three boxes (the browser's copy of the rule, games/flashcards/boxes.ts). The registry the development
 // backend serves (devServices.ts) names two Flashcards decks of it, so the deck chooser can be tried, and one Alien
-// Match deck (MG4: each item says what its answer card shows, as plays.play_view does; the six answers differ).
+// Match deck (MG4: each item says what its answer card shows, as plays.play_view does; the six answers differ), and
+// one Rocket Countdown deck of typed sums (MG5: the play pins its countdown by the child's school year, as R77 does).
 import { LIMITS } from "@scd/shared";
 import { dueAt, nextBox, rightFirstTime } from "../games/flashcards/boxes";
 import type { FakeActivity } from "./fakeRunServer";
@@ -29,6 +30,18 @@ export const FLASHCARD_ACTIVITIES: readonly FakeActivity[] = [
   };
 });
 
+/** Made-up typed sums for the dev Rocket Countdown deck. Not content: never seeded or published. */
+export const ROCKET_ACTIVITIES: readonly FakeActivity[] = [
+  [1, 1], [2, 2], [3, 1], [2, 4], [5, 1], [3, 3], [4, 4], [6, 2], [5, 4], [7, 3], [6, 6], [8, 1],
+].map(([a, b], index) => ({
+  activityId: `dev-rocket-${index + 1}`,
+  activityVersion: "20261208T120000Z",
+  interactionType: "TYPED",
+  prompt: { text: `What is ${a} + ${b}?` },
+  activityPayload: { mode: "NUMERIC", maxLength: 2 },
+  answerSpecification: { accepted: [String((a ?? 0) + (b ?? 0))] },
+}));
+
 /** The registry the development backend serves at /game-data/games/ (games.schema.json). */
 export const DEV_REGISTRY = {
   kind: "games",
@@ -49,6 +62,13 @@ export const DEV_REGISTRY = {
       enabled: true,
       decks: [{ deckId: "sums", title: "Sums to 10", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["maths-add-within10"] }],
       options: { pairs: 6 },
+      assets: {},
+    },
+    {
+      gameId: "rocket-countdown",
+      enabled: true,
+      decks: [{ deckId: "quick-sums", title: "Quick sums", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["maths-add-within10"] }],
+      options: { countdownSeconds: 60, youngCountdownSeconds: 90 },
       assets: {},
     },
   ],
@@ -77,6 +97,7 @@ export interface FakePlay {
   revision: number;
   createdAt: string;
   finishedAt?: string;
+  countdownSeconds?: number;
   items: FakePlayItem[];
 }
 
@@ -90,11 +111,19 @@ export function emptyPlays(): FakePlayState {
   return { plays: [], games: {}, cards: {} };
 }
 
-/** A new play: the deck's cards that are due (or new) first, then the others. */
-export function newPlay(body: Record<string, unknown>, state: FakePlayState, now: string): FakePlay {
+/** A Rocket Countdown play's countdown: the young one up to Year 2 (D4; games.countdown_seconds). */
+function countdownFor(schoolYear: number | undefined): number {
+  const rocket = DEV_REGISTRY.games.find((g) => g.gameId === "rocket-countdown")!.options as Record<string, number>;
+  return (schoolYear ?? 0) <= 2 ? (rocket.youngCountdownSeconds ?? 90) : (rocket.countdownSeconds ?? 60);
+}
+
+/** A new play: the deck's cards that are due (or new) first, then the others; Rocket Countdown's typed sums. */
+export function newPlay(body: Record<string, unknown>, state: FakePlayState, now: string, schoolYear?: number): FakePlay {
   const due = (a: FakeActivity) => (state.cards[a.activityId]?.dueAt ?? "") <= now;
-  const ordered = [...FLASHCARD_ACTIVITIES.filter(due), ...FLASHCARD_ACTIVITIES.filter((a) => !due(a))];
+  const rocket = body.gameId === "rocket-countdown";
+  const ordered = rocket ? ROCKET_ACTIVITIES : [...FLASHCARD_ACTIVITIES.filter(due), ...FLASHCARD_ACTIVITIES.filter((a) => !due(a))];
   return {
+    ...(rocket ? { countdownSeconds: countdownFor(schoolYear) } : {}),
     playId: String(body.playId),
     gameId: String(body.gameId),
     deckId: String(body.deckId),

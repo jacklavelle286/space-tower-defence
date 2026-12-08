@@ -14,7 +14,6 @@ export const GAME_NAMES: Readonly<Record<GameId, string>> = {
 
 /** The phase that builds each game's screen, for the games not built yet (docs/build-phases.md, Stage MG). */
 export const GAME_PHASE: Readonly<Partial<Record<GameId, string>>> = {
-  "rocket-countdown": "MG5",
   "word-lab": "MG6",
 };
 
@@ -35,13 +34,13 @@ export const KIND_WORDS: Readonly<Record<GameAssetKind, string>> = {
 };
 
 /** The kinds the games add to the picture library that are not there yet (scope §3.5, D7), and the phase that adds
- * each (`card` arrived in MG4). */
-export const NEW_KINDS: Readonly<Partial<Record<GameAssetKind, string>>> = { rocket: "MG5" };
+ * each: none now (`card` arrived in MG4, `rocket` in MG5). */
+export const NEW_KINDS: Readonly<Partial<Record<GameAssetKind, string>>> = {};
 
 export const OPTION_WORDS: Readonly<Record<string, string>> = {
   deckSize: "Cards in a deck",
   pairs: "Pairs",
-  countdownSeconds: "Countdown (seconds)",
+  countdownSeconds: "Countdown for Year 3 to Year 5 (seconds)",
   youngCountdownSeconds: "Countdown for Reception to Year 2 (seconds)",
 };
 

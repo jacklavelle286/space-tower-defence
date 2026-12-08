@@ -214,6 +214,16 @@ export const LIMITS = {
         "svgMaxBytes": 65536,
         "maxBytes": 524288,
         "bodyMaxBytes": 786432
+      },
+      {
+        "id": "rocket",
+        "label": "Rocket (Rocket Countdown)",
+        "consumer": "later",
+        "width": 256,
+        "height": 256,
+        "svgMaxBytes": 65536,
+        "maxBytes": 524288,
+        "bodyMaxBytes": 786432
       }
     ]
   },

@@ -57,6 +57,7 @@ describe("picture kinds", () => {
       "background",
       "route-tile",
       "card",
+      "rocket",
     ]);
     expect(PICTURE_KINDS).toBe(LIMITS.picture.kinds);
     expect(new Set(PICTURE_KINDS.map((k) => k.id)).size).toBe(PICTURE_KINDS.length);
@@ -64,7 +65,7 @@ describe("picture kinds", () => {
 
   it("splits the kinds into activity ones, the ones the game shows, and later ones", () => {
     expect(ACTIVITY_PICTURE_KINDS.map((k) => k.id)).toEqual(["activity-object", "activity-scene"]);
-    expect(GAME_PICTURE_KINDS.map((k) => k.id)).toEqual(["alien", "boss", "astronaut", "decoration", "background", "card"]);
+    expect(GAME_PICTURE_KINDS.map((k) => k.id)).toEqual(["alien", "boss", "astronaut", "decoration", "background", "card", "rocket"]);
     expect(LATER_PICTURE_KINDS.map((k) => k.id)).toEqual(["avatar", "planet", "badge", "route-tile"]);
     expect([...ACTIVITY_PICTURE_KINDS, ...GAME_PICTURE_KINDS, ...LATER_PICTURE_KINDS]).toHaveLength(PICTURE_KINDS.length);
     expect(isActivityPictureKind("activity-scene")).toBe(true);

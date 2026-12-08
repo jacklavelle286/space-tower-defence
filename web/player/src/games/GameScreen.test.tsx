@@ -103,7 +103,7 @@ describe("Mission Flashcards", () => {
   });
 
   it("says a game not built yet is coming", async () => {
-    const { onHome } = setup("rocket-countdown");
+    const { onHome } = setup("word-lab");
     expect(screen.getByText(COPY.playGames.comingLater)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: COPY.playGames.home }));
     expect(onHome).toHaveBeenCalled();

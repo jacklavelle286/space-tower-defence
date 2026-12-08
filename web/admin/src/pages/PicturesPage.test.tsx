@@ -98,7 +98,7 @@ describe("Upload", () => {
     const groups = [...select.querySelectorAll("optgroup")].map((g) => [g.label, [...g.querySelectorAll("option")].map((o) => o.value)]);
     expect(groups).toEqual([
       ["Use in activities", ["activity-object", "activity-scene"]],
-      ["Use in the game", ["alien", "boss", "astronaut", "decoration", "background", "card"]],
+      ["Use in the game", ["alien", "boss", "astronaut", "decoration", "background", "card", "rocket"]],
       ["For later (not used in the game yet)", ["avatar", "planet", "badge", "route-tile"]],
     ]);
     pick(fileWith(PNG_MAGIC, "moon.png")); // the fake decodes it as 512 x 256

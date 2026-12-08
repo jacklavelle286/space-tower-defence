@@ -113,6 +113,7 @@ FUNCTION_FILES: Mapping[str, tuple[str, ...]] = {
         "art/svg/badges/badge-first-steps.svg",
         "art/svg/badges/badge-keep-trying.svg",
         "art/svg/games/card-back-stars.svg",
+        "art/svg/games/rocket-two-stage.svg",
         "art/svg/map/deco-antenna.svg",
         "art/svg/map/deco-crater-1.svg",
         "art/svg/map/deco-rock-1.svg",

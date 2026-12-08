@@ -3,6 +3,18 @@
 // The learning panel's lines live with the shared panel (web/shared/src/learning/copy.ts) and are repeated here as
 // COPY.learning, so this file still shows every word the player app says.
 import { PANEL_COPY } from "@scd/shared/learning";
+import { placeOf, type Place } from "../games/rocket-countdown/flight";
+
+/** Rocket Countdown (MG5): where the rocket flew, by its fuel (games/rocket-countdown/flight.ts). */
+const ROCKET_PLACES: Record<Place, string> = {
+  pad: "just off the launch pad",
+  clouds: "above the clouds",
+  space: "into space",
+  moon: "to the Moon",
+  mars: "to Mars",
+  jupiter: "to Jupiter",
+  stars: "to the stars",
+};
 
 export const COPY = {
   title: "Space Colony Defence",
@@ -187,8 +199,14 @@ export const COPY = {
       "rocket-countdown": "Fuel the rocket before it launches.",
       "word-lab": "Build and fix words.",
     } as Record<string, string>,
-    // A play's best: questions right; Alien Match's is the pairs found (every made pair is a right answer).
-    best: (n: number, gameId?: string) => (gameId === "alien-match" ? `Best: ${n} ${n === 1 ? "pair" : "pairs"}` : `Best: ${n} right`),
+    // A play's best: questions right; Alien Match's is the pairs found (every made pair is a right answer); Rocket
+    // Countdown's is how high the rocket flew (the right answers are its fuel).
+    best: (n: number, gameId?: string) =>
+      gameId === "alien-match"
+        ? `Best: ${n} ${n === 1 ? "pair" : "pairs"}`
+        : gameId === "rocket-countdown"
+          ? `Best: ${ROCKET_PLACES[placeOf(n)]}`
+          : `Best: ${n} right`,
     notPlayed: "Not played yet",
     play: "Play",
     playGame: (game: string) => `Play ${game}`,
@@ -234,6 +252,23 @@ export const COPY = {
     saving: "Saving…",
     finished: "All pairs found!",
     summary: (pairs: number, tries: number) => `You found ${pairs} pairs in ${tries} ${tries === 1 ? "try" : "tries"}.`,
+    playAgain: "Play again",
+    saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
+    homeAnyway: "Home without saving",
+  },
+  rocket: {
+    intro: "Answer as many questions as you can before the countdown ends. Every right answer adds fuel. The more fuel, the higher your rocket flies!",
+    start: "Start the countdown",
+    timeLeft: (clock: string) => `Time left: ${clock}`,
+    secondsLeft: (n: number) => `${n} seconds left!`,
+    fuel: (n: number) => `Fuel: ${n}`,
+    gauge: (n: number) => `Fuel gauge: ${n}`,
+    addedFuel: (n: number) => `Right! Fuel: ${n}.`,
+    liftOff: "Lift-off!",
+    flew: (fuel: number) => `Your rocket flew ${ROCKET_PLACES[placeOf(fuel)]}!`,
+    right: (n: number) => `You got ${n} ${n === 1 ? "answer" : "answers"} right.`,
+    rocket: "Your rocket",
+    saving: "Saving…",
     playAgain: "Play again",
     saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
     homeAnyway: "Home without saving",

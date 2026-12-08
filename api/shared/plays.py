@@ -74,9 +74,13 @@ def new_play_item(
     generation: int,
     plans: Sequence[ItemPlan],
     now: str,
+    countdown: int | None = None,
 ) -> dict[str, Any]:
-    """The PLAY item R77 puts: IN_PROGRESS, revision 0, every item UNRESOLVED with its version pinned."""
+    """The PLAY item R77 puts: IN_PROGRESS, revision 0, every item UNRESOLVED with its version pinned. A Rocket
+    Countdown play pins its countdown (`countdownSeconds`, MG5: chosen by the child's school year at the start)."""
+    pinned = {} if countdown is None else {"countdownSeconds": countdown}
     return {
+        **pinned,
         "pk": pk,
         "sk": play_sk(play_id),
         "gameId": deck.game_id,
@@ -164,6 +168,8 @@ def play_summary(play: Mapping[str, Any]) -> dict[str, Any]:
         summary[name] = plain(play.get(name))
     if play.get("finishedAt") is not None:
         summary["finishedAt"] = play["finishedAt"]
+    if play.get("countdownSeconds") is not None:
+        summary["countdownSeconds"] = plain(play["countdownSeconds"])
     summary["score"] = score_of(items)
     return summary
 
