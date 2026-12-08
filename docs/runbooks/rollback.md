@@ -13,8 +13,9 @@ started with ([spine S5.1](../plan/00-spine.md)). Only new games change.
 
 ## A. Re-publish an earlier release (H.12)
 
-1. Find the release ID to go back to in `docs/releases/` (e.g. `20261117T1725Z-51b23b2`). It must be from Gate M LD6
-   on (seven Lambda zips) for current Terraform to accept it.
+1. Find the release ID to go back to: every release is tagged `release-<release ID>`, newest last
+   (`git ls-remote --tags origin 'release-*'`; e.g. `20261207T2129Z-0940d5a`). It must be from Gate M LD6 on (seven
+   Lambda zips) for current Terraform to accept it.
 2. Dispatch `release.yml` with **`artefacts_from` = that release ID** (and `reseed_current` unticked: a rollback
    never reseeds; the run refuses both). Nothing is rebuilt: the archived static archives and Lambda zips are
    reused, each checked by SHA-256.
@@ -23,7 +24,8 @@ started with ([spine S5.1](../plan/00-spine.md)). Only new games change.
 4. Check the smoke job is green and the site works; record the rollback in `docs/releases/`.
 5. Fix forward in a new commit; the next normal release replaces the rolled-back build.
 
-G-8 checks that every game-data file the archived build re-publishes is byte-identical to the same path on `main`
+G-8 checks that every game-data file the archived build re-publishes is byte-identical to the same path at the
+released `ref` (`family`)
 (only additions since): published versions never change, so this always holds while the lock holds.
 
 ## B. A planet's live version (admin portal, LD7)

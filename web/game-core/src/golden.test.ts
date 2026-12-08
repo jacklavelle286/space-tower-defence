@@ -3,13 +3,13 @@
 // simulation must never change what happens in a run pinned to it, so any difference fails here, and G-8 keeps the
 // recorded files themselves from changing (a new mechanics number adds a new file). Record a new scenario with:
 //   WRITE_GOLDEN=1 npx vitest run src/golden.test.ts      (in web/game-core; only for a file that does not exist yet)
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { env } from "node:process";
 import { describe, expect, it } from "vitest";
 import { GAME_DATA_DIR } from "../scripts/build-bounds";
 import { betweenWaves, competentPolicy, fightWave, startingSnapshot } from "./bot";
-import { parsePlanet, parseRuleset } from "./data/game-data";
+import { parsePlanet, parseRuleset, SUPPORTED_MECHANICS } from "./data/game-data";
 import { battleSnapshot, createBattle } from "./sim/battle";
 import { compileBattleConfig } from "./sim/config";
 
@@ -73,9 +73,14 @@ describe("golden scenarios (G-9)", () => {
     it.each(cases(true))("%s plays as it did when it was recorded", replays, 120_000);
   });
 
-  it("covers every mechanics number the repository's rulesets use", () => {
-    const used = new Set(["r1", "r2", "r3", "r4"].map((r) => parseRuleset(readJson("ruleset", r)).mechanics));
+  it("covers every mechanics number this game-core supports, and every repository ruleset's", () => {
+    // SUPPORTED_MECHANICS, not only the rulesets in the repository: the publisher writes rulesets to S3 (made aliens,
+    // bosses, astronauts) under any supported number, so a new number cannot ship without its scenario.
+    const rulesets = readdirSync(join(GAME_DATA_DIR, "ruleset")).filter((f) => f.endsWith(".json"));
+    const used = rulesets.map((f) => parseRuleset(readJson("ruleset", f.replace(/\.json$/u, ""))).mechanics);
     const covered = new Set(SCENARIOS.map((s) => parseRuleset(readJson("ruleset", s.ruleset)).mechanics));
-    expect([...covered].sort()).toEqual([...used].sort());
+    const byNumber = (a: number, b: number) => a - b;
+    expect([...covered].sort(byNumber)).toEqual([...SUPPORTED_MECHANICS].sort(byNumber));
+    for (const mechanics of used) expect(covered.has(mechanics), `mechanics ${mechanics} has no golden scenario`).toBe(true);
   });
 });

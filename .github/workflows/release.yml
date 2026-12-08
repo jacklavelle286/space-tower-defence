@@ -323,6 +323,11 @@ jobs:
           (cd web && npx vitest run --root game-core src/rules/reducer.test.ts src/rules/next-phase.test.ts src/rules/plausibility.test.ts)
           python -m pytest -q api/tests/unit/test_rules_fixtures.py api/tests/unit/test_plausibility.py
 
+      # G-9 (Phase 71; H.10): every mechanics number's golden scenario still plays exactly as recorded, so a run pinned
+      # to a released simulation never changes. The whole-campaign scenarios included (about 35 s).
+      - name: G-9 golden scenarios
+        run: (cd web && npx vitest run --root game-core src/golden.test.ts)
+
       - name: Script tests (plan guard, route keys, asset scan, manifest, Lambda artefacts, publish, smoke, CloudFront Function)
         run: python -m pytest scripts/tests -q
 
