@@ -1,7 +1,8 @@
 # Scope: more games (backlog B-6)
 
-Status: **[PROPOSAL]**, for the owner's review (2026-12-08). Built on `family` (owner in chat, 2026-12-08: "build them
-all out on family"). Each decision in §6 has one recommendation. The ADR (0061) is written when §6 is settled.
+Status: **decisions D1–D10 [CONFIRMED by owner, 2026-12-08]** ("all as recommended"); the design details stay
+**[PROPOSAL]** until each phase's gate. Built on `family` (owner in chat, 2026-12-08: "build them all out on family").
+ADR-0061 records the decisions in MG0.
 
 ## 1. Summary
 
@@ -137,7 +138,7 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
     added to both checkers, the admin editor and the topics' allowed types. Until it exists, "fix a sentence" uses
     the multiple-choice and arrange-sequence grammar questions already in the bank.
 
-## 5. Proposed phases (stage MG) **[PROPOSAL]**
+## 5. Phases (stage MG): after the freeze (D1); MG0 may be built during Phases 72–73
 
 | Phase | What | Owner action | Size |
 |---|---|---|---|
@@ -154,7 +155,7 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
 Each phase follows the loop in [build-phases.md](../build-phases.md#the-loop-for-every-phase): build, check, gate,
 stop for review.
 
-## 6. Decisions for the owner (one recommendation each)
+## 6. Decisions (all as recommended: owner in chat, 2026-12-08)
 
 | # | Decision | Recommendation |
 |---|---|---|
