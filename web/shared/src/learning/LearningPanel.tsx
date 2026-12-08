@@ -44,6 +44,7 @@ import {
 import { ChoiceStep } from "./ChoiceArea";
 import { PANEL_COPY as COPY } from "./copy";
 import { DistributeArea, SortArea } from "./ObjectMoveArea";
+import { PunctuateArea } from "./PunctuateArea";
 import { TypedArea } from "./TypedArea";
 import "./panel.css";
 import { Loading, Spinner } from "../spinner";
@@ -132,6 +133,8 @@ function incompleteLine(step: PanelStep | undefined): string {
       return COPY.moveFirst;
     case "TYPED":
       return COPY.typeFirst;
+    case "PUNCTUATE":
+      return COPY.punctuateFirst;
     default:
       return COPY.chooseFirst;
   }
@@ -151,6 +154,8 @@ export function keysLine(step: PanelStep): string {
       return COPY.keys.arrange;
     case "TYPED":
       return COPY.keys.typed;
+    case "PUNCTUATE":
+      return COPY.keys.punctuate;
   }
 }
 
@@ -395,6 +400,16 @@ export function LearningPanel({
             disabled={locked}
             onChange={onChange}
             onSubmit={() => void check()}
+          />
+        );
+      case "PUNCTUATE":
+        return (
+          <PunctuateArea
+            step={step}
+            labelledBy={labelledBy}
+            value={value}
+            disabled={locked}
+            onChange={onChange}
           />
         );
     }

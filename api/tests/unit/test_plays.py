@@ -684,4 +684,4 @@ def test_word_lab_types_follow_the_decks_mode() -> None:
     }
     parsed = parse_games(registry, "g1")
     assert find_deck(parsed, "word-lab", "spell").types == ("ARRANGE", "TYPED")
-    assert find_deck(parsed, "word-lab", "dots").types == ()  # PUNCTUATE arrives in MG7
+    assert find_deck(parsed, "word-lab", "dots").types == ("PUNCTUATE",)  # MG7

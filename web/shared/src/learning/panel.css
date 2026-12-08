@@ -468,6 +468,8 @@
 .lp-bin-drop:focus-visible,
 .lp-space:focus-visible,
 .lp-tile:focus-visible,
+.lp-gap:focus-visible,
+.lp-mark:focus-visible,
 .lp-typed-input:focus-visible {
   outline: 5px solid #00e5ff;
   outline-offset: 3px;
@@ -759,6 +761,86 @@
   height: 64px;
   object-fit: contain;
   pointer-events: none;
+}
+
+/* Punctuate (MG7): the sentence with a gap after each word, then the marks. A gap is a tap target of at least 44 px. */
+.lp-punctuate {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+}
+
+.lp-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 4px;
+  justify-content: center;
+  align-items: flex-end;
+  margin: 0;
+  color: #2a1e3d;
+  font-size: clamp(24px, 6cqi, 34px);
+  line-height: 1.2;
+}
+
+.lp-word-run {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.lp-gap {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 52px;
+  padding: 0 4px 2px;
+  border: 3px dashed #6b5a8a;
+  border-radius: 10px;
+  background: #fff4d6;
+  color: #2a1e3d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lp-gap.is-filled {
+  border-style: solid;
+  background: #ffffff;
+}
+
+.lp-gap.is-chosen {
+  border-color: #2a1e3d;
+  border-width: 5px;
+  background: #ffe9a8;
+}
+
+.lp-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.lp-mark {
+  min-width: 72px;
+  min-height: 72px;
+  padding: 4px 12px;
+  border: 4px solid #2a1e3d;
+  border-radius: 16px;
+  background: #ffd23f;
+  color: #2a1e3d;
+  font: inherit;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lp-mark.lp-mark-out {
+  background: #ffffff;
+  font-size: 20px;
 }
 
 /* Typed. */

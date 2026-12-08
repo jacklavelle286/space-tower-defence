@@ -455,7 +455,7 @@ export type NewDraftJob = {
   jobId: string;
   topicId: string;
   band: number;
-  interactionType: "MULTIPLE_CHOICE" | "TYPED";
+  interactionType: "MULTIPLE_CHOICE" | "TYPED" | "PUNCTUATE";
   count: number;
   notes?: string;
 };

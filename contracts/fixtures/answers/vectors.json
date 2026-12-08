@@ -1,9 +1,10 @@
 {
   "name": "answer-vectors",
-  "description": "Answer canonicalisation (C 20.1, C 20.3). canonical: raw input from the learning panel -> the one canonical string sent in SUBMIT_ATTEMPT, or a refusal (no op is created). MULTIPLE_CHOICE (Phase 11), PICTURE_SELECT and NUMBER_SELECT (Phase 37), OBJECT_MOVE, ARRANGE and TYPED (Phase 38). Choice types carry optionIds; NUMBER_SELECT carries values; OBJECT_MOVE carries mode and zoneIds, sourceCount, requireAllPlaced (DISTRIBUTE; input zone -> count) or objectIds, binIds (SORT; input object -> bin); ARRANGE carries mode, tiles {id, value} and slots (input: the tile ID in each space); TYPED carries mode, maxLength and caseSensitive (input: the text typed). twoStep: steps (each a spec as above) and one raw input per step -> the step answers joined by |. shape: what the Python side checks (one string of at most 64 characters, allowed characters only); every canonical output above must also pass it.",
+  "description": "Answer canonicalisation (C 20.1, C 20.3). canonical: raw input from the learning panel -> the one canonical string sent in SUBMIT_ATTEMPT, or a refusal (no op is created). MULTIPLE_CHOICE (Phase 11), PICTURE_SELECT and NUMBER_SELECT (Phase 37), OBJECT_MOVE, ARRANGE and TYPED (Phase 38). Choice types carry optionIds; NUMBER_SELECT carries values; OBJECT_MOVE carries mode and zoneIds, sourceCount, requireAllPlaced (DISTRIBUTE; input zone -> count) or objectIds, binIds (SORT; input object -> bin); ARRANGE carries mode, tiles {id, value} and slots (input: the tile ID in each space); TYPED carries mode, maxLength and caseSensitive (input: the text typed); PUNCTUATE (MG7) carries words and marks (input: one entry per word, the mark name in the gap after it or null). twoStep: steps (each a spec as above) and one raw input per step -> the step answers joined by |. shape: what the Python side checks (one string of at most 64 characters, allowed characters only); every canonical output above must also pass it.",
   "sources": [
     "C 20.1 (MULTIPLE_CHOICE and PICTURE_SELECT: the option ID; NUMBER_SELECT and TYPED NUMERIC: decimal integer, no sign, no leading zeros; OBJECT_MOVE: id=value pairs sorted by ID joined by ;; ARRANGE: tile values; TYPED WORD: explicit whitespace, apostrophe, hyphen and A-Z steps; no trim, Number() or case folding)",
     "C 20.3 (two-step answers joined by |)",
+    "MG7 (PUNCTUATE: every placed mark as n=mark, n the number of the word the gap follows from 1, in sentence order, joined by ;; marks by name)",
     "spine S3.3 and S9.5 (one string of at most 64 characters; reserved separators)",
     "I 2.3 (answer vectors)"
   ],
@@ -2483,6 +2484,302 @@
       "caseSensitive": true,
       "input": "Hopping",
       "refused": "NOT_CANONICAL"
+    },
+    {
+      "name": "punctuate: every placed mark as word=mark, in sentence order",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": [
+        null,
+        null,
+        "comma",
+        null,
+        null,
+        "stop"
+      ],
+      "expected": "3=comma;6=stop"
+    },
+    {
+      "name": "punctuate: one mark",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "where",
+        "is",
+        "the",
+        "rocket"
+      ],
+      "marks": [
+        "stop",
+        "question",
+        "exclaim"
+      ],
+      "input": [
+        null,
+        null,
+        null,
+        "question"
+      ],
+      "expected": "4=question"
+    },
+    {
+      "name": "punctuate: numbers in numeric order, 2 before 10",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven"
+      ],
+      "marks": [
+        "stop",
+        "comma"
+      ],
+      "input": [
+        null,
+        "comma",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        "comma",
+        "stop"
+      ],
+      "expected": "2=comma;10=comma;11=stop"
+    },
+    {
+      "name": "punctuate: a word with a fixed mark has no gap; the others do",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "Later",
+        "that",
+        "day",
+        "we",
+        "landed."
+      ],
+      "marks": [
+        "stop",
+        "comma"
+      ],
+      "input": [
+        null,
+        null,
+        "comma",
+        null,
+        null
+      ],
+      "expected": "3=comma"
+    },
+    {
+      "name": "punctuate: a wrong mark is still canonical (judged wrong by the accepted list)",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": [
+        null,
+        null,
+        "question",
+        null,
+        null,
+        "comma"
+      ],
+      "expected": "3=question;6=comma"
+    },
+    {
+      "name": "punctuate: nothing placed",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "refused": "INCOMPLETE"
+    },
+    {
+      "name": "punctuate: no answer at all",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": null,
+      "refused": "INCOMPLETE"
+    },
+    {
+      "name": "punctuate: a mark the activity does not offer",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": [
+        null,
+        null,
+        "comma",
+        null,
+        null,
+        "exclaim"
+      ],
+      "refused": "NOT_AN_OPTION"
+    },
+    {
+      "name": "punctuate: a mark after a word that ends in a fixed mark",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "Later",
+        "that",
+        "day",
+        "we",
+        "landed."
+      ],
+      "marks": [
+        "stop",
+        "comma"
+      ],
+      "input": [
+        null,
+        null,
+        null,
+        null,
+        "stop"
+      ],
+      "refused": "NOT_AN_OPTION"
+    },
+    {
+      "name": "punctuate: a mark written as its character, not its name",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": [
+        null,
+        null,
+        ",",
+        null,
+        null,
+        "."
+      ],
+      "refused": "NOT_AN_OPTION"
+    },
+    {
+      "name": "punctuate: fewer entries than words",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": [
+        null,
+        null,
+        "comma"
+      ],
+      "refused": "NOT_CANONICAL"
+    },
+    {
+      "name": "punctuate: not a list",
+      "interactionType": "PUNCTUATE",
+      "words": [
+        "We",
+        "packed",
+        "eggs",
+        "milk",
+        "and",
+        "bread"
+      ],
+      "marks": [
+        "stop",
+        "comma",
+        "question"
+      ],
+      "input": {
+        "3": "comma"
+      },
+      "refused": "NOT_CANONICAL"
     }
   ],
   "twoStep": [
@@ -2944,5 +3241,248 @@
       "answer": "a b",
       "valid": false
     }
-  ]
+  ],
+  "punctuateJudged": {
+    "$comment": "MG7: accepted PUNCTUATE answers judged by both checkers. Python: activity_types' answer rule for the payload {words, marks} finds no problem exactly when valid. TypeScript: restoreAnswer gives a raw answer that canonicalises back to the same string exactly when valid.",
+    "cases": [
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "3=comma;6=stop",
+        "valid": true
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "6=stop",
+        "valid": true
+      },
+      {
+        "words": [
+          "one",
+          "two",
+          "three",
+          "four",
+          "five",
+          "six",
+          "seven",
+          "eight",
+          "nine",
+          "ten",
+          "eleven"
+        ],
+        "marks": [
+          "stop",
+          "comma"
+        ],
+        "answer": "2=comma;10=comma;11=stop",
+        "valid": true
+      },
+      {
+        "words": [
+          "Later",
+          "that",
+          "day",
+          "we",
+          "landed."
+        ],
+        "marks": [
+          "stop",
+          "comma"
+        ],
+        "answer": "3=comma",
+        "valid": true
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "6=stop;3=comma",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "3=comma;3=stop",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "03=comma",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "0=stop",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "7=stop",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "6=exclaim",
+        "valid": false
+      },
+      {
+        "words": [
+          "Later",
+          "that",
+          "day",
+          "we",
+          "landed."
+        ],
+        "marks": [
+          "stop",
+          "comma"
+        ],
+        "answer": "5=stop",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "3=comma;",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "3==comma",
+        "valid": false
+      },
+      {
+        "words": [
+          "We",
+          "packed",
+          "eggs",
+          "milk",
+          "and",
+          "bread"
+        ],
+        "marks": [
+          "stop",
+          "comma",
+          "question"
+        ],
+        "answer": "comma",
+        "valid": false
+      }
+    ]
+  }
 }

@@ -45,7 +45,7 @@ VERSION = 1
 SUBJECTS = ("maths", "phonics", "spelling", "grammar")
 TOPIC_ID = re.compile(r"[a-z0-9-]{1,40}")
 TITLE_MAX = 60
-TYPES = frozenset({"PS", "NS", "OM", "AR", "MC", "TY"})
+TYPES = frozenset({"PS", "NS", "OM", "AR", "MC", "TY", "PU"})
 COLUMNS = ("topicId", "What the child does", "Curriculum reference", "Types", "Audio", "Source", "Example")
 
 _HEADING = re.compile(

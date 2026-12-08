@@ -1332,7 +1332,7 @@ child-facing title can change. The topic registry (ID, child-facing title, subje
 file in the repository shipped to both apps and both API Lambdas; adding a topic is a normal release. **[PROPOSAL]**
 
 Types: PS picture selection · NS number selection · OM moving/counting/sorting objects · AR arranging letters or ordered items · MC multiple
-choice · TY typed numeric or word (C20). Audio: *None* = no clip needed; *Optional* = a clip helps but a picture or text also identifies the
+choice · TY typed numeric or word (C20) · PU punctuate: tap the gaps in a sentence and choose the mark (MG7). Audio: *None* = no clip needed; *Optional* = a clip helps but a picture or text also identifies the
 target; *Required* = the answer depends on hearing (the answer area stays hidden until the clip bytes are local). Tiers: A = whole word,
 B = isolated continuant or vowel sound (needs a listening check), C = isolated stop and similar (risky; the bank works even if tier C
 fails the Milestone 0 listening spike — [D](D-ux-and-content-operations.md) D9). Tier B and C sounds are spoken with the engine in
@@ -1562,7 +1562,7 @@ word's meaning or a picture, or asks which spelling is right, rather than relyin
 | `grammar-adverbs-prepositions-time` | Shows time, place and cause with adverbs and prepositions (then, soon, during, because of) | NC14.En.App2.Y3 "Sentence: adverbs and prepositions" | MC | None | D | "We waited ___ the storm." → during |
 | `grammar-present-perfect` | Uses the present perfect (has landed) as well as the simple past (landed) | NC14.En.App2.Y3 "Text: present perfect" | MC | None | D | "She ___ her helmet." → has lost |
 | `grammar-inverted-commas` | Puts inverted commas round the words someone says | NC14.En.App2.Y3 "Punctuation: inverted commas" | MC, AR | None | D | which sentence punctuates the speech correctly? |
-| `grammar-sentence-punctuation` | Capital letters, full stops, question marks and exclamation marks; commas in a list | NC14.En.App2.Y2 punctuation | MC, PS | None | D | "where is the rocket" → needs a question mark |
+| `grammar-sentence-punctuation` | Capital letters, full stops, question marks and exclamation marks; commas in a list | NC14.En.App2.Y2 punctuation | MC, PS, PU | None | D | "where is the rocket" → needs a question mark |
 
 ### C19.13 Band 8 (Year 3) — spelling (12 topics)
 
@@ -1610,7 +1610,7 @@ word's meaning or a picture, or asks which spelling is right, rather than relyin
 | `grammar-plural-or-possessive-s` | Tells a plural -s from a possessive -s | NC14.En.App2.Y4 "Word: plural and possessive -s" | MC | None | D | "the robot's arm" or "the robots arm"? |
 | `grammar-standard-english-verbs` | Uses standard English verb forms (we were, I did) | NC14.En.App2.Y4 "Word: standard English forms for verb inflections" | MC | None | D | "We ___ late." → were |
 | `grammar-expanded-noun-phrases` | Builds noun phrases with adjectives, nouns and preposition phrases | NC14.En.App2.Y4 "Sentence: expanded noun phrases" | MC, AR | None | D | "the alien" → "the tall alien with green spots" |
-| `grammar-fronted-adverbials` | Starts a sentence with an adverbial and puts a comma after it | NC14.En.App2.Y4 "Sentence: fronted adverbials"; "Punctuation: commas after fronted adverbials" | MC | None | D | "Later that day, we landed." Where does the comma go? |
+| `grammar-fronted-adverbials` | Starts a sentence with an adverbial and puts a comma after it | NC14.En.App2.Y4 "Sentence: fronted adverbials"; "Punctuation: commas after fronted adverbials" | MC, PU | None | D | "Later that day, we landed." Where does the comma go? |
 | `grammar-pronouns-for-cohesion` | Chooses a pronoun or a noun so a passage is clear and not repetitive | NC14.En.App2.Y4 "Text: pronouns and nouns for cohesion" | MC | None | D | "Pip saw Nova. ___ waved." → She |
 | `grammar-speech-punctuation` | Punctuates direct speech: inverted commas, commas, capital letters | NC14.En.App2.Y4 "Punctuation: direct speech" | MC, AR | None | D | "Come here, said Max." → "Come here," said Max. |
 | `grammar-apostrophes-plural-possession` | Puts the apostrophe after the s for plural possession | NC14.En.App2.Y4 "Punctuation: apostrophes to mark plural possession" | MC | None | D | the aliens' ship (more than one alien) |
@@ -1655,7 +1655,7 @@ word's meaning or a picture, or asks which spelling is right, rather than relyin
 | `grammar-modal-verbs-possibility` | Shows how likely something is with modal verbs and adverbs (might, must, perhaps, surely) | NC14.En.App2.Y5 "Sentence: degrees of possibility" | MC | None | D | which word makes it least certain? |
 | `grammar-cohesion-adverbials` | Links ideas with adverbials of time, place and number (later, nearby, secondly) | NC14.En.App2.Y5 "Text: cohesion within a paragraph"; "linking ideas across paragraphs" | MC | None | D | "___, we packed. Secondly, we launched." → Firstly |
 | `grammar-parenthesis` | Brackets, dashes or commas for parenthesis | NC14.En.App2.Y5 "Punctuation: brackets, dashes or commas to indicate parenthesis" | MC | None | D | "Nova (the bravest astronaut) led the way." |
-| `grammar-commas-for-meaning` | Uses commas to make the meaning clear | NC14.En.App2.Y5 "Punctuation: commas to clarify meaning" | MC | None | D | "Let's eat, Grandma!" |
+| `grammar-commas-for-meaning` | Uses commas to make the meaning clear | NC14.En.App2.Y5 "Punctuation: commas to clarify meaning" | MC, PU | None | D | "Let's eat, Grandma!" |
 
 ### C19.19 Band 10 (Year 5) — spelling (10 topics)
 
@@ -1725,7 +1725,8 @@ The six types are **[CONFIRMED]** (prompt.md:485-497), as are keyboard equivalen
 defines each type **as data**: payload, answer specification, the canonical answer the client sends, when the answer is complete, and
 publish-time validation. How each type looks and is operated by mouse and keyboard is owned by [D](D-ux-and-content-operations.md) (D6);
 the grammar is the same for all six — select (or place, or type), then press Check. Enum values: `PICTURE_SELECT`, `NUMBER_SELECT`,
-`OBJECT_MOVE`, `ARRANGE`, `MULTIPLE_CHOICE`, `TYPED`. **[PROPOSAL]**
+`OBJECT_MOVE`, `ARRANGE`, `MULTIPLE_CHOICE`, `TYPED`. **[PROPOSAL]** A seventh, `PUNCTUATE`, was added for Word Lab in MG7
+(ADR-0061; rows below). **[PROPOSAL until the MG7 gate]**
 
 ### C20.1 Canonical answers: one normaliser, exact equality
 
@@ -1757,6 +1758,7 @@ The canonical answer is **one string of at most 64 characters for every interact
 | `MULTIPLE_CHOICE` | `options[]` 4–6 `{id a–f, text}`; `optionStyle` `TEXT`/`GRAPHEME`/`WORD`/`NUMERAL`; optional `stimulus` | `{accepted: ["c"]}` (exactly one) | the option ID | one option selected | equal |
 | `TYPED` (`NUMERIC`) | `stimulus`, `maxLength` 1–3; on-screen digit keypad | `{accepted: ["8"]}` (integer 0–999) | remove whitespace (explicit set: space, tab, CR, LF, no-break space); must match `^[0-9]{1,3}$`; strip leading zeros (`"08"` → `"8"`); number words not accepted in v1 | ≥1 digit | equal ("equivalent numeric representations", prompt.md:499) |
 | `TYPED` (`WORD`) | mandatory `cue` (picture, clip or rule text such as "hop + ing"); `maxLength` 2–12; on-screen a–z + apostrophe keypad | `{accepted: ["hopping"], caseSensitive: false}` | trim the same whitespace set; collapse internal runs to one space; curly apostrophes U+2018/U+2019/U+02BC → `'`; hyphens U+2010–U+2014 → `-`; lower-case by explicit A–Z → a–z mapping unless `caseSensitive`; must match `^[a-z' -]{1,maxLength}$`. Internal spaces kept: "foot ball" ≠ "football" | ≥1 letter | in the accepted list ("whitespace/case for spelling", prompt.md:499) |
+| `PUNCTUATE` (MG7) | `words[]` 2–16, each 1–24 characters of letters, digits, `'` and `-` as written (capitals kept), optionally ending in a fixed mark `. , ? !`; `marks[]` 2–4 distinct names from `stop`, `comma`, `question`, `exclaim`; optional `stimulus`. A gap follows every word that does not end in a fixed mark | `{accepted: ["3=comma;6=stop"]}` | every mark placed as `n=mark`, `n` the number (from 1) of the word the gap follows, in sentence order (numeric: 2 before 10), joined by `;`. Marks are named because `,` is a reserved separator | ≥1 mark placed | in the accepted list |
 | Two-step (any primary + one `additionalSteps[]`) | each step has its own type, payload and spec | `{accepted: ["c\|30"]}` (per-step canonical joined by `\|`) | per-step canonical answers joined by `\|` | every step complete | in the accepted list (all steps right) |
 
 Publish-time validation per type **[PROPOSAL]**:
@@ -1769,6 +1771,7 @@ Publish-time validation per type **[PROPOSAL]**:
 | `ARRANGE` | `LETTERS`: values lower-case letters or apostrophe, 1–4 characters; 2–8 slots; between `slots` and `slots + 3` tiles; every accepted word buildable with exactly `slots` tiles; cue mandatory; the stored shuffle must not already spell the answer. `SEQUENCE`: 3–6 tiles, all placed, values distinct, one accepted order unless the reviewer records why |
 | `MULTIPLE_CHOICE` | 4–6 options; text 1–24 characters, unique after trimming and case-folding; graphemes and words lower case unless a capital is the point; exactly one correct; for "which is spelt correctly?" no distractor may be a real word that sounds like the target |
 | `TYPED` | `NUMERIC`: answer has at most `maxLength` digits. `WORD`: cue mandatory; accepted entries in British spelling, unique, fit `maxLength`; more than one accepted entry needs a reviewer note. The field must have spellcheck, autocorrect, autocomplete and autocapitalise off (D owns) |
+| `PUNCTUATE` | 2–16 words with at least one gap; 2–4 marks offered; every accepted answer names only gaps, each once, in order, and only marks offered; more than one accepted answer (a full stop or an exclamation mark) needs a reviewer note. Capital letters are written in the words, not chosen by the child; speech marks and apostrophes are not marks in v1 |
 
 **Why at least four options** on `PICTURE_SELECT` and `MULTIPLE_CHOICE`: the client greys out options already tried and blocks an identical
 resubmission (no op is created), so with three options two different wrong answers would leave only the right one and the third try could

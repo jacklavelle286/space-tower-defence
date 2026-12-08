@@ -45,7 +45,7 @@ def test_every_topic_is_well_formed() -> None:
         assert 1 <= len(topic.title) <= 60 and topic.description and topic.audio
         assert topic.ages and set(topic.ages) <= set(range(5, 12)) and list(topic.ages) == sorted(set(topic.ages))
         assert 1 <= len(topic.curriculum) <= 4
-        assert topic.types and set(topic.types) <= {"PS", "NS", "OM", "AR", "MC", "TY"}
+        assert topic.types and set(topic.types) <= {"PS", "NS", "OM", "AR", "MC", "TY", "PU"}
         order.append((SUBJECTS.index(topic.subject), topic.ages[0]))
     assert order == sorted(order)  # subject, then first age
 

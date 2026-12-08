@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from conftest import REPO
 
+from shared.activity_types import check_payload
 from shared.content import INTERACTION_TYPES
 from shared.rules import current_slot_id, next_phase, reduce, slot_id_for, validate
 from shared.rules.contracts import LIMITS
@@ -256,10 +257,10 @@ def test_every_canonical_answer_passes_the_shape_check() -> None:
         assert answer_problems(answer) == [], answer
 
 
-def test_answer_vectors_cover_all_six_interaction_types() -> None:
+def test_answer_vectors_cover_every_interaction_type() -> None:
     """Shape only on this side (C20.1): Python never canonicalises. The vectors name only real interaction types, and
-    every one of the six (MULTIPLE_CHOICE; PICTURE_SELECT and NUMBER_SELECT from Phase 37; OBJECT_MOVE, ARRANGE and
-    TYPED from Phase 38, each mode) has an accepted output that passes the shape check."""
+    every one of the seven (MULTIPLE_CHOICE; PICTURE_SELECT and NUMBER_SELECT from Phase 37; OBJECT_MOVE, ARRANGE and
+    TYPED from Phase 38, each mode; PUNCTUATE from MG7) has an accepted output that passes the shape check."""
     types = {v["interactionType"] for v in ANSWERS["canonical"]}
     assert types == set(INTERACTION_TYPES)
     for interaction_type in INTERACTION_TYPES:
@@ -269,6 +270,28 @@ def test_answer_vectors_cover_all_six_interaction_types() -> None:
         assert all(answer_problems(answer) == [] for answer in outputs), interaction_type
     modes = {v["mode"] for v in ANSWERS["canonical"] if "mode" in v and "expected" in v}
     assert modes == {"DISTRIBUTE", "SORT", "LETTERS", "SEQUENCE", "NUMERIC", "WORD"}
+
+
+def punctuate_rule(words: list[str], marks: list[str]) -> Any:
+    step = check_payload("PUNCTUATE", {"words": words, "marks": marks}, "activityPayload")
+    assert step.problems == [], step.problems
+    return step.answer_rule
+
+
+def test_every_punctuate_output_is_an_answer_publish_validation_accepts() -> None:
+    """MG7: what the TypeScript canonicaliser writes for a PUNCTUATE answer is an accepted answer the Python checks
+    allow, for the same words and marks."""
+    vectors = [v for v in ANSWERS["canonical"] if v["interactionType"] == "PUNCTUATE" and "expected" in v]
+    assert len(vectors) >= 4
+    for vector in vectors:
+        assert punctuate_rule(vector["words"], vector["marks"])(vector["expected"]) is None, vector["name"]
+
+
+@pytest.mark.parametrize("case", ANSWERS["punctuateJudged"]["cases"], ids=lambda c: c["answer"])
+def test_punctuate_answers_are_judged_as_the_typescript_side_judges_them(case: dict[str, Any]) -> None:
+    """MG7: the same accepted answers, judged the same in Python and TypeScript (canonical.test.ts runs these too)."""
+    rule = punctuate_rule(case["words"], case["marks"])
+    assert (answer_problems(case["answer"]) == [] and rule(case["answer"]) is None) is case["valid"]
 
 
 def test_two_step_answers_are_the_step_answers_joined_by_the_step_joiner() -> None:

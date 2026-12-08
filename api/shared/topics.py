@@ -21,7 +21,8 @@ TOPICS_FILE = CONTRACTS_DIR / "topics.json"
 @dataclass(frozen=True)
 class Topic:
     """One registry entry. `ages` is the band(s) the topic is taught at; `curriculum` holds the C19 references as
-    written (free text, not codes); `types` are the C20 interaction-type abbreviations (PS, NS, OM, AR, MC, TY)."""
+    written (free text, not codes); `types` are the C20 interaction-type abbreviations (PS, NS, OM, AR, MC, TY; PU
+    for PUNCTUATE, MG7)."""
 
     topic_id: str
     subject: str

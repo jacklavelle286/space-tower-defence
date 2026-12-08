@@ -13,7 +13,7 @@ export const GAME_NAMES: Readonly<Record<GameId, string>> = {
 };
 
 /** The phase that builds each game's screen, for the games not built yet (docs/build-phases.md, Stage MG): none now
- * (Word Lab's spell it arrived in MG6; its punctuate decks wait for the PUNCTUATE type, MG7). */
+ * (Word Lab's spell it arrived in MG6; punctuate it and fix it in MG7). */
 export const GAME_PHASE: Readonly<Partial<Record<GameId, string>>> = {};
 
 export const TYPE_WORDS: Readonly<Record<string, string>> = {
@@ -22,6 +22,7 @@ export const TYPE_WORDS: Readonly<Record<string, string>> = {
   NUMBER_SELECT: "pick a number",
   TYPED: "typed answers",
   ARRANGE: "put in order",
+  PUNCTUATE: "punctuate",
   OBJECT_MANIPULATION: "move the objects",
 };
 

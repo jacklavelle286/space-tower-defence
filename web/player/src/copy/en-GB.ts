@@ -16,6 +16,13 @@ const ROCKET_PLACES: Record<Place, string> = {
   stars: "to the stars",
 };
 
+/** Word Lab's questions by deck mode, one and many [PROPOSAL, MG7]. */
+const WORD_LAB_THINGS: Readonly<Record<string, readonly [string, string]>> = {
+  spell: ["Word", "words"],
+  punctuate: ["Sentence", "sentences"],
+  fix: ["Question", "questions"],
+};
+
 export const COPY = {
   title: "Space Colony Defence",
   landing: {
@@ -276,7 +283,8 @@ export const COPY = {
     homeAnyway: "Home without saving",
   },
   wordLab: {
-    wordOf: (n: number, total: number) => `Word ${n} of ${total}`,
+    // What a deck's questions are called, by its mode (MG7): spell it asks words, punctuate it sentences, fix it questions.
+    wordOf: (n: number, total: number, mode = "spell") => `${WORD_LAB_THINGS[mode]?.[0] ?? "Question"} ${n} of ${total}`,
     hear: "Hear the word",
     field: "Letter aliens",
     alien: (letters: string) => `Letter alien: ${letters}`,
@@ -292,7 +300,10 @@ export const COPY = {
     saveAndExit: "Save and exit",
     saving: "Saving…",
     finished: "Word Lab finished!",
-    right: (n: number) => `You got ${n} ${n === 1 ? "word" : "words"} right.`,
+    right: (n: number, mode = "spell") => {
+      const [one, many] = WORD_LAB_THINGS[mode] ?? ["Question", "questions"];
+      return `You got ${n} ${n === 1 ? one.toLowerCase() : many} right.`;
+    },
     playAgain: "Play again",
     saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
     homeAnyway: "Home without saving",

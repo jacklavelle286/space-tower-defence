@@ -160,6 +160,11 @@ const FILL: Record<string, () => void> = {
     type("Cue text", "hop + ing");
     type("Right word 1", "hopping");
   },
+  PUNCTUATE: () => {
+    type("Sentence", "Later that day we landed.");
+    tick(/question mark$/u); // untick: only the full stop and the comma are offered
+    type("After word 3, “day”", "comma");
+  },
   TWO_STEP: () => {
     type("Option style", "NUMERAL");
     ["12", "18", "25", "32"].forEach((text, i) => type(`Option ${"abcd"[i]} text`, text));
@@ -201,6 +206,10 @@ const SOLVE: Record<string, () => void> = {
   SEQUENCE: () => ["30", "38", "80", "83"].forEach((t) => fireEvent.click(within(stage().getByRole("group", { name: PANEL_COPY.tilesLabel })).getByRole("button", { name: t }))),
   NUMERIC: () => fireEvent.change(stage().getByRole("textbox"), { target: { value: "7" } }),
   WORD: () => fireEvent.change(stage().getByRole("textbox"), { target: { value: "hopping" } }),
+  PUNCTUATE: () => {
+    panelButton(PANEL_COPY.gap("day", null));
+    panelButton(PANEL_COPY.putMark("comma"));
+  },
   TWO_STEP: () => {
     fireEvent.click(stage().getByRole("radio", { name: /^3: 25/ }));
     fireEvent.change(stage().getByRole("textbox", { name: "5 × 6 = ?" }), { target: { value: "30" } });

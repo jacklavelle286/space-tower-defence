@@ -76,7 +76,19 @@ export const PANEL_COPY = {
     sort: "Keys: arrows pick one, Enter picks it up, arrows choose a group, Enter puts it down.",
     arrange: "Keys: arrows pick a tile and Enter places it, or type the letters. Backspace takes the last one back.",
     typed: "Keys: type the answer and press Enter.",
+    punctuate: "Keys: arrows pick a gap, then type the mark (. , ? !) or press Enter and choose one. Backspace takes it out.",
   },
+  // PUNCTUATE (MG7) [PROPOSAL].
+  punctuateFirst: "Put in a mark first.",
+  sentenceLabel: "Gaps in the sentence",
+  marksLabel: "Marks",
+  markNames: { stop: "full stop", comma: "comma", question: "question mark", exclaim: "exclamation mark" },
+  gap: (word: string, mark: string | null) => (mark === null ? `Gap after ${word}, empty` : `Gap after ${word}: ${mark}`),
+  putMark: (mark: string) => `Put in a ${mark}`,
+  takeOut: "Take it out",
+  markPlaced: (mark: string, word: string) => `${mark.charAt(0).toUpperCase()}${mark.slice(1)} after ${word}.`,
+  markRemoved: (word: string) => `Mark taken out after ${word}.`,
+  markNotHere: (mark: string) => `There is no ${mark} to use in this one.`,
   // TYPED.
   keypadLabel: "Keypad", // [PROPOSAL]
   deleteKey: "Delete", // [PROPOSAL] the keypad's ⌫ key

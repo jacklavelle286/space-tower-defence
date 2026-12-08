@@ -5,7 +5,8 @@
 // Match deck (MG4: each item says what its answer card shows, as plays.play_view does; the six answers differ), and
 // one Rocket Countdown deck of typed sums (MG5: the play pins its countdown by the child's school year, as R77 does),
 // and one Word Lab spell deck of letter-building words (MG6), one of them with a sound tile ("sh") and one with two
-// of the same letter ("moon").
+// of the same letter ("moon"), and Word Lab punctuate and fix decks (MG7): sentences to put marks in, and for fix
+// those sentences between grammar multiple-choice questions.
 import { LIMITS } from "@scd/shared";
 import { dueAt, nextBox, rightFirstTime } from "../games/flashcards/boxes";
 import type { FakeActivity } from "./fakeRunServer";
@@ -69,6 +70,48 @@ export const SPELL_ACTIVITIES: readonly FakeActivity[] = (
   answerSpecification: { accepted: [word] },
 }));
 
+/** Made-up sentences for the dev Word Lab punctuate deck (MG7): the words, the marks offered, the right answer. */
+export const PUNCTUATE_ACTIVITIES: readonly FakeActivity[] = (
+  [
+    [["We", "packed", "eggs", "milk", "and", "bread"], ["stop", "comma", "question"], "3=comma;6=stop", "Put in the missing marks."],
+    [["Where", "is", "the", "rocket"], ["stop", "question", "exclaim"], "4=question", "Put in the missing mark."],
+    [["Later", "that", "day", "we", "landed."], ["stop", "comma"], "3=comma", "Where does the comma go?"],
+    [["What", "a", "big", "moon"], ["stop", "question", "exclaim"], "4=exclaim", "Put in the missing mark."],
+    [["The", "aliens", "landed", "Then", "they", "waved."], ["stop", "comma", "question"], "3=stop", "Where does the sentence end?"],
+    [["Pip", "found", "a", "map", "a", "torch", "and", "a", "rope"], ["stop", "comma"], "4=comma;6=comma;9=stop", "Put in the missing marks."],
+  ] as const
+).map(([words, marks, answer, prompt], index) => ({
+  activityId: `dev-punctuate-${index + 1}`,
+  activityVersion: "20261208T120000Z",
+  interactionType: "PUNCTUATE",
+  prompt: { text: prompt },
+  activityPayload: { words: [...words], marks: [...marks] },
+  answerSpecification: { accepted: [answer] },
+}));
+
+/** Made-up grammar questions for the dev Word Lab fix deck, between the sentences (MG7). */
+export const FIX_ACTIVITIES: readonly FakeActivity[] = [
+  ...PUNCTUATE_ACTIVITIES.slice(0, 3),
+  ...(
+    [
+      ["Which word fits? ___ alien waved.", "An", ["A", "An", "The", "Some"]],
+      ["Which word is the verb? The robot zoomed away.", "zoomed", ["robot", "zoomed", "away", "The"]],
+      ["Which word fits? We hid ___ the meteor hit.", "when", ["when", "so", "but", "or"]],
+    ] as const
+  ).map(([question, right, options], index) => {
+    const ids = ["a", "b", "c", "d"];
+    return {
+      activityId: `dev-fix-${index + 1}`,
+      activityVersion: "20261208T120000Z",
+      interactionType: "MULTIPLE_CHOICE",
+      prompt: { text: question },
+      activityPayload: { optionStyle: "WORD", options: options.map((text, i) => ({ id: ids[i] ?? "x", text })) },
+      answerSpecification: { accepted: [ids[(options as readonly string[]).indexOf(right)] ?? "a"] },
+      presentation: { optionOrder: ids },
+    };
+  }),
+];
+
 /** The registry the development backend serves at /game-data/games/ (games.schema.json). */
 export const DEV_REGISTRY = {
   kind: "games",
@@ -101,7 +144,11 @@ export const DEV_REGISTRY = {
     {
       gameId: "word-lab",
       enabled: true,
-      decks: [{ deckId: "spell-it", title: "Build words", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["spelling-cvc-build"], mode: "spell" }],
+      decks: [
+        { deckId: "spell-it", title: "Build words", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["spelling-cvc-build"], mode: "spell" },
+        { deckId: "marks", title: "Full stops and commas", schoolYears: [3, 4, 5], topics: ["grammar-sentence-punctuation"], mode: "punctuate" },
+        { deckId: "fix-it", title: "Fix the sentence", schoolYears: [3, 4, 5], topics: ["grammar-sentence-punctuation"], mode: "fix" },
+      ],
       options: {},
       assets: {},
     },
@@ -151,6 +198,13 @@ function countdownFor(schoolYear: number | undefined): number {
   return (schoolYear ?? 0) <= 2 ? (rocket.youngCountdownSeconds ?? 90) : (rocket.countdownSeconds ?? 60);
 }
 
+/** Word Lab's questions by the deck's mode. */
+function wordLabActivities(deckId: string): readonly FakeActivity[] {
+  const deck = DEV_REGISTRY.games.find((g) => g.gameId === "word-lab")?.decks.find((d) => d.deckId === deckId) as { mode?: string } | undefined;
+  const mode = deck?.mode;
+  return mode === "punctuate" ? PUNCTUATE_ACTIVITIES : mode === "fix" ? FIX_ACTIVITIES : SPELL_ACTIVITIES;
+}
+
 /** A new play: the deck's cards that are due (or new) first, then the others; Rocket Countdown's typed sums; Word
  * Lab's words. */
 export function newPlay(body: Record<string, unknown>, state: FakePlayState, now: string, schoolYear?: number): FakePlay {
@@ -159,7 +213,7 @@ export function newPlay(body: Record<string, unknown>, state: FakePlayState, now
   const ordered = rocket
     ? ROCKET_ACTIVITIES
     : body.gameId === "word-lab"
-      ? SPELL_ACTIVITIES
+      ? wordLabActivities(String(body.deckId))
       : [...FLASHCARD_ACTIVITIES.filter(due), ...FLASHCARD_ACTIVITIES.filter((a) => !due(a))];
   return {
     ...(rocket ? { countdownSeconds: countdownFor(schoolYear) } : {}),

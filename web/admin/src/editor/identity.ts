@@ -13,6 +13,7 @@ const TYPE_CODES: Record<string, string> = {
   OBJECT_MOVE: "OM",
   ARRANGE: "AR",
   TYPED: "TY",
+  PUNCTUATE: "PU",
 };
 
 /** Plan C §activityId: the subject's prefix and four digits, immutable and never reused. */

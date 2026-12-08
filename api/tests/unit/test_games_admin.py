@@ -59,8 +59,9 @@ def test_the_page_before_anything_is_published(api: Admin) -> None:
     }
     assert (body["rules"][1]["gameId"], body["rules"][1]["countTypes"]) == ("alien-match", ["CARD_PAIR"])
     assert "countTypes" not in flashcards
-    assert body["rules"][3]["modeTypes"] == {"spell": ["ARRANGE", "TYPED"], "fix": ["MULTIPLE_CHOICE", "ARRANGE"],
-                                             "punctuate": []}  # fmt: skip
+    assert body["rules"][3]["modeTypes"] == {"spell": ["ARRANGE", "TYPED"],
+                                             "fix": ["MULTIPLE_CHOICE", "ARRANGE", "PUNCTUATE"],
+                                             "punctuate": ["PUNCTUATE"]}  # fmt: skip
     assert (body["minItemsPerDeck"], body["assetsPerKindMax"], body["schoolYears"][0]) == (12, 20, "Reception")
     adding = next(t for t in body["topics"] if t["topicId"] == "maths-add-within10")
     assert adding["counts"] == {"0": {"MULTIPLE_CHOICE": 12}, "1": {"MULTIPLE_CHOICE": 12},

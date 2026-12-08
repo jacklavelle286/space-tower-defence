@@ -12,7 +12,7 @@
 // - A two-step activity's own accepted answers are every pair of step answers joined by "|" (C20.3).
 // - Fields the editor does not know (a future `introductionContent`, say) are kept as they were, so the server can
 //   refuse them by name.
-import { canonicalise, decimal, LIMITS, type AnswerSpec, type RawAnswer } from "@scd/shared";
+import { canonicalise, decimal, hasGap, LIMITS, MARK_NAMES, type AnswerSpec, type RawAnswer } from "@scd/shared";
 import type { Definition } from "../api";
 
 // --- The editor's kinds: an interaction type, and its mode where it has one ---------------------------------------
@@ -26,7 +26,8 @@ export type StepKind =
   | "LETTERS"
   | "SEQUENCE"
   | "NUMERIC"
-  | "WORD";
+  | "WORD"
+  | "PUNCTUATE";
 
 export type KindInfo = {
   readonly kind: StepKind;
@@ -45,6 +46,7 @@ export const KINDS: readonly KindInfo[] = [
   { kind: "SEQUENCE", interactionType: "ARRANGE", mode: "SEQUENCE", label: "Arrange: put in order" },
   { kind: "NUMERIC", interactionType: "TYPED", mode: "NUMERIC", label: "Typed: a number" },
   { kind: "WORD", interactionType: "TYPED", mode: "WORD", label: "Typed: a word" },
+  { kind: "PUNCTUATE", interactionType: "PUNCTUATE", mode: null, label: "Punctuate: put marks in a sentence" },
 ];
 
 export function kindInfo(kind: StepKind): KindInfo {
@@ -90,7 +92,19 @@ export type StepDraft =
   | { kind: "LETTERS"; tiles: Tile[]; slots: number; cue: Cue | null; /** accepted words */ answer: string[] }
   | { kind: "SEQUENCE"; tiles: Tile[]; orderLabel: string; /** tile IDs in the right order */ answer: string[] }
   | { kind: "NUMERIC"; maxLength: number; stimulus: Picture | null; answer: string }
-  | { kind: "WORD"; maxLength: number; cue: Cue | null; /** accepted words */ answer: string[] };
+  | { kind: "WORD"; maxLength: number; cue: Cue | null; /** accepted words */ answer: string[] }
+  | {
+      kind: "PUNCTUATE";
+      /** The words as typed, one space between them (a word may end in a fixed mark: no gap follows it). */
+      sentence: string;
+      /** The marks offered, by name (stop, comma, question, exclaim). */
+      marks: string[];
+      stimulus: Picture | null;
+      /** The right mark after each word ("" = none), by word position. */
+      answer: string[];
+      /** Further accepted answers of a stored draft, kept as they are (the editor edits the first). */
+      more: string[];
+    };
 
 /** The second part of a two-step activity: its own question and its step. */
 export type SecondStep = { prompt: string; step: StepDraft };
@@ -199,7 +213,14 @@ export function blankStep(kind: StepKind): StepDraft {
       return { kind, maxLength: 2, stimulus: null, answer: "" };
     case "WORD":
       return { kind, maxLength: 8, cue: null, answer: [""] };
+    case "PUNCTUATE":
+      return { kind, sentence: "", marks: ["stop", "comma", "question"], stimulus: null, answer: [], more: [] };
   }
+}
+
+/** PUNCTUATE: the sentence's words (split on spaces). */
+export function wordsOf(sentence: string): string[] {
+  return sentence.split(" ").filter((w) => w !== "");
 }
 
 export function blankTile(id: string): Tile {
@@ -314,6 +335,18 @@ export function stepOf(kind: StepKind, payloadValue: unknown, accepted: readonly
       return { kind, maxLength: num(p.maxLength, 2), stimulus: pictureOf(p.stimulus), answer: first };
     case "WORD":
       return { kind, maxLength: num(p.maxLength, 8), cue: cueOf(p.cue), answer: accepted.length > 0 ? [...accepted] : [""] };
+    case "PUNCTUATE": {
+      const words = strings(p.words);
+      const after = pairs(first);
+      return {
+        kind,
+        sentence: words.join(" "),
+        marks: strings(p.marks),
+        stimulus: pictureOf(p.stimulus),
+        answer: words.map((_, i) => after[decimal(i + 1) ?? ""] ?? ""),
+        more: accepted.slice(1),
+      };
+    }
   }
 }
 
@@ -422,6 +455,8 @@ export function payloadOf(step: StepDraft): Json {
       return { mode: "NUMERIC", maxLength: step.maxLength, ...stimulus(step.stimulus) };
     case "WORD":
       return { mode: "WORD", maxLength: step.maxLength, ...(step.cue === null ? {} : { cue: cueJson(step.cue) }) };
+    case "PUNCTUATE":
+      return { words: wordsOf(step.sentence), marks: [...step.marks], ...stimulus(step.stimulus) };
   }
 }
 
@@ -445,6 +480,8 @@ export function specOf(step: StepDraft): AnswerSpec {
       return { interactionType: "TYPED", mode: "NUMERIC", maxLength: step.maxLength };
     case "WORD":
       return { interactionType: "TYPED", mode: "WORD", maxLength: step.maxLength };
+    case "PUNCTUATE":
+      return { interactionType: "PUNCTUATE", words: wordsOf(step.sentence), marks: step.marks };
   }
 }
 
@@ -505,7 +542,24 @@ export function acceptedOf(step: StepDraft): Built[] {
       const values = step.answer.map((id) => step.tiles.find((t) => t.id === id)?.value.trim() ?? "");
       return [build(spec, step.answer, values.join(","))];
     }
+    case "PUNCTUATE": {
+      const words = wordsOf(step.sentence);
+      const raw = words.map((_, i) => (step.answer[i] ?? "") || null);
+      const plain = raw.flatMap((mark, i) => (mark === null ? [] : [`${decimal(i + 1) ?? ""}=${mark}`])).join(";");
+      const first = plain === "" ? [] : [build(spec, raw, plain)];
+      return [...first, ...step.more.map((answer) => ({ answer, canonical: true }))];
+    }
   }
+}
+
+/** PUNCTUATE: the words a gap follows, with their positions, for the answer pickers. */
+export function gapWords(sentence: string): { readonly index: number; readonly word: string }[] {
+  return wordsOf(sentence).flatMap((word, index) => (hasGap(word) ? [{ index, word }] : []));
+}
+
+/** PUNCTUATE: the marks in the editor's fixed order after ticking or unticking one. */
+export function toggledMarks(marks: readonly string[], mark: string, on: boolean): string[] {
+  return MARK_NAMES.filter((m) => (m === mark ? on : marks.includes(m)));
 }
 
 /** The pictures a step uses, in order. */

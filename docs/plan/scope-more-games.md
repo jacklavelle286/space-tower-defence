@@ -202,7 +202,11 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
     shown in the learning panel, so `fix` decks of grammar questions play already.)*
   - *Punctuate it and fix it:* a new interaction type, **PUNCTUATE** (tap the gaps in a sentence and choose the mark),
     added to both checkers, the admin editor and the topics' allowed types. Until it exists, "fix a sentence" uses
-    the multiple-choice and arrange-sequence grammar questions already in the bank.
+    the multiple-choice and arrange-sequence grammar questions already in the bank. *(MG7, 2026-12-08: the marks are
+    the full stop, comma, question mark and exclamation mark, named in the answer, `"3=comma;6=stop"`; capital letters
+    are written in the sentence, not chosen; a word may carry a fixed mark, and no gap follows it; PUNCTUATE is
+    allowed for three topics (sentence punctuation, fronted adverbials, commas for meaning); it is played in the
+    learning panel inside Word Lab; a punctuate deck counts sentences, a fix deck questions.)*
 
 ## 5. Phases (stage MG): after the freeze (D1); MG0 may be built during Phases 72–73
 

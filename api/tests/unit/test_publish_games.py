@@ -155,7 +155,7 @@ def test_a_thin_deck_of_a_game_turned_on_is_named() -> None:
     punctuate = {"gameId": "word-lab", "enabled": True, "options": {}, "assets": {},
                  "decks": [{"deckId": "p", "title": "P", "schoolYears": [1], "topics": ["spelling-cvc-build"],
                             "mode": "punctuate"}]}  # fmt: skip
-    assert thin_decks([punctuate], COUNTS)[0]["have"] == 0  # no PUNCTUATE type until MG7
+    assert thin_decks([punctuate], COUNTS)[0]["have"] == 0  # a spelling topic has no PUNCTUATE questions
 
 
 def test_registry_pictures() -> None:

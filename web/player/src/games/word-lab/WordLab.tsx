@@ -36,6 +36,9 @@ type Phase =
 export interface WordLabProps {
   play: PlayView;
   deckTitle: string;
+  /** The deck's mode (spell, punctuate or fix): what the questions are called. Spelling questions are caught in the lab
+   * whatever the mode; every other question is shown in the learning panel. */
+  mode?: string;
   /** The game's approved alien pictures (the letters are drawn on them), or none for the built-in alien. */
   aliens: readonly string[];
   answers: Pick<PlayAnswers, "add" | "send">;
@@ -51,7 +54,7 @@ function wordsOf(play: PlayView): string[] {
   return play.items.filter((item) => item.status === "UNRESOLVED" && panelOfItem(item) !== null).map((item) => item.itemId);
 }
 
-export function WordLab({ play, deckTitle, aliens, answers, clips, onHome, onPlayAgain, onStale }: WordLabProps) {
+export function WordLab({ play, deckTitle, mode = "spell", aliens, answers, clips, onHome, onPlayAgain, onStale }: WordLabProps) {
   const items = useMemo(() => new Map(play.items.map((item) => [item.itemId, item])), [play.items]);
   const [words] = useState<string[]>(() => wordsOf(play));
   const [index, setIndex] = useState(0);
@@ -109,7 +112,7 @@ export function WordLab({ play, deckTitle, aliens, answers, clips, onHome, onPla
       <header className="word-lab-top">
         <h1>{COPY.playGames.names["word-lab"]}</h1>
         <p className="word-lab-deck">{deckTitle}</p>
-        {phase.kind === "word" ? <p className="word-lab-count">{COPY.wordLab.wordOf(index + 1, words.length)}</p> : null}
+        {phase.kind === "word" ? <p className="word-lab-count">{COPY.wordLab.wordOf(index + 1, words.length, mode)}</p> : null}
       </header>
 
       {phase.kind === "word" && item !== undefined && isSpelling(activity) ? (
@@ -163,7 +166,7 @@ export function WordLab({ play, deckTitle, aliens, answers, clips, onHome, onPla
         </section>
       ) : null}
 
-      {phase.kind === "finished" ? <FinishScreen score={phase.score} onHome={onHome} onPlayAgain={onPlayAgain} /> : null}
+      {phase.kind === "finished" ? <FinishScreen score={phase.score} mode={mode} onHome={onHome} onPlayAgain={onPlayAgain} /> : null}
     </main>
   );
 }
@@ -373,7 +376,7 @@ function WordEnd({ status, answer, onContinue }: { status: PanelStatus; answer: 
   );
 }
 
-function FinishScreen({ score, onHome, onPlayAgain }: { score: PlayScore; onHome(): void; onPlayAgain(): void }) {
+function FinishScreen({ score, mode, onHome, onPlayAgain }: { score: PlayScore; mode: string; onHome(): void; onPlayAgain(): void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -381,7 +384,7 @@ function FinishScreen({ score, onHome, onPlayAgain }: { score: PlayScore; onHome
       <h2 id="word-lab-finished" ref={heading} tabIndex={-1}>
         {COPY.wordLab.finished}
       </h2>
-      <p>{COPY.wordLab.right(score.succeeded)}</p>
+      <p>{COPY.wordLab.right(score.succeeded, mode)}</p>
       <div className="dialog-buttons">
         <button type="button" className="btn btn-big btn-go" onClick={onPlayAgain}>
           {COPY.wordLab.playAgain}

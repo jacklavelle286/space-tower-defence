@@ -4,14 +4,17 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "../limits";
+import { restoreAnswer } from "./activity";
 import {
   canonicalise,
   canonicaliseSteps,
   decimal,
+  hasGap,
   isCanonicalAnswerShape,
   splitSteps,
   type AnswerSpec,
   type InteractionType,
+  type MarkName,
   type RawAnswer,
 } from "./canonical";
 
@@ -31,11 +34,14 @@ type SpecFields = {
   slots?: number;
   maxLength?: number;
   caseSensitive?: boolean;
+  words?: string[];
+  marks?: string[];
 };
 type CanonicalVector = SpecFields & { name: string; input: RawAnswer; expected?: string; refused?: string };
 type TwoStepVector = { name: string; steps: SpecFields[]; input: RawAnswer[]; expected?: string; refused?: string };
 type ShapeVector = { answer: string; valid: boolean };
-type Vectors = { canonical: CanonicalVector[]; twoStep: TwoStepVector[]; shape: ShapeVector[] };
+type JudgedCase = { words: string[]; marks: string[]; answer: string; valid: boolean };
+type Vectors = { canonical: CanonicalVector[]; twoStep: TwoStepVector[]; shape: ShapeVector[]; punctuateJudged: { cases: JudgedCase[] } };
 
 const vectors = JSON.parse(readFileSync(resolve(CONTRACTS, "fixtures", "answers", "vectors.json"), "utf8")) as Vectors;
 
@@ -65,10 +71,12 @@ function specOf(vector: SpecFields): AnswerSpec {
         maxLength: vector.maxLength ?? 0,
         ...(vector.caseSensitive !== undefined ? { caseSensitive: vector.caseSensitive } : {}),
       };
+    case "PUNCTUATE":
+      return { interactionType: "PUNCTUATE", words: vector.words ?? [], marks: vector.marks ?? [] };
   }
 }
 
-const ALL_TYPES = ["MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "OBJECT_MOVE", "ARRANGE", "TYPED"] as const;
+const ALL_TYPES = ["MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "OBJECT_MOVE", "ARRANGE", "TYPED", "PUNCTUATE"] as const;
 const MODES = ["DISTRIBUTE", "SORT", "LETTERS", "SEQUENCE", "NUMERIC", "WORD"] as const;
 
 describe("answer vectors: canonicalise", () => {
@@ -127,6 +135,20 @@ describe("answer vectors: two-step (C20.3)", () => {
     expect(splitSteps("c|30", 2)).toEqual(["c", "30"]);
     expect(splitSteps("c", 1)).toEqual(["c"]);
     expect(splitSteps("c", 2)).toBeNull();
+  });
+});
+
+describe("answer vectors: PUNCTUATE judged as Python judges it (MG7)", () => {
+  // test_rules_fixtures.py runs the same cases through activity_types' answer rule.
+  it.each(vectors.punctuateJudged.cases.map((c) => [`${c.answer} ${c.valid ? "valid" : "refused"}`, c]))("%s", (_name, judged) => {
+    const fields = { interactionType: "PUNCTUATE" as const, words: judged.words, marks: judged.marks as MarkName[] };
+    const raw = restoreAnswer(fields, judged.answer);
+    const again = raw === null ? null : canonicalise(fields, raw);
+    expect(isCanonicalAnswerShape(judged.answer) && again !== null && again.ok && again.answer === judged.answer).toBe(judged.valid);
+  });
+
+  it("a gap follows every word that does not end in a fixed mark", () => {
+    expect(["Later", "landed.", "Go!", "now?", "eggs,", "don't"].map(hasGap)).toEqual([true, false, false, false, false, true]);
   });
 });
 

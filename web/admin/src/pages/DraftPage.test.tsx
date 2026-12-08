@@ -92,6 +92,35 @@ describe("Draft questions with AI (YG3)", () => {
     expect(fake.callsNamed("createActivity")).toHaveLength(0);
   });
 
+  it("offers Punctuate only for a topic that allows it, and shows a punctuate draft as its sentence (MG7)", async () => {
+    const types = () => within(screen.getByLabelText("Question type")).getAllByRole("option").map((o) => o.textContent);
+    render(<DraftPage api={fake.api} newJobId={() => JOB} pollMs={1} />);
+    await waitFor(() => expect(fake.callsNamed("listActivities").length).toBe(1));
+    fireEvent.change(screen.getByLabelText("School year"), { target: { value: "8" } });
+    fireEvent.change(screen.getByLabelText("Topic"), { target: { value: "grammar-a-or-an" } });
+    expect(types()).not.toContain("Punctuate (put the marks in a sentence)");
+    fireEvent.change(screen.getByLabelText("Topic"), { target: { value: "grammar-sentence-punctuation" } });
+    fireEvent.change(screen.getByLabelText("Question type"), { target: { value: "PUNCTUATE" } });
+    const sentence: Definition = {
+      ...draft(1),
+      title: "A list",
+      subject: "grammar",
+      topicId: "grammar-sentence-punctuation",
+      interactionType: "PUNCTUATE",
+      prompt: { text: "Put in the missing marks." },
+      activityPayload: { words: ["We", "packed", "eggs", "milk", "and", "bread"], marks: ["stop", "comma", "question"] },
+      answerSpecification: { accepted: ["3=comma;6=stop"] },
+    };
+    fake.nextDraftScripts.push([{ state: "READY", drafts: [sentence], rejected: [] }]);
+    fireEvent.click(screen.getByRole("button", { name: "Draft 3 questions" }));
+    const started = fake.callsNamed("startDraftJob")[0]?.args[0] as { interactionType: string } | undefined;
+    expect(started?.interactionType).toBe("PUNCTUATE");
+    expect(await screen.findByText("We packed eggs, milk and bread.")).toBeTruthy();
+    // A topic without PU takes the type back to multiple choice.
+    fireEvent.change(screen.getByLabelText("Topic"), { target: { value: "grammar-a-or-an" } });
+    expect((screen.getByLabelText("Question type") as HTMLSelectElement).value).toBe("MULTIPLE_CHOICE");
+  });
+
   it("a failed job says so in plain words", async () => {
     fake.nextDraftScripts.push([{ state: "FAILED", error: "not_set_up", message: "The OpenAI key is not set up." }]);
     await openAndStart();

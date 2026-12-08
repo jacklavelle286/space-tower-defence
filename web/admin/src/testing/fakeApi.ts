@@ -833,9 +833,9 @@ export const GAME_RULES: readonly GameRuleView[] = [
   { gameId: "rocket-countdown", types: ["NUMBER_SELECT", "TYPED"], minimum: 6, wantedOption: null, wanted: 60,
     options: { countdownSeconds: { min: 30, max: 120, default: 60 }, youngCountdownSeconds: { min: 30, max: 180, default: 90 } },
     assetKinds: ["background", "rocket"] },
-  { gameId: "word-lab", types: ["ARRANGE", "TYPED", "MULTIPLE_CHOICE"], minimum: 6, wantedOption: null, wanted: 10, options: {},
+  { gameId: "word-lab", types: ["ARRANGE", "TYPED", "MULTIPLE_CHOICE", "PUNCTUATE"], minimum: 6, wantedOption: null, wanted: 10, options: {},
     assetKinds: ["background", "alien"],
-    modeTypes: { spell: ["ARRANGE", "TYPED"], fix: ["MULTIPLE_CHOICE", "ARRANGE"], punctuate: [] } },
+    modeTypes: { spell: ["ARRANGE", "TYPED"], fix: ["MULTIPLE_CHOICE", "ARRANGE", "PUNCTUATE"], punctuate: ["PUNCTUATE"] } },
 ]; // prettier-ignore
 
 export const GAME_TOPICS: readonly GameTopic[] = [

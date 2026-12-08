@@ -142,3 +142,45 @@ def test_a_stored_result_is_checked_again() -> None:
     tampered = {**good[0], "answerSpecification": {"accepted": []}}
     renamed = {**good[0], "activityId": "ma-0001"}
     assert drafting.valid_definitions([good[0], tampered, renamed, "junk"]) == [good[0]]
+
+
+SENTENCES = TOPICS["grammar-sentence-punctuation"]  # Year 3 grammar: MC, PS, PU (MG7)
+
+
+def test_punctuate_is_drafted_only_for_the_topics_that_allow_it() -> None:
+    request = {"topicId": SENTENCES.topic_id, "band": 8, "interactionType": "PUNCTUATE", "count": 2}
+    assert drafting.request_problems(request) == []
+    assert drafting.request_problems({**request, "topicId": A_OR_AN.topic_id}) == [
+        {"field": "interactionType", "rule": "not_a_topic_type"}
+    ]
+    assert "full stops, commas" in drafting.instructions("PUNCTUATE")
+    item = drafting.output_schema("PUNCTUATE")["properties"]["drafts"]["items"]
+    assert item["required"] == ["title", "question", "sentence"] and item["additionalProperties"] is False
+
+
+def test_a_punctuated_sentence_becomes_gaps_its_marks_and_one_more() -> None:
+    drafts = [
+        {"title": "A list", "question": "Put in the missing marks.", "sentence": "We packed eggs, milk and bread."},
+        {"title": "A question", "question": "Put in the missing mark.", "sentence": "Where is the rocket?"},
+        {"title": "Every mark", "question": "Put in the marks.", "sentence": "Stop, look! Is it here? Yes."},
+        {"title": "Two marks", "question": "Put in the marks.", "sentence": "What a rocket?!"},
+        {"title": "A colon", "question": "Put in the marks.", "sentence": "We need: eggs."},
+        {"title": "No marks", "question": "Put in the marks.", "sentence": "we packed eggs"},
+    ]
+    good, rejected = drafting.drafts_from_reply(
+        reply(*drafts), topic=SENTENCES, band=8, interaction_type="PUNCTUATE", count=6, seed="j"
+    )
+    assert [d["activityPayload"] for d in good] == [
+        {"words": ["We", "packed", "eggs", "milk", "and", "bread"], "marks": ["stop", "comma", "question"]},
+        {"words": ["Where", "is", "the", "rocket"], "marks": ["question", "exclaim"]},
+        {"words": ["Stop", "look", "Is", "it", "here", "Yes"], "marks": ["stop", "comma", "question", "exclaim"]},
+    ]
+    assert [d["answerSpecification"]["accepted"] for d in good] == [
+        ["3=comma;6=stop"],
+        ["4=question"],
+        ["1=comma;2=exclaim;5=question;6=stop"],
+    ]
+    assert [r["title"] for r in rejected] == ["Two marks", "A colon", "No marks"]
+    assert "answerSpecification.accepted.0:not_a_gap" in rejected[0]["problems"]
+    assert "activityPayload.words.1:pattern" in rejected[1]["problems"]
+    assert "answerSpecification.accepted:no_correct_answer" in rejected[2]["problems"]

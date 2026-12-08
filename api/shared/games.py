@@ -69,14 +69,16 @@ RULES: Mapping[str, GameRule] = {
     ),
     # Fast facts: as many as the countdown allows, so a play holds the most a play may [ASSUMPTION: at least 6].
     "rocket-countdown": GameRule(("NUMBER_SELECT", "TYPED"), 6, None, ITEMS_PER_PLAY_MAX),
-    "word-lab": GameRule(("ARRANGE", "TYPED", "MULTIPLE_CHOICE"), 6, None, 10),  # [ASSUMPTION] 10 words a play
+    # [ASSUMPTION] 10 words a play
+    "word-lab": GameRule(("ARRANGE", "TYPED", "MULTIPLE_CHOICE", "PUNCTUATE"), 6, None, 10),
 }
-# Word Lab by deck mode (D6): spell it with letters or typing (MG6); fix it with the grammar questions the bank already
-# has (MG7); punctuate it needs the PUNCTUATE type, which MG7 adds, so until then such a deck starts nothing.
+# Word Lab by deck mode (D6): spell it with letters or typing (MG6); punctuate it with the PUNCTUATE type (MG7); fix it
+# with the grammar questions the bank already has, multiple choice and put in order, and PUNCTUATE where a topic
+# allows it (MG7).
 WORD_LAB_TYPES: Mapping[str, tuple[str, ...]] = {
     "spell": ("ARRANGE", "TYPED"),
-    "fix": ("MULTIPLE_CHOICE", "ARRANGE"),
-    "punctuate": (),
+    "fix": ("MULTIPLE_CHOICE", "ARRANGE", "PUNCTUATE"),
+    "punctuate": ("PUNCTUATE",),
 }
 # The picture kinds each game draws (scope section 3.5, D7) [PROPOSAL until the MG2 gate]. `card` (MG4) and `rocket`
 # (MG5) are the library kinds the games added.

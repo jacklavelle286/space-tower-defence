@@ -2,8 +2,9 @@
 portal", on the family edition: "AI drafting in admin"). Shared by admin-api (R63, R64) and picture-gen (the worker).
 
 A drafting job asks the model for up to MAX_DRAFTS questions on one topic of the registry (contracts/topics.json, C19)
-for one band (a school year, ADR-0056), as one of the text-only types: MULTIPLE_CHOICE (four options) or TYPED
-(a whole number or a word). The model answers in a small fixed JSON shape (`output_schema`, OpenAI structured
+for one band (a school year, ADR-0056), as one of the text-only types: MULTIPLE_CHOICE (four options), TYPED
+(a whole number or a word) or PUNCTUATE (MG7: a sentence the child puts marks in, for the topics whose C19 types allow
+it). The model answers in a small fixed JSON shape (`output_schema`, OpenAI structured
 outputs), never in the activity format itself: `to_definition` builds each activity from it, with every field the
 model does not choose fixed here (FIXED, audio NONE, reward BOTH, no pictures, the band as minAge and maxAge). Each
 definition then goes through the same checks as the editor's (`content.definition_problems`); one that fails is
@@ -11,6 +12,8 @@ reported as rejected with its problem names, never saved. Nothing a draft says r
 read it in the editor, saved it, and published it with the review checklist (C22.3).
 
 Options are put in an order drawn from the job ID, so the correct answer is not always where the model wrote it.
+For PUNCTUATE the model writes the sentence correctly punctuated; the marks at the ends of its words become the gaps'
+answer, and the child is offered those marks and one more (so there is always a choice).
 """
 
 from __future__ import annotations
@@ -21,13 +24,15 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from shared.activity_types import CUE_TEXT_MAX, OPTION_TEXT_MAX
+from shared.activity_types import CUE_TEXT_MAX, FIXED_MARKS, MARK_NAMES, OPTION_TEXT_MAX
 from shared.content import definition_problems
 from shared.rules.contracts import LIMITS
 from shared.topics import TOPICS, Topic
 
 JOB_TYPE = "activity-drafts"
-DRAFT_TYPES = ("MULTIPLE_CHOICE", "TYPED")
+DRAFT_TYPES = ("MULTIPLE_CHOICE", "TYPED", "PUNCTUATE")
+PUNCTUATE_CODE = "PU"  # C19's code for PUNCTUATE: only topics that list it may be drafted as PUNCTUATE
+MARK_OF_TEXT = dict(zip(FIXED_MARKS, MARK_NAMES, strict=True))  # "." -> stop, "," -> comma, ...
 MAX_DRAFTS = 5
 NOTES_MAX = 300
 PROMPT_MAX = 120  # content._prompt_problems: 3-120 characters
@@ -60,6 +65,8 @@ def request_problems(doc: Mapping[str, Any]) -> list[dict[str, str]]:
         problems.append({"field": "band", "rule": "not_a_topic_band"})
     if doc.get("interactionType") not in DRAFT_TYPES:
         problems.append({"field": "interactionType", "rule": "enum"})
+    elif doc.get("interactionType") == "PUNCTUATE" and topic is not None and PUNCTUATE_CODE not in topic.types:
+        problems.append({"field": "interactionType", "rule": "not_a_topic_type"})
     count = doc.get("count")
     if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= MAX_DRAFTS:
         problems.append({"field": "count", "rule": "range"})
@@ -94,6 +101,13 @@ of these". "correctOption" is the position (0 to 3) of the correct option in you
 "hint" is a short clue shown above the answer boxes, at most 40 characters, that never contains the answer (for a
 spelling, the word's meaning). Leave it empty for NUMERIC. If the right answer would not fit these rules, write a
 different question that does.""",
+    "PUNCTUATE": """The child sees one sentence (or two short ones) with a gap after each word, and puts in the missing
+marks: full stops, commas, question marks and exclamation marks. "question" is the instruction above the sentence, such
+as "Put in the missing marks." or "Where does the comma go?"; it never shows the answer. "sentence" is the sentence
+written correctly, with every mark in place, capital letters where they belong, and single spaces between words; 2 to 16
+words, each at most 24 characters. Use only letters, digits, apostrophes and hyphens inside words, and only . , ? !
+after a word: no speech marks, colons, semicolons, brackets or dashes, and never two marks together. Exactly one way of
+punctuating it is correct.""",
 }
 
 
@@ -134,6 +148,17 @@ def output_schema(interaction_type: str) -> dict[str, Any]:
                 "correctOption": {"type": "integer"},
             },
             "required": ["title", "question", "options", "correctOption"],
+            "additionalProperties": False,
+        }
+    elif interaction_type == "PUNCTUATE":
+        item = {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "question": {"type": "string"},
+                "sentence": {"type": "string"},
+            },
+            "required": ["title", "question", "sentence"],
             "additionalProperties": False,
         }
     else:
@@ -204,6 +229,14 @@ def to_definition(
         definition["activityPayload"] = {"optionStyle": "NUMERAL" if numeric else "TEXT", "options": options}
         accepted = [OPTION_IDS[n] for n in range(len(options)) if order[n] == correct]
         definition["answerSpecification"] = {"accepted": accepted}
+    elif interaction_type == "PUNCTUATE":
+        words, placed = split_marks(str(draft.get("sentence", "")))
+        used = {mark for _, mark in placed}
+        extra = next((m for m in ("question", "exclaim", "comma", "stop") if m not in used), None)
+        marks = [m for m in MARK_NAMES if m in used or m == extra]
+        definition["activityPayload"] = {"words": words, "marks": marks}
+        answer = ";".join(f"{n}={mark}" for n, mark in placed)
+        definition["answerSpecification"] = {"accepted": [answer] if answer else []}
     else:
         mode = draft.get("mode")
         answer = str(draft.get("answer", "")).strip()
@@ -218,6 +251,20 @@ def to_definition(
         definition["activityPayload"] = payload
         definition["answerSpecification"] = {"accepted": [answer]}
     return definition
+
+
+def split_marks(sentence: str) -> tuple[list[str], list[tuple[int, str]]]:
+    """PUNCTUATE: a correctly punctuated sentence as its words without the marks after them, and each mark as (the
+    number of the word it follows, from 1; the mark's name). One mark is taken off a word; a second stays on it, so the
+    checks refuse the draft (a gap never follows a word that still ends in a mark)."""
+    words: list[str] = []
+    placed: list[tuple[int, str]] = []
+    for n, token in enumerate(sentence.split(), start=1):
+        mark = MARK_OF_TEXT.get(token[-1:]) if len(token) > 1 else None
+        words.append(token[:-1] if mark else token)
+        if mark:
+            placed.append((n, mark))
+    return words, placed
 
 
 def own_problems(definition: Mapping[str, Any]) -> list[str]:

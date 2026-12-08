@@ -21,8 +21,9 @@ A speech draft does not store `engine` or `voiceId`: they come from server confi
 shown on read (R19) and recorded on the approved version. The version ID is the UTC time of approval or publication,
 `20261120T120000Z`; "v3" is derived by counting (spine S8.3).
 
-Activity definitions (C22.1): FIXED activities of all six interaction types, with pictures from the asset manifest and
-at most one additional step (Phase 36; the per-type payload and answer checks are in shared/activity_types.py).
+Activity definitions (C22.1): FIXED activities of all seven interaction types (PUNCTUATE since MG7), with pictures from
+the asset manifest and at most one additional step (Phase 36; the per-type payload and answer checks are in
+shared/activity_types.py).
 Demonstrations are refused with rule `not_supported_yet` until their phase. A draft saves freely (only its size, its
 ID and the locked identity fields are checked); validate and publish run every check.
 

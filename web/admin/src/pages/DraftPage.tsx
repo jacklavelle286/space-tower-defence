@@ -1,11 +1,12 @@
 // "Draft questions with AI" (YG3; owner 2026-11-28, ADR-0056). The owner picks a school year, a topic from the
-// registry for that year, a question type (multiple choice or typed) and how many; admin-api queues a drafting job for
+// registry for that year, a question type (multiple choice, typed, or punctuate where the topic allows it, MG7) and how many; admin-api queues a drafting job for
 // picture-gen (R63), and this page asks where it is every few seconds (R64). When it is ready, each draft is shown as a
 // child would read it, with the correct answer marked. "Save as a draft" gives it the subject's next free ID and saves
 // it through the ordinary routes (R23, then R25), so it opens in the editor like any other draft: nothing reaches a
 // child until the owner publishes it with the review checklist. Drafts the model wrote that failed a check are listed
 // with their problem names, never saved.
 import { bandName, LIMITS } from "@scd/shared";
+import { punctuatedText } from "@scd/shared/learning";
 import { useEffect, useRef, useState } from "react";
 import { describeError, type AdminApi, type Definition, type DraftJob, type RejectedDraft } from "../api";
 import { subjectName } from "../editor/identity";
@@ -19,6 +20,7 @@ import { Loading } from "@scd/shared/spinner";
 const TYPES = [
   { value: "MULTIPLE_CHOICE", label: "Multiple choice (four options)" },
   { value: "TYPED", label: "Typed answer (a number or a word)" },
+  { value: "PUNCTUATE", label: "Punctuate (put the marks in a sentence)" },
 ] as const;
 type DraftType = (typeof TYPES)[number]["value"];
 
@@ -54,6 +56,9 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
   }, [api]);
 
   const topic = topics.find((t) => t.topicId === topicId) ?? null;
+  // PUNCTUATE only for the topics whose C19 types list it (PU); admin-api refuses the others (not_a_topic_type).
+  const canPunctuate = topic?.types.includes("PU") ?? false;
+  const shownType: DraftType = type === "PUNCTUATE" && !canPunctuate ? "MULTIPLE_CHOICE" : type;
   const running = job !== null && (job.state === "QUEUED" || job.state === "DRAFTING");
 
   const follow = (jobId: string) => {
@@ -78,7 +83,7 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
         jobId: newJobId(),
         topicId: topic.topicId,
         band,
-        interactionType: type,
+        interactionType: shownType,
         count,
         ...(notes.trim() !== "" ? { notes: notes.trim() } : {}),
       });
@@ -158,8 +163,8 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
         <div className="grid">
           <span className="field">
             <label htmlFor="draft-type">Question type</label>
-            <select id="draft-type" value={type} onChange={(e) => setType(e.target.value as DraftType)}>
-              {TYPES.map((t) => (
+            <select id="draft-type" value={shownType} onChange={(e) => setType(e.target.value as DraftType)}>
+              {TYPES.filter((t) => t.value !== "PUNCTUATE" || canPunctuate).map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>
@@ -251,7 +256,7 @@ function JobState({ job }: { job: DraftJob }) {
 /** A draft as the child would read it, with the correct answer marked. */
 export function DraftView({ draft }: { draft: Definition }) {
   const prompt = (draft.prompt as { text?: string } | undefined)?.text ?? "";
-  const payload = (draft.activityPayload ?? {}) as { options?: { id: string; text: string }[]; mode?: string; cue?: { text?: string } };
+  const payload = (draft.activityPayload ?? {}) as { options?: { id: string; text: string }[]; mode?: string; cue?: { text?: string }; words?: string[] };
   const accepted = ((draft.answerSpecification ?? {}) as { accepted?: string[] }).accepted ?? [];
   return (
     <div>
@@ -259,7 +264,11 @@ export function DraftView({ draft }: { draft: Definition }) {
         <strong>{String(draft.title)}</strong> <span className="muted">· {bandName(Number(draft.minAge))}</span>
       </p>
       <p className="draft-question">{prompt}</p>
-      {payload.options !== undefined ? (
+      {payload.words !== undefined ? (
+        <p>
+          Answer: <strong className="lp-reading">{punctuatedText(payload.words, accepted[0] ?? "")}</strong>
+        </p>
+      ) : payload.options !== undefined ? (
         <ul className="draft-options">
           {payload.options.map((o) => (
             <li key={o.id}>

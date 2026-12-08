@@ -22,7 +22,7 @@ describe("gamesForm", () => {
     expect(questionsFor(topics, ["maths-add-within10", "maths-add-within10"], flashcards!.types, 0)).toBe(12); // once
     expect(questionsFor(topics, ["maths-add-within10"], rocket!.types, 0)).toBe(0); // no multiple choice in Rocket
     expect(deckTypes(wordLab!, {})).toEqual(["ARRANGE", "TYPED"]); // spell when no mode
-    expect(deckTypes(wordLab!, { mode: "punctuate" })).toEqual([]);
+    expect(deckTypes(wordLab!, { mode: "punctuate" })).toEqual(["PUNCTUATE"]); // MG7
     expect(deckTypes(flashcards!, { mode: "fix" })).toBe(flashcards!.types);
     // Alien Match (MG4): only the questions that fit a card count, not every multiple choice.
     expect(deckTypes(alienMatch!, {})).toEqual(["CARD_PAIR"]);

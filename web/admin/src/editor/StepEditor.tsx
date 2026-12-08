@@ -2,15 +2,19 @@
 // Field paths match admin-api's problem paths (activityPayload.options.2.text, answerSpecification.accepted), so a
 // validation problem can focus its input. The right answer is chosen next to the thing it is about: a radio on the
 // right option, a count on each zone, a group for each object, the order of the tiles.
-import { decimal } from "@scd/shared";
+import { decimal, MARK_NAMES, MARK_TEXT } from "@scd/shared";
+import { PANEL_COPY } from "@scd/shared/learning";
 import { NumberField, PicturePicker, Row, SelectField, TextField } from "./fields";
 import {
   acceptedOf,
   blankTile,
+  gapWords,
   nextId,
   numberValues,
   OPTION_STYLES,
   SIZES,
+  toggledMarks,
+  wordsOf,
   type Cue,
   type Picture,
   type StepDraft,
@@ -44,6 +48,7 @@ export function StepEditor(props: Props) {
       {step.kind === "SEQUENCE" && <Sequence {...props} step={step} />}
       {step.kind === "NUMERIC" && <Numeric {...props} step={step} />}
       {step.kind === "WORD" && <Word {...props} step={step} />}
+      {step.kind === "PUNCTUATE" && <Punctuate {...props} step={step} />}
       {hint}
     </div>
   );
@@ -494,6 +499,57 @@ function Word({ step, onChange, payloadPath: p, answerPath, prefix }: Of<"WORD">
       <NumberField path={`${p}.maxLength`} label={`${prefix}Longest answer in letters (2 to 12)`} value={step.maxLength} min={2} max={12} onChange={(maxLength) => set({ maxLength })} />
       <CueEditor value={step.cue} onChange={(cue) => set({ cue })} path={p} prefix={prefix} />
       <WordList words={step.answer} onChange={(answer) => set({ answer })} path={answerPath} label={`${prefix}Right word`} max={SIZES.acceptedWords.max} />
+    </>
+  );
+}
+
+function Punctuate({ step, onChange, payloadPath: p, answerPath, prefix }: Of<"PUNCTUATE">) {
+  const set = (patch: Partial<typeof step>) => onChange({ ...step, ...patch });
+  const words = wordsOf(step.sentence);
+  const options = [{ value: "", label: "No mark" }, ...step.marks.map((m) => ({ value: m, label: `${MARK_TEXT[m as keyof typeof MARK_TEXT] ?? m} ${PANEL_COPY.markNames[m as keyof typeof PANEL_COPY.markNames] ?? m}` }))];
+  return (
+    <>
+      <TextField
+        path={`${p}.words`}
+        label={`${prefix}Sentence`}
+        value={step.sentence}
+        maxLength={200}
+        wide
+        hint="Type it as the child sees it, with its capital letters but without the marks the child puts in. A mark typed at the end of a word stays in the sentence, and no gap follows that word."
+        onChange={(sentence) => set({ sentence, answer: wordsOf(sentence).map((_, i) => step.answer[i] ?? "") })}
+      />
+      <fieldset className="list" id={fieldId(`${p}.marks`)} tabIndex={-1}>
+        <legend>{prefix}Marks the child chooses from (2 to 4)</legend>
+        {MARK_NAMES.map((mark) => (
+          <label key={mark} className="check">
+            <input
+              type="checkbox"
+              checked={step.marks.includes(mark)}
+              onChange={(e) => {
+                const marks = toggledMarks(step.marks, mark, e.target.checked);
+                set({ marks, answer: step.answer.map((a) => (marks.includes(a) ? a : "")) });
+              }}
+            />{" "}
+            {prefix}
+            {MARK_TEXT[mark]} {PANEL_COPY.markNames[mark]}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="list" id={fieldId(answerPath)} tabIndex={-1}>
+        <legend>{prefix}The right marks</legend>
+        {words.length === 0 && <p className="muted">Type the sentence first.</p>}
+        {gapWords(step.sentence).map(({ index, word }) => (
+          <SelectField
+            key={index}
+            path={`${answerPath}.0.${index}`}
+            label={`${prefix}After word ${index + 1}, “${word}”`}
+            value={step.answer[index] ?? ""}
+            options={options}
+            onChange={(mark) => set({ answer: words.map((_, i) => (i === index ? mark : (step.answer[i] ?? ""))) })}
+          />
+        ))}
+      </fieldset>
+      <StimulusEditor value={step.stimulus} onChange={(stimulus) => set({ stimulus })} path={p} prefix={prefix} />
     </>
   );
 }

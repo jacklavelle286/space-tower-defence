@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 // MG6 exit criteria on the client: the existing spelling questions (ARRANGE LETTERS) played by catching letter aliens,
 // against the fake play server (R77-R79), through the real serial queue and lease. The catch order is the ARRANGE
-// LETTERS answer: the server judges it as it judges the panel's, and it counts in the record.
+// LETTERS answer: the server judges it as it judges the panel's, and it counts in the record. MG7: a punctuate deck's
+// sentences and a fix deck's mix are played in the learning panel, counted as sentences and questions.
 import { ClipPlayer, memoryClipStore } from "@scd/shared/audio";
+import { PANEL_COPY } from "@scd/shared/learning";
 import { FakeAudio, FakeSpeech } from "@scd/shared/audio/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COPY } from "../../copy/en-GB";
-import { DEV_REGISTRY, SPELL_ACTIVITIES } from "../../dev/fakePlays";
+import { DEV_REGISTRY, PUNCTUATE_ACTIVITIES, SPELL_ACTIVITIES } from "../../dev/fakePlays";
 import { FakeRunServer } from "../../dev/fakeRunServer";
 import { PlayLease } from "../../run/lease";
 import { apiFor, CLIP, SESSION_ID, testGameData } from "../../run/testing";
@@ -18,7 +20,7 @@ import { parseRegistry } from "../registry";
 
 afterEach(cleanup);
 
-function setup(registry: unknown = DEV_REGISTRY) {
+function setup(registry: unknown = DEV_REGISTRY, deckId = "spell-it") {
   const server = new FakeRunServer({ data: testGameData(), clip: CLIP, urlFor: () => "https://audio.example.test/x", now: () => "2026-12-08T10:00:00Z" });
   const api = apiFor(server);
   const queue = new SyncQueue({ transport: api, protocolVersion: PROTOCOL_VERSION });
@@ -27,7 +29,7 @@ function setup(registry: unknown = DEV_REGISTRY) {
   const clips = new ClipPlayer({ requestSpeech: speech.requestSpeech, store: memoryClipStore(), output: new FakeAudio([]), download: speech.download, online: () => true });
   const onHome = vi.fn();
   const loadGames = async () => parseRegistry(registry, "g1");
-  render(<GameScreen gameId="word-lab" deckId="spell-it" services={{ api, queue, lease, clips, loadGames, onHome, onSignIn: () => undefined }} />);
+  render(<GameScreen gameId="word-lab" deckId={deckId} services={{ api, queue, lease, clips, loadGames, onHome, onSignIn: () => undefined }} />);
   return { server, onHome };
 }
 
@@ -132,5 +134,43 @@ describe("Word Lab: spell it", () => {
     fireEvent.click(screen.getByRole("button", { name: COPY.wordLab.saveAndExit }));
     await waitFor(() => expect(onHome).toHaveBeenCalled());
     expect(server.log.some((line) => line.endsWith("/answers finish"))).toBe(true);
+  });
+});
+
+const MARK_WORDS: Record<string, string> = { stop: "full stop", comma: "comma", question: "question mark", exclaim: "exclamation mark" };
+
+/** The sentence on screen, its dev activity, and its right answer put in by the gaps and the marks (mouse only). */
+async function punctuate() {
+  const group = await screen.findByRole("group", { name: PANEL_COPY.sentenceLabel });
+  const words = [...document.querySelectorAll(".lp-sentence .lp-word")].map((w) => w.textContent);
+  const activity = PUNCTUATE_ACTIVITIES.find((a) => JSON.stringify((a.activityPayload as { words: string[] }).words) === JSON.stringify(words))!;
+  for (const pair of activity.answerSpecification.accepted[0]!.split(";")) {
+    const [n, mark] = pair.split("=") as [string, string];
+    fireEvent.click(within(group).getByRole("button", { name: PANEL_COPY.gap(words[Number(n) - 1]!, null) }));
+    fireEvent.click(screen.getByRole("button", { name: PANEL_COPY.putMark(MARK_WORDS[mark]!) }));
+  }
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: PANEL_COPY.check })));
+}
+
+describe("Word Lab: punctuate it and fix it (MG7)", () => {
+  it("punctuate it: each sentence in the learning panel; the marks sent as the PUNCTUATE answer; counted as sentences", async () => {
+    const { server } = setup(DEV_REGISTRY, "marks");
+    for (let n = 1; n <= 6; n += 1) {
+      await screen.findByText(COPY.wordLab.wordOf(n, 6, "punctuate"));
+      await punctuate();
+      fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+    }
+    expect(await screen.findByRole("heading", { name: COPY.wordLab.finished })).toBeTruthy();
+    expect(screen.getByText(COPY.wordLab.right(6, "punctuate"))).toBeTruthy();
+    expect(COPY.wordLab.right(6, "punctuate")).toBe("You got 6 sentences right.");
+    const play = server.state.plays!.plays[0]!;
+    expect(play.items.map((i) => i.status)).toEqual(Array(6).fill("SUCCEEDED"));
+    expect(play.items.find((i) => i.activity.activityId === "dev-punctuate-1")!.attempts[0]!.answer).toBe("3=comma;6=stop");
+  });
+
+  it("fix it: sentences and grammar questions together, counted as questions", async () => {
+    setup(DEV_REGISTRY, "fix-it");
+    expect(await screen.findByText(COPY.wordLab.wordOf(1, 6, "fix"))).toBeTruthy();
+    expect(COPY.wordLab.wordOf(1, 6, "fix")).toBe("Question 1 of 6");
   });
 });

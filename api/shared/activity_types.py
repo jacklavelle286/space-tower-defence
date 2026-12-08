@@ -17,6 +17,9 @@ The payload of each type, as admin-api accepts it (C20.1, with sources/09 §4.4 
                  SEQUENCE     {mode, tiles[3-6]{id, value, text? | assetId?, alt?}, slots (= every tile), orderLabel}
     TYPED        NUMERIC      {mode, maxLength 1-3, stimulus?}
                  WORD         {mode, maxLength 2-12, cue?}
+    PUNCTUATE                 {words[2-16] (text 1-24: letters, digits, ' and -, written with their capitals; a word
+                               may end in a fixed mark . , ? or !), marks[2-4] distinct from stop, comma, question,
+                               exclaim; stimulus?} (MG7): a gap follows every word that does not end in a fixed mark
     stimulus                  {assetId, alt}
     cue                       {assetId?, alt?, text?}: a picture (with alt) and/or rule text such as "hop + ing"
 
@@ -29,9 +32,14 @@ The canonical answer of each type (one string of at most 64 characters, contract
     ARRANGE LETTERS                   tile values in order, concatenated  "ship"
     ARRANGE SEQUENCE                  tile values in order, joined by ,   "30,38,80,83"
     TYPED WORD                        lower case, single spaces           "hopping"
+    PUNCTUATE                         every mark placed, as word=mark     "3=comma;5=stop"
+                                      (the number of the word the gap
+                                      follows, from 1, in sentence order)
 
 "Sorted by ID" is plain code-point order of ASCII IDs, which Python's sorted() and JavaScript's default sort agree on.
-IDs of zones, bins, objects and tiles match `^[a-z0-9]{1,8}$` (the `bin-<id>` speech variant uses the same form, G
+PUNCTUATE's numbers are in sentence (numeric) order, not code-point order ("2" before "10"). Marks are named, never
+written, because "," and the others are not in the answer alphabet or are reserved separators. IDs of zones, bins,
+objects and tiles match `^[a-z0-9]{1,8}$` (the `bin-<id>` speech variant uses the same form, G
 R15), so none can hold a reserved separator. Limits marked [ASSUMPTION] in the code are not in the plan.
 """
 
@@ -58,7 +66,15 @@ KEY_ID = re.compile(LIMITS["ids"]["keyId"].removeprefix("^").removesuffix("$"))
 PART_ID = re.compile(r"[a-z0-9]{1,8}")  # zone, bin, object and tile IDs [ASSUMPTION], as the bin-<id> variant
 DECIMAL = re.compile(r"0|[1-9][0-9]*")
 
-INTERACTION_TYPES = ("MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "TYPED", "ARRANGE", "OBJECT_MOVE")
+INTERACTION_TYPES = (
+    "MULTIPLE_CHOICE",
+    "PICTURE_SELECT",
+    "NUMBER_SELECT",
+    "TYPED",
+    "ARRANGE",
+    "OBJECT_MOVE",
+    "PUNCTUATE",  # MG7
+)
 MODES: dict[str, tuple[str, ...]] = {
     "OBJECT_MOVE": ("DISTRIBUTE", "SORT"),
     "ARRANGE": ("LETTERS", "SEQUENCE"),
@@ -91,6 +107,12 @@ NUMERIC_MAX_LENGTH = (1, 3)
 WORD_MAX_LENGTH = (2, 12)
 WORD_ANSWER = re.compile(r"[a-z'-]+(?: [a-z'-]+)*")  # C20.1 ^[a-z' -]{1,maxLength}$ after trimming and collapsing
 LETTERS_ANSWER = re.compile(r"[a-z']+")
+PUNCTUATE_WORDS = (2, 16)  # [ASSUMPTION] one sentence, or two short ones
+PUNCTUATE_WORD_MAX = 24
+PUNCTUATE_MARKS = (2, 4)  # [ASSUMPTION] the child always chooses between at least two marks
+MARK_NAMES = ("stop", "comma", "question", "exclaim")  # . , ? ! (MG7)
+FIXED_MARKS = ".,?!"
+PUNCTUATE_WORD = re.compile(r"[A-Za-z0-9'-]+[.,?!]?")
 MAX_ACCEPTED = 8  # a list of accepted answers, where a type allows more than one [ASSUMPTION]
 
 ASSET_MANIFEST = Path(__file__).resolve().parent / "activity_assets.json"
@@ -643,6 +665,57 @@ def _word(payload: Mapping[str, Any], prefix: str, step: Step) -> None:
     step.answer_rule = rule
 
 
+def gap_words(words: Sequence[Any]) -> list[int]:
+    """PUNCTUATE: the numbers (from 1) of the words a gap follows: every word that does not end in a fixed mark."""
+    return [n for n, word in enumerate(words, start=1) if isinstance(word, str) and word[-1:] not in FIXED_MARKS]
+
+
+def _punctuate(payload: Mapping[str, Any], prefix: str, step: Step) -> None:
+    problems = step.problems
+    problems.extend(_keys(payload, prefix, {"words", "marks", "stimulus"}, {"words", "marks"}))
+    _stimulus(payload, prefix, step)
+    words = payload.get("words")
+    if not isinstance(words, list):
+        problems.append(problem(f"{prefix}.words", "type"))
+        words = []
+    elif not PUNCTUATE_WORDS[0] <= len(words) <= PUNCTUATE_WORDS[1]:
+        problems.append(problem(f"{prefix}.words", "count"))
+    for index, word in enumerate(words):
+        if not (text_ok(word, 1, PUNCTUATE_WORD_MAX) and PUNCTUATE_WORD.fullmatch(word)):
+            problems.append(problem(f"{prefix}.words.{index}", "pattern"))
+    gaps = gap_words(words)
+    if words and not gaps:
+        problems.append(problem(f"{prefix}.words", "no_gap"))
+    marks = payload.get("marks")
+    if not isinstance(marks, list):
+        problems.append(problem(f"{prefix}.marks", "type"))
+        marks = []
+    elif not PUNCTUATE_MARKS[0] <= len(marks) <= PUNCTUATE_MARKS[1]:
+        problems.append(problem(f"{prefix}.marks", "count"))
+    for index, mark in enumerate(marks):
+        if mark not in MARK_NAMES:
+            problems.append(problem(f"{prefix}.marks.{index}", "enum"))
+        elif marks.index(mark) != index:
+            problems.append(problem(f"{prefix}.marks.{index}", "duplicate"))
+    step.accepted_count = (1, MAX_ACCEPTED)
+    step.note_when_many = True  # "." or "!" can both be right; the reviewer records why
+
+    def rule(answer: str) -> str | None:
+        pairs = _pairs(answer)
+        if pairs is None or not all(DECIMAL.fullmatch(n) for n, _ in pairs):
+            return "answer_format"
+        numbers = [int(n) for n, _ in pairs]
+        if numbers != sorted(set(numbers)):
+            return "gap_order"  # each gap once, in sentence order
+        if any(n not in gaps for n in numbers):
+            return "not_a_gap"
+        if any(mark not in marks for _, mark in pairs):
+            return "not_a_mark"  # only the marks the child is offered
+        return None
+
+    step.answer_rule = rule
+
+
 _BY_TYPE: dict[tuple[str, str | None], Callable[[Mapping[str, Any], str, Step], None]] = {
     ("MULTIPLE_CHOICE", None): _multiple_choice,
     ("PICTURE_SELECT", None): _picture_select,
@@ -653,6 +726,7 @@ _BY_TYPE: dict[tuple[str, str | None], Callable[[Mapping[str, Any], str, Step], 
     ("ARRANGE", "SEQUENCE"): _sequence,
     ("TYPED", "NUMERIC"): _numeric,
     ("TYPED", "WORD"): _word,
+    ("PUNCTUATE", None): _punctuate,
 }
 
 

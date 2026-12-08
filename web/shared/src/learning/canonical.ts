@@ -5,12 +5,12 @@
 // Built-ins that behave differently across engines are deliberately not used: no trim(), no Number(), no case
 // folding (toLowerCase/toUpperCase/localeCompare). Each type's rules are written out as explicit steps.
 // Phase 11 covered MULTIPLE_CHOICE; Phase 37 added PICTURE_SELECT and NUMBER_SELECT; Phase 38 adds OBJECT_MOVE,
-// ARRANGE, TYPED and two-step answers (the step answers joined by `|`, C20.3).
+// ARRANGE, TYPED and two-step answers (the step answers joined by `|`, C20.3); MG7 adds PUNCTUATE.
 //
 // Vectors: contracts/fixtures/answers/vectors.json (also read by pytest, which checks the shape of every output).
 import { LIMITS } from "../limits";
 
-export type InteractionType = "MULTIPLE_CHOICE" | "PICTURE_SELECT" | "NUMBER_SELECT" | "OBJECT_MOVE" | "ARRANGE" | "TYPED";
+export type InteractionType = "MULTIPLE_CHOICE" | "PICTURE_SELECT" | "NUMBER_SELECT" | "OBJECT_MOVE" | "ARRANGE" | "TYPED" | "PUNCTUATE";
 
 /** Why an answer cannot become an op. The panel blocks Check (INCOMPLETE) or treats the others as a client bug. */
 export type RefusalReason = "INCOMPLETE" | "NOT_AN_OPTION" | "NOT_CANONICAL";
@@ -71,14 +71,30 @@ export type TypedSpec = {
   readonly caseSensitive?: boolean;
 };
 
-export type AnswerSpec = MultipleChoiceSpec | PictureSelectSpec | NumberSelectSpec | DistributeSpec | SortSpec | ArrangeSpec | TypedSpec;
+/** The marks PUNCTUATE offers, by name (MG7): "," and the others cannot appear in a canonical answer. */
+export const MARK_NAMES = ["stop", "comma", "question", "exclaim"] as const;
+export type MarkName = (typeof MARK_NAMES)[number];
+/** What each mark looks like in the sentence. */
+export const MARK_TEXT: Readonly<Record<MarkName, string>> = { stop: ".", comma: ",", question: "?", exclaim: "!" };
+/** The characters a word may already end in (a fixed mark): no gap follows such a word. */
+const FIXED_MARKS = ".,?!";
+
+/** PUNCTUATE (MG7): the sentence's words, as written, and the marks the child may place in its gaps. */
+export type PunctuateSpec = {
+  readonly interactionType: "PUNCTUATE";
+  readonly words: readonly string[];
+  readonly marks: readonly string[];
+};
+
+export type AnswerSpec = MultipleChoiceSpec | PictureSelectSpec | NumberSelectSpec | DistributeSpec | SortSpec | ArrangeSpec | TypedSpec | PunctuateSpec;
 
 /**
  * The panel's raw answer for one step, before canonicalisation:
  * - choice types, NUMBER_SELECT and TYPED: the chosen option ID, the number in decimal, or the text typed (null = nothing);
  * - OBJECT_MOVE DISTRIBUTE: zone ID -> how many objects are in it (a zone left out holds none);
  * - OBJECT_MOVE SORT: object ID -> the bin it is in (null or left out = still in the tray);
- * - ARRANGE: the tile ID in each space, left to right (null = an empty space).
+ * - ARRANGE: the tile ID in each space, left to right (null = an empty space);
+ * - PUNCTUATE: one entry per word, the name of the mark in the gap after it (null = no mark).
  */
 export type RawAnswer = string | null | readonly (string | null)[] | Readonly<Record<string, number | string | null>>;
 
@@ -215,6 +231,36 @@ function arrange(spec: ArrangeSpec, raw: RawAnswer): CanonicalResult {
   return shaped(values.join(spec.mode === "LETTERS" ? "" : ","));
 }
 
+/**
+ * PUNCTUATE: whether a gap follows word `index` (from 0): every word that does not already end in a fixed mark
+ * (". , ? !"). The same rule as api/shared/activity_types.py gap_words.
+ */
+export function hasGap(word: string): boolean {
+  return word !== "" && !FIXED_MARKS.includes(word[word.length - 1] ?? "");
+}
+
+/**
+ * PUNCTUATE (MG7): every mark placed, as `n=mark` where n is the number of the word the gap follows (from 1), in
+ * sentence order (numeric, so 2 comes before 10), joined by `;` ("3=comma;6=stop"). Steps:
+ * 1. not a list with one entry per word, or an entry that is neither a name nor null -> NOT_CANONICAL;
+ * 2. a mark after a word that has no gap, or a mark this activity does not offer -> NOT_AN_OPTION;
+ * 3. no mark placed at all -> INCOMPLETE.
+ */
+function punctuate(spec: PunctuateSpec, raw: RawAnswer): CanonicalResult {
+  if (raw === null) return refuse("INCOMPLETE");
+  if (!isList(raw) || raw.length !== spec.words.length) return refuse("NOT_CANONICAL");
+  const parts: string[] = [];
+  for (let index = 0; index < raw.length; index += 1) {
+    const mark = raw[index];
+    if (mark === null || mark === undefined) continue;
+    if (typeof mark !== "string") return refuse("NOT_CANONICAL");
+    if (!hasGap(spec.words[index] ?? "") || !spec.marks.includes(mark)) return refuse("NOT_AN_OPTION");
+    parts.push(`${decimal(index + 1) ?? ""}=${mark}`);
+  }
+  if (parts.length === 0) return refuse("INCOMPLETE");
+  return shaped(parts.join(";"));
+}
+
 /** C20.1's whitespace set for typed answers, written out: space, tab, CR, LF and no-break space. */
 const WHITESPACE = " \t\r\n ";
 /** Curly apostrophes become "'" (U+2018, U+2019, U+02BC); dashes U+2010-U+2014 become "-". */
@@ -297,6 +343,8 @@ export function canonicalise(spec: AnswerSpec, raw: RawAnswer): CanonicalResult 
       return arrange(spec, raw);
     case "TYPED":
       return spec.mode === "NUMERIC" ? typedNumeric(raw) : typedWord(spec, raw);
+    case "PUNCTUATE":
+      return punctuate(spec, raw);
   }
 }
 

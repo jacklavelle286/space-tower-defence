@@ -3379,7 +3379,8 @@ export const TOPICS: readonly Topic[] = [
     ],
     "types": [
       "MC",
-      "PS"
+      "PS",
+      "PU"
     ],
     "audio": "None"
   },
@@ -3445,7 +3446,8 @@ export const TOPICS: readonly Topic[] = [
       "\"Punctuation: commas after fronted adverbials\""
     ],
     "types": [
-      "MC"
+      "MC",
+      "PU"
     ],
     "audio": "None"
   },
@@ -3626,7 +3628,8 @@ export const TOPICS: readonly Topic[] = [
       "NC14.En.App2.Y5 \"Punctuation: commas to clarify meaning\""
     ],
     "types": [
-      "MC"
+      "MC",
+      "PU"
     ],
     "audio": "None"
   },

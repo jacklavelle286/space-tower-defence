@@ -1,5 +1,5 @@
 {
-  "$comment": "Phase 39 (M3-04): one activity draft per editor kind, exactly as the admin editor builds it (web/admin/src/editor/model.ts toDefinition). Read by web/admin/src/editor/contract.test.ts (the editor rebuilds each one from its form and the panel shows it) and api/tests/unit/test_activity_fixtures.py (admin-api's validation finds no problem in any of them). Written from C20.1, C20.3, C22.1 and the C22 worked examples; the IDs ma-91xx, ph-91xx and sp-91xx are test IDs only. Since 2026-11-16 the editor writes no curriculumReference, curriculumNote or source: the topic registry (contracts/topics.json) carries the curriculum, and publish copies it onto the version.",
+  "$comment": "Phase 39 (M3-04), MG7 (PUNCTUATE): one activity draft per editor kind, exactly as the admin editor builds it (web/admin/src/editor/model.ts toDefinition). Read by web/admin/src/editor/contract.test.ts (the editor rebuilds each one from its form and the panel shows it) and api/tests/unit/test_activity_fixtures.py (admin-api's validation finds no problem in any of them). Written from C20.1, C20.3, C22.1 and the C22 worked examples; the IDs ma-91xx, ph-91xx, sp-91xx and gr-91xx are test IDs only. Since 2026-11-16 the editor writes no curriculumReference, curriculumNote or source: the topic registry (contracts/topics.json) carries the curriculum, and publish copies it onto the version.",
   "drafts": [
     {
       "kind": "MULTIPLE_CHOICE",
@@ -263,6 +263,28 @@
         "prompt": { "text": "Write the new word." },
         "activityPayload": { "mode": "WORD", "maxLength": 8, "cue": { "text": "hop + ing" } },
         "answerSpecification": { "accepted": ["hopping"] },
+        "speechDefinitionReferences": {}
+      }
+    },
+    {
+      "kind": "PUNCTUATE",
+      "speech": [],
+      "solve": "3=comma",
+      "definition": {
+        "schemaVersion": 1,
+        "activityId": "gr-9101",
+        "title": "Comma after a fronted adverbial",
+        "subject": "grammar",
+        "topicId": "grammar-fronted-adverbials",
+        "rewardCategory": "NORMAL",
+        "interactionType": "PUNCTUATE",
+        "authoringMode": "FIXED",
+        "minAge": 9,
+        "maxAge": 9,
+        "audioRequirement": "NONE",
+        "prompt": { "text": "Where does the comma go?" },
+        "activityPayload": { "words": ["Later", "that", "day", "we", "landed."], "marks": ["stop", "comma"] },
+        "answerSpecification": { "accepted": ["3=comma"] },
         "speechDefinitionReferences": {}
       }
     },

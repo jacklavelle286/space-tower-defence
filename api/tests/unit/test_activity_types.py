@@ -1,4 +1,5 @@
-"""Phase 36 (M3-02): definition checks for all six interaction types and two-step activities (C20.1, C20.3, C22.2).
+"""Phase 36 (M3-02), MG7: definition checks for all seven interaction types and two-step activities (C20.1, C20.3,
+C22.2).
 
 Pure checks of shared/content.py `definition_problems` and shared/activity_types.py: one valid example per type and
 mode (also used by the moto lifecycle tests in test_admin_lifecycle.py), then the per-type rules, the reserved
@@ -173,6 +174,20 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         activityPayload={"mode": "WORD", "maxLength": 8, "cue": {"text": "hop + ing"}},
         answerSpecification={"accepted": ["hopping"], "caseSensitive": False},
     ),
+    "punctuate": activity(
+        "gr-9001",
+        "grammar",
+        "grammar-sentence-punctuation",
+        "PUNCTUATE",
+        minAge=8,
+        maxAge=8,
+        prompt={"text": "Put in the missing marks."},
+        activityPayload={
+            "words": ["We", "packed", "eggs", "milk", "and", "bread"],
+            "marks": ["stop", "comma", "question"],
+        },
+        answerSpecification={"accepted": ["3=comma;6=stop"]},
+    ),
     "two-step": activity(
         "ma-9006",
         "maths",
@@ -320,6 +335,33 @@ def test_every_example_is_valid(name: str) -> None:
         ("typed-word", "activityPayload.cue", DELETE, {("activityPayload.cue", "cue_required")}),
         ("typed-word", "activityPayload.cue", {"alt": "a frog"},
          {("activityPayload.cue", "empty")}),
+        # PUNCTUATE (MG7)
+        ("punctuate", "answerSpecification.accepted", ["6=stop;3=comma"],
+         {("answerSpecification.accepted.0", "gap_order")}),
+        ("punctuate", "answerSpecification.accepted", ["3=comma;3=stop"],
+         {("answerSpecification.accepted.0", "gap_order")}),
+        ("punctuate", "answerSpecification.accepted", ["03=comma"],
+         {("answerSpecification.accepted.0", "answer_format")}),
+        ("punctuate", "answerSpecification.accepted", ["7=stop"], {("answerSpecification.accepted.0", "not_a_gap")}),
+        ("punctuate", "answerSpecification.accepted", ["0=stop"], {("answerSpecification.accepted.0", "not_a_gap")}),
+        ("punctuate", "answerSpecification.accepted", ["6=exclaim"],
+         {("answerSpecification.accepted.0", "not_a_mark")}),
+        ("punctuate", "answerSpecification.accepted", ["6=."], {("answerSpecification.accepted.0", "answer_shape")}),
+        ("punctuate", "answerSpecification.accepted", ["3=comma;6=stop", "3=comma;6=exclaim"],
+         {("reviewNote", "review_note_required"), ("answerSpecification.accepted.1", "not_a_mark")}),
+        ("punctuate", "activityPayload.words.5", "bread.", {("answerSpecification.accepted.0", "not_a_gap")}),
+        ("punctuate", "activityPayload.words.0", "We are", {("activityPayload.words.0", "pattern")}),
+        ("punctuate", "activityPayload.words.0", "We;", {("activityPayload.words.0", "pattern")}),
+        ("punctuate", "activityPayload.words.0", "<b>", {("activityPayload.words.0", "pattern")}),
+        ("punctuate", "activityPayload.words", ["Go"], {("activityPayload.words", "count"),
+                                                         ("answerSpecification.accepted.0", "not_a_gap")}),
+        ("punctuate", "activityPayload.words", ["Go.", "now!"], {("activityPayload.words", "no_gap"),
+                                                                ("answerSpecification.accepted.0", "not_a_gap")}),
+        ("punctuate", "activityPayload.marks", ["stop"], {("activityPayload.marks", "count"),
+                                                           ("answerSpecification.accepted.0", "not_a_mark")}),
+        ("punctuate", "activityPayload.marks.2", "colon", {("activityPayload.marks.2", "enum")}),
+        ("punctuate", "activityPayload.marks.2", "stop", {("activityPayload.marks.2", "duplicate")}),
+        ("punctuate", "activityPayload.hint", "x", {("activityPayload.hint", "additionalProperties")}),
         # Two-step (C20.3)
         ("two-step", "answerSpecification.accepted", ["c"], {("answerSpecification.accepted.0", "answer_shape")}),
         ("two-step", "answerSpecification.accepted", ["c|40"], {("answerSpecification.accepted.0", "not_in_step")}),

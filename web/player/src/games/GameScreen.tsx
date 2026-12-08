@@ -36,7 +36,7 @@ type State =
   | { kind: "takeover"; playId: string; deviceLabel: string }
   | { kind: "problem"; text: string; retry: boolean }
   | { kind: "stale" }
-  | { kind: "playing"; play: PlayView; answers: PlayAnswers; deckTitle: string; cardBack: string | null; rocket: string | null; aliens: string[] };
+  | { kind: "playing"; play: PlayView; answers: PlayAnswers; deckTitle: string; deckMode: string | undefined; cardBack: string | null; rocket: string | null; aliens: string[] };
 
 function problemText(outcome: StartOutcome): string {
   switch (outcome.kind) {
@@ -61,12 +61,15 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
   const start = useCallback(
     async (options: { playId?: string; takeover?: boolean } = {}) => {
       let title = deckId;
+      let mode: string | undefined;
       let cardBack: string | null = null;
       let rocket: string | null = null;
       let aliens: string[] = [];
       const games = async () => {
         const registry = await loadGames();
-        title = findDeck(registry, gameId, deckId)?.title ?? deckId;
+        const deck = findDeck(registry, gameId, deckId);
+        title = deck?.title ?? deckId;
+        mode = deck?.mode;
         cardBack = gamePicture(registry, gameId, "card");
         rocket = gamePicture(registry, gameId, "rocket");
         aliens = gamePictures(registry, gameId, "alien");
@@ -76,7 +79,7 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
       const outcome = await startPlay({ api, queue, lease, loadGames: games }, { gameId, deckId }, { ...options, ...(playId !== undefined ? { playId } : {}) });
       retryId.current = outcome.kind === "failed" ? outcome.retryPlayId : undefined;
       if (outcome.kind === "ok") {
-        setState({ kind: "playing", play: outcome.play, deckTitle: title, cardBack, rocket, aliens, answers: new PlayAnswers({ playId: outcome.play.playId, api, queue, lease }) });
+        setState({ kind: "playing", play: outcome.play, deckTitle: title, deckMode: mode, cardBack, rocket, aliens, answers: new PlayAnswers({ playId: outcome.play.playId, api, queue, lease }) });
       } else if (outcome.kind === "takeover-confirm") setState({ kind: "takeover", playId: outcome.playId, deviceLabel: outcome.deviceLabel });
       else if (outcome.kind === "auth-required") onSignIn();
       else setState({ kind: "problem", text: problemText(outcome), retry: outcome.kind === "failed" || outcome.kind === "elsewhere" });
@@ -140,6 +143,7 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
             key={state.play.playId}
             play={state.play}
             deckTitle={state.deckTitle}
+            {...(state.deckMode !== undefined ? { mode: state.deckMode } : {})}
             aliens={state.aliens}
             answers={state.answers}
             clips={clips}

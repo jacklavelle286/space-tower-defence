@@ -11,10 +11,11 @@
 // - OBJECT_MOVE: DISTRIBUTE 2-12 objects and 1-3 zones; SORT 4-8 objects and 2-3 bins; IDs unique;
 // - ARRANGE: LETTERS 2-8 spaces and between `slots` and `slots + 3` tiles; SEQUENCE 3-6 tiles, one space each;
 // - TYPED: NUMERIC up to 1-3 digits, WORD 2-12 characters;
+// - PUNCTUATE (MG7): 2-16 words with at least one gap, 2-4 distinct marks from stop, comma, question and exclaim;
 // - two-step (C20.3): exactly one additional step, and every accepted answer has one part per step.
 // Tiles and objects are shown in their stored order: publish validation makes sure the stored order of tiles does not
 // already spell the answer (C20.1), so it is not shuffled again here.
-import { decimal, splitSteps, type AnswerSpec, type InteractionType, type RawAnswer } from "./canonical";
+import { canonicalise, decimal, hasGap, MARK_NAMES, MARK_TEXT, splitSteps, type AnswerSpec, type InteractionType, type MarkName, type RawAnswer } from "./canonical";
 
 /** D-8 (C20.1): choice activities have four to six options. */
 export const CHOICE_OPTIONS = { min: 4, max: 6 } as const;
@@ -31,6 +32,8 @@ export const STEP_LIMITS = {
   sequenceTiles: { min: 3, max: 6 },
   numericMaxLength: { min: 1, max: 3 },
   wordMaxLength: { min: 2, max: 12 },
+  punctuateWords: { min: 2, max: 16 },
+  punctuateMarks: { min: 2, max: 4 },
 } as const;
 
 export interface PanelOption {
@@ -144,8 +147,17 @@ export interface TypedFields {
   readonly cue?: PanelCue;
 }
 
+/** PUNCTUATE (MG7): a sentence, a gap after each word that does not already end in a mark, and the marks to choose. */
+export interface PunctuateFields {
+  readonly interactionType: "PUNCTUATE";
+  /** As written, capitals and any fixed marks included ("Later", "landed."). */
+  readonly words: readonly string[];
+  /** In the authored order. */
+  readonly marks: readonly MarkName[];
+}
+
 /** What one step of an activity asks for: the interaction type and its payload, ready to show. */
-export type StepFields = MultipleChoiceFields | PictureSelectFields | NumberSelectFields | DistributeFields | SortFields | ArrangeFields | TypedFields;
+export type StepFields = MultipleChoiceFields | PictureSelectFields | NumberSelectFields | DistributeFields | SortFields | ArrangeFields | TypedFields | PunctuateFields;
 
 /** One step as the panel shows it: its fields, its own accepted answers, and its part prompt and picture, if any. */
 export type PanelStep = StepFields & {
@@ -179,12 +191,13 @@ export type DistributeActivity = PanelActivityBase & DistributeFields;
 export type SortActivity = PanelActivityBase & SortFields;
 export type ArrangeActivity = PanelActivityBase & ArrangeFields;
 export type TypedActivity = PanelActivityBase & TypedFields;
+export type PunctuateActivity = PanelActivityBase & PunctuateFields;
 
 /** What the panel shows for one slot. Options are already in presentation order. */
 export type PanelActivity = PanelActivityBase & StepFields;
 
 /** The interaction types this client can show. Pack entries of any other type give null. */
-export const PANEL_TYPES: readonly InteractionType[] = ["MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "OBJECT_MOVE", "ARRANGE", "TYPED"];
+export const PANEL_TYPES: readonly InteractionType[] = ["MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "OBJECT_MOVE", "ARRANGE", "TYPED", "PUNCTUATE"];
 
 /** The "choose one" types: options are greyed once tried, and a wrong choice is cleared (D6.2, D-8). */
 export function isChoiceStep(step: StepFields): step is MultipleChoiceFields | PictureSelectFields | NumberSelectFields {
@@ -226,6 +239,8 @@ export function answerSpecOf(step: StepFields): AnswerSpec {
       return { interactionType: "ARRANGE", mode: step.mode, tiles: step.tiles.map((t) => ({ id: t.id, value: t.value })), slots: step.slots };
     case "TYPED":
       return { interactionType: "TYPED", mode: step.mode, maxLength: step.maxLength, caseSensitive: step.caseSensitive };
+    case "PUNCTUATE":
+      return { interactionType: "PUNCTUATE", words: step.words, marks: step.marks };
   }
 }
 
@@ -236,6 +251,8 @@ export function emptyAnswer(step: StepFields): RawAnswer {
       return {};
     case "ARRANGE":
       return Array.from({ length: step.slots }, () => null);
+    case "PUNCTUATE":
+      return Array.from({ length: step.words.length }, () => null);
     default:
       return null;
   }
@@ -318,6 +335,19 @@ export function restoreAnswer(step: StepFields, answer: string): RawAnswer {
         ids.push(tile.id);
       }
       return ids.length === step.slots ? ids : null;
+    }
+    case "PUNCTUATE": {
+      const list = pairs(answer);
+      if (list === null) return null;
+      const marks: (string | null)[] = step.words.map(() => null);
+      for (const [number, mark] of list) {
+        const n = wholeNumber(number);
+        if (n === null || n < 1 || n > marks.length) return null;
+        marks[n - 1] = mark;
+      }
+      // Only an answer the canonicaliser would write back exactly (no repeats, no gap out of order, offered marks).
+      const again = canonicalise(answerSpecOf(step), marks);
+      return again.ok && again.answer === answer ? marks : null;
     }
   }
 }
@@ -518,6 +548,30 @@ function parseTyped(payload: Json, mode: "NUMERIC" | "WORD", caseSensitive: bool
   return { interactionType: "TYPED", mode, maxLength: payload.maxLength, caseSensitive: mode === "WORD" && caseSensitive, ...(cue !== undefined ? { cue } : {}) };
 }
 
+function parsePunctuate(payload: Json): PunctuateFields | null {
+  const words: string[] = [];
+  for (const w of list(payload.words)) {
+    if (!isText(w)) return null;
+    words.push(w);
+  }
+  const marks: MarkName[] = [];
+  for (const m of list(payload.marks)) {
+    const mark = MARK_NAMES.find((name) => name === m);
+    if (mark === undefined || marks.includes(mark)) return null;
+    marks.push(mark);
+  }
+  if (!within(words.length, STEP_LIMITS.punctuateWords) || !within(marks.length, STEP_LIMITS.punctuateMarks) || !words.some(hasGap)) return null;
+  return { interactionType: "PUNCTUATE", words, marks };
+}
+
+/** The sentence with a recorded PUNCTUATE answer's marks in it ("Later that day, we landed."), or "" when unreadable. */
+export function punctuatedText(words: readonly string[], answer: string): string {
+  const found = pairs(answer);
+  if (found === null) return "";
+  const after = new Map(found.map(([n, mark]) => [n, mark]));
+  return words.map((word, i) => `${word}${MARK_TEXT[after.get(decimal(i + 1) ?? "") as MarkName] ?? ""}`).join(" ");
+}
+
 /** One step's fields and question picture, or null when the step cannot be shown. */
 function parseStep(
   interactionType: unknown,
@@ -556,6 +610,8 @@ function parseStep(
       return payload.mode === "LETTERS" || payload.mode === "SEQUENCE" ? withStimulus(parseArrange(payload, payload.mode, tileOrder, resolve)) : null;
     case "TYPED":
       return payload.mode === "NUMERIC" || payload.mode === "WORD" ? withStimulus(parseTyped(payload, payload.mode, caseSensitive, resolve)) : null;
+    case "PUNCTUATE":
+      return withStimulus(parsePunctuate(payload));
     default:
       return null;
   }
@@ -649,6 +705,8 @@ export function stepAnswerWords(step: PanelStep): string {
         .map((bin) => `${bin.label}: ${found.filter(([, b]) => b === bin.id).map(([object]) => nameOf(step.objects, object)).join(", ")}`)
         .join("; ");
     }
+    case "PUNCTUATE":
+      return first === undefined ? "" : punctuatedText(step.words, first);
   }
 }
 

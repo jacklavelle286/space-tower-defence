@@ -43,7 +43,13 @@ Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
    [ASSUMPTION until the MG5 gate].
 9. **Word Lab** (D6): spelling first with existing types (MG6); a new PUNCTUATE type in its own phase (MG7). *MG6:* spell it plays
    ARRANGE LETTERS as catching letter aliens (floating in place), checked when the spaces are full; other questions
-   of a Word Lab deck use the learning panel [ASSUMPTION until the MG6 gate].
+   of a Word Lab deck use the learning panel [ASSUMPTION until the MG6 gate]. *MG7:* PUNCTUATE is a seventh
+   interaction type: a sentence's words, a gap after each word that does not already end in a mark, and 2 to 4 marks
+   offered by name (stop, comma, question, exclaim); its answer is `n=mark` pairs in sentence order (`"3=comma;6=stop"`),
+   so both checkers judge it by exact equality, with shared fixtures both test suites run. It is played in the learning
+   panel (tap a gap, then a mark; or type the mark), drafted by AI only for topics whose C19 types list PU, and Word
+   Lab's punctuate decks draw it, fix decks it with multiple choice and put in order. Speech marks, apostrophes and
+   capital letters are not marks in v1 [ASSUMPTION until the MG7 gate].
 10. Badges across games later (D9); the schools platform gets a port later, never a merge (D10).
 11. Routes R77-R82 are reserved in the scope (§3.8), not in `contracts/routes.json`, which must match the deployed
     routes; each goes in with the phase that builds it.
