@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "play-answers.schema.json",
+  "title": "PlayAnswersRequest",
+  "description": "R79 POST /api/plays/{playId}/answers (scope-more-games.md section 3.2; MG1): a batch of answers the browser already judged; the server judges each again and records its own verdict. finish closes the play and adds its results to the learning record in the same transaction. Fenced by the session, as ops are.",
+  "type": "object",
+  "properties": {
+    "sessionId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "generation": { "type": "integer", "minimum": 1 },
+    "answers": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": { "type": "string", "pattern": "^i-[0-9]{2}$" },
+          "n": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "answer": { "$ref": "common.schema.json#/$defs/answer" },
+          "clientTime": { "$ref": "common.schema.json#/$defs/clientTime" }
+        },
+        "required": ["itemId", "n", "answer"],
+        "additionalProperties": false
+      }
+    },
+    "finish": { "type": "boolean" }
+  },
+  "required": ["sessionId", "generation", "answers"],
+  "additionalProperties": false
+}

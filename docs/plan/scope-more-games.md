@@ -52,19 +52,30 @@ From a survey of `family` on 2026-12-08 **[VERIFIED by reading the code; file re
 
 ### 3.1 The game registry (game data, published like levels)
 
-A create-only file `game-data/games/<version>.json`, written by the publisher, named by a new `gamesVersion` in
-`current.json` (schema 3; schema 2 readers ignore the field). Per game:
+A create-only file `game-data/games/<version>.json`, written by the publisher, named by its **own pointer**
+`game-data/games/current.json` (`{"gamesVersion": "g<n>"}`), moved with If-Match as `current.json` is. Per game:
 
 | Field | Meaning |
 |---|---|
 | `gameId` | `flashcards`, `alien-match`, `rocket-countdown`, `word-lab` |
 | `enabled` | On Home or not |
-| `questionTypes` | The interaction types the game can show (fixed per game in code; the registry may only narrow them) |
 | `decks` | Named topic lists by school year, e.g. "Times tables 2, 5, 10" → `maths-times-tables-2-5-10` |
 | `options` | Per game: deck size, timer, card count, … within limits in `contracts/limits.json` |
 | `assets` | Approved pictures it uses, by kind (card back, rocket, letter alien, background) |
 
+The interaction types each game can show are fixed per game **in code**, not in the file (the admin's Games page shows
+them): a type a game cannot draw cannot be turned on by data. A deck may still be narrower in practice, because it
+only offers the types its topics allow (`contracts/topics.json`). **[PROPOSAL, MG0]** (an earlier draft had a
+`questionTypes` field the registry could narrow; dropped as nothing needs it yet).
+
 Old games keep working: a play pins the registry version it started with, as a run pins its ruleset.
+
+**Why its own pointer, not a field in `current.json`** (found in MG0, 2026-12-08): the earlier draft put
+`gamesVersion` in `current.json` as schema 3 and said older readers would ignore it. They do not: `parse_current`
+refuses any unknown key and any schema but 1 or 2 [VERIFIED `api/shared/game_data.py:150-169`; the same in
+TypeScript, `web/game-core/src/data/game-data.test.ts:184`]. A rollback (`artefacts_from`) to a release from before
+MG2 would then fail to read the live `current.json`. A separate pointer is never read by tower-defence code, so every
+older release keeps working. **[PROPOSAL]**
 
 ### 3.2 Plays: the record outside a run
 
@@ -76,8 +87,11 @@ GAME  U#<sub> / GAME#<gameId>              bests, streak, last played (what Home
 CARD  U#<sub> / CARD#<activityId>          Flashcards only: box 1-3 and when it is next due
 ```
 
-- **Start** (new route): the server picks the play's questions from the bank (§3.3), pins each version, stores
-  them on the PLAY item and returns them without their answers, as runs do.
+- **Start** (R77, §3.8): the server picks the play's questions from the bank (§3.3), pins each version and stores
+  them on the PLAY item. It returns them in the allow-listed form the run's pack (R10) uses, which includes what the
+  browser needs to judge an answer, because the browser judges first (below). The server never trusts the browser's
+  verdict. *(Corrected 2026-12-08: an earlier draft said "without their answers"; runs send the browser what it
+  needs to judge.)*
 - **Answer:** the browser judges at once with the shared canonical answers, so play feels instant; the attempts
   go to the server in small batches and on finish. **The server judges again** and its result is what is recorded,
   as for runs.
@@ -117,6 +131,28 @@ carry a letter. Backgrounds reuse **`background`**.
 topics that have enough published questions for each year (the Bank status rules), assets from approved pictures
 of the right kinds, default options. The owner reviews, previews and publishes, as with a level.
 
+### 3.8 Routes (planned; reserved in this document only)
+
+`contracts/routes.json` must equal player-api's allow-list and the routes Terraform makes (`test_routes_contract.py`,
+G-12), so a route goes into it in the phase that builds it, not before. The numbers below are reserved here so that
+nothing else takes them. **[PROPOSAL until the MG1 and MG2 gates]**
+
+| ID | Method and path | Function, authoriser | Body or answer | Phase |
+|---|---|---|---|---|
+| R77 | `POST /api/plays` | player-api, player | `play-start.schema.json`; answers with the play and its questions (§3.2). A replay with the same `playId` returns the same play | MG1 |
+| R78 | `GET /api/plays/{playId}` | player-api, player | The play as stored: its questions, the answers recorded so far, its status (for a reload part-way) | MG1 |
+| R79 | `POST /api/plays/{playId}/answers` | player-api, player | `play-answers.schema.json`: up to 20 answers; `finish: true` closes the play and adds to `SUM#`, GAME and CARD in one transaction | MG1 |
+| R15 | `POST /api/speech` (exists) | tts, player | Gains the form `{playId, itemId, variant}` beside `{runId, slotId, variant}` | MG1 |
+| R2 | `GET /api/me/progress` (exists) | player-api, player | Gains `games`: per game, bests and last played | MG3 |
+| R5 | `POST /api/me/resets` (exists) | player-api, player | Also deletes PLAY, GAME and CARD items | MG1 |
+| R80 | `GET /api/admin/games` | admin-api, operator | The live registry and the draft | MG2 |
+| R81 | `PUT /api/admin/games` | admin-api, operator | Save the draft registry (`games.schema.json`) | MG2 |
+| R82 | `POST /api/admin/games/publish` | admin-api, operator | Publish the draft: the publisher writes `game-data/games/<version>.json` and moves `game-data/games/current.json` | MG2 |
+
+Contracts written in MG0: `contracts/schemas/games.schema.json` (the registry), `play-start.schema.json` (R77),
+`play-answers.schema.json` (R79) and the `games` block of `contracts/limits.json`, all **[PROPOSAL until the MG1
+gate]**, with `api/tests/unit/test_games_contracts.py` holding the schemas' bounds to the limits.
+
 ## 4. The games
 
 Each game is one phase unless noted. Each reuses `LearningPanel` for the question and adds its own frame.
@@ -142,9 +178,9 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
 
 | Phase | What | Owner action | Size |
 |---|---|---|---|
-| MG0 | Decisions settled (§6), ADR-0061, the registry and play contracts (`contracts/`), routes reserved | Review | S |
+| MG0 | Decisions settled (§6), ADR-0061, the registry and play contracts (`contracts/`), routes reserved (§3.8) | Review | S |
 | MG1 | Plays: start, answer batches, finish (server judging, SUM# updates, SESSION), resets, speech for plays; tests on DynamoDB Local | Release | L |
-| MG2 | The registry: publisher action, `current.json` schema 3, admin Games page (on/off, decks, options, assets), Make it for me, preview | Release; make one game | M |
+| MG2 | The registry: publisher action and its own pointer `game-data/games/current.json`, admin Games page (on/off, decks, options, assets), Make it for me, preview | Release; make one game | M |
 | MG3 | Home's game row, My progress per game; **Mission Flashcards** | Release; play it | M |
 | MG4 | **Alien Match**, with the `card` kind | Release; draw cards; play it | M |
 | MG5 | **Rocket Countdown**, with the `rocket` kind | Release; draw a rocket; play it | M |

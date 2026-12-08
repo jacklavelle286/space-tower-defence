@@ -143,6 +143,15 @@ until then it was `release.yml` then `apply.yml`, and older rows still say "disp
 | 72 | Monitoring proof, runbooks and README | M6 | M6-07, M6-08 | Three alarm e-mails (one test, two real failures); each runbook followed once | Follow runbooks |
 | 73 | Acceptance pass, playtest P4 | M6 | M6-09 | Every AC has evidence | Playtest P4; browsers |
 | 74 | Data-freeze release | M6 | M6-10 | Freeze release tagged; guard enforcing | Release; tag |
+| MG0 | More games: decisions, ADR-0061, contracts, routes reserved | MG | — | The registry and play schemas validate and are held to `limits.json` | Review the scope and ADR-0061 |
+| MG1 | Plays: start, answers, finish; speech and resets | MG | — | A play's answers, judged again by the server, add to `SUM#` in one transaction; a second device is fenced | Release |
+| MG2 | The game registry and the admin Games page | MG | — | Make it for me fills a game from published questions and approved pictures; publish writes `games/<v>.json` and moves its own pointer | Release; make and publish one game |
+| MG3 | Home's game row, My progress per game, Mission Flashcards | MG | — | A deck is played; a missed card comes back in the deck; a known card is due on a later day | Release; play it |
+| MG4 | Alien Match, with the `card` picture kind | MG | — | 6 or 8 pairs; a made pair counts in the record, a wrong turn-over does not | Release; draw cards; play it |
+| MG5 | Rocket Countdown, with the `rocket` picture kind | MG | — | The rocket always launches; Years 1–2 get the longer countdown | Release; draw a rocket; play it |
+| MG6 | Word Lab: spell it | MG | — | The existing spelling questions are played by catching letter aliens | Release; play it |
+| MG7 | Word Lab: punctuate and fix it (PUNCTUATE type) | MG | — | A PUNCTUATE question is drafted, approved and played; both checkers agree on its fixtures | Release; write and approve a few; play it |
+| MG8 | Keys and accessibility over the four games; playtest | MG | — | Each game played to the end by keys alone; axe clean | Playtest with the children |
 
 Reading the table: phases 0–9 build the platform and a deployed walking skeleton (a page, sign-in and an API that refuses strangers)
 before any game code is large. Phases 10–23 build the M1 slice layer by layer, each reviewable on its own. Phases 24 onwards follow J's
@@ -3600,7 +3609,7 @@ never shown. Phase 66 is split in three, one gate each ([split gates](#phase-siz
 | Deployed / how to see | The earlier release re-published |
 | Exit criteria | An earlier release re-published from its archived manifest without a rebuild, **using the scoped CI role from Phase 69** (this closes M6-04's rollback condition); a modified game-data or golden file fails G-8 |
 | Risks | Rolling back past a mechanics or protocol addition |
-| Prepared (2026-12-08) | Built earlier (2026-11-17, under the Gate M "keep going"): G-8 (`scripts/gamedata_lock_check.py`, throwaway-repo tests, advisory in the release until the freeze), G-9 golden scenarios for mechanics 1–4 (`contracts/golden/`, `web/game-core/src/golden.test.ts`, in CI), the rollback path in `release.yml` (`artefacts_from`). Now: G-9 also runs in the release's checks; the golden coverage test compares against `SUPPORTED_MECHANICS`, not only the repository's rulesets; the rollback runbook names the release tags. Checked: G-8 holds against `release-20261207T2302Z-bccdc62` and as a rollback from `0940d5a`; in a throwaway clone an edited golden file and an edited ruleset each fail it (exit 1; a warning with `--advisory`). Rehearsal target: `20261207T2129Z-0940d5a`, whose static archives and seven Lambda zips are byte-identical to the current release's [VERIFIED both archived manifests], so the rehearsal runs the whole reuse path with no change for players. **Waiting on the owner:** dispatch the rollback. **Proposal, not in this phase:** golden scenarios for made content (abilities, made bosses and astronauts run under mechanics 4 from published rulesets, which no golden replays) |
+| Prepared (2026-12-08) | Built earlier (2026-11-17, under the Gate M "keep going"): G-8 (`scripts/gamedata_lock_check.py`, throwaway-repo tests, advisory in the release until the freeze), G-9 golden scenarios for mechanics 1–4 (`contracts/golden/`, `web/game-core/src/golden.test.ts`, in CI), the rollback path in `release.yml` (`artefacts_from`). Now: G-9 also runs in the release's checks; the golden coverage test compares against `SUPPORTED_MECHANICS`, not only the repository's rulesets; the rollback runbook names the release tags. Checked: G-8 holds against `release-20261207T2302Z-bccdc62` and as a rollback from `0940d5a`; in a throwaway clone an edited golden file and an edited ruleset each fail it (exit 1; a warning with `--advisory`). Rehearsal target: `20261207T2129Z-0940d5a`, whose static archives and seven Lambda zips are byte-identical to the current release's [VERIFIED both archived manifests], so the rehearsal runs the whole reuse path with no change for players. **Deferred by the owner (2026-12-08, "i'll skip this for now"):** the rehearsal itself. A first dispatch (run 48007120784) had `artefacts_from` empty, so it was an ordinary release (plan: no changes); it waits at `prod-apply` and should be rejected (or it times out). Still open before Phase 74: dispatch `release.yml` with `artefacts_from=20261207T2129Z-0940d5a`. **Proposal, not in this phase:** golden scenarios for made content (abilities, made bosses and astronauts run under mechanics 4 from published rulesets, which no golden replays) |
 
 **How to review this phase**
 1. The rollback path skips the build and checks every archived object.
@@ -3697,6 +3706,147 @@ never shown. Phase 66 is split in three, one gate each ([split gates](#phase-siz
 5. Tell the children their saves are now real.
 
 *Concept:* none new.
+
+---
+
+## Stage MG — More games (owner 2026-12-08)
+
+The owner, 2026-12-08: "build them all out on family", then "all as recommended" for decisions D1–D10
+([scope](plan/scope-more-games.md), [ADR-0061](decisions/0061-more-games.md), Proposed). Backlog B-6.
+
+Four games beside tower defence, on the one question bank and the one learning record: **Mission Flashcards**,
+**Alien Match**, **Rocket Countdown** and **Word Lab**. After the freeze (D1): MG1 onwards follow Phase 74; MG0 is
+documents and contracts only, so it was done while Phases 72–73 wait on the owner.
+
+What exists and what is missing: [scope §2](plan/scope-more-games.md#2-what-exists-and-what-is-missing). In short:
+questions reach a child only through a run's slots, attempts reach `SUM#` only through the run ops route, and R15
+speech needs a run. Order: the record outside a run first (MG1), then the registry and admin (MG2), then one game per
+phase, simplest first, so Flashcards proves the foundation.
+
+### Phase MG0 — More games: decisions, contracts and routes
+
+**Goal.** The decisions, the registry and play contracts and the route numbers are fixed before any code.
+
+| Field | Detail |
+|---|---|
+| In scope | ADR-0061. `contracts/schemas/games.schema.json` (the registry), `play-start.schema.json` (R77) and `play-answers.schema.json` (R79); the `games` block of `contracts/limits.json`; the generated TypeScript (`gen-contracts.ts`); routes R77–R82 reserved in [scope §3.8](plan/scope-more-games.md#38-routes-planned-reserved-in-this-document-only); these phase entries |
+| Out of scope | Any route in `contracts/routes.json` (it must equal what is deployed; G-12); any handler or screen |
+| Files | `docs/plan/scope-more-games.md`, `docs/decisions/0061-more-games.md`, `contracts/schemas/{games,play-start,play-answers}.schema.json`, `contracts/limits.json`, `web/game-core/src/rules/contracts.generated.ts`, `web/shared/src/limits.ts`, `api/tests/unit/test_games_contracts.py` |
+| Depends on | — (documents and contracts only) |
+| Owner actions | Review the scope and ADR-0061 |
+| Tests and how to run | `cd api && pytest tests/unit/test_games_contracts.py -o addopts=""` (the schemas' bounds equal `limits.json`; a sample registry, start and answer batch validate; eight broken registries and the bad answers are refused); `node game-core/scripts/gen-contracts.ts --check` |
+| Exit criteria | The schemas validate and are held to the limits; the routes and phases are written down |
+
+### Phase MG1 — Plays: start, answers, finish
+
+**Goal.** A child's answers in a game outside a run are judged by the server and added to the same learning record.
+
+| Field | Detail |
+|---|---|
+| In scope | PLAY, GAME and CARD items in the `game` table ([scope §3.2](plan/scope-more-games.md#32-plays-the-record-outside-a-run)). R77 start: the session lease claimed (as R8), questions chosen by topic, year band and type from the published bank, seeded and pinned (§3.3; a new `api/shared/selection/by_topic.py`); template topics make fresh instances. R78 read. R79 answers: fenced by session and generation, judged again with the canonical answers, idempotent by `(itemId, n)`; `finish` closes the play and adds to `SUM#`, GAME and CARD in one transaction. R15 accepts `{playId, itemId, variant}`. R5 resets also delete PLAY, GAME and CARD. The three routes in `contracts/routes.json`, player-api's allow-list and Terraform |
+| Out of scope | The registry (a test registry file is used until MG2); any game screen |
+| Files | `api/shared/plays.py` (new), `api/shared/selection/by_topic.py` (new), `api/functions/player_api/`, `api/functions/tts/`, `api/shared/resets.py`, `contracts/routes.json`, `infrastructure/main/` (routes) |
+| Depends on | MG0; Phase 74 (D1) |
+| Owner actions | Release |
+| Tests and how to run | Unit tests for selection by topic (seeded, no repeats, types narrowed by the topic's allowed types); integration tests on DynamoDB Local: a replayed start returns the same play, a stale generation is refused, a replayed batch counts once, finish adds exactly the server's verdicts to `SUM#`, resets remove plays; route contract and G-12 tests |
+| Exit criteria | A play's answers, judged again by the server, add to `SUM#` in one transaction; a second device is fenced |
+| Risks | player-api's size and cold start ([scope §7](plan/scope-more-games.md#7-risks-and-unknowns); measured here). Pinned question versions must survive a content restore: `verify_pins.py` learns PLAY items |
+
+### Phase MG2 — The game registry and the admin Games page
+
+**Goal.** The owner turns games on, gives them decks, options and pictures, previews them and publishes, in one click if wanted.
+
+| Field | Detail |
+|---|---|
+| In scope | The publisher's registry action: `game-data/games/<version>.json` create-only, then its own pointer `game-data/games/current.json` moved with If-Match (not a field in `current.json`, whose readers refuse unknown keys, so a rollback stays safe: [scope §3.1](plan/scope-more-games.md#31-the-game-registry-game-data-published-like-levels)); G-8 covers the new files. R80–R82. Admin sidebar "Games": per game on or off, decks (topics by year, with the bank's counts), options inside the limits, pictures by kind from approved ones, the types the game can draw (from code), a preview on fake data. **Make it for me** (§3.7): decks from topics with at least `minItemsPerDeck` published questions of a type the game can draw, per year; pictures of the right kinds; default options |
+| Out of scope | The games themselves (MG3–MG7; the preview shows a placeholder until each exists) |
+| Files | `api/shared/games_admin.py` (new), `api/shared/gd_publish.py`, `api/functions/game_data_publish/`, `scripts/gamedata_lock_check.py`, `web/admin/src/games/` (new), `web/admin/src/Sidebar.tsx` |
+| Depends on | MG1 |
+| Owner actions | Release; make and publish one game's registry entry |
+| Tests and how to run | Publisher tests (create-only, the games pointer moved last with If-Match, `current.json` untouched); Make it for me on fixture banks (a thin topic is not offered); admin tests; route counts |
+| Exit criteria | Make it for me fills a game from published questions and approved pictures; publish writes `games/<v>.json` and moves `current.json` |
+| Risks | Bank depth per year (scope §7, **[UNVERIFIED]**: counted here) |
+
+### Phase MG3 — Home's game row, My progress per game, Mission Flashcards
+
+**Goal.** A child picks a game on Home and plays a flashcard deck that remembers what they knew.
+
+| Field | Detail |
+|---|---|
+| In scope | Home: a row of game cards under the maps (games turned on only), each with Play and the child's best. My progress: one card per game played (R2 `games`), and a line that every game feeds the topic cards. Mission Flashcards: a deck of `deckSize` cards from the deck's topics, questions shown with `LearningPanel`; three boxes (D5): wrong goes to box 1 and comes back in this deck, right moves up and is due again after 1 or 3 days (CARD items); no timer; a finish screen |
+| Out of scope | Badges (D9) |
+| Files | `web/player/src/games/` (new: the shell and `flashcards/`), `web/player/src/shell/` (Home), `web/player/src/progress/`, `api/shared/plays.py` (box rules) |
+| Depends on | MG2 |
+| Owner actions | Release; play a deck |
+| Tests and how to run | Box rules in Python and TypeScript from shared fixtures; component tests; a Playwright journey from Home to a finished deck by keys |
+| Exit criteria | A deck is played; a missed card comes back in the deck; a known card is due on a later day |
+
+### Phase MG4 — Alien Match
+
+**Goal.** A memory game pairing a question with its answer on alien cards.
+
+| Field | Detail |
+|---|---|
+| In scope | A 3×4 (6 pairs) or 4×4 (8 pairs) grid by `pairs`; only questions whose answer fits a card (a number, one word, a short choice); tries counted, never limited; a made pair counts in the record, a wrong turn-over does not (D8). The `card` picture kind (picture-gen kind file and examples), card backs from the registry |
+| Files | `web/player/src/games/alien-match/`, `api/functions/picture_gen/kinds/card.md`, `contracts/limits.json` (the kind) |
+| Depends on | MG3 |
+| Owner actions | Release; draw and approve card backs; play it |
+| Tests and how to run | Pair selection (fits a card; no two pairs with the same answer); what is recorded; a keys-only journey |
+| Exit criteria | 6 or 8 pairs; a made pair counts in the record, a wrong turn-over does not |
+| Risks | Too few short-answer questions in some topics: Make it for me offers only decks that pass |
+
+### Phase MG5 — Rocket Countdown
+
+**Goal.** A fast-facts sprint where every right answer fuels a rocket that always launches.
+
+| Field | Detail |
+|---|---|
+| In scope | Countdown from `countdownSeconds`, or `youngCountdownSeconds` for Years 1–2 (D4); each right answer adds fuel; at zero the rocket launches, higher with more fuel; no fail state. Template questions (times tables, bonds) and spelling words; typed or number-select answers. The `rocket` picture kind (the rocket and its stages). Best height in GAME |
+| Files | `web/player/src/games/rocket-countdown/`, `api/functions/picture_gen/kinds/rocket.md`, `contracts/limits.json` (the kind) |
+| Depends on | MG3 |
+| Owner actions | Release; draw and approve a rocket; play it |
+| Tests and how to run | The countdown on the fixed clock; fuel and height; the young countdown chosen by school year; a keys-only journey |
+| Exit criteria | The rocket always launches; Years 1–2 get the longer countdown |
+| Risks | Time pressure at 5 to 7 (D4): watched in the MG8 playtest |
+
+### Phase MG6 — Word Lab: spell it
+
+**Goal.** Spelling words are played by catching letter aliens.
+
+| Field | Detail |
+|---|---|
+| In scope | Letter aliens float past; tapping or pressing a letter catches it in order. It is ARRANGE LETTERS shown as catching, so the existing spelling questions work unchanged (D6). Letters drawn by code on any approved alien. Decks with `mode: spell` |
+| Files | `web/player/src/games/word-lab/` |
+| Depends on | MG3 |
+| Owner actions | Release; play it |
+| Tests and how to run | The catch order is judged as the ARRANGE LETTERS answer; keys-only journey; reduced motion slows or stops the floating |
+| Exit criteria | The existing spelling questions are played by catching letter aliens |
+
+### Phase MG7 — Word Lab: punctuate and fix it
+
+**Goal.** A new question type, PUNCTUATE, and Word Lab's punctuate and fix modes.
+
+| Field | Detail |
+|---|---|
+| In scope | The PUNCTUATE interaction (tap the gaps in a sentence and choose the mark): its schema, both checkers and canonical answers, the admin editor, the topics' allowed types, AI drafting's prompt and checks. Word Lab `mode: punctuate` and `mode: fix` (fix uses the existing multiple-choice and arrange-sequence grammar questions, and PUNCTUATE where a topic allows it) |
+| Files | `contracts/schemas/` (the type), `contracts/topics.json`, `web/shared/src/` (parser and canonical answer), `api/shared/activity_types.py`, `api/shared/verdicts.py`, `api/shared/drafting.py`, `web/admin/src/editor/`, `web/player/src/games/word-lab/` |
+| Depends on | MG6 |
+| Owner actions | Release; write or draft and approve a few PUNCTUATE questions; play them |
+| Tests and how to run | Shared fixtures judged the same in Python and TypeScript; editor tests; drafting checks; a keys-only journey |
+| Exit criteria | A PUNCTUATE question is drafted, approved and played; both checkers agree on its fixtures |
+| Risks | A new type touches the checkers, the editor, the topics and drafting at once: the largest MG phase |
+
+### Phase MG8 — Keys, accessibility and the playtest
+
+**Goal.** The four games are checked by keys and axe, and played by the children.
+
+| Field | Detail |
+|---|---|
+| In scope | The Phase 68 journeys for each game (keys only, axe clean, reduced motion); fixes from the playtest |
+| Files | `web/player/tests/` (journeys), the four game folders |
+| Depends on | MG4–MG7 |
+| Owner actions | Playtest with the children; tell me what was hard, slow or confusing |
+| Exit criteria | Each game played to the end by keys alone; axe clean; the playtest notes answered |
 
 ---
 

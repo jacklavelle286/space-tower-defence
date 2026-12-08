@@ -423,6 +423,44 @@ export const LIMITS = {
       "buffRadius": 0.5
     }
   },
+  "games": {
+    "$comment": "More games (docs/plan/scope-more-games.md, MG0) [PROPOSAL until the MG1 gate]. A registry's options lie inside these, and games.schema.json carries the same bounds. youngCountdownSeconds: Reception to Year 2 (decision D4: no fail state, a longer countdown). flashcardBoxDays: when a card in box 1, 2, 3 is next due (D5). minItemsPerDeck: Make it for me offers a deck only when its topics hold this many published questions for the year.",
+    "gameIds": [
+      "flashcards",
+      "alien-match",
+      "rocket-countdown",
+      "word-lab"
+    ],
+    "deckSize": {
+      "min": 6,
+      "max": 12,
+      "default": 10
+    },
+    "pairs": {
+      "min": 6,
+      "max": 8,
+      "default": 6
+    },
+    "countdownSeconds": {
+      "min": 30,
+      "max": 120,
+      "default": 60
+    },
+    "youngCountdownSeconds": {
+      "min": 30,
+      "max": 180,
+      "default": 90
+    },
+    "itemsPerPlayMax": 60,
+    "answersPerBatch": 20,
+    "attemptsPerItem": 3,
+    "flashcardBoxDays": [
+      0,
+      1,
+      3
+    ],
+    "minItemsPerDeck": 12
+  },
   "ids": {
     "uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     "slotId": "^[NM]-[0-9]{3}$",

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "play-start.schema.json",
+  "title": "PlayStartRequest",
+  "description": "R77 POST /api/plays (scope-more-games.md section 3.2; MG1): start one go at a game. playId is made by the browser, so a retry is a replay. The session fields claim the account's one lease, as R8 does for a run.",
+  "type": "object",
+  "properties": {
+    "playId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "gameId": { "$ref": "games.schema.json#/$defs/gameId" },
+    "deckId": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+    "gamesVersion": { "type": "string", "pattern": "^g[0-9]{1,6}$" },
+    "sessionId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "deviceLabel": { "type": "string", "maxLength": 40 },
+    "takeover": { "type": "boolean" }
+  },
+  "required": ["playId", "gameId", "deckId", "gamesVersion", "sessionId", "deviceLabel"],
+  "additionalProperties": false
+}

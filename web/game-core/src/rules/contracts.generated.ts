@@ -422,6 +422,44 @@ export const LIMITS = {
       "buffRadius": 0.5
     }
   },
+  "games": {
+    "$comment": "More games (docs/plan/scope-more-games.md, MG0) [PROPOSAL until the MG1 gate]. A registry's options lie inside these, and games.schema.json carries the same bounds. youngCountdownSeconds: Reception to Year 2 (decision D4: no fail state, a longer countdown). flashcardBoxDays: when a card in box 1, 2, 3 is next due (D5). minItemsPerDeck: Make it for me offers a deck only when its topics hold this many published questions for the year.",
+    "gameIds": [
+      "flashcards",
+      "alien-match",
+      "rocket-countdown",
+      "word-lab"
+    ],
+    "deckSize": {
+      "min": 6,
+      "max": 12,
+      "default": 10
+    },
+    "pairs": {
+      "min": 6,
+      "max": 8,
+      "default": 6
+    },
+    "countdownSeconds": {
+      "min": 30,
+      "max": 120,
+      "default": 60
+    },
+    "youngCountdownSeconds": {
+      "min": 30,
+      "max": 180,
+      "default": 90
+    },
+    "itemsPerPlayMax": 60,
+    "answersPerBatch": 20,
+    "attemptsPerItem": 3,
+    "flashcardBoxDays": [
+      0,
+      1,
+      3
+    ],
+    "minItemsPerDeck": 12
+  },
   "ids": {
     "uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     "slotId": "^[NM]-[0-9]{3}$",
@@ -613,6 +651,175 @@ export const SCHEMAS: Readonly<Record<string, unknown>> = {
       "ops"
     ],
     "additionalProperties": false
+  },
+  "games.schema.json": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "games.schema.json",
+    "title": "GamesRegistry",
+    "description": "The game registry, game-data/games/<version>.json, written create-only by the publisher and named by its own pointer game-data/games/current.json, never by a field in current.json, whose readers refuse unknown keys (scope-more-games.md section 3.1; MG0). A play pins the version it started with.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "const": "games"
+      },
+      "version": {
+        "type": "string",
+        "pattern": "^g[0-9]{1,6}$"
+      },
+      "games": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "$ref": "#/$defs/game"
+        }
+      }
+    },
+    "required": [
+      "kind",
+      "version",
+      "games"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "gameId": {
+        "description": "Fixed in code; the registry turns a game on or off and narrows it, never adds one.",
+        "enum": [
+          "flashcards",
+          "alien-match",
+          "rocket-countdown",
+          "word-lab"
+        ]
+      },
+      "game": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "$ref": "#/$defs/gameId"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "decks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 60,
+            "items": {
+              "$ref": "#/$defs/deck"
+            }
+          },
+          "options": {
+            "$ref": "#/$defs/options"
+          },
+          "assets": {
+            "$ref": "#/$defs/assets"
+          }
+        },
+        "required": [
+          "gameId",
+          "enabled",
+          "decks",
+          "options",
+          "assets"
+        ],
+        "additionalProperties": false
+      },
+      "deck": {
+        "description": "A named list of topics for some school years. mode: Word Lab only (spell, punctuate, fix).",
+        "type": "object",
+        "properties": {
+          "deckId": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "schoolYears": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            }
+          },
+          "topics": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$"
+            }
+          },
+          "mode": {
+            "enum": [
+              "spell",
+              "punctuate",
+              "fix"
+            ]
+          }
+        },
+        "required": [
+          "deckId",
+          "title",
+          "schoolYears",
+          "topics"
+        ],
+        "additionalProperties": false
+      },
+      "options": {
+        "description": "Per-game settings, each inside limits.json games (deckSize for flashcards, pairs for alien-match, countdownSeconds and youngCountdownSeconds for rocket-countdown).",
+        "type": "object",
+        "properties": {
+          "deckSize": {
+            "type": "integer",
+            "minimum": 6,
+            "maximum": 12
+          },
+          "pairs": {
+            "type": "integer",
+            "minimum": 6,
+            "maximum": 8
+          },
+          "countdownSeconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 120
+          },
+          "youngCountdownSeconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 180
+          }
+        },
+        "additionalProperties": false
+      },
+      "assets": {
+        "description": "Approved library pictures by kind (scope section 3.5): any game may use any picture of a kind it draws.",
+        "type": "object",
+        "propertyNames": {
+          "enum": [
+            "background",
+            "card",
+            "rocket",
+            "alien"
+          ]
+        },
+        "additionalProperties": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "pattern": "^lib-[a-z0-9-]{1,60}$"
+          }
+        }
+      }
+    }
   },
   "op-abandon.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1141,6 +1348,103 @@ export const SCHEMAS: Readonly<Record<string, unknown>> = {
       }
     ]
   },
+  "play-answers.schema.json": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "play-answers.schema.json",
+    "title": "PlayAnswersRequest",
+    "description": "R79 POST /api/plays/{playId}/answers (scope-more-games.md section 3.2; MG1): a batch of answers the browser already judged; the server judges each again and records its own verdict. finish closes the play and adds its results to the learning record in the same transaction. Fenced by the session, as ops are.",
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "$ref": "common.schema.json#/$defs/uuid"
+      },
+      "generation": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "answers": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "object",
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "pattern": "^i-[0-9]{2}$"
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "answer": {
+              "$ref": "common.schema.json#/$defs/answer"
+            },
+            "clientTime": {
+              "$ref": "common.schema.json#/$defs/clientTime"
+            }
+          },
+          "required": [
+            "itemId",
+            "n",
+            "answer"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "finish": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "sessionId",
+      "generation",
+      "answers"
+    ],
+    "additionalProperties": false
+  },
+  "play-start.schema.json": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "play-start.schema.json",
+    "title": "PlayStartRequest",
+    "description": "R77 POST /api/plays (scope-more-games.md section 3.2; MG1): start one go at a game. playId is made by the browser, so a retry is a replay. The session fields claim the account's one lease, as R8 does for a run.",
+    "type": "object",
+    "properties": {
+      "playId": {
+        "$ref": "common.schema.json#/$defs/uuid"
+      },
+      "gameId": {
+        "$ref": "games.schema.json#/$defs/gameId"
+      },
+      "deckId": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$"
+      },
+      "gamesVersion": {
+        "type": "string",
+        "pattern": "^g[0-9]{1,6}$"
+      },
+      "sessionId": {
+        "$ref": "common.schema.json#/$defs/uuid"
+      },
+      "deviceLabel": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "takeover": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "playId",
+      "gameId",
+      "deckId",
+      "gamesVersion",
+      "sessionId",
+      "deviceLabel"
+    ],
+    "additionalProperties": false
+  },
   "run-state.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "run-state.schema.json",
@@ -1410,6 +1714,44 @@ export type EndlessEnvelope = {
   readonly ops: readonly Op[];
 };
 
+/** The game registry, game-data/games/<version>.json, written create-only by the publisher and named by its own pointer game-data/games/current.json, never by a field in current.json, whose readers refuse unknown keys (scope-more-games.md section 3.1; MG0). A play pins the version it started with. */
+export type GamesRegistry = {
+  readonly kind: "games";
+  readonly version: string;
+  readonly games: readonly Game[];
+};
+
+/** Fixed in code; the registry turns a game on or off and narrows it, never adds one. */
+export type GameId = "flashcards" | "alien-match" | "rocket-countdown" | "word-lab";
+
+export type Game = {
+  readonly gameId: GameId;
+  readonly enabled: boolean;
+  readonly decks: readonly Deck[];
+  readonly options: Options;
+  readonly assets: Assets;
+};
+
+/** A named list of topics for some school years. mode: Word Lab only (spell, punctuate, fix). */
+export type Deck = {
+  readonly deckId: string;
+  readonly title: string;
+  readonly schoolYears: readonly number[];
+  readonly topics: readonly string[];
+  readonly mode?: "spell" | "punctuate" | "fix";
+};
+
+/** Per-game settings, each inside limits.json games (deckSize for flashcards, pairs for alien-match, countdownSeconds and youngCountdownSeconds for rocket-countdown). */
+export type Options = {
+  readonly deckSize?: number;
+  readonly pairs?: number;
+  readonly countdownSeconds?: number;
+  readonly youngCountdownSeconds?: number;
+};
+
+/** Approved library pictures by kind (scope section 3.5): any game may use any picture of a kind it draws. */
+export type Assets = { readonly [key: string]: readonly string[] };
+
 /** ABANDON payload (G section 5.2): always empty. */
 export type AbandonPayload = Readonly<Record<string, never>>;
 
@@ -1555,6 +1897,30 @@ export type Op =
     readonly payload: ChooseEndlessPayload;
     readonly clientTime: ClientTime;
   };
+
+/** R79 POST /api/plays/{playId}/answers (scope-more-games.md section 3.2; MG1): a batch of answers the browser already judged; the server judges each again and records its own verdict. finish closes the play and adds its results to the learning record in the same transaction. Fenced by the session, as ops are. */
+export type PlayAnswersRequest = {
+  readonly sessionId: Uuid;
+  readonly generation: number;
+  readonly answers: readonly ({
+    readonly itemId: string;
+    readonly n: number;
+    readonly answer: Answer;
+    readonly clientTime?: ClientTime;
+  })[];
+  readonly finish?: boolean;
+};
+
+/** R77 POST /api/plays (scope-more-games.md section 3.2; MG1): start one go at a game. playId is made by the browser, so a retry is a replay. The session fields claim the account's one lease, as R8 does for a run. */
+export type PlayStartRequest = {
+  readonly playId: Uuid;
+  readonly gameId: GameId;
+  readonly deckId: string;
+  readonly gamesVersion: string;
+  readonly sessionId: Uuid;
+  readonly deviceLabel: string;
+  readonly takeover?: boolean;
+};
 
 /** What the pure rules reducers work on (web/game-core/src/rules, and the Python mirror from Phase 12): the run fields of spine S3.1 that the rules read, plus each slot with the pinned data the client holds for it (accepted answers from the pack, the withdrawn flag from the run view, the reward pinned at creation). Server-only fields (pins, recentOps, writerGeneration, timestamps) are not here: the pure reducers have no duplicate memory and no clock (I.2.3). campaignCompleted stands for campaignCompletedAt being set. */
 export type RunState = {

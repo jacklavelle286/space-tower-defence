@@ -1,0 +1,46 @@
+# 0061. Four more games on one question bank, one registry and one learning record
+Status: Proposed (decisions D1-D10 confirmed by owner 2026-12-08: "all as recommended") · Date: 2026-12-08
+
+Context: backlog B-6 (owner, 2026-12-05) asks for four games beside tower defence: Mission Flashcards, Alien Match,
+Rocket Countdown and Word Lab. The owner set four rules: assets by category and never tied to one game; made in one
+click in the admin; a game registry; one learning record. The owner chose to build them on `family` (2026-12-08).
+Today questions reach a child only through a run's slots, and attempts reach the learning record (`SUM#`) only
+through the run ops route [VERIFIED api/shared/selection/plan.py, the R11 handler]. R15 speech needs a `runId` and
+`slotId` [VERIFIED contracts/schemas]. Scope: [scope-more-games.md](../plan/scope-more-games.md).
+
+Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
+1. **After the freeze** (D1). Stage MG follows Phase 74. MG0 (this ADR and the contracts) may be done during 72-73.
+   Everything is additive: new item kinds in the existing `game` table, new game-data files, new routes.
+2. **One bank** (D2). Questions come from the published bank by topic, school year and type. No per-game sets.
+3. **Plays.** One go at a game is a PLAY item (`U#<sub>` / `PLAY#<playId>`), with GAME (bests) and CARD
+   (Flashcards' boxes) beside it. The SESSION lease covers plays: one device at a time per account.
+4. **Both judge** (D3). The browser gets each question in the run pack's allow-listed form and judges at once;
+   the server judges again and records its own verdict.
+5. **One learning record** (D8). Every answered question in every game adds to the same `SUM#<subject>#<topic>`
+   counters, in the transaction that finishes the play. Alien Match counts a made pair, not a wrong turn-over.
+6. **The registry** is game data: `game-data/games/<version>.json`, create-only, named by its own pointer
+   `game-data/games/current.json`, not by a field in `current.json`: today's readers refuse unknown keys [VERIFIED
+   api/shared/game_data.py:150-169], so a field there would break a rollback to any older release. A play pins the
+   version it started with. Game IDs and the types each game can draw are fixed in code; the registry turns games on, gives decks and options (bounds in `limits.json` `games`) and
+   approved pictures by kind.
+7. **Pictures** (D7). Two new kinds, `card` and `rocket`. Letter aliens are ordinary aliens with a letter drawn by
+   code.
+8. **Young players** (D4): no fail state; Rocket Countdown always launches and the timer only decides how high;
+   Years 1-2 get a longer countdown. **Flashcards** (D5): three boxes per child per question, due again in 0, 1 and
+   3 days.
+9. **Word Lab** (D6): spelling first with existing types (MG6); a new PUNCTUATE type in its own phase (MG7).
+10. Badges across games later (D9); the schools platform gets a port later, never a merge (D10).
+11. Routes R77-R82 are reserved in the scope (§3.8), not in `contracts/routes.json`, which must match the deployed
+    routes; each goes in with the phase that builds it.
+
+Alternatives:
+- A per-game question set: duplicates the bank and its review; a question would have to be approved per game.
+- Only the browser judges: simpler and instant, but the learning record would trust the browser, unlike runs.
+- A new table for plays: not freeze-safe without a plan-guard exception, and nothing needs it.
+- Games inside runs (a "flashcard wave"): ties every game to the run's slot plan and waves.
+
+Consequences:
+- player-api gains three routes and R15 a second form; admin-api three routes; the publisher a registry action.
+- "Done 40 times tables" in My progress mixes tower-defence and sprint answers; My progress says so.
+- About nine phases (MG0-MG8), two of them large.
+- Resets also delete PLAY, GAME and CARD items.
