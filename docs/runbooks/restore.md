@@ -121,7 +121,8 @@ the writes are the Phase 70 row of the Local AWS writes table.
 
 **Before:** do not play as `test-player-1` between the night's backup (02:00 UTC) and the drill, so its items in the
 restore point and in the live table should be the same. It needs at least one saved game from before 02:00 for the
-read-back to mean something; if it has none, play one wave as `test-player-1` today and run the drill tomorrow.
+read-back to mean something: `compare` must show `identical` above 0. If it shows 0, play one wave as `test-player-1`
+and repeat steps 1–3 and 5 for `game` after the next backup.
 
 ```sh
 cd ~/Documents/Projects/std-family            # on family
@@ -151,8 +152,8 @@ done
 Note each recovery point's date (the part of the ARN, or `CreationDate`) for the log.
 
 The metadata passed is the recovery point's own, with the new table name. If `start-restore-job` refuses a key in it,
-use `--metadata targetTableName=space-tower-defence-prod-$t-restore-$DAY` alone. **[UNVERIFIED]** which keys it
-accepts for DynamoDB: the first drill settles it; note the answer here.
+use `--metadata targetTableName=space-tower-defence-prod-$t-restore-$DAY` alone. **[VERIFIED 2026-12-08]**: the first
+drill's restores accepted the full metadata.
 
 **2. Wait and time.** Re-run until both say `COMPLETED`; minutes to ACTIVE = completion − creation:
 
@@ -208,4 +209,9 @@ counts, sort keys, content IDs and attribute names only.
 
 | Date | Table | Recovery point | Minutes to ACTIVE | Item counts explained | Canary read back | Fence rehearsed (scratch) | Pins verified (content) | By |
 |---|---|---|---|---|---|---|---|---|
-| | | | | | | | | |
+| 2026-12-08 | `game` | 2026-12-08 02:00 (`15ad5d08…`) | 5¾ (06:22:30 → 06:28:15) | Yes: 1,304 restored, 1,367 live; live has 1 more run, 54 more slots, 8 more summaries (play since 02:00); profiles 6 = 6, sessions 5 = 5 | **Not proved:** `test-player-1` has no items in either table (never played); repeat with a canary that has data | Yes: 5 of 5 SESSION items raised above the live value, none refused; live table only read | — | owner (Claude checked) |
+| 2026-12-08 | `content` | 2026-12-08 02:00 (`4f4cc76c…`) | 6 (06:22:33 → 06:28:35) | Yes: 6,295 restored, 6,299 live; one level published since 02:00 (a version, a publish item, a claim, an audit line) | — | — | Yes: 17 games in progress, 785 slots, 412 activity and 43 speech versions pinned, 0 unresolved | owner (Claude checked) |
+
+Notes from the first drill: the recovery point's own restore metadata with the new table name was accepted (the
+fallback in step 1 was not needed); both scratch tables came up without deletion protection, as expected, and were
+deleted the same morning (`list-tables` shows only the two live tables).
