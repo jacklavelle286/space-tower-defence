@@ -1,6 +1,7 @@
 // The games' shell (Stage MG, MG3): /game/:gameId/:deckId starts a play of that deck (R77), holds the account's lease
 // while it is open (renewed on input as on a run, released when the screen is left) and shows the game: Mission
-// Flashcards (MG3), Alien Match (MG4) and Rocket Countdown (MG5); Word Lab says it is coming until MG6 builds it.
+// Flashcards (MG3), Alien Match (MG4), Rocket Countdown (MG5) and Word Lab (MG6: spell it). A game this player does not
+// know says it is coming.
 import { escapeOrTrap, ReturnFocus } from "@scd/shared";
 import type { ClipPlayer } from "@scd/shared/audio";
 import { Loading } from "@scd/shared/spinner";
@@ -13,7 +14,8 @@ import { AlienMatch } from "./alien-match/AlienMatch";
 import { Flashcards } from "./flashcards/Flashcards";
 import { PlayAnswers, startPlay, type StartOutcome } from "./playSession";
 import { RocketCountdown } from "./rocket-countdown/RocketCountdown";
-import { findDeck, gamePicture, type GamesRegistry } from "./registry";
+import { WordLab } from "./word-lab/WordLab";
+import { findDeck, gamePicture, gamePictures, type GamesRegistry } from "./registry";
 import type { PlayView } from "./types";
 
 export interface GameServices {
@@ -26,15 +28,15 @@ export interface GameServices {
   onSignIn(): void;
 }
 
-/** The games this player can play (MG3: Mission Flashcards; MG4: Alien Match; MG5: Rocket Countdown). */
-export const PLAYABLE: readonly string[] = ["flashcards", "alien-match", "rocket-countdown"];
+/** The games this player can play (MG3: Mission Flashcards; MG4: Alien Match; MG5: Rocket Countdown; MG6: Word Lab). */
+export const PLAYABLE: readonly string[] = ["flashcards", "alien-match", "rocket-countdown", "word-lab"];
 
 type State =
   | { kind: "starting" }
   | { kind: "takeover"; playId: string; deviceLabel: string }
   | { kind: "problem"; text: string; retry: boolean }
   | { kind: "stale" }
-  | { kind: "playing"; play: PlayView; answers: PlayAnswers; deckTitle: string; cardBack: string | null; rocket: string | null };
+  | { kind: "playing"; play: PlayView; answers: PlayAnswers; deckTitle: string; cardBack: string | null; rocket: string | null; aliens: string[] };
 
 function problemText(outcome: StartOutcome): string {
   switch (outcome.kind) {
@@ -61,18 +63,20 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
       let title = deckId;
       let cardBack: string | null = null;
       let rocket: string | null = null;
+      let aliens: string[] = [];
       const games = async () => {
         const registry = await loadGames();
         title = findDeck(registry, gameId, deckId)?.title ?? deckId;
         cardBack = gamePicture(registry, gameId, "card");
         rocket = gamePicture(registry, gameId, "rocket");
+        aliens = gamePictures(registry, gameId, "alien");
         return registry;
       };
       const playId = options.playId ?? retryId.current;
       const outcome = await startPlay({ api, queue, lease, loadGames: games }, { gameId, deckId }, { ...options, ...(playId !== undefined ? { playId } : {}) });
       retryId.current = outcome.kind === "failed" ? outcome.retryPlayId : undefined;
       if (outcome.kind === "ok") {
-        setState({ kind: "playing", play: outcome.play, deckTitle: title, cardBack, rocket, answers: new PlayAnswers({ playId: outcome.play.playId, api, queue, lease }) });
+        setState({ kind: "playing", play: outcome.play, deckTitle: title, cardBack, rocket, aliens, answers: new PlayAnswers({ playId: outcome.play.playId, api, queue, lease }) });
       } else if (outcome.kind === "takeover-confirm") setState({ kind: "takeover", playId: outcome.playId, deviceLabel: outcome.deviceLabel });
       else if (outcome.kind === "auth-required") onSignIn();
       else setState({ kind: "problem", text: problemText(outcome), retry: outcome.kind === "failed" || outcome.kind === "elsewhere" });
@@ -130,6 +134,21 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
         </main>
       );
     case "playing":
+      if (gameId === "word-lab") {
+        return (
+          <WordLab
+            key={state.play.playId}
+            play={state.play}
+            deckTitle={state.deckTitle}
+            aliens={state.aliens}
+            answers={state.answers}
+            clips={clips}
+            onHome={onHome}
+            onPlayAgain={() => again()}
+            onStale={() => setState({ kind: "stale" })}
+          />
+        );
+      }
       if (gameId === "rocket-countdown") {
         return (
           <RocketCountdown

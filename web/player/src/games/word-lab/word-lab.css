@@ -1,0 +1,170 @@
+/* Word Lab (MG6): the word's cue and spaces above a field of letter aliens that float gently in place, each with its
+   letter drawn on its belly by code (on an approved alien picture, or the built-in alien). Without motion
+   (prefers-reduced-motion) they stay still. Colours from the shell's tokens (shell.css, art/STYLE.md). */
+.word-lab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.word-lab-top {
+  text-align: center;
+}
+
+.word-lab-top h1 {
+  margin-bottom: 0.25rem;
+}
+
+.word-lab-deck,
+.word-lab-count,
+.word-lab-saving {
+  margin: 0.25rem 0;
+  font-size: 1.25rem;
+}
+
+.word-lab-word,
+.word-lab-end {
+  width: min(44rem, 96vw);
+  text-align: center;
+}
+
+.word-lab-cue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.word-lab-cue img {
+  width: 7rem;
+  height: 7rem;
+  object-fit: contain;
+}
+
+.word-lab-spaces {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+.word-lab-space {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.2rem;
+  height: 3.6rem;
+  padding: 0 0.3rem;
+  border-bottom: 5px solid var(--plum);
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
+.word-lab-space.is-filled {
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: #c8f2d4;
+}
+
+.word-lab-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  min-height: 9rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background:
+    radial-gradient(circle at 12% 20%, #ffe79a 0 0.6%, transparent 1%),
+    radial-gradient(circle at 80% 70%, #ffe79a 0 0.6%, transparent 1%),
+    var(--night-blue);
+}
+
+.word-lab-alien {
+  width: 6.5rem;
+  height: 6.5rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.word-lab-alien:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.word-lab-alien-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.word-lab-alien-body img,
+.word-lab-built-in {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The letter, drawn by code on the alien's belly: a cream badge, so it reads on any alien. */
+.word-lab-letter {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  min-width: 2.6rem;
+  padding: 0 0.3rem;
+  transform: translateX(-50%);
+  border: 3px solid var(--plum);
+  border-radius: 1.4rem;
+  background: var(--cream);
+  color: var(--plum);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 2.4rem;
+}
+
+.word-lab-keys,
+.word-lab-note {
+  font-size: 1rem;
+}
+
+.word-lab-result p {
+  font-size: 1.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .word-lab-alien {
+    /* Each alien drifts on its own: a different delay per tile (--float). */
+    animation: word-lab-float 5s ease-in-out infinite;
+    animation-delay: calc(var(--float, 0) * -0.8s);
+  }
+
+  .word-lab-alien:hover,
+  .word-lab-alien:focus-visible {
+    animation-play-state: paused;
+  }
+
+  @keyframes word-lab-float {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(-3deg);
+    }
+
+    25% {
+      transform: translate(0.6rem, -0.7rem) rotate(2deg);
+    }
+
+    50% {
+      transform: translate(0, -1.1rem) rotate(3deg);
+    }
+
+    75% {
+      transform: translate(-0.6rem, -0.5rem) rotate(-2deg);
+    }
+  }
+}

@@ -93,10 +93,15 @@ export function homeGames(registry: GamesRegistry | null, schoolYear: number | n
     .filter((game) => game.decks.length > 0);
 }
 
-/** The URL of a game's first picture of a kind (the registry lists approved library pictures only), or null. */
+/** The URLs of a game's pictures of a kind, in the registry's order (approved library pictures only). */
+export function gamePictures(registry: GamesRegistry | null, gameId: string, kind: string): string[] {
+  const ids = registry?.games.find((g) => g.gameId === gameId)?.assets[kind] ?? [];
+  return ids.flatMap((id) => libraryPictureUrl(id) ?? []);
+}
+
+/** The URL of a game's first picture of a kind, or null. */
 export function gamePicture(registry: GamesRegistry | null, gameId: string, kind: string): string | null {
-  const id = registry?.games.find((g) => g.gameId === gameId)?.assets[kind]?.[0];
-  return id === undefined ? null : libraryPictureUrl(id);
+  return gamePictures(registry, gameId, kind)[0] ?? null;
 }
 
 /** A deck of a game in the registry, or null (no such deck, or the game is off). */

@@ -3,16 +3,17 @@
 // panel. A right answer adds fuel and the next question comes at once; a wrong one is tried again, and after the last
 // try the panel shows the answer. When the countdown ends (or the questions run out) the rocket always launches, higher
 // with more fuel (no fail state), and the play finishes (R79 `finish`). Every answer is sent and counts (D8).
-import { useClip, type ClipPlayer, type ClipRef } from "@scd/shared/audio";
-import { LearningPanel, type CheckResult, type PanelStatus } from "@scd/shared/learning";
+import type { ClipPlayer } from "@scd/shared/audio";
+import type { CheckResult, PanelStatus } from "@scd/shared/learning";
 import { Spinner } from "@scd/shared/spinner";
 import { LIMITS } from "@scd/shared";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { COPY } from "../../copy/en-GB";
+import { ItemPanel } from "../ItemPanel";
 import { sounds } from "../../sound/board";
 import { judged, panelOfItem } from "../panelItem";
 import type { PlayAnswers } from "../playSession";
-import type { PlayItem, PlayView } from "../types";
+import type { PlayView } from "../types";
 import { clockText, countdownOf, heightShare, secondsLeft } from "./flight";
 import "./rocket-countdown.css";
 
@@ -174,10 +175,11 @@ export function RocketCountdown({ play, deckTitle, rocket, answers, clips, onHom
         ) : null}
 
         {phase.kind === "counting" && item !== undefined ? (
-          <QuestionPanel
+          <ItemPanel
             key={item.itemId}
             item={item}
-            tried={tried[item.itemId]}
+            attempts={tried[item.itemId]?.attempts ?? item.attempts.map((a) => ({ answer: a.answer, correct: a.correct }))}
+            status={tried[item.itemId]?.status ?? "UNRESOLVED"}
             playId={play.playId}
             clips={clips}
             onCheck={check}
@@ -235,51 +237,6 @@ function Sky({ rocket, fuel, share, flying }: { rocket: string | null; fuel: num
         </span>
       ) : null}
     </div>
-  );
-}
-
-function QuestionPanel({
-  item,
-  tried,
-  playId,
-  clips,
-  onCheck,
-  onContinue,
-  onLeave,
-}: {
-  item: PlayItem;
-  tried: Tried | undefined;
-  playId: string;
-  clips: ClipPlayer;
-  onCheck(answer: string): Promise<CheckResult>;
-  onContinue(): void;
-  onLeave(): void;
-}) {
-  const activity = useMemo(() => panelOfItem(item), [item]);
-  const prompt = useMemo<ClipRef | null>(
-    () => (item.clips["prompt"] ? { runId: playId, slotId: item.itemId, variant: "prompt", clipKey: item.clips["prompt"], play: true } : null),
-    [item, playId],
-  );
-  const instruction = useMemo<ClipRef | null>(
-    () => (item.clips["instruction"] ? { runId: playId, slotId: item.itemId, variant: "instruction", clipKey: item.clips["instruction"], play: true } : null),
-    [item, playId],
-  );
-  const audio = useClip(clips, prompt);
-  const readToMe = useClip(clips, instruction);
-  useEffect(() => () => clips.stop(), [clips]);
-  if (activity === null) return null;
-  const attempts = tried?.attempts ?? item.attempts.map((a) => ({ answer: a.answer, correct: a.correct }));
-  return (
-    <LearningPanel
-      activity={activity}
-      attempts={attempts}
-      status={tried?.status ?? "UNRESOLVED"}
-      audio={audio}
-      readToMe={readToMe}
-      onCheck={onCheck}
-      onContinue={onContinue}
-      onSaveAndExit={onLeave}
-    />
   );
 }
 

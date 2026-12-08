@@ -200,13 +200,15 @@ export const COPY = {
       "word-lab": "Build and fix words.",
     } as Record<string, string>,
     // A play's best: questions right; Alien Match's is the pairs found (every made pair is a right answer); Rocket
-    // Countdown's is how high the rocket flew (the right answers are its fuel).
+    // Countdown's is how high the rocket flew (the right answers are its fuel); Word Lab's the words right.
     best: (n: number, gameId?: string) =>
       gameId === "alien-match"
         ? `Best: ${n} ${n === 1 ? "pair" : "pairs"}`
         : gameId === "rocket-countdown"
           ? `Best: ${ROCKET_PLACES[placeOf(n)]}`
-          : `Best: ${n} right`,
+          : gameId === "word-lab"
+            ? `Best: ${n} ${n === 1 ? "word" : "words"}`
+            : `Best: ${n} right`,
     notPlayed: "Not played yet",
     play: "Play",
     playGame: (game: string) => `Play ${game}`,
@@ -269,6 +271,28 @@ export const COPY = {
     right: (n: number) => `You got ${n} ${n === 1 ? "answer" : "answers"} right.`,
     rocket: "Your rocket",
     saving: "Saving…",
+    playAgain: "Play again",
+    saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
+    homeAnyway: "Home without saving",
+  },
+  wordLab: {
+    wordOf: (n: number, total: number) => `Word ${n} of ${total}`,
+    hear: "Hear the word",
+    field: "Letter aliens",
+    alien: (letters: string) => `Letter alien: ${letters}`,
+    keys: "Catch the letters in order: tap an alien, or press its letter. Backspace lets the last one go.",
+    letGo: "Let the last letter go",
+    // Said after each catch: the word so far, letter by letter, and how many letters are left to catch.
+    soFar: (letters: readonly string[], more: number) =>
+      `${letters.length === 0 ? "No letters yet" : letters.join(", ")}. ${more === 0 ? "Checking your word." : `${more} more.`}`,
+    tryAgain: (triesLeft: number) => `Not quite. The letters float free: try again. ${triesLeft} ${triesLeft === 1 ? "try" : "tries"} left.`,
+    spelled: (word: string) => `You spelled ${word}!`,
+    theWordWas: (word: string) => `The word was ${word}.`,
+    nextWord: "Next word",
+    saveAndExit: "Save and exit",
+    saving: "Saving…",
+    finished: "Word Lab finished!",
+    right: (n: number) => `You got ${n} ${n === 1 ? "word" : "words"} right.`,
     playAgain: "Play again",
     saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
     homeAnyway: "Home without saving",

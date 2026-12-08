@@ -197,7 +197,9 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
   the launch pad to the stars; the rocket launches when the countdown ends or the questions run out.)*
 - **Word Lab (2 phases).**
   - *Spell it:* letter aliens float past; tap or press their letters in order. It is ARRANGE LETTERS shown as
-    catching, so the existing spelling questions work as they are.
+    catching, so the existing spelling questions work as they are. *(MG6, 2026-12-08: the aliens float in place; the word is checked
+    when its spaces are full; a sound tile such as "sh" is caught by its button; any other question of a deck is
+    shown in the learning panel, so `fix` decks of grammar questions play already.)*
   - *Punctuate it and fix it:* a new interaction type, **PUNCTUATE** (tap the gaps in a sentence and choose the mark),
     added to both checkers, the admin editor and the topics' allowed types. Until it exists, "fix a sentence" uses
     the multiple-choice and arrange-sequence grammar questions already in the bank.

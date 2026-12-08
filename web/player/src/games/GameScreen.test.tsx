@@ -102,8 +102,8 @@ describe("Mission Flashcards", () => {
     expect(Object.keys(server.state.plays!.cards)).toHaveLength(1); // only the card answered moves
   });
 
-  it("says a game not built yet is coming", async () => {
-    const { onHome } = setup("word-lab");
+  it("says a game this player does not know is coming", async () => {
+    const { onHome } = setup("space-race");
     expect(screen.getByText(COPY.playGames.comingLater)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: COPY.playGames.home }));
     expect(onHome).toHaveBeenCalled();

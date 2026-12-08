@@ -41,7 +41,9 @@ Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
    (Easy) [ASSUMPTION until the MG3 gate]. *MG5:* the young countdown is for Reception to Year 2 (D4 names Years
    1-2; Reception is younger still), pinned on the play at its start; heights are places, not numbers
    [ASSUMPTION until the MG5 gate].
-9. **Word Lab** (D6): spelling first with existing types (MG6); a new PUNCTUATE type in its own phase (MG7).
+9. **Word Lab** (D6): spelling first with existing types (MG6); a new PUNCTUATE type in its own phase (MG7). *MG6:* spell it plays
+   ARRANGE LETTERS as catching letter aliens (floating in place), checked when the spaces are full; other questions
+   of a Word Lab deck use the learning panel [ASSUMPTION until the MG6 gate].
 10. Badges across games later (D9); the schools platform gets a port later, never a merge (D10).
 11. Routes R77-R82 are reserved in the scope (§3.8), not in `contracts/routes.json`, which must match the deployed
     routes; each goes in with the phase that builds it.

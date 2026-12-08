@@ -2,17 +2,18 @@
 // no timer. A right answer takes the card out of the deck. A wrong one says the card will come back, and sends it to
 // the back of the deck (it comes back in this deck, up to its last try). When the deck is empty the play finishes
 // (R79 `finish`): the server moves each card between the three boxes, and the finish screen shows where they went.
-import { useClip, type ClipPlayer, type ClipRef } from "@scd/shared/audio";
-import { LearningPanel, type CheckResult } from "@scd/shared/learning";
+import type { ClipPlayer } from "@scd/shared/audio";
+import type { CheckResult } from "@scd/shared/learning";
 import { Spinner } from "@scd/shared/spinner";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ItemPanel } from "../ItemPanel";
 import { COPY } from "../../copy/en-GB";
 import { sounds } from "../../sound/board";
 import { judged, panelOfItem } from "../panelItem";
 import type { PlayAnswers } from "../playSession";
-import type { CardView, PlayItem, PlayScore, PlayView } from "../types";
+import type { CardView, PlayScore, PlayView } from "../types";
 import { BOX_DAYS, dueAt, nextBox, rightFirstTime } from "./boxes";
-import { answer, cleared, current, finished, newDeck, next, type Card, type Deck } from "./deck";
+import { answer, cleared, current, finished, newDeck, next, type Deck } from "./deck";
 import "./flashcards.css";
 
 type Phase =
@@ -130,7 +131,17 @@ export function Flashcards({ play, deckTitle, answers, clips, onHome, onPlayAgai
       ) : null}
 
       {phase.kind === "card" && card !== null && item !== undefined ? (
-        <CardPanel key={`${card.itemId}#${visit}`} item={item} card={card} playId={play.playId} clips={clips} onCheck={check} onContinue={onward} onLeave={() => finish(true, deck)} />
+        <ItemPanel
+          key={`${card.itemId}#${visit}`}
+          item={item}
+          attempts={card.attempts.map((a) => ({ answer: a.answer, correct: a.correct }))}
+          status={card.status}
+          playId={play.playId}
+          clips={clips}
+          onCheck={check}
+          onContinue={onward}
+          onLeave={() => finish(true, deck)}
+        />
       ) : null}
 
       {phase.kind === "missed" ? (
@@ -167,50 +178,6 @@ export function Flashcards({ play, deckTitle, answers, clips, onHome, onPlayAgai
 
       {phase.kind === "finished" ? <FinishScreen score={phase.score} cards={phase.cards} onHome={onHome} onPlayAgain={onPlayAgain} /> : null}
     </main>
-  );
-}
-
-function CardPanel({
-  item,
-  card,
-  playId,
-  clips,
-  onCheck,
-  onContinue,
-  onLeave,
-}: {
-  item: PlayItem;
-  card: Card;
-  playId: string;
-  clips: ClipPlayer;
-  onCheck(answer: string): Promise<CheckResult>;
-  onContinue(): void;
-  onLeave(): void;
-}) {
-  const activity = useMemo(() => panelOfItem(item), [item]);
-  const prompt = useMemo<ClipRef | null>(
-    () => (item.clips["prompt"] ? { runId: playId, slotId: item.itemId, variant: "prompt", clipKey: item.clips["prompt"], play: true } : null),
-    [item, playId],
-  );
-  const instruction = useMemo<ClipRef | null>(
-    () => (item.clips["instruction"] ? { runId: playId, slotId: item.itemId, variant: "instruction", clipKey: item.clips["instruction"], play: true } : null),
-    [item, playId],
-  );
-  const audio = useClip(clips, prompt);
-  const readToMe = useClip(clips, instruction);
-  useEffect(() => () => clips.stop(), [clips]);
-  if (activity === null) return null;
-  return (
-    <LearningPanel
-      activity={activity}
-      attempts={card.attempts.map((a) => ({ answer: a.answer, correct: a.correct }))}
-      status={card.status}
-      audio={audio}
-      readToMe={readToMe}
-      onCheck={onCheck}
-      onContinue={onContinue}
-      onSaveAndExit={onLeave}
-    />
   );
 }
 

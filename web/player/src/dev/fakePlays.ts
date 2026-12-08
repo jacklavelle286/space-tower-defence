@@ -3,7 +3,9 @@
 // server's three boxes (the browser's copy of the rule, games/flashcards/boxes.ts). The registry the development
 // backend serves (devServices.ts) names two Flashcards decks of it, so the deck chooser can be tried, and one Alien
 // Match deck (MG4: each item says what its answer card shows, as plays.play_view does; the six answers differ), and
-// one Rocket Countdown deck of typed sums (MG5: the play pins its countdown by the child's school year, as R77 does).
+// one Rocket Countdown deck of typed sums (MG5: the play pins its countdown by the child's school year, as R77 does),
+// and one Word Lab spell deck of letter-building words (MG6), one of them with a sound tile ("sh") and one with two
+// of the same letter ("moon").
 import { LIMITS } from "@scd/shared";
 import { dueAt, nextBox, rightFirstTime } from "../games/flashcards/boxes";
 import type { FakeActivity } from "./fakeRunServer";
@@ -42,6 +44,31 @@ export const ROCKET_ACTIVITIES: readonly FakeActivity[] = [
   answerSpecification: { accepted: [String((a ?? 0) + (b ?? 0))] },
 }));
 
+/** Made-up words to build for the dev Word Lab deck, with existing pictures as cues. Not content: never published. */
+export const SPELL_ACTIVITIES: readonly FakeActivity[] = (
+  [
+    // The tiles jumbled, as a play's tileOrder shows them (selection/plan.py): never in the word's order.
+    ["cat", "pic-cat", "a cat", ["a", "o", "t", "c"]],
+    ["dog", "pic-dog", "a dog", ["g", "u", "d", "o"]],
+    ["fish", "pic-fish", "a fish", ["sh", "i", "s", "f"]],
+    ["moon", "pic-moon", "the moon", ["o", "n", "m", "o"]],
+    ["hat", "pic-hat", "a hat", ["t", "e", "h", "a"]],
+    ["fox", "pic-fox", "a fox", ["x", "i", "o", "f"]],
+  ] as const
+).map(([word, assetId, alt, letters], index) => ({
+  activityId: `dev-spell-${index + 1}`,
+  activityVersion: "20261208T120000Z",
+  interactionType: "ARRANGE",
+  prompt: { text: "Build the word." },
+  activityPayload: {
+    mode: "LETTERS",
+    slots: word === "fish" ? 3 : word.length,
+    cue: { assetId, alt },
+    tiles: letters.map((value, i) => ({ id: `t${i + 1}`, value })),
+  },
+  answerSpecification: { accepted: [word] },
+}));
+
 /** The registry the development backend serves at /game-data/games/ (games.schema.json). */
 export const DEV_REGISTRY = {
   kind: "games",
@@ -69,6 +96,13 @@ export const DEV_REGISTRY = {
       enabled: true,
       decks: [{ deckId: "quick-sums", title: "Quick sums", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["maths-add-within10"] }],
       options: { countdownSeconds: 60, youngCountdownSeconds: 90 },
+      assets: {},
+    },
+    {
+      gameId: "word-lab",
+      enabled: true,
+      decks: [{ deckId: "spell-it", title: "Build words", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["spelling-cvc-build"], mode: "spell" }],
+      options: {},
       assets: {},
     },
   ],
@@ -117,11 +151,16 @@ function countdownFor(schoolYear: number | undefined): number {
   return (schoolYear ?? 0) <= 2 ? (rocket.youngCountdownSeconds ?? 90) : (rocket.countdownSeconds ?? 60);
 }
 
-/** A new play: the deck's cards that are due (or new) first, then the others; Rocket Countdown's typed sums. */
+/** A new play: the deck's cards that are due (or new) first, then the others; Rocket Countdown's typed sums; Word
+ * Lab's words. */
 export function newPlay(body: Record<string, unknown>, state: FakePlayState, now: string, schoolYear?: number): FakePlay {
   const due = (a: FakeActivity) => (state.cards[a.activityId]?.dueAt ?? "") <= now;
   const rocket = body.gameId === "rocket-countdown";
-  const ordered = rocket ? ROCKET_ACTIVITIES : [...FLASHCARD_ACTIVITIES.filter(due), ...FLASHCARD_ACTIVITIES.filter((a) => !due(a))];
+  const ordered = rocket
+    ? ROCKET_ACTIVITIES
+    : body.gameId === "word-lab"
+      ? SPELL_ACTIVITIES
+      : [...FLASHCARD_ACTIVITIES.filter(due), ...FLASHCARD_ACTIVITIES.filter((a) => !due(a))];
   return {
     ...(rocket ? { countdownSeconds: countdownFor(schoolYear) } : {}),
     playId: String(body.playId),

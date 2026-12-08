@@ -12,10 +12,9 @@ export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   "word-lab": "Word Lab",
 };
 
-/** The phase that builds each game's screen, for the games not built yet (docs/build-phases.md, Stage MG). */
-export const GAME_PHASE: Readonly<Partial<Record<GameId, string>>> = {
-  "word-lab": "MG6",
-};
+/** The phase that builds each game's screen, for the games not built yet (docs/build-phases.md, Stage MG): none now
+ * (Word Lab's spell it arrived in MG6; its punctuate decks wait for the PUNCTUATE type, MG7). */
+export const GAME_PHASE: Readonly<Partial<Record<GameId, string>>> = {};
 
 export const TYPE_WORDS: Readonly<Record<string, string>> = {
   MULTIPLE_CHOICE: "multiple choice",
