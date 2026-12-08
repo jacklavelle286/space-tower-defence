@@ -32,7 +32,7 @@ def progress(api: RunsApi, event: dict) -> dict:
 
 
 def test_a_new_player_has_no_summaries(api: RunsApi, player_event: dict) -> None:
-    assert progress(api, player_event) == {"summaries": [], "planets": {}, "badges": {}}
+    assert progress(api, player_event) == {"summaries": [], "games": [], "planets": {}, "badges": {}}
 
 
 def test_a_correct_answer_counts_once_and_a_replay_changes_nothing(api: RunsApi, player_event: dict) -> None:
@@ -66,7 +66,7 @@ def test_voided_and_declined_slots_never_count(api: RunsApi, player_event: dict)
 def test_counts_only_never_answers(api: RunsApi, player_event: dict) -> None:
     send(api, player_event, [*TO_ACTIVITY, attempt(4, 3, "b")])
     body = progress(api, player_event)
-    assert set(body) == {"summaries", "planets", "badges"}
+    assert set(body) == {"summaries", "games", "planets", "badges"}
     assert set(body["summaries"][0]) == {"subject", "topicId", "completed", "succeeded", "failed", "lastResolvedAt"}
     assert '"b"' not in api.bodies[-1] and "ageBand" not in api.bodies[-1]
 

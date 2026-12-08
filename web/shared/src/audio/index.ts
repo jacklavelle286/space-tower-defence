@@ -13,5 +13,5 @@ export {
   type ClipStore,
 } from "./clipStore";
 export { htmlAudioOutput, type AudioOutput } from "./output";
-export { isSpeechResponse, sha256Hex, type ClipRef, type SpeechRequest, type SpeechResponse, type StoredClip } from "./types";
+export { isSpeechResponse, sha256Hex, speechRequestOf, type ClipRef, type SpeechRequest, type SpeechResponse, type StoredClip } from "./types";
 export { useClip, type ClipAvailability, type ClipControl } from "./useClip";

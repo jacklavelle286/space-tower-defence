@@ -8,6 +8,8 @@ finish (GAME, CARD), reads, and resets.
 from __future__ import annotations
 
 import json
+from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import boto3
@@ -17,7 +19,8 @@ from conftest import TABLE
 from runs_harness import BUCKET, MY_SESSION, OTHER_SESSION, OTHER_SUB, RunsApi, errors
 from test_template_runs import BONDS_TO_10, template_items
 
-from shared.games import find_deck, parse_games
+from shared.games import BOX_DAYS, find_deck, parse_games
+from shared.plays import card_updates, cards_view, not_due
 from shared.selection.bank import Unit
 from shared.selection.by_topic import choose_for_play
 
@@ -482,6 +485,86 @@ def test_flashcards_boxes_move_up_on_a_first_try_and_back_to_one_otherwise(api: 
     assert (int(card["box"]), card["dueAt"]) == (3, "2026-11-24T10:00:00Z")
 
 
+def test_a_flashcards_deck_draws_cards_not_due_last_and_says_each_cards_box(api: RunsApi, player_event: dict) -> None:
+    """MG3 exit criteria: a missed card comes back (box 1, due at once), a known card is due on a later day, and
+    until then the next deck draws the others first."""
+    _, body = start(api, player_event)
+    items = body["play"]["items"]
+    assert {item["box"] for item in items} == {1}  # never seen: box 1
+    known, missed = items[0], items[1]
+    _, done = send(
+        api,
+        player_event,
+        [ans(known["itemId"]), ans(missed["itemId"], "a"), ans(missed["itemId"], n=2)],
+        finish=True,
+    )
+    assert done["cards"] == [
+        {"activityId": a, "box": b, "dueAt": d}
+        for a, b, d in sorted(
+            [
+                (known["activityId"], 2, "2026-11-21T10:00:00Z"),  # a later day
+                (missed["activityId"], 1, "2026-11-20T10:00:00Z"),  # due again at once
+            ]
+        )
+    ]
+
+    # The same day: twelve questions in the deck's topics, six drawn; the known card is not due, so it is left out.
+    _, again = start(api, player_event, play_id=PLAY_B)
+    drawn = {item["activityId"]: item["box"] for item in again["play"]["items"]}
+    assert known["activityId"] not in drawn
+    assert drawn.get(missed["activityId"], 1) == 1
+    _, reread = api.call(player_event, READ, path={"playId": PLAY_A})  # a finished play: the boxes now
+    assert {i["activityId"]: i["box"] for i in reread["play"]["items"][:2]} == {
+        known["activityId"]: 2,
+        missed["activityId"]: 1,
+    }
+
+
+def test_progress_lists_each_game_finished(api: RunsApi, player_event: dict) -> None:
+    _, before = api.call(player_event, "GET /api/me/progress")
+    assert before["games"] == []
+    start(api, player_event)
+    send(api, player_event, [ans("i-01"), ans("i-02")], finish=True)
+    _, after = api.call(player_event, "GET /api/me/progress")
+    assert after["games"] == [
+        {"gameId": "flashcards", "plays": 1, "bestScore": 2, "lastPlayedAt": "2026-11-20T10:00:00Z"}
+    ]
+
+
+FIXTURE = json.loads((Path(__file__).parents[3] / "contracts/fixtures/flashcards/boxes.json").read_text())
+
+
+@pytest.mark.parametrize("case", FIXTURE["cases"], ids=[c["name"] for c in FIXTURE["cases"]])
+def test_box_rules_follow_the_shared_fixture(case: dict[str, Any]) -> None:
+    now = datetime.fromisoformat(FIXTURE["now"])
+    item = {
+        "activityId": "ma-0001",
+        "status": case["status"],
+        "attempts": [{"n": n, "correct": right} for n, right in enumerate(case["attempts"], start=1)],
+    }
+    cards = {} if case["box"] is None else {"ma-0001": {"activityId": "ma-0001", "box": case["box"]}}
+    assert cards_view(card_updates([item], cards, now=now)) == [{"activityId": "ma-0001", **case["expect"]}]
+
+
+def test_box_rules_skip_an_unplayed_card_and_match_the_limits() -> None:
+    unplayed = FIXTURE["unplayed"]
+    item = {"activityId": "ma-0001", "status": unplayed["status"], "attempts": []}
+    assert card_updates([item], {"ma-0001": {"box": unplayed["box"]}}, now=datetime.fromisoformat(FIXTURE["now"])) == []
+    limits = json.loads((Path(__file__).parents[3] / "contracts/limits.json").read_text())
+    assert list(BOX_DAYS) == limits["games"]["flashcardBoxDays"]
+
+
+def test_cards_due_later_are_the_ones_dated_after_now() -> None:
+    now = datetime.fromisoformat("2026-11-21T10:00:00Z")
+    cards = [
+        {"activityId": "a", "dueAt": "2026-11-21T10:00:00Z"},  # due now
+        {"activityId": "b", "dueAt": "2026-11-21T10:00:01Z"},
+        {"activityId": "c", "dueAt": "2026-11-24T10:00:00Z"},
+        {"activityId": "d"},  # no date: due
+    ]
+    assert not_due(cards, now) == {"b", "c"}
+
+
 def test_a_sprint_writes_no_cards(api: RunsApi, player_event: dict) -> None:
     _, body = start(api, player_event, gameId="rocket-countdown", deckId="bonds")
     item = body["play"]["items"][0]
@@ -547,6 +630,19 @@ def test_choice_is_round_robin_over_topics_fixed_first_then_template_instances()
     topics = [u.topic_id for u in chosen[:4]]
     assert topics[0] != topics[1] and topics[2] != topics[3]  # alternating while both topics have units
     assert chosen == choose_for_play(units, ["t1", "t2"], ["NUMBER_SELECT"], 10, "00000000000000a1")
+
+
+def test_choice_draws_the_later_cards_only_to_fill_the_deck() -> None:
+    units = [unit("a1", "t1"), unit("a2", "t1"), unit("b1", "t2"), unit("b2", "t2")]
+    seed = "00000000000000a1"
+    assert choose_for_play(units, ["t1", "t2"], ["NUMBER_SELECT"], 4, seed, later=set()) == choose_for_play(
+        units, ["t1", "t2"], ["NUMBER_SELECT"], 4, seed
+    )
+    later = {"a1", "b2"}
+    chosen = [u.activity_id for u in choose_for_play(units, ["t1", "t2"], ["NUMBER_SELECT"], 3, seed, later=later)]
+    assert sorted(chosen[:2]) == ["a2", "b1"] and chosen[2] in {"a1", "b2"}  # due first, then one not due
+    every = choose_for_play(units, ["t1", "t2"], ["NUMBER_SELECT"], 6, seed, later={"a1", "a2", "b1", "b2"})
+    assert sorted(u.activity_id for u in every) == ["a1", "a2", "b1", "b2"]  # all known: the deck still fills
 
 
 def test_choice_keeps_to_the_decks_topics_and_the_games_types() -> None:

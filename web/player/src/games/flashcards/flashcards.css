@@ -1,0 +1,82 @@
+/* Mission Flashcards (MG3): the deck as a small stack of card backs, the "comes back later" note, the finish screen
+   with the three boxes (D5). Colours from the shell's tokens (shell.css, art/STYLE.md). */
+.flashcards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.flashcards-top {
+  text-align: center;
+}
+
+.flashcards-top h1 {
+  margin-bottom: 0.25rem;
+}
+
+.flashcards-deck,
+.flashcards-count {
+  margin: 0.25rem 0;
+  font-size: 1.25rem;
+}
+
+.flashcards-stack {
+  position: relative;
+  isolation: isolate; /* the backs behind the top card stay inside the stack */
+  width: 12rem;
+  height: 8rem;
+}
+
+.flashcards-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  border: 4px solid var(--plum);
+  background: linear-gradient(135deg, var(--night-blue), var(--violet));
+  box-shadow: 0 4px 10px rgb(0 0 0 / 35%);
+}
+
+.flashcards-back-1 {
+  transform: translate(0.5rem, 0.5rem) rotate(3deg);
+  z-index: -1;
+}
+
+.flashcards-back-2 {
+  transform: translate(1rem, 1rem) rotate(-3deg);
+  z-index: -2;
+}
+
+.flashcards-missed,
+.flashcards-end {
+  max-width: 34rem;
+  text-align: center;
+  font-size: 1.25rem;
+}
+
+.flashcards-saving {
+  font-size: 1.25rem;
+}
+
+.flashcards-boxes {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.flashcards-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  border: 3px solid var(--plum);
+  background: #fff;
+}
+
+.flashcards-when {
+  font-size: 1rem;
+}

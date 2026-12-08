@@ -28,7 +28,7 @@ not counted.
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -167,15 +167,23 @@ def play_summary(play: Mapping[str, Any]) -> dict[str, Any]:
     return summary
 
 
-def play_view(play: Mapping[str, Any], versions: Mapping[tuple[str, str], Mapping[str, Any]]) -> dict[str, Any]:
-    """R77's and R78's `play`: the summary and every item with its definition."""
+def play_view(
+    play: Mapping[str, Any],
+    versions: Mapping[tuple[str, str], Mapping[str, Any]],
+    boxes: Mapping[str, int] | None = None,
+) -> dict[str, Any]:
+    """R77's and R78's `play`: the summary and every item with its definition. Mission Flashcards passes `boxes` (the
+    card's box before this play, by activityId; a card never seen is in box 1), so each item says where it stands."""
     view = play_summary(play)
     items = play.get("items") if isinstance(play.get("items"), list) else []
-    view["items"] = [
-        item_entry(item, versions.get((str(item.get("activityId")), str(item.get("activityVersion")))))
-        for item in items
-        if isinstance(item, Mapping)
-    ]
+    view["items"] = []
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        entry = item_entry(item, versions.get((str(item.get("activityId")), str(item.get("activityVersion")))))
+        if boxes is not None:
+            entry["box"] = boxes.get(str(item.get("activityId")), 1)
+        view["items"].append(entry)
     return view
 
 
@@ -354,6 +362,33 @@ def game_update(game: Mapping[str, Any] | None, succeeded: int, *, now: str) -> 
         "values": values,
         "condition": condition,
     }
+
+
+def card_boxes(cards: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    """The box of each CARD item read, by activityId."""
+    return {
+        str(card.get("activityId")): int(plain(card.get("box")) or 1)
+        for card in cards
+        if isinstance(card.get("activityId"), str)
+    }
+
+
+def not_due(cards: Iterable[Mapping[str, Any]], now: datetime) -> set[str]:
+    """The activities whose card is not due yet (dueAt after now): a Flashcards deck draws them last (D5)."""
+    stamp = iso_z(now)
+    return {
+        str(card.get("activityId"))
+        for card in cards
+        if isinstance(card.get("activityId"), str) and isinstance(card.get("dueAt"), str) and card["dueAt"] > stamp
+    }
+
+
+def cards_view(forms: Sequence[tuple[str, Mapping[str, Any]]]) -> list[dict[str, Any]]:
+    """R79's `cards` at the finish of a Flashcards play: each card played, its new box and when it is next due."""
+    return [
+        {"activityId": form["values"][":activity"], "box": form["values"][":box"], "dueAt": form["values"][":due"]}
+        for _, form in forms
+    ]
 
 
 def card_updates(

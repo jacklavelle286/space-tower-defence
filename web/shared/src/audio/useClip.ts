@@ -21,6 +21,7 @@ export function useClip(player: ClipPlayer, ref: ClipRef | null): ClipControl | 
   const slotId = ref?.slotId ?? "";
   const variant = ref?.variant ?? "";
   const clipKey = ref?.clipKey ?? "";
+  const play = ref?.play === true; // a play's item (MG3): the request names the play
   const present = ref !== null;
   const state = useSyncExternalStore(player.subscribe, () => player.state({ runId, slotId, variant }));
   const [round, setRound] = useState(0);
@@ -32,19 +33,22 @@ export function useClip(player: ClipPlayer, ref: ClipRef | null): ClipControl | 
   useEffect(() => {
     if (fetchKey === "") return;
     let live = true;
-    void player.prefetch({ runId, slotId, variant, clipKey }).then((ok) => {
+    void player.prefetch({ runId, slotId, variant, clipKey, ...(play ? { play } : {}) }).then((ok) => {
       if (live) setFetched({ key: fetchKey, ok });
     });
     return () => {
       live = false;
     };
-  }, [player, fetchKey, runId, slotId, variant, clipKey]);
+  }, [player, fetchKey, runId, slotId, variant, clipKey, play]);
 
   // A Play that had to download the clip itself also makes it available.
   const availability: ClipAvailability =
     state === "playing" || state === "played" ? "ready" : fetched?.key === fetchKey ? (fetched.ok ? "ready" : "failed") : "checking";
 
-  const press = useCallback(() => player.press({ runId, slotId, variant, clipKey }), [player, runId, slotId, variant, clipKey]);
+  const press = useCallback(
+    () => player.press({ runId, slotId, variant, clipKey, ...(play ? { play } : {}) }),
+    [player, runId, slotId, variant, clipKey, play],
+  );
   const retry = useCallback(() => setRound((r) => r + 1), []);
   return present ? { state, availability, press, retry } : null;
 }

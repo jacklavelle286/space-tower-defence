@@ -1,11 +1,13 @@
 import type { ApiClient, ApiResult, Me, OpsBatchBody, OpsResponse, Planets, ProfileInput, ProfilePatch, Progress, RunList } from "@scd/shared";
 import type { SpeechRequest, SpeechResponse } from "@scd/shared/audio";
+import type { PlayAnswersBody, StartPlayBody } from "../games/types";
 import type { CreateRunBody, SessionBody } from "../run/types";
 import type { SyncTransport } from "../sync/queue";
 
 /**
- * The player routes the app uses (G R1, R3, R6, R8-R11, R13-R15). Every call goes through the ownerSub-checking
- * client. Run bodies come back unparsed (`unknown`): the run screen checks their shape (run/types.ts).
+ * The player routes the app uses (G R1, R3, R6, R8-R11, R13-R15; R77-R79 for the games, MG3). Every call goes through
+ * the ownerSub-checking client. Run and play bodies come back unparsed (`unknown`): the screens check their shape
+ * (run/types.ts, games/types.ts).
  */
 export type ResetType = "CAMPAIGN_PROGRESS" | "LEARNING_HISTORY" | "WHOLE_PROFILE";
 
@@ -29,6 +31,12 @@ export interface PlayerApi extends SyncTransport {
   putSession(body: SessionBody): Promise<ApiResult<unknown>>;
   deleteSession(body: { sessionId: string; generation: number }): Promise<ApiResult<unknown>>;
   postSpeech(request: SpeechRequest): Promise<ApiResult<SpeechResponse>>;
+  /** R77: start a play of a game's deck (or replay the same playId), claiming the lease. */
+  startPlay(body: StartPlayBody): Promise<ApiResult<unknown>>;
+  /** R78: a play as stored. */
+  getPlay(playId: string): Promise<ApiResult<unknown>>;
+  /** R79: a batch of answers, judged again by the server; `finish` closes the play. */
+  postPlayAnswers(playId: string, body: PlayAnswersBody): Promise<ApiResult<unknown>>;
 }
 
 export function createPlayerApi(client: ApiClient): PlayerApi {
@@ -51,6 +59,15 @@ export function createPlayerApi(client: ApiClient): PlayerApi {
     deleteSession: (body) => client.request<unknown>("DELETE", "/session", body),
     // Identifiers only (AC-20): never text, SSML, voice or engine.
     postSpeech: (request) =>
-      client.request<SpeechResponse>("POST", "/speech", { runId: request.runId, slotId: request.slotId, variant: request.variant }),
+      client.request<SpeechResponse>(
+        "POST",
+        "/speech",
+        request.play === true
+          ? { playId: request.runId, itemId: request.slotId, variant: request.variant }
+          : { runId: request.runId, slotId: request.slotId, variant: request.variant },
+      ),
+    startPlay: (body) => client.request<unknown>("POST", "/plays", body),
+    getPlay: (playId) => client.request<unknown>("GET", `/plays/${encodeURIComponent(playId)}`),
+    postPlayAnswers: (playId, body) => client.request<unknown>("POST", `/plays/${encodeURIComponent(playId)}/answers`, body),
   };
 }

@@ -147,6 +147,10 @@ export const COPY = {
     notYet: "Not yet",
     back: "Home",
     failed: "We couldn't load your progress. Please check the internet and try again.",
+    // MG3 [PROPOSAL]: a card per game played, and how the games feed the subject cards.
+    gamesHeading: "Games",
+    gamePlays: (n: number) => `Played ${n} ${n === 1 ? "time" : "times"}`,
+    gamesFeedTopics: "Every question you answer in a game counts on the subject cards above too.",
   },
   games: {
     // D4 P5 Saved games [PROPOSAL] copy
@@ -167,6 +171,50 @@ export const COPY = {
     more: "Show more",
     back: "Home",
     failed: "We couldn't load your games. Please check the internet and try again.",
+  },
+  // Stage MG, MG3 [PROPOSAL]: the games beside the maps (Home's row, the game screens). Names as in the portal.
+  playGames: {
+    heading: "Games",
+    names: {
+      flashcards: "Mission Flashcards",
+      "alien-match": "Alien Match",
+      "rocket-countdown": "Rocket Countdown",
+      "word-lab": "Word Lab",
+    } as Record<string, string>,
+    blurbs: {
+      flashcards: "Answer the cards. The ones you miss come back.",
+      "alien-match": "Find the pairs.",
+      "rocket-countdown": "Fuel the rocket before it launches.",
+      "word-lab": "Build and fix words.",
+    } as Record<string, string>,
+    best: (n: number) => `Best: ${n} right`,
+    notPlayed: "Not played yet",
+    play: "Play",
+    playGame: (game: string) => `Play ${game}`,
+    chooseDeck: (game: string) => `${game}: choose a deck`,
+    back: "Back",
+    loading: "Getting your cards…",
+    comingLater: "This game is coming soon.",
+    noDeck: "This deck isn't here any more. Please choose another.",
+    failed: "We couldn't start this game. Please check the internet and try again.",
+    tryAgain: "Try again",
+    home: "Home",
+  },
+  flashcards: {
+    cardOf: (n: number, total: number) => `Card ${n} of ${total}`,
+    missed: "Not quite. This card will come back later in the deck.",
+    nextCard: "Next card",
+    saving: "Saving…",
+    finished: "Deck finished!",
+    right: (n: number) => `You got ${n} ${n === 1 ? "card" : "cards"} right.`,
+    boxesHeading: "Your card boxes",
+    // D5: where the cards of this deck went, box by box, with when each box comes back.
+    box: (box: number) => `Box ${box}`,
+    boxWhen: (days: number) => (days === 0 ? "Practise these next time" : days === 1 ? "Back tomorrow" : `Back in ${days} days`),
+    cards: (n: number) => `${n} ${n === 1 ? "card" : "cards"}`,
+    playAgain: "Play again",
+    saveFailed: "We couldn't save the end of the deck. Please check the internet and try again.",
+    homeAnyway: "Home without saving",
   },
   signOut: {
     // J9 / E.7.4 [CONFIRMED] warning; online-only variant per F §7 (no local database yet, Phase 57) [PROPOSAL]

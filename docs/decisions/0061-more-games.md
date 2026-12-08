@@ -34,7 +34,10 @@ Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
    code.
 8. **Young players** (D4): no fail state; Rocket Countdown always launches and the timer only decides how high;
    Years 1-2 get a longer countdown. **Flashcards** (D5): three boxes per child per question, due again in 0, 1 and
-   3 days.
+   3 days. *MG3:* a missed card says it will come back and goes to the back of the deck (its next
+   try is attempt 2 or 3 of the same item), rather than the panel's try-again at once; a deck draws the cards due or
+   new first; Save and exit ends the deck (cards not answered keep their box); games start at the child's own year
+   (Easy) [ASSUMPTION until the MG3 gate].
 9. **Word Lab** (D6): spelling first with existing types (MG6); a new PUNCTUATE type in its own phase (MG7).
 10. Badges across games later (D9); the schools platform gets a port later, never a merge (D10).
 11. Routes R77-R82 are reserved in the scope (§3.8), not in `contracts/routes.json`, which must match the deployed

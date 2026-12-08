@@ -538,6 +538,54 @@ body {
   }
 }
 
+/* Home's games row (Stage MG, MG3): one card per game that is on, under the maps. */
+.game-row {
+  margin-top: 20px;
+}
+
+.game-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 3px solid var(--plum);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.game-card h3,
+.game-card p {
+  margin: 0;
+}
+
+.game-blurb,
+.game-best {
+  font-size: 18px;
+}
+
+.deck-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-games {
+  list-style: none;
+  padding: 0;
+}
+
 /* P12 My progress (Phase 43). */
 .progress-subjects {
   display: grid;

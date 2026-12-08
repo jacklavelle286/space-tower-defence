@@ -1,0 +1,16 @@
+{
+  "description": "Mission Flashcards' three boxes (scope-more-games.md D5 and section 4; MG3). One card per case: the box it was in before the play (null: never seen, so box 1), its tries in this play (true = right) and the item's status at the finish, then where it goes. Right at the first try moves it up a box (at most box 3); anything else puts it back in box 1. It is next due after its box's days (limits.json games.flashcardBoxDays: box 1 at once, box 2 after 1 day, box 3 after 3 days), from the finish. Written from the plan, not from an implementation.",
+  "sources": ["docs/plan/scope-more-games.md D5", "docs/plan/scope-more-games.md section 4", "contracts/limits.json games.flashcardBoxDays"],
+  "now": "2026-11-20T10:00:00Z",
+  "cases": [
+    { "name": "a new card right at the first try goes to box 2, due tomorrow", "box": null, "attempts": [true], "status": "SUCCEEDED", "expect": { "box": 2, "dueAt": "2026-11-21T10:00:00Z" } },
+    { "name": "box 1 right at the first try goes to box 2", "box": 1, "attempts": [true], "status": "SUCCEEDED", "expect": { "box": 2, "dueAt": "2026-11-21T10:00:00Z" } },
+    { "name": "box 2 right at the first try goes to box 3, due in 3 days", "box": 2, "attempts": [true], "status": "SUCCEEDED", "expect": { "box": 3, "dueAt": "2026-11-23T10:00:00Z" } },
+    { "name": "box 3 right at the first try stays in box 3", "box": 3, "attempts": [true], "status": "SUCCEEDED", "expect": { "box": 3, "dueAt": "2026-11-23T10:00:00Z" } },
+    { "name": "missed, then right when it came back: box 1, due at once", "box": 2, "attempts": [false, true], "status": "SUCCEEDED", "expect": { "box": 1, "dueAt": "2026-11-20T10:00:00Z" } },
+    { "name": "missed three times: box 1", "box": 3, "attempts": [false, false, false], "status": "FAILED", "expect": { "box": 1, "dueAt": "2026-11-20T10:00:00Z" } },
+    { "name": "missed once and the deck finished before it came back: box 1", "box": 3, "attempts": [false], "status": "FAILED", "expect": { "box": 1, "dueAt": "2026-11-20T10:00:00Z" } },
+    { "name": "a new card missed: box 1", "box": null, "attempts": [false, false, false], "status": "FAILED", "expect": { "box": 1, "dueAt": "2026-11-20T10:00:00Z" } }
+  ],
+  "unplayed": { "name": "a card never answered in the play keeps its box (no CARD write)", "box": 2, "attempts": [], "status": "UNRESOLVED" }
+}

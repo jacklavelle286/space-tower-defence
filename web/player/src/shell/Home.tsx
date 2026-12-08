@@ -2,6 +2,8 @@ import { bandName, type Difficulty, type Me, type Planets, escapeOrTrap, ReturnF
 import { useEffect, useRef, useState } from "react";
 import { COPY } from "../copy/en-GB";
 import type { PlayerApi } from "../api/playerApi";
+import { GameRow } from "../games/GameRow";
+import type { GamesRegistry } from "../games/registry";
 import type { CreateOutcome } from "../run/newGame";
 import type { SyncQueue } from "../sync/queue";
 import { SyncChip } from "../sync/SyncChip";
@@ -103,7 +105,8 @@ function problemLine(outcome: CreateOutcome): string {
  * P4 Home (D4): avatar and name, the sync chip, the Continue card, the maps (Gate M, LD23; owner 2026-11-20: "just have
  * a list of maps - really simple") from `GET /api/planets` (a map is a planet underneath, ADR-0043), and Sign out. Each
  * map card has a drawing of the map, its name, Play (its 50-wave adventure) and its challenges as small buttons.
- * Continue opens the saved run; Play or a challenge creates one (R8) and opens it.
+ * Continue opens the saved run; Play or a challenge creates one (R8) and opens it. Under the maps, the games row
+ * (Stage MG, MG3): each game that is on, with Play and the child's best.
  */
 export function Home({
   me,
@@ -117,10 +120,11 @@ export function Home({
   onSettings,
   onNewGame,
   onSchoolYear,
+  games,
   practice = false,
 }: {
   me: Me;
-  api: Pick<PlayerApi, "getPlanets">;
+  api: Pick<PlayerApi, "getPlanets"> & Partial<Pick<PlayerApi, "getProgress">>;
   queue: SyncQueue;
   onSignOut: () => void;
   onSignInAgain: () => void;
@@ -135,6 +139,8 @@ export function Home({
   onNewGame: (choice: GameChoice, options: { runId?: string; takeover?: boolean }) => Promise<CreateOutcome>;
   /** YG1: saves the school year (R4); true when saved. Without it Home shows the year but cannot change it. */
   onSchoolYear?: (year: number) => Promise<boolean>;
+  /** MG3: the games row under the maps (the live registry) and opening a deck. Without it Home shows no games. */
+  games?: { load: () => Promise<GamesRegistry | null>; onPlay: (gameId: string, deckId: string) => void };
   practice?: boolean;
 }) {
   const online = useOnline();
@@ -301,6 +307,10 @@ export function Home({
             })}
           </ul>
         </section>
+      ) : null}
+
+      {games !== undefined && api.getProgress !== undefined ? (
+        <GameRow schoolYear={me.schoolYear} loadGames={games.load} getProgress={api.getProgress} onPlay={games.onPlay} disabled={!online || busy} />
       ) : null}
 
       <section className="home-actions">

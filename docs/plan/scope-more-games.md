@@ -99,7 +99,9 @@ CARD  U#<sub> / CARD#<activityId>          Flashcards only: box 1-3 and when it 
   transaction of the batch that resolves it, so answers count even when a play is left unfinished, as a run's slot
   counts when it resolves. *(MG1, 2026-12-08: the earlier draft counted at finish.)*
 - **Finish:** in one transaction, items tried but not resolved fail (and count), the PLAY item closes, and GAME (plays,
-  best score) and, for Flashcards, CARD are written.
+  best score) and, for Flashcards, CARD are written. *(MG3, 2026-12-08: a Flashcards finish answers with `cards`, each card's new
+  box and when it is due; R77 and R78 give each Flashcards item its card's `box`; a Flashcards start draws the cards
+  that are due or new first and the others only to fill the deck.)*
 - The SESSION lease covers plays too: one device at a time per account, whichever game. A play holds it with its
   `playId` in the lease's `runId` (information only), so the existing renew (R13) works unchanged.
 - Resets (Settings): learning history also deletes CARD items; the whole profile also PLAY, GAME and CARD.
@@ -165,7 +167,7 @@ nothing else takes them. **[PROPOSAL until the MG1 and MG2 gates]** R77–R79 an
 | R78 | `GET /api/plays/{playId}` | player-api, player | The play as stored: its questions, the answers recorded so far, its status (for a reload part-way) | MG1 |
 | R79 | `POST /api/plays/{playId}/answers` | player-api, player | `play-answers.schema.json`: up to 20 answers; `finish: true` closes the play and adds to `SUM#`, GAME and CARD in one transaction | MG1 |
 | R15 | `POST /api/speech` (exists) | tts, player | Gains the form `{playId, itemId, variant}` beside `{runId, slotId, variant}` | MG1 |
-| R2 | `GET /api/me/progress` (exists) | player-api, player | Gains `games`: per game, bests and last played | MG3 |
+| R2 | `GET /api/me/progress` (exists) | player-api, player | Gains `games`: per game finished, `{gameId, plays, bestScore, lastPlayedAt}` (built in MG3) | MG3 |
 | R5 | `POST /api/me/resets` (exists) | player-api, player | Also deletes PLAY, GAME and CARD items | MG1 |
 | R80 | `GET /api/admin/games` | admin-api, operator | The live registry and the draft; also the rules from code, the bank's counts per topic, year and type, the approved pictures of the games' kinds and Make it for me's entry per game | MG2 |
 | R81 | `PUT /api/admin/games` | admin-api, operator | Save the draft registry: `{games, revision}` (`games.schema.json`'s list; the revision read, 0 for none); 256 KiB body (`bodyMaxBytes.adminGames`) | MG2 |

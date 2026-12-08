@@ -124,14 +124,14 @@ describe("Shell", () => {
       }) as unknown as typeof fetch;
       renderShell("/home", { config: CONFIG, auth: fakeAuth(current), fetchImpl, reload, localPractice: false });
       await screen.findByRole("heading", { name: "Hi, Ace!" });
-      await waitFor(() => expect(calls).toBe(2));
+      await waitFor(() => expect(calls).toBe(3)); // the profile, the maps and (MG3) the games pointer
 
       current.sub = B; // child B signs in in another tab: the shared token storage now holds B's token
       act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "CognitoIdentityServiceProvider.x.LastAuthUser" })));
       expect(await screen.findByText("A different player signed in on this computer.")).toBeTruthy();
       await act(() => vi.advanceTimersByTimeAsync(2000));
       expect(reload).toHaveBeenCalledOnce();
-      expect(calls).toBe(2);
+      expect(calls).toBe(3);
     } finally {
       vi.useRealTimers();
     }

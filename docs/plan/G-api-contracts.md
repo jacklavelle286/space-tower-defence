@@ -182,7 +182,7 @@ duplicate detection. **[PROPOSAL]** ([spine S7.1](00-spine.md#s71-envelope-and-p
 |---|---|
 | Request | No body. |
 | Success | `200` |
-| Response | `summaries[]` of `{subject, topicId, completed, succeeded, failed, lastResolvedAt}`, plus `planets` and `badges` as in R1. Topic display names are resolved by the client (topic registry owned by [C](C-game-and-learning-design.md)). |
+| Response | `summaries[]` of `{subject, topicId, completed, succeeded, failed, lastResolvedAt}`, `games[]` of `{gameId, plays, bestScore, lastPlayedAt}` (one per game finished; added in MG3, [scope-more-games §3.8](scope-more-games.md#38-routes-planned-reserved-in-this-document-only)), plus `planets` and `badges` as in R1. Topic display names are resolved by the client (topic registry owned by [C](C-game-and-learning-design.md)). |
 | Errors | `404 PROFILE_NOT_FOUND`, `500 INTERNAL`. |
 | Idempotency | Safe read (access pattern G6). |
 | Notes | Summaries hold counts only — no answers, attempt numbers or age band ([sources/09-learning-design.md](sources/09-learning-design.md)). Bounded by the number of topics, so not paginated. `badges` holds campaign, progress and challenge badges only; v1 has no learning-outcome badges ([C §C12](C-game-and-learning-design.md#c12-badges)). |

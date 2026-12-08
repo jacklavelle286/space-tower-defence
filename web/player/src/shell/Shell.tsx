@@ -2,11 +2,13 @@ import { type ApiClient, createApiClient, type Me, type ProfileInput, escapeOrTr
 import { Spinner } from "@scd/shared/spinner";
 import { ClipPlayer, htmlAudioOutput, idbClipStore, localDbName, memoryClipStore, openLocalDb } from "@scd/shared/audio";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { createPlayerApi, type PlayerApi, type ResetType } from "../api/playerApi";
 import { startIdentityGuard, type IdentityGuard, type LostReason } from "../auth/identityGuard";
 import { COPY } from "../copy/en-GB";
 import { loadCurrent, loadGameDataVersions } from "../game/gameData";
+import { GameScreen, type GameServices } from "../games/GameScreen";
+import { loadGames } from "../games/registry";
 import { AckTracker } from "../run/ackTracker";
 import { browserSessionId, deviceLabel, PlayLease } from "../run/lease";
 import { createRun } from "../run/newGame";
@@ -238,6 +240,16 @@ export function Shell({ services }: { services: Services }) {
     [navigate],
   );
 
+  // MG3: the game registry is read with the page's fetch (the development backend serves a made-up one).
+  const games = useMemo(() => {
+    const fetchImpl = services.fetchImpl;
+    const load = () => loadGames(fetchImpl === undefined ? undefined : (input, init) => fetchImpl(input, init));
+    return { load, onPlay: (gameId: string, deckId: string) => navigate(`/game/${encodeURIComponent(gameId)}/${encodeURIComponent(deckId)}`) };
+  }, [services.fetchImpl, navigate]);
+
+  /** Back to Home from a game (the game screen releases the lease as it closes). */
+  const leaveGame = useCallback(() => navigate("/home"), [navigate]);
+
   const practice = services.localPractice && LocalSlice ? (
     <Route
       path="/play/local"
@@ -312,6 +324,7 @@ export function Shell({ services }: { services: Services }) {
                     onSettings={() => navigate("/settings")}
                     onNewGame={newGame}
                     onSchoolYear={saveSchoolYear}
+                    games={games}
                     practice={services.localPractice}
                   />
                 ) : (
@@ -349,6 +362,16 @@ export function Shell({ services }: { services: Services }) {
                     onEnd={(runId) => navigate(`/play/${runId}?end=1`)}
                     onBack={() => navigate("/home")}
                   />
+                ) : (
+                  <Navigate to="/setup" replace />
+                )
+              }
+            />
+            <Route
+              path="/game/:gameId/:deckId"
+              element={
+                me ? (
+                  <GameRoute session={s} loadGames={games.load} onHome={leaveGame} onSignIn={() => signIn("sign-in")} />
                 ) : (
                   <Navigate to="/setup" replace />
                 )
@@ -411,6 +434,26 @@ function RunRoute({
       <RunScreen services={services} />
     </Suspense>
   );
+}
+
+/** A game's screen (MG3), bound to this page's account (its queue, lease and audio). */
+function GameRoute({
+  session,
+  loadGames: load,
+  onHome,
+  onSignIn,
+}: {
+  session: PlayerSession;
+  loadGames: GameServices["loadGames"];
+  onHome: () => void;
+  onSignIn: () => void;
+}) {
+  const { gameId = "", deckId = "" } = useParams();
+  const services = useMemo<GameServices>(
+    () => ({ api: session.api, queue: session.queue, lease: session.lease, clips: session.clips, loadGames: load, onHome, onSignIn }),
+    [session, load, onHome, onSignIn],
+  );
+  return <GameScreen key={`${gameId}/${deckId}`} gameId={gameId} deckId={deckId} services={services} />;
 }
 
 /** A screen that is loading: the spinner and the words, as the first screen shows them. */

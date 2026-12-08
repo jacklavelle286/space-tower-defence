@@ -6,13 +6,15 @@
 //   localStorage under a key shaped like the real library's, so two tabs with different names exercise the real
 //   cross-tab "one page load = one account" path.
 // - Fake API: GET /api/me, PUT and PATCH /api/me/profile, GET /api/planets, and the run routes (create, read, pack, ops,
-//   session, speech) through FakeRunServer, in localStorage per fake account. The date of birth is used to work out
-//   the age and then thrown away, as the real server keeps it private. The speech clip is a short made-up tone.
+//   session, speech), the play routes and My progress (MG3; with a made-up game registry) through FakeRunServer, in
+//   localStorage per fake account. The date of birth is used to work out the age and then thrown away, as the real
+//   server keeps it private. The speech clip is a short made-up tone.
 import { LIMITS, unsignedToken, type Me } from "@scd/shared";
 import type { AuthPort } from "../auth/types";
 import type { PlayerConfig } from "../config";
 import { loadGameData } from "../game/gameData";
 import type { Services } from "../shell/services";
+import { DEV_REGISTRY } from "./fakePlays";
 import { DEV_ACTIVITIES, FakeRunServer, PHASE38_ACTIVITIES, type FakeClip, type FakeServerState } from "./fakeRunServer";
 
 const PREFIX = "CognitoIdentityServiceProvider.scd-dev-client.";
@@ -162,6 +164,9 @@ function devFetch(): typeof fetch {
   const real = window.fetch.bind(window);
   return async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, window.location.origin);
+    // MG3: a made-up game registry (the publisher writes the real one; the repository has none).
+    if (url.pathname === "/game-data/games/current.json") return json(200, { gamesVersion: DEV_REGISTRY.version });
+    if (url.pathname === `/game-data/games/${DEV_REGISTRY.version}.json`) return json(200, DEV_REGISTRY);
     if (!url.pathname.startsWith("/api/")) return real(input, init);
     await new Promise((r) => setTimeout(r, 150)); // a little latency, so "Saving…" is visible
     const auth = new Headers(init?.headers).get("Authorization") ?? "";
@@ -219,7 +224,7 @@ function devFetch(): typeof fetch {
         ],
       });
     }
-    if (/^\/api\/(runs|session|speech)/.test(url.pathname)) {
+    if (/^\/api\/(runs|session|speech|plays|me\/progress)/.test(url.pathname)) {
       const server = await runServer(payload.sub);
       const body = (init?.body ? JSON.parse(String(init.body)) : {}) as Record<string, unknown>;
       const parts = url.pathname.split("/"); // ["", "api", "runs", runId, "pack" | "ops"]
@@ -232,6 +237,10 @@ function devFetch(): typeof fetch {
       else if (route === `GET /api/runs/${runId}`) reply = await server.getRun(runId);
       else if (route === `GET /api/runs/${runId}/pack`) reply = await server.getPack(runId);
       else if (route === `POST /api/runs/${runId}/ops`) reply = await server.ops(runId, body as never);
+      else if (route === "POST /api/plays") reply = await server.startPlay(body);
+      else if (route === `GET /api/plays/${runId}`) reply = await server.getPlay(runId);
+      else if (route === `POST /api/plays/${runId}/answers`) reply = await server.playAnswers(runId, body as never);
+      else if (route === "GET /api/me/progress") reply = await server.progress();
       if (reply) return reply.status === 204 ? new Response(null, { status: 204 }) : json(reply.status, reply.body);
     }
     return json(404, { error: { code: "NOT_FOUND", message: "Not in the development backend" } });

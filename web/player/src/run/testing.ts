@@ -46,6 +46,9 @@ export function apiFor(server: FakeRunServer): PlayerApi {
     deleteSession: async (body) => reply(await server.release({ ...body })),
     sendOps: async (runId, body) => reply(await server.ops(runId, body as never)) as never,
     postSpeech: async () => ({ kind: "error", status: 500, code: "INTERNAL", body: null }),
+    startPlay: async (body) => reply(await server.startPlay({ ...body })),
+    getPlay: async (playId) => reply(await server.getPlay(playId)),
+    postPlayAnswers: async (playId, body) => reply(await server.playAnswers(playId, { ...body, answers: body.answers.map((a) => ({ ...a })) })),
   };
 }
 

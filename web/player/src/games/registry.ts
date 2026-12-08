@@ -1,0 +1,94 @@
+// The game registry as the player reads it (scope-more-games.md §3.1; MG2 publishes it, MG3 reads it): its own pointer
+// /game-data/games/current.json names the version, then /game-data/games/<version>.json. No pointer (nothing published
+// yet) means no games: Home shows no game row. Everything fetched is untrusted until parsed here.
+import { LIMITS } from "@scd/shared";
+
+export type GameId = (typeof LIMITS.games.gameIds)[number];
+
+export interface RegistryDeck {
+  readonly deckId: string;
+  readonly title: string;
+  readonly schoolYears: readonly number[];
+  readonly topics: readonly string[];
+  readonly mode?: string;
+}
+
+export interface RegistryGame {
+  readonly gameId: GameId;
+  readonly enabled: boolean;
+  readonly decks: readonly RegistryDeck[];
+  readonly options: Readonly<Record<string, number | string>>;
+}
+
+export interface GamesRegistry {
+  readonly version: string;
+  readonly games: readonly RegistryGame[];
+}
+
+const VERSION = /^g[0-9]{1,6}$/u;
+const DECK_ID = /^[a-z0-9-]{1,40}$/u;
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function bad(what: string): never {
+  throw new Error(`games registry: ${what}`);
+}
+
+/** The registry document, checked for what the player reads. A game this player does not know is left out. */
+export function parseRegistry(body: unknown, version: string): GamesRegistry {
+  if (!isObject(body) || body.kind !== "games" || body.version !== version || !Array.isArray(body.games)) bad("not a registry");
+  const known: readonly string[] = LIMITS.games.gameIds;
+  const games: RegistryGame[] = [];
+  for (const raw of body.games as unknown[]) {
+    if (!isObject(raw) || typeof raw.gameId !== "string" || typeof raw.enabled !== "boolean" || !Array.isArray(raw.decks)) bad("a game");
+    if (!known.includes(raw.gameId)) continue;
+    const decks = (raw.decks as unknown[]).map((d): RegistryDeck => {
+      if (!isObject(d) || typeof d.deckId !== "string" || !DECK_ID.test(d.deckId) || typeof d.title !== "string") bad("a deck");
+      if (!Array.isArray(d.schoolYears) || !d.schoolYears.every((y) => Number.isInteger(y))) bad("a deck's years");
+      if (!Array.isArray(d.topics) || !d.topics.every((t) => typeof t === "string")) bad("a deck's topics");
+      return {
+        deckId: d.deckId,
+        title: d.title,
+        schoolYears: d.schoolYears as number[],
+        topics: d.topics as string[],
+        ...(typeof d.mode === "string" ? { mode: d.mode } : {}),
+      };
+    });
+    games.push({ gameId: raw.gameId as GameId, enabled: raw.enabled, decks, options: isObject(raw.options) ? (raw.options as Record<string, number>) : {} });
+  }
+  return { version, games };
+}
+
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+/** The live registry, or null when none is published yet (no pointer). Throws when it cannot be read. */
+export async function loadGames(fetchImpl: Fetch = (input, init) => fetch(input, init)): Promise<GamesRegistry | null> {
+  const pointer = await fetchImpl("/game-data/games/current.json", { cache: "no-cache" });
+  if (pointer.status === 404 || pointer.status === 403) return null; // S3 answers 403 for a missing key without ListBucket
+  if (!pointer.ok) throw new Error(`games pointer: HTTP ${pointer.status}`);
+  const named: unknown = await pointer.json();
+  const version = isObject(named) ? named.gamesVersion : undefined;
+  if (typeof version !== "string" || !VERSION.test(version)) bad("the pointer");
+  const document = await fetchImpl(`/game-data/games/${version}.json`);
+  if (!document.ok) throw new Error(`games ${version}: HTTP ${document.status}`);
+  return parseRegistry(await document.json(), version);
+}
+
+export interface HomeGame {
+  readonly gameId: GameId;
+  readonly decks: readonly RegistryDeck[];
+}
+
+/** The games Home offers: turned on, with their decks for the child's school year (a game with none is left out). */
+export function homeGames(registry: GamesRegistry | null, schoolYear: number | null | undefined): HomeGame[] {
+  if (registry === null || schoolYear === null || schoolYear === undefined) return [];
+  return registry.games
+    .filter((game) => game.enabled)
+    .map((game) => ({ gameId: game.gameId, decks: game.decks.filter((deck) => deck.schoolYears.includes(schoolYear)) }))
+    .filter((game) => game.decks.length > 0);
+}
+
+/** A deck of a game in the registry, or null (no such deck, or the game is off). */
+export function findDeck(registry: GamesRegistry | null, gameId: string, deckId: string): RegistryDeck | null {
+  const game = registry?.games.find((g) => g.gameId === gameId && g.enabled);
+  return game?.decks.find((d) => d.deckId === deckId) ?? null;
+}

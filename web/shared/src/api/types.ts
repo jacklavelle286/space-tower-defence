@@ -74,9 +74,19 @@ export interface TopicSummary {
   lastResolvedAt: string;
 }
 
+/** One game of R2 (MG3): the plays finished, the best score (questions right in one play) and when last played. */
+export interface GameSummary {
+  gameId: string;
+  plays: number;
+  bestScore: number;
+  lastPlayedAt: string;
+}
+
 /** R2 `GET /api/me/progress`. */
 export interface Progress {
   summaries: TopicSummary[];
+  /** MG3: one entry per game finished; absent from a server before MG3. */
+  games?: GameSummary[];
   planets: Record<string, { bestCompletedWave?: number }>;
   badges: Record<string, string>;
 }

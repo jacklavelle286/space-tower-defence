@@ -5,6 +5,8 @@
 // "Stars" are activities got right; "still practising" are the ones that ran out of tries (no penalty, C26).
 // The badge shelf (Phase 52, C12): every v1 badge, earned ones in colour, the rest as outlines with their rule in words
 // ("Clear wave 10"); never a count of what is missing, never a comparison.
+// MG3: a card per game played (R2 `games`: plays and best), and a line that every game's questions count on the subject
+// cards too (a play adds to the same SUM# counters a run does).
 import { topicById, type Planets, type Progress, type TopicSummary } from "@scd/shared";
 import { useEffect, useState } from "react";
 import type { PlayerApi } from "../api/playerApi";
@@ -78,6 +80,7 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
   const summaries = progress?.summaries ?? [];
   const bests = Object.entries(progress?.planets ?? {}).filter(([, p]) => (p.bestCompletedWave ?? 0) > 0);
   const badges = Object.keys(progress?.badges ?? {});
+  const games = progress?.games ?? [];
   return (
     <main className="screen progress">
       <header className="games-top">
@@ -126,6 +129,22 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
               </article>
             );
           })}
+        </section>
+      ) : null}
+      {games.length > 0 ? (
+        <section aria-labelledby="progress-games">
+          <h2 id="progress-games">{COPY.progress.gamesHeading}</h2>
+          <p>{COPY.progress.gamesFeedTopics}</p>
+          <ul className="progress-subjects progress-games">
+            {games.map((game) => (
+              <li key={game.gameId} className="panel progress-card">
+                <h3 className="progress-subject">{COPY.playGames.names[game.gameId] ?? game.gameId}</h3>
+                <p>
+                  {COPY.progress.gamePlays(game.plays)} · {COPY.playGames.best(game.bestScore)}
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
       {bests.length > 0 ? (

@@ -10,13 +10,15 @@ the game can show, N questions, seeded. Pure, so a test pins a seed and checks t
   topics mixes them. Inside a topic the FIXED activities come first, each once, in a seeded order; then the topic's
   templates in turn, each giving up to its `domainSize` different instances (Rocket Countdown cannot run out of
   times tables).
+- Mission Flashcards passes `later`, the cards not due yet (CARD items, D5): the deck draws the cards that are due or
+  new first, and the others only to fill it.
 - Planning (`plan_items`) is the run's: each template instance drawn and stored, option and tile order fixed, clips
   copied, all with the play's seed and the item's ID as the label.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -61,15 +63,36 @@ class _Topic:
 
 
 def choose_for_play(
-    units: Sequence[Unit], topics: Sequence[str], types: Sequence[str], wanted: int, seed: str
+    units: Sequence[Unit],
+    topics: Sequence[str],
+    types: Sequence[str],
+    wanted: int,
+    seed: str,
+    later: Collection[str] = frozenset(),
 ) -> list[Unit]:
-    """Up to `wanted` units (a template may repeat: each repeat is another instance), round-robin over the topics."""
+    """Up to `wanted` units (a template may repeat: each repeat is another instance), round-robin over the topics.
+    `later` names activities to draw only when the others run out (Mission Flashcards: cards not due yet, D5), so a
+    deck still fills when the child knows every card. With `later` empty the draw is the one-pass draw."""
     allowed_topics, allowed_types = set(topics), set(types)
+    pool = [
+        unit
+        for unit in units
+        if unit.instance == 0 and unit.topic_id in allowed_topics and unit.interaction_type in allowed_types
+    ]
+    chosen = _round_robin([u for u in pool if u.activity_id not in later], wanted, seed, "")
+    if len(chosen) < wanted:
+        chosen += _round_robin([u for u in pool if u.activity_id in later], wanted - len(chosen), seed, "later:")
+    return chosen
+
+
+def _round_robin(units: Sequence[Unit], wanted: int, seed: str, label: str) -> list[Unit]:
     by_topic: dict[str, list[Unit]] = {}
     for unit in units:
-        if unit.instance == 0 and unit.topic_id in allowed_topics and unit.interaction_type in allowed_types:
-            by_topic.setdefault(unit.topic_id, []).append(unit)
-    queues = [_Topic(by_topic[topic], seed, topic) for topic in shuffle(sorted(by_topic), seed, "play-topics")]
+        by_topic.setdefault(unit.topic_id, []).append(unit)
+    queues = [
+        _Topic(by_topic[topic], seed, f"{label}{topic}")
+        for topic in shuffle(sorted(by_topic), seed, f"{label}play-topics")
+    ]
     chosen: list[Unit] = []
     while len(chosen) < wanted and queues:
         for queue in list(queues):

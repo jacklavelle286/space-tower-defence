@@ -58,13 +58,18 @@ from shared.games import find_deck
 from shared.log import ApiLogger
 from shared.ops import ENDLESS_ENVELOPE, OPS_ENVELOPE, OPS_MAX_BYTES, OpsBatch, accepted_answers, check_envelope
 from shared.plays import (
+    CARD_PREFIX,
     FLASHCARDS,
+    GAME_PREFIX,
     apply_answers,
+    card_boxes,
     card_sk,
     card_updates,
+    cards_view,
     game_sk,
     game_update,
     new_play_item,
+    not_due,
     pins_of,
     play_sk,
     play_summary,
@@ -313,6 +318,16 @@ def _path_play_id(request: Request) -> str:
     if _uuid_rule(value) is not None:
         raise invalid("playId", "pattern")
     return str(value)
+
+
+def _boxes(table: Any, pk: str, play: Mapping[str, Any]) -> dict[str, int] | None:
+    """Mission Flashcards: each played card's box as stored now (before the finish, the box it started in; after, the
+    box it moved to), by activityId. None for the other games (their items carry no box)."""
+    if play.get("gameId") != FLASHCARDS:
+        return None
+    items = play.get("items") if isinstance(play.get("items"), list) else []
+    keys = sorted({(pk, card_sk(str(item.get("activityId")))) for item in items if isinstance(item, Mapping)})
+    return card_boxes(table.batch_get(keys).values()) if keys else {}
 
 
 def _path_run_id(request: Request) -> str:
@@ -871,7 +886,11 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
         )
         versions = read_versions(deps.content(), pins_of(play.get("items") or []))
         return json_response(
-            200, {"play": play_view(play, versions), "session": lease_view(body["sessionId"], generation, now)}
+            200,
+            {
+                "play": play_view(play, versions, _boxes(table, pk, play)),
+                "session": lease_view(body["sessionId"], generation, now),
+            },
         )
 
     def post_plays(request: Request) -> dict[str, Any]:
@@ -907,9 +926,12 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
             )
         seed = deps.seed()
         content = deps.content()
+        # Mission Flashcards (D5): the child's cards, so the deck draws those due (or new) first.
+        cards = table.query_prefix(pk, CARD_PREFIX) if deck.game_id == FLASHCARDS else []
+        boxes = card_boxes(cards) if deck.game_id == FLASHCARDS else None
         try:
             units = units_for_band(content.query_prefix(HEADER_PK, ""), band, any_subject=True)
-            chosen = choose_for_play(units, deck.topics, deck.types, deck.wanted, seed)
+            chosen = choose_for_play(units, deck.topics, deck.types, deck.wanted, seed, later=not_due(cards, now))
             if len(chosen) < deck.minimum:
                 raise BankNotReady(f"{len(chosen)} questions for a deck that needs {deck.minimum}", "BELOW_THRESHOLD")
             versions = read_versions(content, {(unit.activity_id, unit.version) for unit in chosen})
@@ -982,7 +1004,8 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                     continue
                 raise
             return json_response(
-                201, {"play": play_view(play_item, versions), "session": lease_view(session_id, generation, now)}
+                201,
+                {"play": play_view(play_item, versions, boxes), "session": lease_view(session_id, generation, now)},
             )
         raise ApiError("THROTTLED")
 
@@ -990,11 +1013,12 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
         """R78: the play as stored, its items with their definitions, for a reload part-way. Claims nothing."""
         play_id = _path_play_id(request)
         table = deps.game()
-        play = table.get_item(_pk(request), play_sk(play_id))
+        pk = _pk(request)
+        play = table.get_item(pk, play_sk(play_id))
         if play is None:
             raise ApiError("NOT_FOUND")
         versions = read_versions(deps.content(), pins_of(play.get("items") or []))
-        return json_response(200, {"play": play_view(play, versions)})
+        return json_response(200, {"play": play_view(play, versions, _boxes(table, pk, play))})
 
     def post_answers(request: Request) -> dict[str, Any]:
         """R79: a batch of answers the browser already judged, judged again here (shared/plays.py); `finish` closes
@@ -1037,6 +1061,7 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
             if not applied.changed:
                 return json_response(200, {"results": applied.results, "play": play_summary(play)})
             form = play_update(play, applied, generation=body["generation"], now=stamp)
+            card_forms: list[tuple[str, dict[str, Any]]] | None = None
             actions = [
                 table.condition_check_action(  # 0 SESSION: the fence
                     pk,
@@ -1059,9 +1084,8 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                 if game_id == FLASHCARDS:
                     keys = {(pk, card_sk(str(item.get("activityId")))) for item in applied.items}
                     cards = {str(c.get("activityId")): c for c in table.batch_get(sorted(keys)).values()}
-                    actions += [
-                        table.update_action(pk, sk, **f) for sk, f in card_updates(applied.items, cards, now=now)
-                    ]
+                    card_forms = card_updates(applied.items, cards, now=now)
+                    actions += [table.update_action(pk, sk, **f) for sk, f in card_forms]
             try:
                 table.transact_write(actions)
             except ClientError as error:
@@ -1073,11 +1097,13 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                 pause(attempt + 1)  # another batch moved the play (or GAME) first, or DynamoDB was busy: read again
                 continue
             stored = {**play, "items": applied.items, "revision": int(plain(play.get("revision")) or 0) + 1}
+            answer: dict[str, Any] = {"results": applied.results}
             if applied.finished:
                 stored |= {"status": "FINISHED", "finishedAt": stamp}
-            return json_response(
-                200, {"results": applied.results, "play": play_summary({**stored, "lastPlayedAt": stamp})}
-            )
+                if card_forms is not None:  # MG3: where each card went, for the finish screen
+                    answer["cards"] = cards_view(card_forms)
+            answer["play"] = play_summary({**stored, "lastPlayedAt": stamp})
+            return json_response(200, answer)
         raise ApiError("THROTTLED")
 
     # --- Profile routes (Phase 15) ---------------------------------------------------------------------------------
@@ -1100,8 +1126,9 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
 
     def get_progress(request: Request) -> dict[str, Any]:
         """R2: one summary per topic the child has resolved an activity in (counts only: no answers, attempt numbers or
-        age band), plus planets and badges as in R1. The counters are written in the resolving op's transaction
-        (shared/ops.py summary_update), so a replay or a VOID/DECLINED slot never moves them."""
+        age band), one entry per game finished (MG3: plays, best score, last played), plus planets and badges as in
+        R1. The counters are written in the resolving op's transaction (shared/ops.py summary_update), so a replay or
+        a VOID/DECLINED slot never moves them."""
         table = deps.game()
         pk = _pk(request)
         profile = _profile_or_404(table, pk)
@@ -1121,11 +1148,22 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                 }
             )
         summaries.sort(key=lambda s: (s["subject"], s["topicId"]))
+        # MG3: one entry per game played to its finish (GAME items, written at finish by R79).
+        games = [
+            {
+                "gameId": str(item.get("sk")).removeprefix(GAME_PREFIX),
+                "plays": int(plain(item.get("plays")) or 0),
+                "bestScore": int(plain(item.get("bestScore")) or 0),
+                "lastPlayedAt": item.get("lastPlayedAt"),
+            }
+            for item in table.query_prefix(pk, GAME_PREFIX)
+        ]
         planets, badges = profile.get("planets"), profile.get("badges")
         return json_response(
             200,
             {
                 "summaries": summaries,
+                "games": sorted(games, key=lambda g: g["gameId"]),
                 "planets": plain(planets) if isinstance(planets, Mapping) else {},
                 "badges": plain(badges) if isinstance(badges, Mapping) else {},
             },

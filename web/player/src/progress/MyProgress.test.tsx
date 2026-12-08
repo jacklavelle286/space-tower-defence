@@ -25,6 +25,21 @@ function api(progress: Progress | null): Pick<PlayerApi, "getProgress" | "getPla
 }
 
 describe("MyProgress (Phase 43, D4 P12)", () => {
+  it("shows a card per game played, and says every game counts on the subject cards (MG3)", async () => {
+    const games = [{ gameId: "flashcards", plays: 2, bestScore: 7, lastPlayedAt: "2026-12-08T10:00:00Z" }];
+    render(<MyProgress api={api({ ...PROGRESS, games })} onBack={() => {}} />);
+    expect(await screen.findByRole("heading", { name: "Games" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Mission Flashcards" })).toBeTruthy();
+    expect(screen.getByText("Played 2 times · Best: 7 right")).toBeTruthy();
+    expect(screen.getByText(/Every question you answer in a game counts on the subject cards/u)).toBeTruthy();
+  });
+
+  it("shows no games section before a game is played, or from a server before MG3", async () => {
+    render(<MyProgress api={api(PROGRESS)} onBack={() => {}} />);
+    await screen.findByText("Activities done: 7 · Stars: 6");
+    expect(screen.queryByRole("heading", { name: "Games" })).toBeNull();
+  });
+
   it("sums each subject: done, stars, still practising", () => {
     expect(subjectTotals(PROGRESS.summaries, "maths")).toEqual({ done: 7, stars: 6, practising: 1 });
     expect(subjectTotals(PROGRESS.summaries, "spelling")).toEqual({ done: 0, stars: 0, practising: 0 });

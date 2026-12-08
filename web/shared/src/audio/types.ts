@@ -2,10 +2,19 @@
 
 /** `POST /api/speech` request: identifiers only, never text, SSML, voice or engine (AC-20). */
 export interface SpeechRequest {
+  /** The run, or with `play` the play (MG1: R15's second form). */
   readonly runId: string;
+  /** The slot, or with `play` the play's item. */
   readonly slotId: string;
   /** A key of the slot's pinned clips map, e.g. "prompt" or "instruction". */
   readonly variant: string;
+  /** True for a clip of a play's item (a game outside a run): sent as `{playId, itemId, variant}`. */
+  readonly play?: boolean;
+}
+
+/** The request for a clip: its identifiers only. */
+export function speechRequestOf(ref: SpeechRequest): SpeechRequest {
+  return { runId: ref.runId, slotId: ref.slotId, variant: ref.variant, ...(ref.play === true ? { play: true } : {}) };
 }
 
 /** One clip a panel can play: the request identifiers plus the `clipKey` the slot pinned (from the pack). */

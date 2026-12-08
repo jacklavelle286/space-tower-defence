@@ -13,7 +13,7 @@
 import type { ApiResult } from "../api/types";
 import type { AudioOutput } from "./output";
 import type { ClipStore } from "./clipStore";
-import { isSpeechResponse, sha256Hex, type ClipRef, type SpeechRequest, type SpeechResponse, type StoredClip } from "./types";
+import { isSpeechResponse, sha256Hex, speechRequestOf, type ClipRef, type SpeechRequest, type SpeechResponse, type StoredClip } from "./types";
 
 /** D6.5 button states. `played` shows "Play again"; `failed` shows "We couldn't get the sound." and Try again. */
 export type PlayState = "idle" | "loading" | "playing" | "played" | "failed";
@@ -220,7 +220,7 @@ export class ClipPlayer {
     if (this.#inFlight.has(key)) return; // debounced: one request at a time per slot and variant
     this.#inFlight.add(key);
     try {
-      const result = await this.#options.requestSpeech({ runId: ref.runId, slotId: ref.slotId, variant: ref.variant });
+      const result = await this.#options.requestSpeech(speechRequestOf(ref));
       if (result.kind !== "ok" || !isSpeechResponse(result.body)) {
         this.#log({ event: "speech-failed", slotId: ref.slotId, variant: ref.variant, clipKey: playing, detail: describe(result) });
         return;
@@ -248,7 +248,7 @@ export class ClipPlayer {
 
   /** Request, download and verify. Null on any failure (already logged). */
   async #fetchClip(ref: ClipRef): Promise<StoredClip | null> {
-    const request = { runId: ref.runId, slotId: ref.slotId, variant: ref.variant };
+    const request = speechRequestOf(ref);
     const result = await this.#options.requestSpeech(request);
     if (result.kind !== "ok" || !isSpeechResponse(result.body)) {
       this.#log({ event: "speech-failed", slotId: ref.slotId, variant: ref.variant, clipKey: ref.clipKey, detail: describe(result) });
@@ -272,7 +272,7 @@ export class ClipPlayer {
         return null;
       }
       if (download.status === 403 && attempt === 0) {
-        const again = await this.#options.requestSpeech({ runId: ref.runId, slotId: ref.slotId, variant: ref.variant });
+        const again = await this.#options.requestSpeech(speechRequestOf(ref));
         if (again.kind !== "ok" || !isSpeechResponse(again.body)) {
           this.#log({ event: "speech-failed", slotId: ref.slotId, variant: ref.variant, clipKey: response.clipKey, detail: describe(again) });
           return null;

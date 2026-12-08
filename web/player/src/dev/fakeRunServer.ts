@@ -10,6 +10,7 @@
 import { compileBattleConfig, initialRunState, reduce, type RunState } from "@scd/game-core";
 import { sha256Hex } from "@scd/shared/audio";
 import type { GameData } from "../game/gameData";
+import { applyAnswers, emptyPlays, newPlay, playView, progress, type FakePlayState } from "./fakePlays";
 
 export interface FakeClip {
   readonly clipKey: string;
@@ -43,6 +44,8 @@ interface Lease {
 export interface FakeServerState {
   runs: StoredRun[];
   lease: Lease | null;
+  /** MG3: plays, games and cards (absent from a state saved before MG3). */
+  plays?: FakePlayState;
 }
 
 /** The M1 seed activity (content/seed/activities/ph-0102.json), as the pack would carry it. */
@@ -461,6 +464,12 @@ export class FakeRunServer {
       if (held === null || held.sessionId !== body.sessionId || held.generation !== body.generation) return err(409, "STALE_SESSION");
       return { status: 200, body: { ...this.#leaseView(held), runId } };
     }
+    const play = this.#plays().plays.find((p) => p.playId === runId);
+    if (run === undefined && play?.status === "IN_PROGRESS") {
+      const lease = this.#claim(runId, String(body.sessionId));
+      this.#save();
+      return { status: 200, body: { ...this.#leaseView(lease), runId } };
+    }
     if (run === undefined) return err(404, "NOT_FOUND");
     if (run.state.status !== "IN_PROGRESS") return err(409, "RUN_TERMINAL");
     const lease = this.#claim(runId, String(body.sessionId));
@@ -519,6 +528,51 @@ export class FakeRunServer {
     }
     this.#save();
     return { status: 200, body: { results, run: this.#view(run) } };
+  }
+
+  #plays(): FakePlayState {
+    this.#state.plays ??= emptyPlays();
+    return this.#state.plays;
+  }
+
+  /** R77: a new play (or the same playId again), claiming the lease for it. */
+  async startPlay(body: Record<string, unknown>): Promise<FakeReply> {
+    this.log.push("POST /api/plays");
+    const plays = this.#plays();
+    let play = plays.plays.find((p) => p.playId === body.playId);
+    if (play !== undefined && play.status !== "IN_PROGRESS") return err(409, "PLAY_FINISHED");
+    const created = play === undefined;
+    if (play === undefined) {
+      play = newPlay(body, plays, this.#now());
+      plays.plays.push(play);
+    }
+    const lease = this.#claim(play.playId, String(body.sessionId));
+    this.#save();
+    return { status: created ? 201 : 200, body: { play: playView(play, plays), session: this.#leaseView(lease) } };
+  }
+
+  async getPlay(playId: string): Promise<FakeReply> {
+    this.log.push(`GET /api/plays/${playId}`);
+    const play = this.#plays().plays.find((p) => p.playId === playId);
+    return play === undefined ? err(404, "NOT_FOUND") : { status: 200, body: { play: playView(play, this.#plays()) } };
+  }
+
+  /** R79: fenced by the lease as ops are. */
+  async playAnswers(playId: string, body: { sessionId: string; generation: number; answers: Record<string, unknown>[]; finish?: boolean }): Promise<FakeReply> {
+    this.log.push(`POST /api/plays/${playId}/answers${body.finish === true ? " finish" : ""}`);
+    const plays = this.#plays();
+    const play = plays.plays.find((p) => p.playId === playId);
+    if (play === undefined) return err(404, "NOT_FOUND");
+    const held = this.#state.lease;
+    if (held === null || held.sessionId !== body.sessionId || held.generation !== body.generation) return err(409, "STALE_SESSION");
+    const reply = applyAnswers(play, plays, body, this.#now().replace(/\.\d{3}Z$/u, "Z"));
+    this.#save();
+    return { status: 200, body: reply };
+  }
+
+  /** R2 for the plays (the runs' learning is not counted here). */
+  async progress(): Promise<FakeReply> {
+    return { status: 200, body: progress(this.#plays()) };
   }
 
   async speech(body: Record<string, unknown>): Promise<FakeReply> {

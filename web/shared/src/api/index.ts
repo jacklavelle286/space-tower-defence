@@ -19,6 +19,7 @@ export type {
   RunMode,
   RunSummary,
   TopicSummary,
+  GameSummary,
   WaveSetEntry,
   WireOp,
 } from "./types";
