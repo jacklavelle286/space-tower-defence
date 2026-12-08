@@ -25,7 +25,11 @@ Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
    `game-data/games/current.json`, not by a field in `current.json`: today's readers refuse unknown keys [VERIFIED
    api/shared/game_data.py:150-169], so a field there would break a rollback to any older release. A play pins the
    version it started with. Game IDs and the types each game can draw are fixed in code; the registry turns games on, gives decks and options (bounds in `limits.json` `games`) and
-   approved pictures by kind.
+   approved pictures by kind. *MG2:* the draft is one content item (`GAMES/DRAFT`); the publisher's `publishGames`
+   (synchronous) refuses a deck of a game that is on with too few questions for one of its years, writes
+   `games/g<n>.json`, then moves the pointer, and keeps each version's pictures (`GAMES/V#<v>`) so the library never
+   deletes one a pinned play may show. Make it for me takes each game's subjects and adds a mixed deck per subject
+   and year where no single topic is deep enough [PROPOSAL until the MG2 gate].
 7. **Pictures** (D7). Two new kinds, `card` and `rocket`. Letter aliens are ordinary aliens with a letter drawn by
    code.
 8. **Young players** (D4): no fail state; Rocket Countdown always launches and the timer only decides how high;

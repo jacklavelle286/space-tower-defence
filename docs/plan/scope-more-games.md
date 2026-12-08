@@ -122,6 +122,11 @@ the games add: **`card`** (card backs and frames, Alien Match and Flashcards) an
 rocket and its stages). Letter aliens reuse **`alien`** with the letter drawn on by code, so any approved alien can
 carry a letter. Backgrounds reuse **`background`**.
 
+The kinds each game draws, fixed in code (`api/shared/games.py` `ASSET_KINDS`) **[PROPOSAL until the MG2 gate]**:
+Flashcards background and card; Alien Match background, card and alien; Rocket Countdown background and rocket;
+Word Lab background and alien. Until MG4 and MG5 add `card` and `rocket` to the library, those lists stay empty and
+the Games page says so.
+
 ### 3.6 Player and admin
 
 - **Home:** a row of game cards under the maps (only games turned on), each with Play and the child's best.
@@ -134,6 +139,19 @@ carry a letter. Backgrounds reuse **`background`**.
 **Make it for me** on a game fills a draft registry entry from what is approved and published: decks from the
 topics that have enough published questions for each year (the Bank status rules), assets from approved pictures
 of the right kinds, default options. The owner reviews, previews and publishes, as with a level.
+
+As built in MG2 (2026-12-08) **[PROPOSAL until the MG2 gate]**:
+
+- **A deck per topic** for the school years in which the topic holds at least `minItemsPerDeck` (12) published
+  questions of a type the game can draw (a template counts its instances, as a play draws them).
+- **Each game's subjects** (`GAME_SUBJECTS`): Flashcards and Alien Match any subject; Rocket Countdown maths and
+  spelling (§4: times tables, bonds and spelling words); Word Lab spelling (its spell decks). By hand, any topic.
+- **A mixed deck per subject and year** ("Maths mix (Year 4)") where no single topic of that subject is deep enough
+  but its topics are together: up to 12 topics, deepest first. Without it, Years 3 to 5 would get no deck (§7).
+- Every approved picture of the game's kinds, newest first, up to 20; options at their defaults; on or off kept from
+  the draft (a game new to the draft starts off).
+- The publisher refuses a deck of a game that is **on** with fewer questions for one of its years than a play starts
+  with (BANK_NOT_READY), so no child is offered a deck that cannot start.
 
 ### 3.8 Routes (planned; reserved in this document only)
 
@@ -149,9 +167,9 @@ nothing else takes them. **[PROPOSAL until the MG1 and MG2 gates]** R77–R79 an
 | R15 | `POST /api/speech` (exists) | tts, player | Gains the form `{playId, itemId, variant}` beside `{runId, slotId, variant}` | MG1 |
 | R2 | `GET /api/me/progress` (exists) | player-api, player | Gains `games`: per game, bests and last played | MG3 |
 | R5 | `POST /api/me/resets` (exists) | player-api, player | Also deletes PLAY, GAME and CARD items | MG1 |
-| R80 | `GET /api/admin/games` | admin-api, operator | The live registry and the draft | MG2 |
-| R81 | `PUT /api/admin/games` | admin-api, operator | Save the draft registry (`games.schema.json`) | MG2 |
-| R82 | `POST /api/admin/games/publish` | admin-api, operator | Publish the draft: the publisher writes `game-data/games/<version>.json` and moves `game-data/games/current.json` | MG2 |
+| R80 | `GET /api/admin/games` | admin-api, operator | The live registry and the draft; also the rules from code, the bank's counts per topic, year and type, the approved pictures of the games' kinds and Make it for me's entry per game | MG2 |
+| R81 | `PUT /api/admin/games` | admin-api, operator | Save the draft registry: `{games, revision}` (`games.schema.json`'s list; the revision read, 0 for none); 256 KiB body (`bodyMaxBytes.adminGames`) | MG2 |
+| R82 | `POST /api/admin/games/publish` | admin-api, operator | `{revision}`: the publisher (synchronously) writes `game-data/games/<version>.json` and moves `game-data/games/current.json`; a refusal is 409 PUBLISH_REFUSED | MG2 |
 
 Contracts written in MG0: `contracts/schemas/games.schema.json` (the registry), `play-start.schema.json` (R77),
 `play-answers.schema.json` (R79) and the `games` block of `contracts/limits.json`, all **[PROPOSAL until the MG1
@@ -217,7 +235,14 @@ stop for review.
 - **Sprint answers are cheap.** A child could fill counters fast with easy facts. The per-topic view already shows
   per-topic counts; no weighting is proposed. **[ASSUMPTION]**
 - **Bank depth.** Alien Match needs short answers; some topics will have too few. Make it for me only offers decks
-  that pass a minimum (like Bank status). **[UNVERIFIED]** how many topics qualify per year: counted in MG2.
+  that pass a minimum (like Bank status). **[VERIFIED 2026-12-08, MG2]** on the live family bank (1,284 published
+  activities; a read-only query of the activity headers' topic, type and age fields, counted with
+  `shared.games.bank_counts`): with one deck per topic, Flashcards would get 6 decks for Reception, 12 for Year 1, 11
+  for Year 2, 1 for Year 3 and none for Years 4 and 5. Years 3 to 5 have 35 to 39 topics with questions, but the
+  deepest holds 5 to 15 (most under 12). Hence the mixed decks (§3.7): with them Flashcards and Alien Match get 8, 14,
+  13, 3, 3 and 3 decks (Reception to Year 5), Rocket Countdown 4, 10, 5, 0, 1 and 0, Word Lab's spelling 1, 1, 1 and
+  none from Year 3. Rocket Countdown and Word Lab for the older years need more number, typed and spelling questions
+  (AI drafting, YG3, could make them; the owner decides).
 - **API size.** player-api gains about four routes (start, answers, finish, list). If its package or cold start grows
   too much, plays can move to their own function later. **[UNVERIFIED]**, measured in MG1.
 - **Effort.** About nine phases, two of them large; roughly the size of Stage AB plus AS.

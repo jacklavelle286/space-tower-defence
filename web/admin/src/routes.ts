@@ -1,5 +1,5 @@
 // The admin's pages and their addresses. Hash routes (`#activities`, `#activities/ph-0102`, `#new-activity`,
-// `#speech/phoneme-sh`, `#bank`, `#pictures/draw`, `#levels/zigzag`, `#versions`): the site is static files behind CloudFront, so a hash needs no server rewrite, and
+// `#speech/phoneme-sh`, `#bank`, `#pictures/draw`, `#levels/zigzag`, `#versions`, `#games`): the site is static files behind CloudFront, so a hash needs no server rewrite, and
 // each page has a link that can go into review notes. Back and Forward work because the app follows `hashchange`.
 
 export type Route =
@@ -16,7 +16,8 @@ export type Route =
   | { readonly page: "versions" }
   | { readonly page: "aliens" }
   | { readonly page: "bosses" }
-  | { readonly page: "astronauts" };
+  | { readonly page: "astronauts" }
+  | { readonly page: "games" };
 
 /** The Pictures page's tabs (Phases 42a and 42b). */
 export const PICTURE_TABS = ["upload", "draw", "library"] as const;
@@ -53,6 +54,8 @@ export function parseRoute(hash: string): Route {
       return { page: "bosses" }; // AB4: under the Aliens tab
     case "astronauts":
       return { page: "astronauts" }; // AS3: under the Aliens tab
+    case "games":
+      return { page: "games" }; // MG2: the game registry
     case "activities":
       return goodId === null ? { page: "activities" } : { page: "activity", id: goodId };
     default:
@@ -90,6 +93,8 @@ export function hrefOf(route: Route): string {
       return "#bosses";
     case "astronauts":
       return "#astronauts";
+    case "games":
+      return "#games";
   }
 }
 
@@ -111,7 +116,8 @@ export type NavKey =
   | "versions"
   | "aliens"
   | "bosses"
-  | "astronauts";
+  | "astronauts"
+  | "games";
 
 export interface NavItem {
   readonly key: NavKey;
@@ -150,6 +156,7 @@ export const NAV: readonly NavGroup[] = [
       { key: "aliens", label: "Aliens", href: hrefOf({ page: "aliens" }) },
       { key: "bosses", label: "Bosses", href: hrefOf({ page: "bosses" }) }, // AB4
       { key: "astronauts", label: "Astronauts", href: hrefOf({ page: "astronauts" }) }, // AS3
+      { key: "games", label: "Games", href: hrefOf({ page: "games" }) }, // MG2: the game registry
     ],
   },
 ];

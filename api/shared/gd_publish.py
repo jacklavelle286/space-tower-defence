@@ -22,6 +22,9 @@ Actions (api/functions/game_data_publish/handler.py dispatches them):
     publishAstronaut {astronautId, by}                                AS3 (ADR-0059): as publishAlien; the bounds from
                                                                      the six are its balance check (no trial); the
                                                                      outcome kept on the ASTRONAUT item
+    publishGames {revision, by}                                       MG2 (ADR-0061): the draft game registry as
+                                                                     games/g<n>.json, then its own pointer
+                                                                     games/current.json; synchronous (a few reads)
 
 Publish, in order; each step can refuse, and nothing is written before step 8:
 
@@ -54,6 +57,7 @@ compare-and-set). Items:
     pk GDCOUNTER        sk campaign#<planetId>         next
     pk GDCOUNTER        sk ruleset#<family>            next (AM1: <family>-a<n>, family the release ruleset, r4)
     pk GDCOUNTER        sk manifest                    next (AM1: m<n>; m1 is the release's seed, so from 2)
+    pk GDCOUNTER        sk games                       next (MG2: g<n>, from 1; the release ships no registry)
     pk GDPUBLISH        sk <at>#<campaignVersion>      action (publish | make-live), campaignVersion, prev, live,
                                                        levelId?, diffSummary?, by (immutable)
 """
@@ -106,6 +110,19 @@ from shared.bounds import VERSION
 from shared.content import LIMITS, audit_item, audit_key, iso_z, plain
 from shared.data import DynamoTable
 from shared.game_data import DEFAULT_MANIFEST_VERSION, CurrentInvalid, current_body, parse_current
+from shared.games import (
+    ASSET_KINDS,
+    GAMES_PK,
+    VERSION_PREFIX,
+    GamesInvalid,
+    bank_counts,
+    draft_problems,
+    parse_games,
+    parse_pointer,
+    registry_pictures,
+    thin_decks,
+)
+from shared.games import DRAFT_SK as GAMES_DRAFT_SK
 from shared.levels import DRAFT_SK, LEVEL_ID, LEVEL_PK, level_pk, level_problems
 from shared.pictures import PIC_PK, kind_of
 from shared.planets import (
@@ -1197,6 +1214,119 @@ class Publisher:
             self.d.prefix + "current.json", _json_bytes(current_body(pointers)), etag, CACHE_NO_CACHE
         ):
             raise PublishRefused("LIVE_MOVED", f"current.json changed meanwhile; publish the {what} again")
+
+    def publish_games(self, revision: Any, by: str) -> dict[str, Any]:
+        """Publish the draft game registry (MG2, R82; scope-more-games.md section 3.1), in order; nothing is written
+        before step 5:
+
+        1. freeze switch                                                                      FROZEN
+        2. the draft (GAMES/DRAFT) at the given revision                         NOT_FOUND, DRAFT_CONFLICT
+        3. its checks (games.draft_problems)                                                  INVALID_GAMES
+           every picture approved and of the kind it is listed under                         PICTURES
+           every deck of a game turned on can start a play in each of its school years       BANK_NOT_READY
+        4. the live registry, named by games/current.json (absent before the first publish); the same games as the
+           live registry is a repeat: it answers with the live version and writes nothing
+        5. allocate g<n> (the GDCOUNTER item `games`)
+        6. games/g<n>.json, create-only
+        7. games/current.json, with If-Match on the ETag read in step 4 (If-None-Match before the first)  LIVE_MOVED
+        8. GAMES/V#<g<n>> (its pictures, so the library never deletes one: plays pin the version), GDPUBLISH and
+           AUDIT rows; the draft remembers the version it became
+        current.json is neither read nor written: tower-defence code never sees the registry, so a rollback to any
+        release, before the games or after, keeps working."""
+        if self.d.frozen():
+            raise PublishRefused("FROZEN", "publishing is switched off (game-data freeze)")
+        if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+            raise PublishRefused("INVALID", "revision is malformed")
+        found = self.d.table.get_item(GAMES_PK, GAMES_DRAFT_SK)
+        if found is None:
+            raise PublishRefused("NOT_FOUND", "there is no draft game registry")
+        draft = plain(found)
+        if draft.get("revision") != revision:
+            raise PublishRefused("DRAFT_CONFLICT", "the draft changed since it was read; look again")
+        games = draft.get("games")
+        if problems := draft_problems(games):
+            raise PublishRefused("INVALID_GAMES", "the draft registry is not finished", {"problems": problems})
+        pictures = [
+            {"gameId": game["gameId"], "kind": kind, **problem}
+            for game in games
+            for kind, ids in game["assets"].items()
+            if kind in ASSET_KINDS[game["gameId"]]
+            for problem in self._picture_problems(ids, kind)
+        ]
+        if pictures:
+            raise PublishRefused("PICTURES", "a picture cannot be published", {"pictures": pictures})
+        if thin := thin_decks(games, bank_counts(self.d.table.query_prefix(HEADER_PK, ""))):
+            raise PublishRefused("BANK_NOT_READY", "a deck has too few published questions", {"decks": thin})
+
+        pointer_key = self.d.prefix + "games/current.json"
+        pointer = self.d.site.get(pointer_key)
+        prev: str | None = None
+        etag: str | None = None
+        if pointer is not None:
+            etag = pointer[1]
+            try:
+                prev = parse_pointer(json.loads(pointer[0]))
+                live, _ = self._json(f"games/{prev}.json", f"game registry {prev}")
+                parse_games(live, prev)
+            except (ValueError, GamesInvalid):
+                raise PublishRefused("NOT_FOUND", "the live game registry is malformed") from None
+            if live["games"] == games:
+                return {"ok": True, "gamesVersion": prev, "unchanged": True}
+
+        version = self._next_version("games", lambda n: f"g{n}", first=1)
+        registry = parse_games({"kind": "games", "version": version, "games": games}, version)
+        self.d.site.create(self.d.prefix + f"games/{version}.json", _json_bytes(registry), CACHE_IMMUTABLE)
+        if not self.d.site.replace(pointer_key, _json_bytes({"gamesVersion": version}), etag, CACHE_NO_CACHE):
+            raise PublishRefused("LIVE_MOVED", "games/current.json changed meanwhile; look again and retry")
+
+        moment = self.d.now()
+        stamp = iso_z(moment)
+        audit_pk, audit_sk = audit_key(moment, version)
+        cond = {"condition": "attribute_not_exists(#pk)", "names": {"#pk": "pk"}}
+        self.d.table.transact_write(
+            [
+                self.d.table.put_action(
+                    {
+                        "pk": GAMES_PK,
+                        "sk": f"{VERSION_PREFIX}{version}",
+                        "gamesVersion": version,
+                        "pictures": registry_pictures(games),
+                        "revision": revision,
+                        "at": stamp,
+                        "by": by,
+                    },
+                    **cond,
+                ),
+                self.d.table.put_action(
+                    {
+                        "pk": PUBLISH_PK,
+                        "sk": f"{stamp}#{version}#games",
+                        "action": "publish-games",
+                        "gamesVersion": version,
+                        "prev": prev,
+                        "revision": revision,
+                        "live": True,
+                        "by": by,
+                    },
+                    **cond,
+                ),
+                self.d.table.put_action(
+                    audit_item(
+                        audit_pk, audit_sk, "gamedata.publish-games", by, moment, gamesVersion=version, prev=prev
+                    ),
+                    **cond,
+                ),
+            ]
+        )
+        self.d.table.update_item(
+            GAMES_PK,
+            GAMES_DRAFT_SK,
+            update="SET #published = :published",
+            names={"#published": "published"},
+            values={":published": {"gamesVersion": version, "revision": revision, "at": stamp, "by": by}},
+        )
+        self.d.log(event="publish-games", gamesVersion=version, prev=prev)
+        return {"ok": True, "gamesVersion": version, "prev": prev}
 
     def set_state(self, campaign_version: str, wave_set_id: str, state: str, by: str) -> dict[str, Any]:
         if self.d.frozen():

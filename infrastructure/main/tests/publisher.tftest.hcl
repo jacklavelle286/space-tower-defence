@@ -90,10 +90,10 @@ run "bucket_deny_and_writers" {
     condition = (
       toset(flatten([for s in data.aws_iam_policy_document.game_data_publish.statement : s.actions if s.sid == "GameDataWrite"])) == toset(["s3:PutObject"]) &&
       toset([for r in flatten([for s in data.aws_iam_policy_document.game_data_publish.statement : s.resources if s.sid == "GameDataWrite"]) : trimprefix(r, "arn:aws:s3:::player-spa-bucket/game-data/")]) == toset([
-        "campaign/*", "bounds/*", "ruleset/*", "asset-manifest/*", "current.json", "versions.json",
+        "campaign/*", "bounds/*", "ruleset/*", "asset-manifest/*", "games/*", "current.json", "versions.json",
       ])
     )
-    error_message = "the publisher may PutObject on campaign/, bounds/, ruleset/, asset-manifest/ (AM1), current.json and versions.json only: never a delete"
+    error_message = "the publisher may PutObject on campaign/, bounds/, ruleset/, asset-manifest/ (AM1), games/ (MG2), current.json and versions.json only: never a delete"
   }
 
   assert {

@@ -2,8 +2,9 @@
 shared/gd_publish.py; this file wires it to AWS and dispatches the event's action.
 
 Invoked by admin-api only (LD7's routes): `publish`, `publishAlien` (AM1), `publishBoss` (AB4) and `publishAstronaut`
-(AS3) asynchronously (InvocationType Event, no retries: the outcome is kept on the PUB# item or the maker's item), the
-others synchronously. The answer is {"ok": true, ...} or {"ok": false, "error": {"code", "message", "details"?}}.
+(AS3) asynchronously (InvocationType Event, no retries: the outcome is kept on the PUB# item or the maker's item),
+the others synchronously (publishGames, MG2, among them). The answer is {"ok": true, ...} or
+{"ok": false, "error": {"code", "message", "details"?}}.
 
 Environment: CONTENT_TABLE_NAME, GAME_DATA_BUCKET, GAME_DATA_PREFIX, CHECK_FUNCTION_NAME (game-data-check, Node 24),
 FREEZE_PARAMETER (an SSM String parameter, "true" stops every write action; G-8 checks it at the freeze).
@@ -155,6 +156,8 @@ def dispatch(publisher: Publisher, event: Mapping[str, Any]) -> dict[str, Any]:
             return publisher.publish_boss(event.get("bossId"), by)
         if action == "publishAstronaut":
             return publisher.publish_astronaut(event.get("astronautId"), by)
+        if action == "publishGames":
+            return publisher.publish_games(event.get("revision"), by)
         raise PublishRefused("INVALID", "unknown action")
     except PublishRefused as refusal:
         if action == "publish":

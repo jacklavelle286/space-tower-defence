@@ -737,6 +737,12 @@ export function adminApi(request: Request) {
     /** R76: queue the publish (202); poll listAstronauts for `publish`. */
     publishAstronaut: (astronautId: string, ticks: AstronautTicks) =>
       request("POST", `/admin/astronauts/${id(astronautId)}/publish`, { ticks }) as Promise<{ astronaut: MadeAstronaut }>,
+    /** R80 (MG2): the live game registry, the draft, the rules from code, the bank's counts and Make it for me. */
+    getGames: () => request("GET", "/admin/games") as Promise<GamesView>,
+    /** R81: save the draft registry; `revision` is the one read (0 when there is none yet). */
+    saveGames: (games: GameEntry[], revision: number) => request("PUT", "/admin/games", { games, revision }) as Promise<{ draft: GamesDraft }>,
+    /** R82: publish the draft at this revision (the publisher answers at once; a refusal is 409 PUBLISH_REFUSED). */
+    publishGames: (revision: number) => request("POST", "/admin/games/publish", { revision }) as Promise<GamesPublished>,
   };
 }
 
@@ -1048,3 +1054,56 @@ export type GameData = {
 };
 
 export type AdminApi = ReturnType<typeof adminApi>;
+
+// --- The game registry (R80-R82; Stage MG, MG2, ADR-0061) ------------------------------------------------------------
+
+export type GameId = "flashcards" | "alien-match" | "rocket-countdown" | "word-lab";
+export type GameAssetKind = "background" | "card" | "rocket" | "alien";
+export type WordLabMode = "spell" | "punctuate" | "fix";
+/** A named list of topics for some school years (0 Reception ... 5 Year 5); `mode` on Word Lab decks only. */
+export type GameDeck = { deckId: string; title: string; schoolYears: number[]; topics: string[]; mode?: WordLabMode };
+/** One game in the registry (contracts/schemas/games.schema.json). */
+export type GameEntry = {
+  gameId: GameId;
+  enabled: boolean;
+  decks: GameDeck[];
+  options: Partial<Record<"deckSize" | "pairs" | "countdownSeconds" | "youngCountdownSeconds", number>>;
+  assets: Partial<Record<GameAssetKind, string[]>>;
+};
+export type GamesDraft = {
+  revision: number;
+  games: GameEntry[];
+  updatedAt: string;
+  /** The version the publisher made from this draft, and from which revision. */
+  published?: { gamesVersion: string; revision: number; at: string };
+};
+/** What a game is, from code (api/shared/games.py): never in the registry. */
+export type GameRuleView = {
+  gameId: GameId;
+  types: string[];
+  /** The fewest questions a play starts with. */
+  minimum: number;
+  /** The option that sets how many a play asks for (none: `wanted`). */
+  wantedOption: string | null;
+  wanted: number;
+  options: Record<string, { min: number; max: number; default: number }>;
+  assetKinds: GameAssetKind[];
+  /** Word Lab: the types each deck mode draws. */
+  modeTypes?: Record<WordLabMode, string[]>;
+};
+/** A topic with the bank's published questions a play can draw, by school year ("0".."5") and interaction type. */
+export type GameTopic = { topicId: string; subject: string; title: string; counts: Record<string, Record<string, number>> };
+export type GamePicture = { id: string; name: string | null; url: string };
+export type GamesView = {
+  live: { gamesVersion: string; games: GameEntry[] } | null;
+  draft: GamesDraft | null;
+  rules: GameRuleView[];
+  minItemsPerDeck: number;
+  assetsPerKindMax: number;
+  schoolYears: string[];
+  topics: GameTopic[];
+  pictures: Record<GameAssetKind, GamePicture[]>;
+  /** Make it for me's entry per game; null when no topic is deep enough yet. */
+  madeForMe: Record<GameId, GameEntry | null>;
+};
+export type GamesPublished = { gamesVersion: string; prev?: string | null; unchanged?: boolean };

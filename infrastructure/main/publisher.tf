@@ -117,9 +117,10 @@ data "aws_iam_policy_document" "game_data_publish" {
     }
   }
 
-  # New versions (create-only in code: If-None-Match) and the two pointers (If-Match). No DeleteObject: published
+  # New versions (create-only in code: If-None-Match) and the pointers (If-Match). No DeleteObject: published
   # files are never removed. ruleset/ and asset-manifest/ from AM1 (ADR-0041): a made alien is a new ruleset and
-  # manifest version.
+  # manifest version. games/ from MG2 (ADR-0061): the game registry, games/g<n>.json and its own pointer
+  # games/current.json.
   statement {
     sid     = "GameDataWrite"
     actions = ["s3:PutObject"]
@@ -128,6 +129,7 @@ data "aws_iam_policy_document" "game_data_publish" {
       "${module.player_site.bucket_arn}/${local.game_data_prefix}bounds/*",
       "${module.player_site.bucket_arn}/${local.game_data_prefix}ruleset/*",
       "${module.player_site.bucket_arn}/${local.game_data_prefix}asset-manifest/*",
+      "${module.player_site.bucket_arn}/${local.game_data_prefix}games/*",
       "${module.player_site.bucket_arn}/${local.game_data_prefix}current.json",
       "${module.player_site.bucket_arn}/${local.game_data_prefix}versions.json",
     ]

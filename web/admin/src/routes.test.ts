@@ -44,6 +44,7 @@ describe("hash routes", () => {
       { page: "levels" },
       { page: "level", id: "zigzag" },
       { page: "versions" },
+      { page: "games" },
     ];
     for (const route of routes) expect(parseRoute(hrefOf(route))).toEqual(route);
   });
@@ -56,6 +57,6 @@ describe("hash routes", () => {
     for (const item of items) expect(navKeyOf(parseRoute(item.href))).toBe(item.key);
     // Every page of the admin is in the sidebar, once.
     expect(new Set(items.map((i) => i.key)).size).toBe(items.length);
-    expect(items).toHaveLength(12);
+    expect(items).toHaveLength(13); // MG2 added Games
   });
 });

@@ -178,8 +178,9 @@ describe("shell", () => {
       "Aliens",
       "Bosses",
       "Astronauts",
+      "Games",
     ]);
-    expect(within(within(nav).getByRole("list", { name: "The game" })).getAllByRole("link")).toHaveLength(5);
+    expect(within(within(nav).getByRole("list", { name: "The game" })).getAllByRole("link")).toHaveLength(6);
     expect(within(nav).getByRole("link", { name: "Activities" }).getAttribute("aria-current")).toBe("page");
 
     await goTo("#bank");

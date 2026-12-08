@@ -13,12 +13,14 @@ release from before the games (scope section 3.1).
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from shared.rules.contracts import LIMITS
 from shared.rules.schema import validate
+from shared.selection.bank import units_for_band
+from shared.topics import TOPICS
 
 GAME_LIMITS: Mapping[str, Any] = LIMITS["games"]
 GAMES_VERSION = re.compile(r"^g[0-9]{1,6}\Z")
@@ -26,6 +28,14 @@ GAME_IDS: tuple[str, ...] = tuple(GAME_LIMITS["gameIds"])
 ITEMS_PER_PLAY_MAX: int = GAME_LIMITS["itemsPerPlayMax"]
 ATTEMPTS_PER_ITEM: int = GAME_LIMITS["attemptsPerItem"]
 BOX_DAYS: tuple[int, ...] = tuple(GAME_LIMITS["flashcardBoxDays"])
+MIN_ITEMS_PER_DECK: int = GAME_LIMITS["minItemsPerDeck"]
+SCHOOL_YEARS: tuple[int, ...] = tuple(range(len(LIMITS["schoolYears"]["names"])))  # 0 Reception ... 5 Year 5
+FIRST_BAND: int = LIMITS["schoolYears"]["firstBand"]  # a school year's band is the year + this (shared/profile.py)
+# The content table's registry items: GAMES/DRAFT, the one draft (games_admin.py, R80-R82), and GAMES/V#<gamesVersion>,
+# one per published registry with the pictures it uses, for good (plays pin it), written by the publisher.
+GAMES_PK, DRAFT_SK, VERSION_PREFIX = "GAMES", "DRAFT", "V#"
+DECKS_MAX = 60  # games.schema.json: decks per game
+ASSETS_PER_KIND_MAX = 20  # games.schema.json: pictures per kind
 
 
 class GamesInvalid(ValueError):
@@ -67,6 +77,38 @@ WORD_LAB_TYPES: Mapping[str, tuple[str, ...]] = {
     "fix": ("MULTIPLE_CHOICE", "ARRANGE"),
     "punctuate": (),
 }
+# The picture kinds each game draws (scope section 3.5, D7) [PROPOSAL until the MG2 gate]. `card` and `rocket` are new
+# library kinds that MG4 and MG5 add; until then no picture has them, so those lists stay empty.
+ASSET_KINDS: Mapping[str, tuple[str, ...]] = {
+    "flashcards": ("background", "card"),
+    "alien-match": ("background", "card", "alien"),
+    "rocket-countdown": ("background", "rocket"),
+    "word-lab": ("background", "alien"),
+}
+# The subjects Make it for me takes decks from (scope section 4) [PROPOSAL until the MG2 gate]: Rocket Countdown is
+# times tables, bonds and spelling words; Word Lab's spelling decks are the spelling questions. The owner may still
+# give any game a deck of any topic by hand.
+GAME_SUBJECTS: Mapping[str, tuple[str, ...]] = {
+    "flashcards": ("maths", "phonics", "spelling", "grammar"),
+    "alien-match": ("maths", "phonics", "spelling", "grammar"),
+    "rocket-countdown": ("maths", "spelling"),
+    "word-lab": ("spelling",),
+}
+MIX_TOPICS_MAX = 12  # games.schema.json: topics per deck
+# The options each game may set (games.schema.json allows any of them on any game; the registry keeps a game's own).
+OPTIONS: Mapping[str, tuple[str, ...]] = {
+    "flashcards": ("deckSize",),
+    "alien-match": ("pairs",),
+    "rocket-countdown": ("countdownSeconds", "youngCountdownSeconds"),
+    "word-lab": (),
+}
+
+
+def types_for(game_id: str, mode: str | None = None) -> tuple[str, ...]:
+    """The interaction types a play of this game (and Word Lab deck mode) may use."""
+    if game_id == "word-lab":
+        return WORD_LAB_TYPES.get(mode or "spell", ())
+    return RULES[game_id].types
 
 
 @dataclass(frozen=True)
@@ -82,9 +124,7 @@ class Deck:
     @property
     def types(self) -> tuple[str, ...]:
         """The interaction types a play of this deck may use."""
-        if self.game_id == "word-lab":
-            return WORD_LAB_TYPES.get(self.mode or "spell", ())
-        return RULES[self.game_id].types
+        return types_for(self.game_id, self.mode)
 
     @property
     def wanted(self) -> int:
@@ -145,3 +185,186 @@ def find_deck(registry: Mapping[str, Any], game_id: str, deck_id: str) -> Deck |
         mode=deck.get("mode"),
         options=dict(game["options"]),
     )
+
+
+def default_options(game_id: str) -> dict[str, int]:
+    """A game's options at their limits.json defaults."""
+    return {name: int(GAME_LIMITS[name]["default"]) for name in OPTIONS[game_id]}
+
+
+def deck_minimum(game_id: str, options: Mapping[str, Any]) -> int:
+    """The fewest questions a play of this game starts with, under these options (Deck.minimum)."""
+    rule = RULES[game_id]
+    value = options.get(rule.option) if rule.option is not None else None
+    wanted = int(value) if isinstance(value, int) else rule.default
+    return min(rule.minimum, wanted)
+
+
+# --- The bank, counted as plays draw it (MG2) -------------------------------------------------------------------------
+
+Counts = dict[str, dict[int, dict[str, int]]]  # topicId -> school year -> interaction type -> questions
+
+
+def bank_counts(headers: Iterable[Mapping[str, Any]]) -> Counts:
+    """Published questions a play can draw, by topic, school year and interaction type, from the activity header
+    partition. The same units a play chooses from (`units_for_band(..., any_subject=True)` for the year's band): a
+    FIXED activity counts once, a template as many times as it has instances (its domainSize), as `choose_for_play`
+    draws them."""
+    rows = list(headers)
+    counts: Counts = {}
+    for year in SCHOOL_YEARS:
+        for unit in units_for_band(rows, year + FIRST_BAND, any_subject=True):
+            if unit.instance != 0:
+                continue  # a template's second run unit: a play draws instances, not units
+            by_type = counts.setdefault(unit.topic_id, {}).setdefault(year, {})
+            by_type[unit.interaction_type] = by_type.get(unit.interaction_type, 0) + max(0, unit.domain_size)
+    return counts
+
+
+def drawable(counts: Counts, topics: Sequence[str], types: Sequence[str], year: int) -> int:
+    """How many questions a deck of these topics can draw for one school year, of these types."""
+    return sum(counts.get(t, {}).get(year, {}).get(kind, 0) for t in set(topics) for kind in set(types))
+
+
+# --- A draft registry's checks (R81 saves, the publisher publishes) ---------------------------------------------------
+
+DRAFT_VERSION = "g0"  # stands in for the version a draft does not have yet; a published registry starts at g1
+
+
+def _field(path: str, rule: str) -> dict[str, str]:
+    """A schema problem with the caller's own key names left out (an unknown key is reported on its parent)."""
+    field = path.removeprefix("registry.")
+    if rule in ("additionalProperties", "propertyNames"):
+        field = field.rsplit(".", 1)[0]
+    return {"field": field, "rule": rule}
+
+
+def draft_problems(games: Any) -> list[dict[str, str]]:
+    """Everything wrong with a draft's `games` list that does not need the bank or the picture library: the schema,
+    each game listed once, each deck once in its game, known topics, a game's own options and picture kinds only, and
+    a deck mode on Word Lab decks only. Empty when it would publish (pictures and bank depth are the publisher's)."""
+    registry = {"kind": "games", "version": DRAFT_VERSION, "games": games}
+    problems = [_field(p["field"], p["rule"]) for p in validate("games.schema.json", registry, root="registry")]
+    if problems:
+        return problems
+    seen: set[str] = set()
+    for g, game in enumerate(games):
+        game_id = game["gameId"]
+        here = f"games[{g}]"
+        if game_id in seen:
+            problems.append({"field": f"{here}.gameId", "rule": "unique"})
+        seen.add(game_id)
+        deck_ids: set[str] = set()
+        for d, deck in enumerate(game["decks"]):
+            if deck["deckId"] in deck_ids:
+                problems.append({"field": f"{here}.decks[{d}].deckId", "rule": "unique"})
+            deck_ids.add(deck["deckId"])
+            problems += [
+                {"field": f"{here}.decks[{d}].topics[{t}]", "rule": "known_topic"}
+                for t, topic in enumerate(deck["topics"])
+                if topic not in TOPICS
+            ]
+            if "mode" in deck and game_id != "word-lab":
+                problems.append({"field": f"{here}.decks[{d}]", "rule": "mode_word_lab_only"})
+        if any(name not in OPTIONS[game_id] for name in game["options"]):
+            problems.append({"field": f"{here}.options", "rule": "option_for_game"})
+        if any(kind not in ASSET_KINDS[game_id] for kind in game["assets"]):
+            problems.append({"field": f"{here}.assets", "rule": "kind_for_game"})
+    return problems
+
+
+def registry_pictures(games: Any) -> list[str]:
+    """Every picture a registry's (or a draft's) games list, sorted and once each; [] for a malformed list."""
+    ids: set[str] = set()
+    for game in games if isinstance(games, list) else []:
+        assets = game.get("assets") if isinstance(game, Mapping) else None
+        for listed in assets.values() if isinstance(assets, Mapping) else []:
+            ids.update(p for p in listed if isinstance(p, str)) if isinstance(listed, list) else None
+    return sorted(ids)
+
+
+def thin_decks(games: Sequence[Mapping[str, Any]], counts: Counts) -> list[dict[str, Any]]:
+    """Each (deck, school year) of a game turned on that the bank cannot start a play for: fewer questions of a type
+    the game can draw than the fewest a play starts with. A play there would be BANK_NOT_READY, so it does not
+    publish."""
+    out: list[dict[str, Any]] = []
+    for game in games:
+        if game["enabled"] is not True:
+            continue
+        need = deck_minimum(game["gameId"], game["options"])
+        for deck in game["decks"]:
+            types = types_for(game["gameId"], deck.get("mode"))
+            for year in deck["schoolYears"]:
+                have = drawable(counts, deck["topics"], types, year) if types else 0
+                if have < need:
+                    out.append(
+                        {
+                            "gameId": game["gameId"],
+                            "deckId": deck["deckId"],
+                            "schoolYear": year,
+                            "have": have,
+                            "need": need,
+                        }
+                    )
+    return out
+
+
+# --- Make it for me (scope section 3.7) -------------------------------------------------------------------------------
+
+
+def make_for_me(
+    game_id: str, counts: Counts, pictures: Mapping[str, Sequence[str]], *, enabled: bool = False
+) -> dict[str, Any] | None:
+    """A registry entry for one game from what is published and approved, or None when nothing is deep enough yet.
+
+    - Decks, from the game's subjects (GAME_SUBJECTS): one per topic, for the school years in which that topic holds
+      at least `minItemsPerDeck` questions of a type the game can draw (a thinner topic is not offered).
+    - A mixed deck per subject and school year [PROPOSAL, MG2] where no topic of that subject is deep enough on its own
+      but its topics are together: "Maths mix (Year 4)", the subject's topics with questions for the year, deepest
+      first, up to 12. Counted in MG2 on the live bank: Years 3 to 5 have 35 to 39 topics with questions, almost
+      none with 12, so without these the older years would get no deck.
+    - Every approved picture of the game's kinds, newest first, up to the schema's 20; options at their defaults.
+    Word Lab's decks are spelling decks. `enabled` is kept from the draft (a new game starts off)."""
+    mode = "spell" if game_id == "word-lab" else None
+    types = types_for(game_id, mode)
+    subjects = GAME_SUBJECTS[game_id]
+    decks: list[dict[str, Any]] = []
+    covered: set[tuple[str, int]] = set()
+    for topic_id in sorted(counts):
+        topic = TOPICS.get(topic_id)
+        if topic is None or topic.subject not in subjects:
+            continue
+        years = [y for y in SCHOOL_YEARS if drawable(counts, [topic_id], types, y) >= MIN_ITEMS_PER_DECK]
+        if years:
+            decks.append(_deck(topic_id, topic.title, years, [topic_id], mode))
+            covered.update((topic.subject, y) for y in years)
+    for subject in subjects:
+        for year in SCHOOL_YEARS:
+            if (subject, year) in covered:
+                continue
+            depth = {
+                t: n
+                for t in counts
+                if t in TOPICS and TOPICS[t].subject == subject and (n := drawable(counts, [t], types, year)) > 0
+            }
+            topics = sorted(depth, key=lambda t: (-depth[t], t))[:MIX_TOPICS_MAX]
+            if sum(depth[t] for t in topics) >= MIN_ITEMS_PER_DECK:
+                year_name = LIMITS["schoolYears"]["names"][year]
+                deck_id = f"{subject}-mix-{'r' if year == 0 else f'y{year}'}"
+                decks.append(_deck(deck_id, f"{subject.capitalize()} mix ({year_name})", [year], topics, mode))
+    if not decks:
+        return None
+    return {
+        "gameId": game_id,
+        "enabled": enabled,
+        "decks": decks[:DECKS_MAX],
+        "options": default_options(game_id),
+        "assets": {kind: list(pictures.get(kind, ()))[:ASSETS_PER_KIND_MAX] for kind in ASSET_KINDS[game_id]},
+    }
+
+
+def _deck(deck_id: str, title: str, years: list[int], topics: list[str], mode: str | None) -> dict[str, Any]:
+    deck: dict[str, Any] = {"deckId": deck_id, "title": title[:60], "schoolYears": years, "topics": topics}
+    if mode is not None:
+        deck["mode"] = mode
+    return deck

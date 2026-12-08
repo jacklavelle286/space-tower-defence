@@ -96,3 +96,21 @@ def test_a_rollback_republishes_only_identical_files(repo: Path) -> None:
     assert lock.check("HEAD", repo, archived=archived) == []
     commit(repo, {"game-data/ruleset/r1.json": '{"x":1}'}, "edit")
     assert any("archived release" in p for p in lock.check("HEAD", repo, archived=archived))
+
+
+@pytest.mark.parametrize("path", ["game-data/games/current.json", "game-data/games/g1.json"])
+def test_the_game_registry_in_the_repository_fails(repo: Path, path: str) -> None:
+    """MG2: game-data/games/ is the publisher's alone, so even an added file there is a finding."""
+    commit(repo, {path: '{"gamesVersion":"g1"}'}, "a registry")
+    assert lock.check("HEAD", repo) == [f"{path}: the game registry is written only by the publisher"]
+    assert lock.main(["--repo", str(repo)]) == 1
+
+
+def test_the_game_registry_rule_holds_before_any_release(tmp_path: Path) -> None:
+    run(tmp_path, "init", "-q", "-b", "main")
+    run(tmp_path, "config", "user.email", "test@example.invalid")
+    run(tmp_path, "config", "user.name", "test")
+    commit(tmp_path, {"game-data/ruleset/r1.json": "{}"}, "seed")
+    assert lock.check("HEAD", tmp_path) == []
+    commit(tmp_path, {"game-data/games/g1.json": "{}"}, "a registry")
+    assert len(lock.check("HEAD", tmp_path)) == 1

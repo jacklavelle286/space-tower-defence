@@ -1,0 +1,101 @@
+/* The Games page (Stage MG, MG2): one card per game, then Save and publish. */
+.games-page .game,
+.games-page .games-save {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+}
+
+.games-page .game-on {
+  display: block;
+  margin: 0.75rem 0;
+  font-weight: 600;
+}
+
+.games-page .game-options label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-right: 1.5rem;
+}
+
+.games-page .game-options input {
+  width: 6rem;
+}
+
+.games-page .game-decks table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+
+.games-page .game-decks caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+.games-page .game-decks th,
+.games-page .game-decks td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.games-page .thin {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.games-page .new-deck {
+  margin: 0.5rem 0 1rem;
+}
+
+.games-page .new-deck label,
+.games-page .new-deck select,
+.games-page .new-deck input:not([type="checkbox"]) {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.games-page .new-deck select[multiple] {
+  min-width: 24rem;
+  max-width: 100%;
+}
+
+.games-page .new-deck fieldset label {
+  display: inline-block;
+  margin-right: 1rem;
+}
+
+.games-page .picture-picks {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0;
+}
+
+.games-page .picture-picks img {
+  vertical-align: middle;
+  border-radius: 6px;
+  background: var(--field);
+}
+
+.games-page .preview-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.games-page .preview-cards li {
+  background: var(--night-blue);
+  color: var(--cream);
+  border-radius: 10px;
+  padding: 0.75rem;
+  min-height: 4rem;
+}

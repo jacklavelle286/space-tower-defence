@@ -7,6 +7,12 @@ import currentJson from "../../../../game-data/current.json";
 import { makerBounds } from "../levels/astronauts/astronautForm";
 import { currentRulesetRaw, REPO_BASE, REPO_RULESET } from "../levels/levelFile";
 import {
+  type GameEntry,
+  type GameRuleView,
+  type GamesDraft,
+  type GamesPublished,
+  type GamesView,
+  type GameTopic,
   type AstronautFields,
   type AstronautTicks,
   type GameAstronaut,
@@ -114,6 +120,10 @@ export class FakeAdminApi {
   readonly startedJobs = new Set<string>();
   /** The kind each started job is drawn as (R38), which a GENERATED picture takes (R34). */
   readonly jobKinds = new Map<string, PictureKindId>();
+  /** The game registry (R80-R82, MG2): the saved draft, the live registry, and a refusal R82 answers with if set. */
+  gamesDraft: GamesDraft | null = null;
+  gamesLive: { gamesVersion: string; games: GameEntry[] } | null = null;
+  gamesRefusal: string | null = null;
   private clock = 0;
 
   private record(name: string, ...args: unknown[]) {
@@ -609,6 +619,69 @@ export class FakeAdminApi {
       if (!this.astronauts.delete(astronautId)) throw new ApiError(404, "NOT_FOUND");
       return { deleted: astronautId };
     },
+    getGames: async (): Promise<GamesView> => {
+      this.record("getGames");
+      const pictures = (kind: string) =>
+        [...this.pictures.values()]
+          .filter((p) => p.state === "APPROVED" && pictureKindOf(p.kind) === kind)
+          .map((p) => ({ id: p.id, name: p.name, url: p.url ?? "" }));
+      const view: GamesView = {
+        live: clone(this.gamesLive),
+        draft: clone(this.gamesDraft),
+        rules: clone([...GAME_RULES]),
+        minItemsPerDeck: 12,
+        assetsPerKindMax: 20,
+        schoolYears: ["Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"],
+        topics: clone([...GAME_TOPICS]),
+        pictures: { background: pictures("background"), alien: pictures("alien"), card: [], rocket: [] },
+        madeForMe: { flashcards: null, "alien-match": null, "rocket-countdown": null, "word-lab": null },
+      };
+      const backgrounds = view.pictures.background.map((p) => p.id);
+      view.madeForMe.flashcards = {
+        gameId: "flashcards",
+        enabled: this.gamesDraft?.games.find((g) => g.gameId === "flashcards")?.enabled ?? false,
+        decks: [
+          { deckId: "maths-add-within10", title: "Add within 10", schoolYears: [0, 1], topics: ["maths-add-within10"] },
+          { deckId: "maths-bonds-to10", title: "Number bonds to 10", schoolYears: [1], topics: ["maths-bonds-to10"] },
+        ],
+        options: { deckSize: 10 },
+        assets: { background: backgrounds, card: [] },
+      };
+      view.madeForMe["rocket-countdown"] = {
+        gameId: "rocket-countdown",
+        enabled: false,
+        decks: [{ deckId: "maths-bonds-to10", title: "Number bonds to 10", schoolYears: [1], topics: ["maths-bonds-to10"] }],
+        options: { countdownSeconds: 60, youngCountdownSeconds: 90 },
+        assets: { background: backgrounds, rocket: [] },
+      };
+      return view;
+    },
+    saveGames: async (games: GameEntry[], revision: number) => {
+      this.record("saveGames", games, revision);
+      if ((this.gamesDraft?.revision ?? 0) !== revision) throw new ApiError(409, "DRAFT_CONFLICT");
+      this.gamesDraft = {
+        revision: revision + 1,
+        games: clone(games),
+        updatedAt: "2026-12-08T10:00:00Z",
+        ...(this.gamesDraft?.published !== undefined ? { published: this.gamesDraft.published } : {}),
+      };
+      return { draft: clone(this.gamesDraft) };
+    },
+    publishGames: async (revision: number): Promise<GamesPublished> => {
+      this.record("publishGames", revision);
+      if (this.gamesRefusal !== null) throw new ApiError(409, "PUBLISH_REFUSED", [], { code: this.gamesRefusal, message: "refused" });
+      const draft = this.gamesDraft;
+      if (draft === null) throw new ApiError(409, "PUBLISH_REFUSED", [], { code: "NOT_FOUND", message: "no draft" });
+      if (draft.revision !== revision) throw new ApiError(409, "PUBLISH_REFUSED", [], { code: "DRAFT_CONFLICT", message: "changed" });
+      const prev = this.gamesLive?.gamesVersion ?? null;
+      if (this.gamesLive !== null && JSON.stringify(this.gamesLive.games) === JSON.stringify(draft.games)) {
+        return { gamesVersion: this.gamesLive.gamesVersion, unchanged: true };
+      }
+      const gamesVersion = `g${Number((prev ?? "g0").slice(1)) + 1}`;
+      this.gamesLive = { gamesVersion, games: clone(draft.games) };
+      draft.published = { gamesVersion, revision, at: "2026-12-08T10:01:00Z" };
+      return { gamesVersion, prev };
+    },
     publishAstronaut: async (astronautId: string, ticks: AstronautTicks) => {
       this.record("publishAstronaut", astronautId, ticks);
       const astronaut = this.astronauts.get(astronautId);
@@ -748,3 +821,26 @@ export class FakeAdminApi {
     return this.calls.filter((c) => c.name === name);
   }
 }
+
+// --- The game registry's fake data (R80, MG2): the four games' rules as api/shared/games.py has them, and four topics.
+
+const ANSWERS = ["MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "TYPED"];
+export const GAME_RULES: readonly GameRuleView[] = [
+  { gameId: "flashcards", types: ANSWERS, minimum: 6, wantedOption: "deckSize", wanted: 10,
+    options: { deckSize: { min: 6, max: 12, default: 10 } }, assetKinds: ["background", "card"] },
+  { gameId: "alien-match", types: ["MULTIPLE_CHOICE", "NUMBER_SELECT", "TYPED"], minimum: 6, wantedOption: "pairs", wanted: 6,
+    options: { pairs: { min: 6, max: 8, default: 6 } }, assetKinds: ["background", "card", "alien"] },
+  { gameId: "rocket-countdown", types: ["NUMBER_SELECT", "TYPED"], minimum: 6, wantedOption: null, wanted: 60,
+    options: { countdownSeconds: { min: 30, max: 120, default: 60 }, youngCountdownSeconds: { min: 30, max: 180, default: 90 } },
+    assetKinds: ["background", "rocket"] },
+  { gameId: "word-lab", types: ["ARRANGE", "TYPED", "MULTIPLE_CHOICE"], minimum: 6, wantedOption: null, wanted: 10, options: {},
+    assetKinds: ["background", "alien"],
+    modeTypes: { spell: ["ARRANGE", "TYPED"], fix: ["MULTIPLE_CHOICE", "ARRANGE"], punctuate: [] } },
+]; // prettier-ignore
+
+export const GAME_TOPICS: readonly GameTopic[] = [
+  { topicId: "maths-add-within10", subject: "maths", title: "Add within 10", counts: { "0": { MULTIPLE_CHOICE: 12 }, "1": { MULTIPLE_CHOICE: 12 } } },
+  { topicId: "maths-bonds-to10", subject: "maths", title: "Number bonds to 10", counts: { "1": { NUMBER_SELECT: 18 } } },
+  { topicId: "maths-shape-name-2d", subject: "maths", title: "Name 2D shapes", counts: { "0": { MULTIPLE_CHOICE: 4 } } },
+  { topicId: "spelling-cvc-build", subject: "spelling", title: "Build CVC words", counts: { "0": { ARRANGE: 12 } } },
+]; // prettier-ignore

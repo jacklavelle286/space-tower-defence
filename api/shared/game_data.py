@@ -327,6 +327,18 @@ class GameDataReader:
         self._games_current = (now, version)
         return version
 
+    def live_games_version(self) -> str | None:
+        """games_version for the admin's Games page (MG2, R80), uncached, and None before the first publish (no
+        pointer: a 404, as the reader's role may list game-data/)."""
+        try:
+            data = self._get_json(f"{self.prefix}games/current.json", missing_ok=True)
+        except _Missing:
+            return None
+        try:
+            return parse_pointer(data)
+        except GamesInvalid as exc:
+            raise GameDataUnavailable(str(exc)) from exc
+
     def games(self, version: str) -> dict[str, Any]:
         """One game registry as published, checked by shared.games.parse_games (cached: published versions never
         change). Callers must not change it."""

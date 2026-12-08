@@ -20,6 +20,7 @@ const VersionsPage = lazy(() => import("./levels/publish/VersionsPage").then((m)
 const AliensPage = lazy(() => import("./levels/aliens/AliensPage").then((m) => ({ default: m.AliensPage })));
 const BossesPage = lazy(() => import("./levels/bosses/BossesPage").then((m) => ({ default: m.BossesPage })));
 const AstronautsPage = lazy(() => import("./levels/astronauts/AstronautsPage").then((m) => ({ default: m.AstronautsPage })));
+const GamesPage = lazy(() => import("./games/GamesPage").then((m) => ({ default: m.GamesPage })));
 
 /**
  * The signed-in admin: the sidebar and the page the address names. App.tsx renders it once sign-in and the guard have
@@ -56,7 +57,7 @@ export function AdminShell({
           {route.page === "speech" && <SpeechPage key={route.id ?? ""} api={api} initial={route.id} />}
           {route.page === "pictures" && <PicturesPage api={api} tab={route.tab} />}
           {route.page === "bank" && <BankStatusPage api={api} />}
-          {(route.page === "levels" || route.page === "level" || route.page === "versions" || route.page === "aliens" || route.page === "bosses" || route.page === "astronauts") && (
+          {(route.page === "levels" || route.page === "level" || route.page === "versions" || route.page === "aliens" || route.page === "bosses" || route.page === "astronauts" || route.page === "games") && (
             <Suspense
               fallback={
                 <p>
@@ -70,6 +71,7 @@ export function AdminShell({
               {route.page === "aliens" && <AliensPage api={api} />}
               {route.page === "bosses" && <BossesPage api={api} />}
               {route.page === "astronauts" && <AstronautsPage api={api} />}
+              {route.page === "games" && <GamesPage api={api} />}
             </Suspense>
           )}
         </main>

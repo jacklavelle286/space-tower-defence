@@ -411,6 +411,14 @@ def picture_users(content: DynamoTable, picture_id: str) -> list[str]:
         used = [p for frames in astronaut.get("art") or [] for p in frames or []] + list(astronaut.get("cards") or [])
         if picture_id in used:
             users.add(f"astronaut:{astronaut['sk']}")
+    # Stage MG, MG2: the game registry's draft and every published registry (GAMES/V#<v>, its pictures for good).
+    from shared.games import DRAFT_SK as GAMES_DRAFT_SK  # import here: games imports selection, which imports content
+    from shared.games import registry_pictures
+
+    for item in content.query_prefix("GAMES", "", attributes=("sk", "games", "pictures")):
+        used = registry_pictures(item.get("games")) if item["sk"] == GAMES_DRAFT_SK else item.get("pictures") or []
+        if picture_id in used:
+            users.add("games:draft" if item["sk"] == GAMES_DRAFT_SK else f"games:{str(item['sk']).removeprefix('V#')}")
     return sorted(users)
 
 

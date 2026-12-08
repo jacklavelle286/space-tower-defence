@@ -134,6 +134,7 @@ from shared.draft_admin import make_draft_handlers
 from shared.errors import ApiError, json_response
 from shared.game_data import GameDataReader, GameDataUnavailable, reader_from_env
 from shared.gamedata_admin import PublisherClient, make_gamedata_handlers
+from shared.games_admin import make_games_handlers
 from shared.level_admin import make_level_handlers
 from shared.log import ApiLogger
 from shared.picture_admin import PictureServices, make_picture_handlers
@@ -208,6 +209,9 @@ ROUTES: dict[str, str] = {
     "PUT /api/admin/bosses/{id}": OPERATOR,
     "DELETE /api/admin/bosses/{id}": OPERATOR,
     "POST /api/admin/bosses/{id}/publish": OPERATOR,
+    "GET /api/admin/games": OPERATOR,  # R80-R82: the game registry (MG2, shared/games_admin.py)
+    "PUT /api/admin/games": OPERATOR,
+    "POST /api/admin/games/publish": OPERATOR,
 }
 
 DRAFT_MAX_BYTES: int = LIMITS["bodyMaxBytes"]["adminActivityDraft"]  # 64 KB for PUT .../draft (G §12)
@@ -1204,6 +1208,9 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
             table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
         ),
         **make_astronaut_handlers(
+            table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
+        ),
+        **make_games_handlers(
             table=table, now=deps.now, transact=transact, game_data=deps.game_data, publisher=deps.publisher
         ),
     }

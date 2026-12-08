@@ -8,6 +8,7 @@ export const LIMITS = {
     "ops": 65536,
     "adminActivityDraft": 65536,
     "adminPicture": 5600000,
+    "adminGames": 262144,
     "default": 8192
   },
   "opsPerBatch": {

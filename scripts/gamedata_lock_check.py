@@ -12,6 +12,10 @@ version once released must never change or disappear. Against the last release t
      contracts/golden/ and contracts/fixtures/protocol/. game-data's notes (README.md) are documentation, not data.
   3. With --archived <sha> (a rollback, `artefacts_from`, H.12): the same rule from the archived release's commit to
      `ref`, so every game-data file the rollback re-publishes is byte-identical to the same path at `ref`.
+  4. game-data/games/ is the publisher's alone (MG2, ADR-0061): the game registry, games/g<n>.json, and its own
+     pointer games/current.json are written only by the game-data publisher, create-only and with If-Match, and never
+     by a release. So `ref` holds no file there: a registry in the repository would be a second writer of the
+     pointer (and scripts/release_manifest.py refuses the path anyway). Checked with or without a release tag.
 
 Before the data freeze (Phase 74) it runs --advisory: it reports, and the release goes on. From the freeze
 (infrastructure/plan-guard.json "enforce": true) a finding stops the release.
@@ -31,6 +35,7 @@ from pathlib import Path
 TAG = re.compile(r"^release-[0-9]{8}T[0-9]{4}Z-[0-9a-f]{7}$")
 LOCKED_DIRS = ("game-data/", "contracts/golden/", "contracts/fixtures/protocol/")
 UNLOCKED = {"game-data/current.json"}
+PUBLISHER_ONLY = "game-data/games/"  # rule 4: the game registry (MG2) is never in the repository
 GIT = shutil.which("git") or "git"
 
 
@@ -63,12 +68,17 @@ def changed_locked(base: str, ref: str, cwd: Path) -> list[str]:
     return found
 
 
+def publisher_only(ref: str, cwd: Path) -> list[str]:
+    """Files at `ref` under game-data/games/ (rule 4)."""
+    return git("ls-tree", "-r", "--name-only", ref, "--", PUBLISHER_ONLY, cwd=cwd).split()
+
+
 def check(ref: str, cwd: Path, archived: str | None = None, tag: str | None = None) -> list[str]:
     """Every finding (empty: the lock holds)."""
-    problems: list[str] = []
+    problems = [f"{path}: the game registry is written only by the publisher" for path in publisher_only(ref, cwd)]
     tag = tag or last_release_tag(cwd)
     if tag is None:
-        return ["no release-* tag: nothing has been released to lock against"] if archived else []
+        return [*problems, "no release-* tag: nothing has been released to lock against"] if archived else problems
     try:
         git("merge-base", "--is-ancestor", tag, ref, cwd=cwd)
     except subprocess.CalledProcessError:
