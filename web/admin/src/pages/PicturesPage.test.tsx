@@ -98,7 +98,8 @@ describe("Upload", () => {
     const groups = [...select.querySelectorAll("optgroup")].map((g) => [g.label, [...g.querySelectorAll("option")].map((o) => o.value)]);
     expect(groups).toEqual([
       ["Use in activities", ["activity-object", "activity-scene"]],
-      ["For later (not used in the game yet)", ["avatar", "alien", "boss", "astronaut", "decoration", "planet", "badge", "background", "route-tile"]],
+      ["Use in the game", ["alien", "boss", "astronaut", "decoration", "background"]],
+      ["For later (not used in the game yet)", ["avatar", "planet", "badge", "route-tile"]],
     ]);
     pick(fileWith(PNG_MAGIC, "moon.png")); // the fake decodes it as 512 x 256
     await screen.findByRole("img", { name: "The picture as it will be stored" });
@@ -245,7 +246,7 @@ describe("Draw", () => {
     await openPage("draw");
     const select = screen.getByLabelText("What kind of picture?") as HTMLSelectElement;
     expect(select.value).toBe("");
-    expect([...select.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["Use in activities", "For later (not used in the game yet)"]);
+    expect([...select.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["Use in activities", "Use in the game", "For later (not used in the game yet)"]);
     fireEvent.change(screen.getByLabelText("Describe the picture"), { target: { value: "a smiling astronaut girl" } });
     const draw = screen.getByRole("button", { name: "Draw it" }) as HTMLButtonElement;
     expect(draw.disabled).toBe(true);

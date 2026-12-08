@@ -22,7 +22,8 @@ export function libraryPictureUrl(assetId: string): string | null {
 // from contracts/limits.json (`picture.kinds`), which admin-api and picture-gen read too. Each kind also gives its
 // stored size (256 x 256; 1920 x 1056 for a background, the game's logical canvas) and its byte limits, so the admin
 // draws and checks a picture at the size admin-api will insist on. `consumer` says who can use the picture: "activity" kinds can go in a learning activity (publish refuses any
-// other kind); "later" kinds are built up now for the avatar library and the makers (Gate F, Gate M).
+// other kind); every other kind ("later" in limits.json) is for something else. Of those, GAME_PICTURE_KINDS are shown
+// in the game today; the rest are kept for later.
 
 export type PictureKind = (typeof LIMITS.picture.kinds)[number];
 export type PictureKindId = PictureKind["id"];
@@ -37,8 +38,20 @@ export const DEFAULT_PICTURE_KIND: PictureKindId = LIMITS.picture.defaultKind;
 /** The kinds a learning activity may use (the activity picture picker shows only these). */
 export const ACTIVITY_PICTURE_KINDS: readonly PictureKind[] = PICTURE_KINDS.filter((k) => k.consumer === "activity");
 
+/**
+ * The non-activity kinds the game shows today [VERIFIED 2026-12-08 in the code]: aliens, bosses and astronauts made in
+ * the portal (their pictures go into the asset manifest the battle draws: AM1, AB4, AS3); map decorations and
+ * backgrounds (a map's decorations and backdrop, web/player/src/game/mapArt.ts; a planet's backdrop on Home's map card,
+ * mapSketch.tsx). Avatars, planet icons, badges and route tiles are stored but not shown yet: move a kind here in the
+ * phase that shows it.
+ */
+const SHOWN_IN_GAME: readonly PictureKindId[] = ["alien", "boss", "astronaut", "decoration", "background"];
+
+/** The non-activity kinds the game shows today. */
+export const GAME_PICTURE_KINDS: readonly PictureKind[] = PICTURE_KINDS.filter((k) => k.consumer === "later" && SHOWN_IN_GAME.includes(k.id));
+
 /** The kinds kept for later (not used in the game yet). */
-export const LATER_PICTURE_KINDS: readonly PictureKind[] = PICTURE_KINDS.filter((k) => k.consumer === "later");
+export const LATER_PICTURE_KINDS: readonly PictureKind[] = PICTURE_KINDS.filter((k) => k.consumer === "later" && !SHOWN_IN_GAME.includes(k.id));
 
 export function isPictureKind(value: unknown): value is PictureKindId {
   return typeof value === "string" && PICTURE_KINDS.some((k) => k.id === value);
@@ -55,6 +68,11 @@ export function pictureKindLabel(kind: PictureKindId): string {
 
 export function isActivityPictureKind(kind: PictureKindId): boolean {
   return PICTURE_KINDS.find((k) => k.id === kind)?.consumer === "activity";
+}
+
+/** A kind kept for later: stored, but nothing in the game shows it yet. */
+export function isLaterPictureKind(kind: PictureKindId): boolean {
+  return LATER_PICTURE_KINDS.some((k) => k.id === kind);
 }
 
 /** A kind's stored size and byte limits, from its contracts/limits.json entry (admin-api checks the same numbers). */

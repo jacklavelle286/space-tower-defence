@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   ACTIVITY_PICTURE_KINDS,
   DEFAULT_PICTURE_KIND,
+  GAME_PICTURE_KINDS,
   isActivityPictureKind,
+  isLaterPictureKind,
   isLibraryPictureId,
   isPictureKind,
   LATER_PICTURE_KINDS,
@@ -59,12 +61,15 @@ describe("picture kinds", () => {
     expect(new Set(PICTURE_KINDS.map((k) => k.id)).size).toBe(PICTURE_KINDS.length);
   });
 
-  it("splits the kinds into activity ones and later ones", () => {
+  it("splits the kinds into activity ones, the ones the game shows, and later ones", () => {
     expect(ACTIVITY_PICTURE_KINDS.map((k) => k.id)).toEqual(["activity-object", "activity-scene"]);
-    expect(LATER_PICTURE_KINDS.map((k) => k.id)).toEqual(["avatar", "alien", "boss", "astronaut", "decoration", "planet", "badge", "background", "route-tile"]);
+    expect(GAME_PICTURE_KINDS.map((k) => k.id)).toEqual(["alien", "boss", "astronaut", "decoration", "background"]);
+    expect(LATER_PICTURE_KINDS.map((k) => k.id)).toEqual(["avatar", "planet", "badge", "route-tile"]);
+    expect([...ACTIVITY_PICTURE_KINDS, ...GAME_PICTURE_KINDS, ...LATER_PICTURE_KINDS]).toHaveLength(PICTURE_KINDS.length);
     expect(isActivityPictureKind("activity-scene")).toBe(true);
-    expect(isActivityPictureKind("avatar")).toBe(false);
-    expect(isActivityPictureKind("background")).toBe(false); // library only until Gate M
+    expect(isActivityPictureKind("background")).toBe(false); // never in an activity
+    expect(isLaterPictureKind("avatar")).toBe(true);
+    expect(isLaterPictureKind("alien")).toBe(false); // made aliens are drawn in the battle
   });
 
   it("reads a missing or unknown kind as the default, activity-object", () => {

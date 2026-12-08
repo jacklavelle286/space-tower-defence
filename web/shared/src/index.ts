@@ -28,6 +28,8 @@ export {
   ACTIVITY_PICTURE_KINDS,
   DEFAULT_PICTURE_KIND,
   isActivityPictureKind,
+  isLaterPictureKind,
+  GAME_PICTURE_KINDS,
   isLibraryPictureId,
   isPictureKind,
   LATER_PICTURE_KINDS,

@@ -58,8 +58,9 @@ export function PicturesPage({ api, tab, tools, delay, newJobId }: Props) {
     <section className="pictures">
       <h2>Pictures</h2>
       <p className="muted">
-        Pictures for activities, and pictures kept for later (avatars, aliens, planets and more). Approved activity
-        pictures appear in the activity editor under “My pictures”.
+        Pictures for activities, for the game (aliens, bosses, astronauts, map decorations and backgrounds) and some
+        kept for later (avatars, planet icons, badges and route tiles). Approved activity pictures appear in the
+        activity editor under “My pictures”.
         {usage !== null && ` Drawings: ${usageText(usage)}.`}
       </p>
       <nav aria-label="Picture tabs" className="tabs">

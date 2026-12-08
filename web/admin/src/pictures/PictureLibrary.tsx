@@ -6,7 +6,7 @@
 //
 // Picture kinds (Gate P2): each tile says what the picture is for, and the "Kind" filter shows one kind. A picture
 // saved before kinds reads as "Activity picture (one object)", as admin-api reads it.
-import { isActivityPictureKind, LIMITS, pictureKindLabel, pictureKindOf, type PictureKindId } from "@scd/shared";
+import { isLaterPictureKind, LIMITS, pictureKindLabel, pictureKindOf, type PictureKindId } from "@scd/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, pictureUsers, type AdminApi, type PictureDetail, type PictureSource, type PictureState, type PictureSummary } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
@@ -230,7 +230,7 @@ function PictureDetails({
         <div className="picture-review-form">
           <p>
             {pictureKindLabel(pictureKindOf(summary.kind))}
-            {isActivityPictureKind(pictureKindOf(summary.kind)) ? "" : " (not used in the game yet)"}
+            {isLaterPictureKind(pictureKindOf(summary.kind)) ? " (not used in the game yet)" : ""}
           </p>
           <p>
             {STATE_LABEL[summary.state]} · {SOURCE_LABEL[summary.source]}
