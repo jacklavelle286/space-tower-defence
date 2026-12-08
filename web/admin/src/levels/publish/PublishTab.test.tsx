@@ -86,6 +86,28 @@ describe("PublishTab", () => {
     expect((fake.callsNamed("publishLevel")[0]!.args[1] as { live: boolean }).live).toBe(true);
   });
 
+  it("red results keep Publish off until Publish anyway, which R49 is told and the confirm repeats (ADR-0062)", async () => {
+    const red = { ...TESTED, blocking: 1, warnings: 7 };
+    await fake.api.recordTestplay("zigzag", { draftRevision: 0, sourceVersion: REPO_BASE.version, blocking: 1, warnings: 7 });
+    show({ review: red });
+    await act(async () => button("Validate on the server").click());
+    tickAll();
+    expect(screen.getByText(/: 1 red result\.$/u)).toBeTruthy();
+    expect(button("Publish").disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Publish anyway/u }));
+    expect(screen.getByText(/1 red result, published anyway/u)).toBeTruthy();
+    expect(button("Publish").disabled).toBe(false);
+    act(() => button("Publish").click());
+    expect(screen.getByText("It goes out with 1 red result from the checks: you chose Publish anyway.")).toBeTruthy();
+    await act(async () => screen.getAllByRole("button", { name: "Publish" }).at(-1)!.click());
+    expect(fake.callsNamed("publishLevel")[0]?.args[1]).toEqual(expect.objectContaining({ live: true, overrideBlocking: true }));
+  });
+
+  it("a finished publish says what red results it went past", () => {
+    render(<PublishStatus publish={{ draftRevision: 2, state: "DONE", campaignVersion: "luna-1-a3", live: true, overridden: [{ waveSetId: "campaign", rule: "competentClears", wave: 20 }] }} />);
+    expect(screen.getByRole("status").textContent).toBe("luna-1-a3 is live for new games in about a minute (draft revision 2). Published past 1 red result.");
+  });
+
   it("a check against an older live version, or no live version at all, keeps publishing off", async () => {
     show({ review: { ...TESTED, sourceVersion: "luna-1-c0" } });
     await act(async () => button("Validate on the server").click());

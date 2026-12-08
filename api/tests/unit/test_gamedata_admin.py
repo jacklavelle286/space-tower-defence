@@ -172,6 +172,18 @@ def test_publish_needs_a_test_play_of_this_revision_against_this_live_version(ap
     assert api.publisher.started == []
 
 
+def test_publish_anyway_goes_past_red_results_but_not_past_unrun_checks(api: Admin) -> None:
+    api.call("POST /api/admin/levels", {"level": level()})
+    assert publish(api, overrideBlocking=True)[1]["error"]["details"]["code"] == "NOT_TEST_PLAYED"  # never checked
+    checks_ran(api, blocking=1)
+    status, body = publish(api, overrideBlocking="yes")
+    assert status == 400 and {"field": "overrideBlocking", "rule": "type"} in body["error"]["details"]
+    status, body = publish(api, overrideBlocking=True)
+    assert status == 202, body
+    assert api.publisher.started[0]["overrideBlocking"] is True
+    assert api.table.get_item("LEVEL#zigzag", "PUB#0000000000")["overrideBlocking"] is True
+
+
 def test_publish_needs_every_hand_tick(api: Admin) -> None:
     api.call("POST /api/admin/levels", {"level": level()})
     checks_ran(api)
@@ -205,6 +217,7 @@ def test_publish_is_queued_once_and_the_level_view_shows_it(api: Admin) -> None:
             "draftRevision": 0,
             "sourceVersion": "luna-1-c1",
             "live": True,
+            "overrideBlocking": False,
             "by": SUB,
         }
     ]

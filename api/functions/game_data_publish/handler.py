@@ -139,6 +139,7 @@ def dispatch(publisher: Publisher, event: Mapping[str, Any]) -> dict[str, Any]:
                 event.get("sourceVersion"),
                 event.get("live") is True,
                 by,
+                override_blocking=event.get("overrideBlocking") is True,
             )
         if action == "makeLive":
             return publisher.make_live(event.get("campaignVersion"), by)

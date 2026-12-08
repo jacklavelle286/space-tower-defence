@@ -677,7 +677,8 @@ export function adminApi(request: Request) {
     /** R48: the publisher's checks on a draft revision, without the balance checks. */
     validateLevel: (levelId: string, draftRevision: number) =>
       request("POST", `/admin/levels/${id(levelId)}/validate`, { draftRevision }) as Promise<LevelValidation>,
-    /** R49: queue a publish (202); poll getLevel for `publish`. 409 PUBLISH_REFUSED NOT_TEST_PLAYED without a test play. */
+    /** R49: queue a publish (202); poll getLevel for `publish`. 409 PUBLISH_REFUSED NOT_TEST_PLAYED without a test play,
+     *  or with red results and no `overrideBlocking` (ADR-0062). */
     publishLevel: (levelId: string, body: PublishRequest) =>
       request("POST", `/admin/levels/${id(levelId)}/publish`, body) as Promise<{ publish: LevelPublish }>,
     /** R50: Make live, which is also the rollback. */
@@ -822,6 +823,8 @@ export type LevelPublish = {
   live?: boolean;
   liveRefused?: string;
   refusal?: PublishRefusal;
+  /** The red balance findings this publish went past (Publish anyway, ADR-0062). */
+  overridden?: { waveSetId: string; rule: string; wave?: number }[];
 };
 
 /** A version this level published (V# item). */
@@ -855,6 +858,8 @@ export type PublishRequest = {
   draftRevision: number;
   sourceVersion: string;
   live: boolean;
+  /** Publish anyway (ADR-0062): past the red balance results the checks found; never past a design problem. */
+  overrideBlocking?: boolean;
   ticks: Record<HandTick, boolean>;
 };
 

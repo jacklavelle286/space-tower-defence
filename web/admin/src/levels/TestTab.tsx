@@ -11,8 +11,8 @@ import {
 
 // The Test tab (Gate M, LD5; scope-level-designer.md §3.1 step 10, §4 option A): Run checks plays the C17.1 test players
 // on the saved draft in Web Workers and shows, for each wave set, a verdict, the findings and a table of how each player
-// ended each wave. Two findings block publishing (the minimal player clears waves 1-5; the competent player with no
-// learning success clears the set); the rest warn. The run is recorded on the draft revision (R45), which the publisher
+// ended each wave. Two findings are red (the minimal player clears waves 1-5; the competent player with no learning
+// success clears the set): Publish stops on them unless the operator ticks Publish anyway (ADR-0062); the rest warn. The run is recorded on the draft revision (R45), which the publisher
 // (LD6) asks for. Budget [PROPOSAL, LD0]: 120 s for a campaign, 15 s for a challenge; past it the tab says it is slow,
 // it does not give up.
 
@@ -56,12 +56,18 @@ function Report({ report }: { report: WaveSetReport }) {
               key={i}
               className={f.severity === "block" ? "error" : "warning"}
             >
-              {f.severity === "block" ? "Blocks publishing: " : "Warning: "}
+              {f.severity === "block" ? "Red: " : "Warning: "}
               {f.wave !== undefined ? `wave ${f.wave}: ` : ""}
               {CHECK_TEXT[f.rule]}
             </li>
           ))}
         </ul>
+      )}
+      {report.findings.some((f) => f.severity === "block") && (
+        <p className="muted">
+          Red results stop Publish. You can still publish past them with Publish anyway on the Publish tab; the
+          version keeps a record of them.
+        </p>
       )}
       {report.naive.length > 0 && (
         <p className="muted">

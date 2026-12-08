@@ -370,7 +370,9 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
       setLoaded(current);
     }
     const review = current.review;
-    const tested = review?.testPlayedDraftRevision === current.draftRevision && review.sourceVersion === liveBase().version && review.blocking === 0;
+    // Checks already run on this revision against live are not run again, red results or not (Publish anyway, ADR-0062).
+    const tested = review?.testPlayedDraftRevision === current.draftRevision && review.sourceVersion === liveBase().version;
+    let red = review?.blocking ?? 0;
     if (!tested) {
       onStep("Running the checks…");
       let reports: WaveSetReport[];
@@ -391,9 +393,9 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
         return { ok: false, message: `The checks ran, but the result could not be recorded: ${describeError(error)}` };
       }
       setLoaded(current);
-      if (blocking > 0) return { ok: false, message: `The checks found ${blocking} red result${blocking === 1 ? "" : "s"}: the Test tab shows them.` };
+      red = blocking;
     }
-    return { ok: true, draftRevision: current.draftRevision };
+    return { ok: true, draftRevision: current.draftRevision, red };
   };
 
   const onPublishView = useCallback(

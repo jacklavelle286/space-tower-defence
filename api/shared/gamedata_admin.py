@@ -7,18 +7,21 @@ publisher (game-data-publish) to act.
                                                   published versions with their wave sets' states, and the history
     R47 GET  /api/admin/game-data/versions/{id}   one published planet document (the Versions panel compares two)
     R48 POST /api/admin/levels/{id}/validate      {draftRevision}: the publisher's checks without bots (synchronous)
-    R49 POST /api/admin/levels/{id}/publish       {draftRevision, sourceVersion, live, ticks}: queue a publish (202);
-                                                  the portal polls R42, whose `publish` is the PUB# item
+    R49 POST /api/admin/levels/{id}/publish       {draftRevision, sourceVersion, live, ticks, overrideBlocking?}:
+                                                  queue a publish (202); the portal polls R42, whose `publish` is the
+                                                  PUB# item
     R50 POST /api/admin/game-data/live            {campaignVersion}: Make live, which is also the rollback
     R51 POST /api/admin/game-data/states          {campaignVersion, waveSetId, state}: published | retired | invalid
     R52 PUT  /api/admin/game-data/testers         {testers}: the accounts that may play preview wave sets
 
 Publish needs the checklist (scope step 12): the editor's checks ran on this draft revision against this live version
 with no blocking result (R45 records them), and the four hand ticks. The publisher runs the blocking checks again
-itself; the ticks are what only a person can judge. Publish is asynchronous (the checks take about a minute, over API
-Gateway's 30 s): R49 writes the PUB# item as QUEUED and invokes the publisher with InvocationType Event (no retries,
-publisher.tf). A QUEUED or RUNNING item older than STALE_SECONDS (the publisher's timeout and the event age, with
-margin) may be queued again; a REFUSED one may always be (a replay finishes a version already allocated).
+itself; the ticks are what only a person can judge. `overrideBlocking: true` (ADR-0062) is the operator choosing to
+publish past red balance results: the checks must still have run on this revision, and the publisher records the
+findings it published past; a design problem still refuses. Publish is asynchronous (the checks take about a minute,
+over API Gateway's 30 s): R49 writes the PUB# item as QUEUED and invokes the publisher with InvocationType Event (no
+retries, publisher.tf). A QUEUED or RUNNING item older than STALE_SECONDS (the publisher's timeout and the event age,
+with margin) may be queued again; a REFUSED one may always be (a replay finishes a version already allocated).
 
 A publisher refusal is 409 PUBLISH_REFUSED with the publisher's {code, message, details} as `details`.
 """
@@ -113,7 +116,7 @@ def claim_view(item: Mapping[str, Any] | None) -> dict[str, Any] | None:
         "state": item.get("state"),
         "updatedAt": item.get("updatedAt"),
     }
-    for key in ("campaignVersion", "sourceVersion", "live", "liveRefused"):
+    for key in ("campaignVersion", "sourceVersion", "live", "liveRefused", "overridden"):
         if item.get(key) is not None:
             out[key] = plain(item[key])
     if item.get("state") == "REFUSED" and isinstance(item.get("details"), Mapping):
@@ -314,11 +317,15 @@ def make_gamedata_handlers(
     def publish_level(request: Request) -> dict[str, Any]:
         level_id = level_id_of(request)
         body = json_object(request.event)
-        _body_fields(body, {"draftRevision", "sourceVersion", "live", "ticks"})
+        override = body.get("overrideBlocking", False)
+        required = {"draftRevision", "sourceVersion", "live", "ticks"}
+        _body_fields({k: v for k, v in body.items() if k != "overrideBlocking"}, required)
         revision = draft_revision(body)
         source = _version_field(body, "sourceVersion")
         live, ticks = body["live"], body["ticks"]
         problems = [] if isinstance(live, bool) else [problem("live", "type")]
+        if not isinstance(override, bool):
+            problems.append(problem("overrideBlocking", "type"))
         if not isinstance(ticks, Mapping) or set(ticks) != set(HAND_TICKS):
             problems.append(problem("ticks", "keys"))
         else:
@@ -332,16 +339,17 @@ def make_gamedata_handlers(
         if (
             review.get("testPlayedDraftRevision") != revision
             or review.get("sourceVersion") != source
-            or review.get("blocking") != 0
+            or (review.get("blocking") != 0 and not override)
         ):
             raise ApiError(
                 "PUBLISH_REFUSED",
                 details={
                     "code": "NOT_TEST_PLAYED",
-                    "message": "run the checks on this draft against the live game data first, with no red results",
+                    "message": "run the checks on this draft against the live game data first, with no red results "
+                    "(or choose to publish anyway)",
                 },
             )
-        request.log.update(action="publish", live=live)
+        request.log.update(action="publish", live=live, overrideBlocking=override)
         by, moment = request.caller.sub, now()
         content = table()
         pk, sk = level_pk(level_id), f"{CLAIM_PREFIX}{revision:010d}"
@@ -353,7 +361,14 @@ def make_gamedata_handlers(
             if state in ("QUEUED", "RUNNING") and not stale(claim.get("updatedAt"), moment):
                 return json_response(202, {"publish": claim_view(claim)})  # already on its way: not queued twice
         stamp = iso_z(moment)
-        fields = {"state": "QUEUED", "by": by, "updatedAt": stamp, "ticks": dict(ticks), "requestedLive": live}
+        fields = {
+            "state": "QUEUED",
+            "by": by,
+            "updatedAt": stamp,
+            "ticks": dict(ticks),
+            "requestedLive": live,
+            "overrideBlocking": override,
+        }
         names = {f"#{k}": k for k in fields}
         values = {f":{k}": v for k, v in fields.items()}
         update = "SET " + ", ".join(f"#{k} = :{k}" for k in fields)
@@ -377,6 +392,7 @@ def make_gamedata_handlers(
                 "draftRevision": revision,
                 "sourceVersion": source,
                 "live": live,
+                "overrideBlocking": override,
                 "by": by,
             }
         )

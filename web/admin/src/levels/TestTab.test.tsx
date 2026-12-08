@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeAdminApi } from "../testing/fakeApi";
 import type { CheckWorker, WorkerRequest } from "./checkRun";
 import { LevelEditor } from "./LevelEditor";
-import { currentRuleset, mergedLevel, newLevel } from "./levelFile";
+import { currentRuleset, mergedLevel, newLevel, REPO_BASE } from "./levelFile";
 
 function inlineWorker(): CheckWorker {
   const worker: CheckWorker = {
@@ -81,6 +81,17 @@ describe("Publish tab → Get it ready (LD16)", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Test" }));
     expect(screen.getByRole("heading", { name: "zig-rush" })).toBeTruthy();
   }, 20000);
+
+  it("red results from a run on this revision are not run again: it validates and points at Publish anyway", async () => {
+    await fake.api.recordTestplay("zig", { draftRevision: 0, sourceVersion: REPO_BASE.version, blocking: 1, warnings: 2 });
+    render(<LevelEditor api={fake.api} levelId="zig" makeWorker={() => { throw new Error("the checks ran again"); }} />);
+    await screen.findByRole("application");
+    fireEvent.click(screen.getByRole("tab", { name: "Publish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Get it ready" }));
+    expect(await screen.findByText(/^Saved and validated, but the checks found 1 red result .*tick Publish anyway/u)).toBeTruthy();
+    expect(fake.callsNamed("validateLevel")[0]?.args).toEqual(["zig", 0]);
+    expect(screen.getByRole("checkbox", { name: /Publish anyway/u })).toBeTruthy();
+  });
 
   it("stops with the reason when the editor shows a problem that stops publishing", async () => {
     const broken = newLevel("zig", "Zig", "blank");

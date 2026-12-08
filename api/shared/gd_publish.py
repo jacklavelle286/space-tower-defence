@@ -4,8 +4,8 @@ denies everyone else but the release), so this module is the one place admin gam
 
 Actions (api/functions/game_data_publish/handler.py dispatches them):
 
-    publish    {levelId, draftRevision, sourceVersion, live, by}    runs asynchronously from LD7's route (a campaign's
-                                                                     balance checks take about a minute); the outcome is
+    publish    {levelId, draftRevision, sourceVersion, live, by,    runs asynchronously from LD7's route (a campaign's
+                overrideBlocking?}                                   balance checks take about a minute); the outcome is
                                                                      kept on the PUB# item, which the portal reads
     validate   {levelId, draftRevision?}                              rules and pictures, no balance checks, no writes
     makeLive   {campaignVersion, by}                                  move current.json (also the rollback)
@@ -32,7 +32,10 @@ Publish, in order; each step can refuse, and nothing is written before step 8:
      2. draft at the given revision               NOT_FOUND, DRAFT_CONFLICT, INVALID_LEVEL (shared/levels.py shape)
      3. live current.json; the draft's source     STALE_SOURCE (the draft was checked against another live version)
      4. ruleset and source planet document        NOT_FOUND
-     5. game-data-check (Node, runBots)           CHECKS_FAILED (merge, parse, planetProblems, blocking bot checks)
+     5. game-data-check (Node, runBots)           CHECKS_FAILED (merge, parse, planetProblems, blocking bot checks;
+                                                  with overrideBlocking (ADR-0062) the blocking bot findings do not
+                                                  refuse and are kept on the claim, the V#, GDPUBLISH and AUDIT rows
+                                                  as `overridden`; a design problem still refuses)
      6. pictures approved, right kind, size       PICTURES (background for a backdrop, decoration for a decoration;
                                                   a backdrop at most limits.json levelDesigner.backdropMaxBytes)
      7. question bank can fill the new sets       BANK_NOT_READY (R30's selector, for every age band that can start
@@ -51,15 +54,15 @@ source, so the checks are not repeated and steps 9-13 finish what is missing (ev
 compare-and-set). Items:
 
     pk LEVEL#<levelId>  sk PUB#<draftRevision:010d>   state RUNNING | DONE | REFUSED, code?, details?, campaignVersion?,
-                                                       sourceVersion?, live?, startedAt, updatedAt, by
+                                                       sourceVersion?, live?, overridden?, startedAt, updatedAt, by
     pk LEVEL#<levelId>  sk V#<startedAt>               campaignVersion, sha256, bounds, sourceVersion, draftRevision,
-                                                       pictures, by (immutable)
+                                                       pictures, overridden?, by (immutable)
     pk GDCOUNTER        sk campaign#<planetId>         next
     pk GDCOUNTER        sk ruleset#<family>            next (AM1: <family>-a<n>, family the release ruleset, r4)
     pk GDCOUNTER        sk manifest                    next (AM1: m<n>; m1 is the release's seed, so from 2)
     pk GDCOUNTER        sk games                       next (MG2: g<n>, from 1; the release ships no registry)
     pk GDPUBLISH        sk <at>#<campaignVersion>      action (publish | make-live), campaignVersion, prev, live,
-                                                       levelId?, diffSummary?, by (immutable)
+                                                       levelId?, diffSummary?, overridden?, by (immutable)
 """
 
 from __future__ import annotations
@@ -150,6 +153,20 @@ CAS_ATTEMPTS = 3  # compare-and-set retries on versions.json before giving up (B
 PLACEHOLDER = "check"  # <planetId>-check: the version the first check stamps; never allocated (a<n> starts at a1)
 WAVE_SET_ID = re.compile(r"^[a-z0-9-]{1,40}$")
 
+
+
+def overridable(check: Mapping[str, Any]) -> list[dict[str, Any]] | None:
+    """What an operator may publish past (ADR-0062): the blocking balance findings, as [{waveSetId, rule, wave?}],
+    when they are all that stops the level. None when a design or file problem stops it (those are never overridden:
+    the bytes would be wrong, not just hard), or when nothing blocks at all."""
+    if any(p.get("severity") != "warn" for p in check.get("problems", [])) or check.get("planetJson") is None:
+        return None
+    blocking = [
+        {k: f[k] for k in ("waveSetId", "rule", "wave") if k in f}
+        for f in check.get("findings", [])
+        if f.get("severity") == "block"
+    ]
+    return blocking or None
 
 class PublishRefused(Exception):
     """A refusal with a code the portal shows; nothing it would have written is half done in a harmful way."""
@@ -367,7 +384,9 @@ class Publisher:
             "pictures": pictures,
         }
 
-    def publish(self, level_id: str, revision: int, source_version: str, live: bool, by: str) -> dict[str, Any]:
+    def publish(
+        self, level_id: str, revision: int, source_version: str, live: bool, by: str, override_blocking: bool = False
+    ) -> dict[str, Any]:
         if self.d.frozen():
             raise PublishRefused("FROZEN", "publishing is switched off (game-data freeze)")
         if not isinstance(revision, int) or isinstance(revision, bool) or revision < 0:
@@ -403,7 +422,8 @@ class Publisher:
         if claim is None or not claim.get("campaignVersion"):
             self._mark(pk, claim_sk, "RUNNING", by, claim is None)
             first = self._run_check(ruleset, planet, level, f"{planet_id}-{PLACEHOLDER}", True)
-            if not first["ok"]:
+            overridden = overridable(first) if override_blocking else None
+            if not first["ok"] and overridden is None:
                 raise PublishRefused(
                     "CHECKS_FAILED",
                     "the level does not pass its checks",
@@ -413,8 +433,10 @@ class Publisher:
                 raise PublishRefused("PICTURES", "a picture cannot be published", {"pictures": pictures})
             if bank := self.bank_problems(json.loads(first["boundsJson"]), first["waveSets"]):
                 raise PublishRefused("BANK_NOT_READY", "the question bank cannot fill a new wave set", {"bank": bank})
-            claim = self._allocate(pk, claim_sk, planet_id, source_version, live, by)
+            claim = self._allocate(pk, claim_sk, planet_id, source_version, live, by, overridden or [])
         version, started = str(claim["campaignVersion"]), str(claim["startedAt"])
+        # The blocking balance findings the operator published past (ADR-0062), kept on every row of this publish.
+        past = {"overridden": plain(claim["overridden"])} if claim.get("overridden") else {}
 
         out = self._run_check(ruleset, planet, level, version, False)
         if not out["ok"] or out["planetJson"] is None:
@@ -460,6 +482,7 @@ class Publisher:
                     "sourceVersion": source_version,
                     "draftRevision": revision,
                     "pictures": sorted({*out["pictures"]["backdrops"], *out["pictures"]["decorations"]}),
+                    **past,
                     "by": by,
                 },
                 **cond,
@@ -474,12 +497,15 @@ class Publisher:
                     "live": went_live,
                     "levelId": level_id,
                     "diffSummary": {"waveSets": sorted(owned), "maps": [level_id]},
+                    **past,
                     "by": by,
                 },
                 **cond,
             ),
             self.d.table.put_action(
-                audit_item(audit_pk, audit_sk, "level.publish", by, moment, levelId=level_id, campaignVersion=version),
+                audit_item(
+                    audit_pk, audit_sk, "level.publish", by, moment, levelId=level_id, campaignVersion=version, **past
+                ),
                 **cond,
             ),
         ]
@@ -509,12 +535,14 @@ class Publisher:
             names={"#status": "status", "#last": "lastVersion"},
             values={":s": "PUBLISHED", ":v": version},
         )
-        self.d.log(event="publish", levelId=level_id, campaignVersion=version, live=went_live)
+        passed = len(past.get("overridden", []))
+        self.d.log(event="publish", levelId=level_id, campaignVersion=version, live=went_live, overridden=passed)
         return {
             "ok": True,
             "campaignVersion": version,
             "live": went_live,
             **({"liveRefused": refusal} if refusal else {}),
+            **past,
             "warnings": [p for p in out["problems"] if p["severity"] == "warn"],
         }
 
@@ -1512,10 +1540,12 @@ class Publisher:
             values={f":{k}": v for k, v in values.items()},
         )
 
-    def _allocate(self, pk: str, sk: str, planet_id: str, source: str, live: bool, by: str) -> dict[str, Any]:
+    def _allocate(
+        self, pk: str, sk: str, planet_id: str, source: str, live: bool, by: str, overridden: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """<planetId>-a<n> from the counter and the claim in one transaction. A claim that got its version meanwhile
         (another run of the same revision) wins, and that version is used; a counter another level moved meanwhile is
-        read again (CAS_ATTEMPTS times)."""
+        read again (CAS_ATTEMPTS times). `overridden` (ADR-0062) goes on the claim, so a replay writes it too."""
         for _ in range(CAS_ATTEMPTS):
             counter = self.d.table.get_item(COUNTER_PK, f"campaign#{planet_id}")
             n = int(counter["next"]) if counter is not None else 1
@@ -1539,7 +1569,8 @@ class Publisher:
                         self.d.table.update_action(
                             pk,
                             sk,
-                            update="SET #v = :v, #src = :src, #live = :live, #started = :started, #by = :by",
+                            update="SET #v = :v, #src = :src, #live = :live, #started = :started, #by = :by"
+                            + (", #ov = :ov" if overridden else ""),
                             condition="attribute_not_exists(#v)",
                             names={
                                 "#v": "campaignVersion",
@@ -1547,8 +1578,16 @@ class Publisher:
                                 "#live": "live",
                                 "#started": "startedAt",
                                 "#by": "by",
+                                **({"#ov": "overridden"} if overridden else {}),
                             },
-                            values={":v": version, ":src": source, ":live": live, ":started": started, ":by": by},
+                            values={
+                                ":v": version,
+                                ":src": source,
+                                ":live": live,
+                                ":started": started,
+                                ":by": by,
+                                **({":ov": overridden} if overridden else {}),
+                            },
                         ),
                     ]
                 )
@@ -1559,13 +1598,20 @@ class Publisher:
                 if claim is not None and claim.get("campaignVersion"):
                     return claim
                 continue  # the counter moved: read it again
-            return {"campaignVersion": version, "startedAt": started, "sourceVersion": source}
+            return {
+                "campaignVersion": version,
+                "startedAt": started,
+                "sourceVersion": source,
+                **({"overridden": overridden} if overridden else {}),
+            }
         raise PublishRefused("BUSY", "the version counter kept changing; try again")
 
     def _result(self, claim: Mapping[str, Any]) -> dict[str, Any]:
         out = {"ok": True, "campaignVersion": claim.get("campaignVersion"), "live": bool(claim.get("live"))}
         if claim.get("liveRefused"):
             out["liveRefused"] = claim["liveRefused"]
+        if claim.get("overridden"):
+            out["overridden"] = plain(claim["overridden"])
         return out
 
     def _audit(self, action: str, by: str, item_id: str, **ids: Any) -> None:

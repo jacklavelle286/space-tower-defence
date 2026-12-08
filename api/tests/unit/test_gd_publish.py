@@ -49,6 +49,7 @@ class FakeCheck:
         self.pictures: dict[str, list[str]] = {"backdrops": [], "decorations": []}
         self.unbuildable: set[str] = set()  # planet versions `rebuild` refuses (AM1)
         self.trial_margin = 1.4  # the boss trial's full-roster margin (AB4)
+        self.findings: list[dict[str, Any]] = []  # the balance findings of a bot run (ADR-0062)
 
     def __call__(self, payload: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(payload)
@@ -66,10 +67,11 @@ class FakeCheck:
             if self.ok
             else [{"field": "planet.maps.zigzag", "rule": "routeLength", "severity": "block", "message": "x"}]
         )
+        findings = self.findings if payload.get("runBots") else []
         return {
-            "ok": self.ok,
+            "ok": self.ok and not any(f["severity"] == "block" for f in findings),
             "problems": problems,
-            "findings": [],
+            "findings": findings,
             "planetJson": json.dumps(doc, indent=2) + "\n",
             "boundsJson": json.dumps(bounds, indent=2) + "\n",
             "boundsVersion": f"r4__{version}",
@@ -158,9 +160,14 @@ class Env:
             )
 
     def publish(
-        self, level_id: str = "zigzag", revision: int = 0, source: str = LIVE, live: bool = False
+        self,
+        level_id: str = "zigzag",
+        revision: int = 0,
+        source: str = LIVE,
+        live: bool = False,
+        override: bool = False,
     ) -> dict[str, Any]:
-        return self.publisher.publish(level_id, revision, source, live, OPERATOR)
+        return self.publisher.publish(level_id, revision, source, live, OPERATOR, override_blocking=override)
 
     def current(self) -> str:
         return str(self.get("current.json")["campaignVersion"])
@@ -292,6 +299,58 @@ def test_failed_checks_refuse_and_the_refusal_is_kept_for_the_portal(env: Env) -
     assert claim["state"] == "REFUSED" and claim["code"] == "CHECKS_FAILED" and "campaignVersion" not in claim
     assert env.table.get_item("GDCOUNTER", "campaign#luna-1") is None  # no version number burned
     assert env.get("versions.json") is None
+
+
+RED = {"waveSetId": "campaign", "rule": "competentClears", "severity": "block", "wave": 20}
+AMBER = {"waveSetId": "campaign", "rule": "waveShort", "severity": "warn", "wave": 1}
+
+
+def test_red_balance_results_refuse_unless_the_operator_publishes_anyway(env: Env) -> None:
+    env.check.findings = [RED, AMBER]
+    with pytest.raises(PublishRefused) as refused:
+        env.publish()
+    assert refused.value.code == "CHECKS_FAILED"
+    assert env.table.get_item("GDCOUNTER", "campaign#luna-1") is None
+
+    out = publish_handler.dispatch(
+        env.publisher,
+        {
+            "action": "publish",
+            "levelId": "zigzag",
+            "draftRevision": 0,
+            "sourceVersion": LIVE,
+            "live": True,
+            "overrideBlocking": True,
+            "by": OPERATOR,
+        },
+    )
+    past = [{"waveSetId": "campaign", "rule": "competentClears", "wave": 20}]  # the red one only, without severity
+    assert out["ok"] is True and out["live"] is True and out["overridden"] == past
+    assert env.current() == "luna-1-a1"
+    assert env.table.get_item("LEVEL#zigzag", "PUB#0000000000")["overridden"] == past
+    (version,) = env.table.query_prefix("LEVEL#zigzag", "V#")
+    (row,) = env.table.query_prefix("GDPUBLISH", "")
+    (audit,) = env.table.query_prefix("AUDIT#2026-11", "")
+    assert version["overridden"] == row["overridden"] == audit["overridden"] == past
+
+    assert env.publish(override=True)["overridden"] == past  # a replay reports it too, without new checks
+    assert env.check.bot_runs() == 2
+
+
+def test_publish_anyway_never_passes_a_design_problem(env: Env) -> None:
+    env.check.ok = False
+    env.check.findings = [RED]
+    with pytest.raises(PublishRefused) as refused:
+        env.publish(override=True)
+    assert refused.value.code == "CHECKS_FAILED"
+    assert env.get("versions.json") is None
+
+
+def test_publish_anyway_with_nothing_red_records_nothing(env: Env) -> None:
+    env.check.findings = [AMBER]
+    out = env.publish(override=True)
+    assert "overridden" not in out
+    assert "overridden" not in env.table.get_item("LEVEL#zigzag", "PUB#0000000000")
 
 
 @pytest.mark.parametrize(

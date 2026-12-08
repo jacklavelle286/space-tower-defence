@@ -469,6 +469,8 @@ seeds; competent), each at 0%, 60% and 100% learning success (C9.6, C17.2), usin
 7. **Pad order.** Canonicalise by route progress on new maps; keep Moonbeam's authored order on copies. *Recommend:* yes.
 8. **Balance gate.** Which bot results block publish? *Recommend:* "minimal clears 1-5" and "competent at 0% learning clears
    the set" block from the start (they are C targets); everything else warns until the LD0 spike proves the bots.
+   *Later (owner, 2026-12-08; ADR-0062):* the operator may publish past those two with Publish anyway, recorded on the
+   version.
 9. **Publish unit.** Per-level drafts that own sections, merged at publish with a stale-source refusal, or one planet-wide
    draft? *Recommend:* owned sections.
 10. **Retire granularity.** Retire and invalid per (version, wave set) rather than per version. *Recommend:* yes.

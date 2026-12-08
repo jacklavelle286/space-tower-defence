@@ -66,6 +66,7 @@ The rules are in [J §J.6](../plan/J-execution-backlog.md#j6-decision-log-practi
 | [0059](0059-astronaut-maker.md) | An astronaut maker from the five attack shapes: bounded data no better value than the six, AI art per level with idle and action frames, the bots buy it as its twin; only in levels the owner ticks; before Phase 65 (changes ADR-0058's order) | Proposed (confirmed by owner 2026-12-06) |
 | [0060](0060-scoped-ci-role-and-boundary.md) | The CI role scoped (inline policy, explicit denies, no AdministratorAccess) and a permissions boundary on every role it makes; the main stack's eight roles carry it | Accepted |
 | [0061](0061-more-games.md) | Four more games (Flashcards, Alien Match, Rocket Countdown, Word Lab) after the freeze, on the one question bank: plays beside runs, judged by browser and server, every answer in the same `SUM#` record; a published game registry; two new picture kinds | Proposed (D1-D10 confirmed by owner 2026-12-08) |
+| [0062](0062-publish-anyway-past-red-balance-results.md) | Publish anyway: the operator may publish a level past the two red balance results, never past a design problem; the findings passed are recorded on the version; amends 0032 | Proposed (asked for by owner 2026-12-08) |
 
 ## Next in line
 

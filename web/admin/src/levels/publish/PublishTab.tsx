@@ -4,6 +4,9 @@
 // (live for new games). A publish runs in the publisher for about a minute: R49 queues it and this tab follows the
 // level's publish item (R42) until it is done or refused. Every check is repeated by the server; the ticks here only
 // say why a button is off.
+// Publish anyway (ADR-0062): red balance results (the Test tab's two blocking bot checks) stop Publish unless the
+// operator ticks Publish anyway; the publisher then records the findings it went past on the version. A design
+// problem, a picture or the question bank still stops it.
 // Maps (LD22, ADR-0043): a map not on Home yet (its planet unreleased) is put there by Publish: the publish makes its
 // first version (a preview, as for any unreleased planet), then the tab releases the planet (R56). "Put it on Home"
 // does the release alone, for a map whose version is already made.
@@ -37,9 +40,9 @@ export function refusalText(refusal: PublishRefusal): string {
     case "STALE_SOURCE":
       return "The live game changed after these checks ran. Run the checks again, then publish.";
     case "NOT_TEST_PLAYED":
-      return "Run the checks on this saved draft (Test tab) with no red results first.";
+      return "Run the checks on this saved draft (Test tab) first. If they find red results, tick Publish anyway to publish past them.";
     case "CHECKS_FAILED":
-      return "The publisher's checks found a problem: a design rule or a blocking balance check. See the Test tab.";
+      return "The publisher's checks found a problem: a design rule, or a red balance result (tick Publish anyway to publish past those). See the Test tab.";
     case "PICTURES":
       return "A picture is not approved, is the wrong kind, or the backdrop is too big.";
     case "BANK_NOT_READY":
@@ -71,7 +74,11 @@ function refusalOf(error: unknown): PublishRefusal | null {
 }
 
 /** Get it ready (LD16): the editor saves and runs the checks, then says which draft revision to validate. */
-export type GetReady = (onStep: (text: string) => void) => Promise<{ readonly ok: true; readonly draftRevision: number } | { readonly ok: false; readonly message: string }>;
+export type GetReady = (
+  onStep: (text: string) => void,
+) => Promise<{ readonly ok: true; readonly draftRevision: number; /** Red results the checks found. */ readonly red?: number } | { readonly ok: false; readonly message: string }>;
+
+const reds = (n: number) => `${n} red result${n === 1 ? "" : "s"}`;
 
 type Props = {
   readonly api: Pick<AdminApi, "validateLevel" | "publishLevel" | "getLevel" | "releasePlanet">;
@@ -105,6 +112,8 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmLive, setConfirmLive] = useState(false);
+  // Publish anyway, for the draft revision it was ticked on (a new revision needs a new look at its results).
+  const [anyway, setAnyway] = useState<number | null>(null);
   // Publish on a map not on Home yet: the draft revision whose publish is followed by its planet's release (LD22).
   const releaseAfter = useRef<number | null>(null);
   const [homeText, setHomeText] = useState<string | null>(null);
@@ -122,8 +131,10 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
     }
   }, [level, liveRaw]);
 
-  const tested =
-    review?.testPlayedDraftRevision === draftRevision && review.sourceVersion === baseVersion && review.blocking === 0;
+  const checked = review?.testPlayedDraftRevision === draftRevision && review.sourceVersion === baseVersion;
+  const red = checked ? (review.blocking ?? 0) : 0;
+  const overriding = red > 0 && anyway === draftRevision;
+  const tested = checked && (red === 0 || overriding);
   const validated =
     validation !== null &&
     validation.revision === draftRevision &&
@@ -132,7 +143,12 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
   const automatic: readonly (readonly [string, boolean])[] = [
     ["The draft is saved.", !dirty],
     ["The editor shows no problems that stop publishing.", !blocked],
-    [`The checks ran on this draft against the live version${baseVersion === null ? "" : ` (${baseVersion})`}, with no red results.`, tested],
+    [
+      red > 0
+        ? `The checks ran on this draft against the live version${baseVersion === null ? "" : ` (${baseVersion})`}: ${reds(red)}${overriding ? ", published anyway" : ""}.`
+        : `The checks ran on this draft against the live version${baseVersion === null ? "" : ` (${baseVersion})`}, with no red results.`,
+      tested,
+    ],
     ["The server's Validate passes (rules and pictures).", validated],
   ];
   const ready = baseVersion !== null && automatic.every(([, ok]) => ok) && HAND_TICKS.every(([k]) => ticks[k]);
@@ -186,8 +202,13 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       const result = await api.validateLevel(levelId, prepared.draftRevision);
       setValidation({ revision: prepared.draftRevision, result });
       const passed = result.problems.every((p) => p.severity === "warn") && result.pictures.length === 0;
-      if (passed) setReadyText("Ready: saved, checked and validated. Look at the map yourself and tick the boxes below, then publish.");
-      else setMessage("Validate found problems: they are listed under the checklist.");
+      const found = prepared.red ?? 0;
+      if (!passed) setMessage("Validate found problems: they are listed under the checklist.");
+      else if (found > 0)
+        setReadyText(
+          `Saved and validated, but the checks found ${reds(found)} (the Test tab shows them). To publish past them, tick Publish anyway below, then the boxes.`,
+        );
+      else setReadyText("Ready: saved, checked and validated. Look at the map yourself and tick the boxes below, then publish.");
     } catch (error) {
       const refusal = refusalOf(error);
       setMessage(refusal !== null ? refusalText(refusal) : describeError(error));
@@ -236,7 +257,7 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
     setHomeText(null);
     releaseAfter.current = live && !released ? draftRevision : null;
     try {
-      await api.publishLevel(levelId, { draftRevision, sourceVersion: baseVersion, live, ticks });
+      await api.publishLevel(levelId, { draftRevision, sourceVersion: baseVersion, live, ticks, ...(overriding ? { overrideBlocking: true } : {}) });
       onView(await api.getLevel(levelId), false);
     } catch (error) {
       releaseAfter.current = null;
@@ -320,6 +341,19 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
           ))}
         </ul>
       )}
+      {red > 0 && (
+        <fieldset className="publish-ticks publish-anyway">
+          <legend>Red results</legend>
+          <p className="muted">
+            The checks found {reds(red)} on this draft (the Test tab shows them). They stop Publish. You can publish past them: the version keeps a record of
+            what it went past.
+          </p>
+          <label>
+            <input type="checkbox" checked={overriding} onChange={(e) => setAnyway(e.target.checked ? draftRevision : null)} /> Publish anyway: I have read
+            the red results and accept them.
+          </label>
+        </fieldset>
+      )}
       <fieldset className="publish-ticks">
         <legend>Look at the map yourself</legend>
         {HAND_TICKS.map(([key, text]) => (
@@ -381,6 +415,7 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
           {(cancelRef) => (
             <>
               <h3 id="publish-confirm">Publish {level.name} for everyone?</h3>
+              {overriding && <p className="notice">It goes out with {reds(red)} from the checks: you chose Publish anyway.</p>}
               {released ? (
                 <p>New games use the new version about a minute after the publisher finishes. Games already started keep theirs.</p>
               ) : (
@@ -405,6 +440,12 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
   );
 }
 
+/** " Published past N red results." when the publish went past red results (Publish anyway, ADR-0062). */
+function pastRed(publish: LevelPublish): string {
+  const n = publish.overridden?.length ?? 0;
+  return n > 0 ? ` Published past ${reds(n)}.` : "";
+}
+
 /** The latest publish, as the publisher left it. */
 export function PublishStatus({ publish }: { publish: LevelPublish }) {
   const revision = `draft revision ${publish.draftRevision}`;
@@ -421,12 +462,12 @@ export function PublishStatus({ publish }: { publish: LevelPublish }) {
       return (
         <p role="status" className="publish-status">
           {publish.live === true
-            ? `${publish.campaignVersion ?? "The new version"} is live for new games in about a minute (${revision}).`
+            ? `${publish.campaignVersion ?? "The new version"} is live for new games in about a minute (${revision}).${pastRed(publish)}`
             : publish.liveRefused === "NOT_RELEASED"
               ? `${publish.campaignVersion ?? "The new version"} is made: a preview for tester accounts until the map is on Home (${revision}).`
               : publish.liveRefused !== undefined
               ? `${publish.campaignVersion ?? "The new version"} was made, but the live version changed meanwhile: it is a preview. Make it live in Versions.`
-              : `${publish.campaignVersion ?? "The new version"} is a preview for tester accounts (${revision}).`}
+              : `${publish.campaignVersion ?? "The new version"} is a preview for tester accounts (${revision}).${pastRed(publish)}`}
         </p>
       );
     case "REFUSED":

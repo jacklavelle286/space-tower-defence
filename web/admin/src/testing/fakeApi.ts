@@ -739,7 +739,7 @@ export class FakeAdminApi {
       if (stored === undefined) throw new ApiError(404, "NOT_FOUND");
       if (stored.draftRevision !== body.draftRevision) throw new ApiError(409, "DRAFT_CONFLICT");
       const review = stored.review;
-      if (review?.testPlayedDraftRevision !== body.draftRevision || review.sourceVersion !== body.sourceVersion || review.blocking !== 0) {
+      if (review?.testPlayedDraftRevision !== body.draftRevision || review.sourceVersion !== body.sourceVersion || (review.blocking !== 0 && body.overrideBlocking !== true)) {
         throw new ApiError(409, "PUBLISH_REFUSED", [], { code: "NOT_TEST_PLAYED", message: "run the checks first" });
       }
       stored.publish = { draftRevision: body.draftRevision, state: "QUEUED", updatedAt: "2026-11-17T12:00:00Z" };
