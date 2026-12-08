@@ -49,11 +49,10 @@ def ddb_local() -> Any:
     return client
 
 
-@pytest.fixture
-def table(ddb_local: Any) -> Iterator[str]:
-    """A fresh pk/sk table, shaped like the game table's keys (spine S5), deleted afterwards."""
-    name = f"g13-{uuid.uuid4().hex[:12]}"
-    ddb_local.create_table(
+def _fresh_table(client: Any, prefix: str) -> Iterator[str]:
+    """A fresh pk/sk table, shaped like the game and content tables' keys (spine S5), deleted afterwards."""
+    name = f"{prefix}-{uuid.uuid4().hex[:12]}"
+    client.create_table(
         TableName=name,
         AttributeDefinitions=[
             {"AttributeName": "pk", "AttributeType": "S"},
@@ -62,6 +61,18 @@ def table(ddb_local: Any) -> Iterator[str]:
         KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}],
         BillingMode="PAY_PER_REQUEST",
     )
-    ddb_local.get_waiter("table_exists").wait(TableName=name, WaiterConfig={"Delay": 1, "MaxAttempts": 10})
+    client.get_waiter("table_exists").wait(TableName=name, WaiterConfig={"Delay": 1, "MaxAttempts": 10})
     yield name
-    ddb_local.delete_table(TableName=name)
+    client.delete_table(TableName=name)
+
+
+@pytest.fixture
+def table(ddb_local: Any) -> Iterator[str]:
+    """A fresh pk/sk table, shaped like the game table's keys (spine S5), deleted afterwards."""
+    yield from _fresh_table(ddb_local, "g13")
+
+
+@pytest.fixture
+def content_table(ddb_local: Any) -> Iterator[str]:
+    """A second fresh table beside `table`, for tests that read the content table too (MG1 plays)."""
+    yield from _fresh_table(ddb_local, "g13c")
