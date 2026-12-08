@@ -61,6 +61,7 @@ describe("Alien Match", () => {
     const missesSent = server.log.filter((line) => line.includes("/answers")).length;
     // Then match each question with its answer card.
     for (const [q, label] of seen) {
+      if (screen.queryAllByRole("button", { name: /^Card \d+/u }).length === 0) break; // the last pair finished the play
       const question = /question: (.*)$/u.exec(label)?.[1];
       if (question === undefined || labelOf(q).includes("pair found")) continue;
       const a = [...seen].find(([, l]) => l.endsWith(`answer: ${answerOf(question)}`) || l.endsWith(`pair found: ${answerOf(question)}`))![0];

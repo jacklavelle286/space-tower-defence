@@ -65,6 +65,7 @@ test("a Year 1 player finds every pair in Alien Match with the keyboard only", a
 
   // Then match each question with its answer card.
   for (const [q, label] of said.entries()) {
+    if ((await page.getByRole("button", { name: /^Card \d+,/u }).count()) === 0) break; // the last pair finished the play
     const question = /question: (.*)$/u.exec(label)?.[1];
     if (question === undefined) continue;
     const a = said.findIndex((l) => new RegExp(`, (answer|pair found): ${ANSWER[question] ?? "?"}$`, "u").test(l));
