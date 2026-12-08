@@ -3857,6 +3857,7 @@ phase, simplest first, so Flashcards proves the foundation.
 | Depends on | MG4–MG7 |
 | Owner actions | Playtest with the children; tell me what was hard, slow or confusing |
 | Exit criteria | Each game played to the end by keys alone; axe clean; the playtest notes answered |
+| As built (2026-12-08) | **Tests only; no game needed a fix.** The journeys are in `web/player/e2e/local/` (the entry's `web/player/tests/` does not exist). Each game's keys-only journey now runs twice, once with reduced motion asked for (`MOTIONS` in `a11y.ts`), and checks the motion is off: the Flashcards and punctuate sparkle not drawn, Alien Match's cards not lifting, Rocket Countdown's rocket not flying and its flame not flickering, Word Lab's aliens still. A Tab walk on each game screen checks every stop shows a focus ring. A new journey plays Word Lab's fix deck (Year 4: three sentences to punctuate and three word questions, mixed). 11 game journeys, 38 axe scans of 20 game screens, **0 findings at any level**. Record: [validation/mg8-games-keyboard.md](validation/mg8-games-keyboard.md). **The playtest** is the owner's: sheet [validation/playtests/MG8.md](validation/playtests/MG8.md) (what to watch per game, Rocket Countdown's countdown first); its findings become fixes, Games page option changes or backlog items |
 
 ---
 

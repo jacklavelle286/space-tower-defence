@@ -40,7 +40,8 @@ Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
    new first; Save and exit ends the deck (cards not answered keep their box); games start at the child's own year
    (Easy) [ASSUMPTION until the MG3 gate]. *MG5:* the young countdown is for Reception to Year 2 (D4 names Years
    1-2; Reception is younger still), pinned on the play at its start; heights are places, not numbers
-   [ASSUMPTION until the MG5 gate].
+   [ASSUMPTION until the MG5 gate]. *MG8:* every game is played to the end by keys alone, with and without reduced
+   motion, axe clean; whether the countdown is too much pressure is the MG8 playtest's question.
 9. **Word Lab** (D6): spelling first with existing types (MG6); a new PUNCTUATE type in its own phase (MG7). *MG6:* spell it plays
    ARRANGE LETTERS as catching letter aliens (floating in place), checked when the spaces are full; other questions
    of a Word Lab deck use the learning panel [ASSUMPTION until the MG6 gate]. *MG7:* PUNCTUATE is a seventh

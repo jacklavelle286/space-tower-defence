@@ -220,7 +220,7 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
 | MG5 | **Rocket Countdown**, with the `rocket` kind | Release; draw a rocket; play it | M |
 | MG6 | **Word Lab: spell it** (letter aliens) | Release; play it | M |
 | MG7 | **Word Lab: punctuate and fix it** (the PUNCTUATE type) | Release; write and approve a few; play it | L |
-| MG8 | Keyboard and axe pass over the four games, playtest with the children | Playtest | S |
+| MG8 | Keyboard and axe pass over the four games, playtest with the children *(2026-12-08: the journeys run with and without reduced motion, a fix-deck journey added, 0 axe findings; [the playtest sheet](../validation/playtests/MG8.md))* | Playtest | S |
 
 Each phase follows the loop in [build-phases.md](../build-phases.md#the-loop-for-every-phase): build, check, gate,
 stop for review.

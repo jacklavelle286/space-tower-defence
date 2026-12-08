@@ -81,3 +81,13 @@ export async function tabWalk(page: Page, screen: string, presses = 40): Promise
   expect(noRing, `controls on ${screen} with no visible focus`).toEqual([]);
   return stops;
 }
+
+/**
+ * Both motion settings (MG8): each game's journey runs once as it is and once with reduced motion asked for, so a game
+ * is played to the end both ways and its moving parts are checked to stand still.
+ */
+export const MOTIONS = ["no-preference", "reduce"] as const;
+
+/** A computed style property (kebab-case, "animation-name") of the first element `selector` matches. */
+export const styleOf = (page: Page, selector: string, property: string): Promise<string> =>
+  page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);

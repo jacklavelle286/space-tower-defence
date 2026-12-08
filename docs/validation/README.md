@@ -21,6 +21,8 @@ birth, no e-mail addresses. Children are "child A, age 6".
 | [ld15-wave-maker.md](ld15-wave-maker.md) | Gate M LD15: Make the waves for me, margins before and after tuning | Phase LD15 |
 | [phase-66-new-alien-card.md](phase-66-new-alien-card.md) | Phase 66: the new-alien card, the combat sounds, app icons, and what is still open | Phase 66 |
 | [phase-68-keyboard.md](phase-68-keyboard.md) | Phase 68: the keyboard-only journey and axe scans (local Playwright), and what they do not cover | Phase 68 |
+| [mg8-games-keyboard.md](mg8-games-keyboard.md) | Phase MG8: the four games by keys only, axe and reduced motion (local Playwright) | Phase MG8 |
+| [playtests/MG8.md](playtests/MG8.md) | Playtest MG8 notes: the four games, and the countdown's pressure at 5 to 7 (D4) | Phase MG8 |
 | [browsers.md](browsers.md) | One-clip check per browser the family uses (I.2.9 "Browser matrix") | Phase 23 |
 
 The deployed Playwright journeys that produce part of this evidence are in
