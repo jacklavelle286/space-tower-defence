@@ -316,7 +316,7 @@ def test_make_it_for_me_takes_each_games_subjects() -> None:
     counts = bank_counts(typed)
     rocket = make_for_me("rocket-countdown", counts, {})
     assert rocket is not None and rocket["decks"][0]["topics"] == ["spelling-cvc-build"]  # spelling words
-    grammar = [t for t in TOPICS if TOPICS[t].subject == "grammar"][0]
+    grammar = next(t for t in TOPICS if TOPICS[t].subject == "grammar")
     counts = bank_counts([header(f"gr-{n:04d}", grammar, "TYPED") for n in range(1, 13)])
     assert make_for_me("rocket-countdown", counts, {}) is None  # grammar is not a Rocket Countdown subject
     assert make_for_me("flashcards", counts, {}) is not None
