@@ -1,5 +1,5 @@
 # 0060. The CI role scoped, with a permissions boundary on every role it makes
-Status: Proposed (until the Phase 69 gate) · Date: 2026-12-07
+Status: Accepted (Phase 69 gate, owner 2026-12-08) · Date: 2026-12-07
 
 Context: the release pipeline's role (`space-tower-defence-prod-github-oidc`) has had `AdministratorAccess` since
 Phase 0 [VERIFIED infrastructure/envs/prod.tfvars.json before Phase 69]. Plan H.5 B-4 and H.5.1 outline a scoped
@@ -7,7 +7,7 @@ policy and warn that, without a permissions boundary, a role allowed to create r
 an administrator role and pass it to a Lambda. The shared module `terraform-bootstrap` v1.0.0 already accepts
 `role_inline_policy_json` [VERIFIED modules/bootstrap/main.tf:77-83 at v1.0.0], so the module needs no new version.
 
-Decision [PROPOSAL until the Phase 69 gate]:
+Decision [CONFIRMED by owner, 2026-12-08]:
 1. The CI role gets one inline policy (`infrastructure/bootstrap/ci_policy.tf`) and no managed policy
    (`role_policy_arns: []`). It allows reads (Describe, Get, List) on the services the main stack uses; the state
    objects; the artefacts bucket's objects; the stack's buckets, tables, functions, queues, topics, secret and
