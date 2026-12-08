@@ -12,10 +12,8 @@ export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   "word-lab": "Word Lab",
 };
 
-/** The phase that builds each game's screen (docs/build-phases.md, Stage MG). Until then the preview is a placeholder. */
-export const GAME_PHASE: Readonly<Record<GameId, string>> = {
-  flashcards: "MG3",
-  "alien-match": "MG4",
+/** The phase that builds each game's screen, for the games not built yet (docs/build-phases.md, Stage MG). */
+export const GAME_PHASE: Readonly<Partial<Record<GameId, string>>> = {
   "rocket-countdown": "MG5",
   "word-lab": "MG6",
 };
@@ -36,8 +34,9 @@ export const KIND_WORDS: Readonly<Record<GameAssetKind, string>> = {
   alien: "Aliens",
 };
 
-/** The two kinds the games add to the picture library (scope §3.5, D7), and the phase that adds each. */
-export const NEW_KINDS: Readonly<Partial<Record<GameAssetKind, string>>> = { card: "MG4", rocket: "MG5" };
+/** The kinds the games add to the picture library that are not there yet (scope §3.5, D7), and the phase that adds
+ * each (`card` arrived in MG4). */
+export const NEW_KINDS: Readonly<Partial<Record<GameAssetKind, string>>> = { rocket: "MG5" };
 
 export const OPTION_WORDS: Readonly<Record<string, string>> = {
   deckSize: "Cards in a deck",
@@ -61,8 +60,10 @@ export function yearShort(year: number): string {
   return year === 0 ? "R" : `Y${year}`;
 }
 
-/** The interaction types a deck draws: Word Lab's by its mode (spell when none), every other game's from code. */
+/** What a deck's depth is counted in: Alien Match's questions that fit a card (`countTypes`), Word Lab's types by its
+ * mode (spell when none), every other game's types from code. */
 export function deckTypes(rule: GameRuleView, deck: Pick<GameDeck, "mode">): string[] {
+  if (rule.countTypes !== undefined) return rule.countTypes;
   if (rule.modeTypes !== undefined) return rule.modeTypes[deck.mode ?? "spell"] ?? [];
   return rule.types;
 }

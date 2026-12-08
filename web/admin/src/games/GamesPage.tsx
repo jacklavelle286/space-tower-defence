@@ -235,8 +235,10 @@ function GameSection({
     <section className="game" aria-labelledby={headingId}>
       <h2 id={headingId}>{name}</h2>
       <p className="muted">
-        Draws {drawsWords}. A play asks for {wanted} questions and starts with at least {minimum}. The game itself arrives
-        in {GAME_PHASE[rule.gameId]}.
+        Draws {drawsWords}
+        {rule.countTypes !== undefined ? ", only questions whose answer fits on a card (a short word or a number), never two with the same answer" : ""}. A
+        play asks for {wanted} questions and starts with at least {minimum}.
+        {GAME_PHASE[rule.gameId] !== undefined ? ` The game itself arrives in ${GAME_PHASE[rule.gameId]}.` : ""}
       </p>
       <div className="row">
         <button type="button" onClick={() => (entry !== null && entry.decks.length > 0 ? setConfirming(true) : makeForMe())} disabled={made === null}>
@@ -519,7 +521,7 @@ function Pictures({ rule, entry, view, onChange }: { rule: GameRuleView; entry: 
             {offered.length === 0 && (
               <p className="muted">
                 No approved {KIND_WORDS[kind].toLowerCase()} yet
-                {NEW_KINDS[kind] !== undefined ? `: the ${kind} picture kind arrives in ${NEW_KINDS[kind]}.` : "."}
+                {NEW_KINDS[kind] !== undefined ? `: the ${kind} picture kind arrives in ${NEW_KINDS[kind]}.` : ": draw or upload one on the Pictures page."}
               </p>
             )}
             <ul className="picture-picks">
@@ -563,8 +565,8 @@ function Preview({ rule, entry, topics, wanted }: { rule: GameRuleView; entry: G
       ) : (
         <>
           <p className="muted">
-            {GAME_NAMES[rule.gameId]} arrives in {GAME_PHASE[rule.gameId]}; until then this shows what one play of “{deck.title}”
-            holds, on made-up questions: {wanted} cards, taken in turn from its topics.
+            {GAME_PHASE[rule.gameId] !== undefined ? `${GAME_NAMES[rule.gameId]} arrives in ${GAME_PHASE[rule.gameId]}; until then this` : "This"}{" "}
+            shows what one play of “{deck.title}” holds, on made-up questions: {wanted} cards, taken in turn from its topics.
           </p>
           <ol className="preview-cards">
             {Array.from({ length: Math.min(wanted, 6) }, (_, i) => {

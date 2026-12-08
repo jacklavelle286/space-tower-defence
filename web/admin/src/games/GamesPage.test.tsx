@@ -29,7 +29,7 @@ describe("GamesPage", () => {
     expect(within(decks).getByRole("rowheader", { name: "Add within 10" })).toBeTruthy();
     expect(within(decks).getByText(/R 12/u)).toBeTruthy();
     expect((within(flashcards).getByRole("checkbox", { name: /Moon base/u }) as HTMLInputElement).checked).toBe(true);
-    expect(within(flashcards).getByText(/No approved cards yet: the card picture kind arrives in MG4/u)).toBeTruthy();
+    expect(within(flashcards).getByText(/No approved cards yet: draw or upload one on the Pictures page\./u)).toBeTruthy();
 
     fireEvent.click(within(flashcards).getByRole("checkbox", { name: /On Home/u }));
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));

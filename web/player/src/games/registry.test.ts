@@ -1,7 +1,7 @@
 // The game registry as Home reads it (MG3): no pointer is no games; the games that are on, with their decks for the
 // child's school year.
 import { describe, expect, it } from "vitest";
-import { findDeck, homeGames, loadGames, parseRegistry } from "./registry";
+import { findDeck, gamePicture, homeGames, loadGames, parseRegistry } from "./registry";
 
 const REGISTRY = {
   kind: "games",
@@ -17,7 +17,13 @@ const REGISTRY = {
       options: { deckSize: 8 },
       assets: {},
     },
-    { gameId: "alien-match", enabled: false, decks: [{ deckId: "adding", title: "Adding", schoolYears: [0], topics: ["t"] }], options: {}, assets: {} },
+    {
+      gameId: "alien-match",
+      enabled: false,
+      decks: [{ deckId: "adding", title: "Adding", schoolYears: [0], topics: ["t"] }],
+      options: {},
+      assets: { card: ["not-a-library-id", `lib-${"c".repeat(32)}`] },
+    },
     { gameId: "rocket-countdown", enabled: true, decks: [{ deckId: "bonds", title: "Bonds", schoolYears: [2], topics: ["t"] }], options: {}, assets: {} },
   ],
 };
@@ -47,6 +53,13 @@ describe("the game registry", () => {
     expect(await loadGames(async () => respond(404, {}))).toBeNull();
     expect(await loadGames(async () => respond(403, {}))).toBeNull();
     await expect(loadGames(async () => respond(200, { gamesVersion: "../x" }))).rejects.toThrow(/pointer/u);
+  });
+
+  it("gives a game's first approved picture of a kind, and only library pictures", () => {
+    const registry = parseRegistry(REGISTRY, "g3");
+    expect(gamePicture(registry, "alien-match", "card")).toBe(`/pictures/v1/lib-${"c".repeat(32)}.png`);
+    expect(gamePicture(registry, "flashcards", "card")).toBeNull();
+    expect(gamePicture(null, "alien-match", "card")).toBeNull();
   });
 
   it("refuses a document that is not the version named, and leaves out a game this player does not know", () => {

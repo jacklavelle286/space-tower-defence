@@ -37,6 +37,7 @@ from shared.bounds import KEY_ID
 from shared.games import ATTEMPTS_PER_ITEM, BOX_DAYS, Deck
 from shared.runs import RESOLVED_FIELDS, VERSION_FIELDS, plain, resolved_of
 from shared.selection.by_topic import ItemPlan
+from shared.selection.pairs import ALIEN_MATCH, pair_label
 from shared.session import iso_z
 
 PLAY_PREFIX = "PLAY#"
@@ -173,7 +174,8 @@ def play_view(
     boxes: Mapping[str, int] | None = None,
 ) -> dict[str, Any]:
     """R77's and R78's `play`: the summary and every item with its definition. Mission Flashcards passes `boxes` (the
-    card's box before this play, by activityId; a card never seen is in box 1), so each item says where it stands."""
+    card's box before this play, by activityId; a card never seen is in box 1), so each item says where it stands.
+    An Alien Match item says what its answer card shows (`pair`, MG4; None when withdrawn: the pair is left out)."""
     view = play_summary(play)
     items = play.get("items") if isinstance(play.get("items"), list) else []
     view["items"] = []
@@ -183,6 +185,8 @@ def play_view(
         entry = item_entry(item, versions.get((str(item.get("activityId")), str(item.get("activityVersion")))))
         if boxes is not None:
             entry["box"] = boxes.get(str(item.get("activityId")), 1)
+        if play.get("gameId") == ALIEN_MATCH:
+            entry["pair"] = None if entry["withdrawn"] else pair_label(entry)
         view["items"].append(entry)
     return view
 

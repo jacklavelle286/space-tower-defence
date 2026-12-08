@@ -126,7 +126,7 @@ carry a letter. Backgrounds reuse **`background`**.
 
 The kinds each game draws, fixed in code (`api/shared/games.py` `ASSET_KINDS`) **[PROPOSAL until the MG2 gate]**:
 Flashcards background and card; Alien Match background, card and alien; Rocket Countdown background and rocket;
-Word Lab background and alien. Until MG4 and MG5 add `card` and `rocket` to the library, those lists stay empty and
+Word Lab background and alien. MG4 added `card` (2026-12-08); until MG5 adds `rocket`, that list stays empty and
 the Games page says so.
 
 ### 3.6 Player and admin
@@ -187,7 +187,9 @@ Each game is one phase unless noted. Each reuses `LearningPanel` for the questio
 - **Alien Match (1 phase).** A 3×4 grid (6 pairs) or 4×4 (8 pairs) for older years; each pair is a question and
   its answer on alien cards. Only questions whose answer fits a card: number answers and one word. Tries are
   counted, never limited. A match is an attempt in the record; a wrong turn-over is not (it is memory, not
-  knowledge).
+  knowledge). *(MG4, 2026-12-08: "fits a card" is a one-step question with a prompt of at most 60
+  characters and an answer of at most 12 with no spaces; no two pairs share an answer; a made pair is sent as the
+  item's first accepted answer; deck depth is counted in card pairs.)*
 - **Rocket Countdown (1 phase).** Each right answer adds fuel; the rocket launches when the countdown ends, higher
   with more fuel. Template questions (times tables, bonds) and spelling words. Typed or number-select answers. See
   decision D4 on time pressure for the youngest.

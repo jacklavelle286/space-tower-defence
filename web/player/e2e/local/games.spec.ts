@@ -51,7 +51,7 @@ test("a Year 1 player plays a Mission Flashcards deck with the keyboard only", a
   // Home: the games row under the maps.
   await page.getByRole("heading", { name: /Hi, Cards/u }).waitFor();
   await page.getByRole("heading", { name: "Games" }).waitFor();
-  await expect(page.getByText("Not played yet")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Mission Flashcards" }).getByText("Not played yet")).toBeVisible();
   await axe(page, "Home with the games row");
   await tabTo(page, /Play Mission Flashcards/u);
   await page.keyboard.press("Enter");

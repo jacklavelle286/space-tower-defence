@@ -31,7 +31,8 @@ Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
    deletes one a pinned play may show. Make it for me takes each game's subjects and adds a mixed deck per subject
    and year where no single topic is deep enough [PROPOSAL until the MG2 gate].
 7. **Pictures** (D7). Two new kinds, `card` and `rocket`. Letter aliens are ordinary aliens with a letter drawn by
-   code.
+   code. *MG4:* `card` is in (256×256); Alien Match deals only questions whose answer fits a card and counts
+   deck depth in card pairs [ASSUMPTION until the MG4 gate].
 8. **Young players** (D4): no fail state; Rocket Countdown always launches and the timer only decides how high;
    Years 1-2 get a longer countdown. **Flashcards** (D5): three boxes per child per question, due again in 0, 1 and
    3 days. *MG3:* a missed card says it will come back and goes to the back of the deck (its next

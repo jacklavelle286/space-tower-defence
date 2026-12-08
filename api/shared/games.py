@@ -20,6 +20,7 @@ from typing import Any
 from shared.rules.contracts import LIMITS
 from shared.rules.schema import validate
 from shared.selection.bank import units_for_band
+from shared.selection.pairs import PAIR_COUNT
 from shared.topics import TOPICS
 
 GAME_LIMITS: Mapping[str, Any] = LIMITS["games"]
@@ -59,7 +60,7 @@ RULES: Mapping[str, GameRule] = {
         "deckSize",
         GAME_LIMITS["deckSize"]["default"],
     ),
-    # A pair is a question and its answer, so short answers only (the "fits a card" check on the text is MG4's).
+    # A pair is a question and its answer, so short answers only (MG4: shared/selection/pairs.py, "fits a card").
     "alien-match": GameRule(
         ("MULTIPLE_CHOICE", "NUMBER_SELECT", "TYPED"),
         GAME_LIMITS["pairs"]["min"],
@@ -109,6 +110,12 @@ def types_for(game_id: str, mode: str | None = None) -> tuple[str, ...]:
     if game_id == "word-lab":
         return WORD_LAB_TYPES.get(mode or "spell", ())
     return RULES[game_id].types
+
+
+def count_types(game_id: str, mode: str | None = None) -> tuple[str, ...]:
+    """The bank counts' keys that say how deep a deck is: its types, or for Alien Match the questions that fit a card
+    (MG4, `bank_counts(..., pairs=)`), so a deck is offered and published only when a play can start."""
+    return (PAIR_COUNT,) if game_id == "alien-match" else types_for(game_id, mode)
 
 
 @dataclass(frozen=True)
@@ -205,11 +212,12 @@ def deck_minimum(game_id: str, options: Mapping[str, Any]) -> int:
 Counts = dict[str, dict[int, dict[str, int]]]  # topicId -> school year -> interaction type -> questions
 
 
-def bank_counts(headers: Iterable[Mapping[str, Any]]) -> Counts:
+def bank_counts(headers: Iterable[Mapping[str, Any]], pairs: Mapping[str, int] | None = None) -> Counts:
     """Published questions a play can draw, by topic, school year and interaction type, from the activity header
     partition. The same units a play chooses from (`units_for_band(..., any_subject=True)` for the year's band): a
     FIXED activity counts once, a template as many times as it has instances (its domainSize), as `choose_for_play`
-    draws them."""
+    draws them. `pairs` (MG4, `pairs.read_pair_counts`) adds the questions that fit an Alien Match card under
+    PAIR_COUNT."""
     rows = list(headers)
     counts: Counts = {}
     for year in SCHOOL_YEARS:
@@ -218,7 +226,14 @@ def bank_counts(headers: Iterable[Mapping[str, Any]]) -> Counts:
                 continue  # a template's second run unit: a play draws instances, not units
             by_type = counts.setdefault(unit.topic_id, {}).setdefault(year, {})
             by_type[unit.interaction_type] = by_type.get(unit.interaction_type, 0) + max(0, unit.domain_size)
+            if pairs and unit.activity_id in pairs:
+                by_type[PAIR_COUNT] = by_type.get(PAIR_COUNT, 0) + pairs[unit.activity_id]
     return counts
+
+
+def card_bands() -> list[int]:
+    """The age bands of every school year, for `pairs.read_pair_counts`."""
+    return [year + FIRST_BAND for year in SCHOOL_YEARS]
 
 
 def drawable(counts: Counts, topics: Sequence[str], types: Sequence[str], year: int) -> int:
@@ -293,7 +308,7 @@ def thin_decks(games: Sequence[Mapping[str, Any]], counts: Counts) -> list[dict[
             continue
         need = deck_minimum(game["gameId"], game["options"])
         for deck in game["decks"]:
-            types = types_for(game["gameId"], deck.get("mode"))
+            types = count_types(game["gameId"], deck.get("mode"))
             for year in deck["schoolYears"]:
                 have = drawable(counts, deck["topics"], types, year) if types else 0
                 if have < need:
@@ -326,7 +341,7 @@ def make_for_me(
     - Every approved picture of the game's kinds, newest first, up to the schema's 20; options at their defaults.
     Word Lab's decks are spelling decks. `enabled` is kept from the draft (a new game starts off)."""
     mode = "spell" if game_id == "word-lab" else None
-    types = types_for(game_id, mode)
+    types = count_types(game_id, mode)
     subjects = GAME_SUBJECTS[game_id]
     decks: list[dict[str, Any]] = []
     covered: set[tuple[str, int]] = set()

@@ -51,6 +51,8 @@ export interface PlayItem {
   additionalSteps?: unknown[];
   /** Mission Flashcards: the card's box (1-3) as stored when read (MG3). */
   box?: number;
+  /** Alien Match: what the item's answer card says (MG4; null when it cannot be a pair, e.g. withdrawn). */
+  pair?: string | null;
 }
 
 export interface PlayScore {
@@ -123,6 +125,7 @@ export function parsePlayView(body: unknown): PlayView {
     need(Array.isArray(i.attempts) && isObject(i.clips) && typeof i.withdrawn === "boolean", "play item fields");
     for (const a of i.attempts as unknown[]) need(isObject(a) && isInt(a.n) && isString(a.answer) && typeof a.correct === "boolean", "attempt");
     need(i.box === undefined || isInt(i.box), "card box");
+    need(i.pair === undefined || i.pair === null || isString(i.pair), "pair label");
   }
   return body as unknown as PlayView;
 }

@@ -58,7 +58,7 @@ export function GameRow({ schoolYear, loadGames, getProgress, onPlay, disabled }
             <li key={game.gameId} className={`game-card game-card-${game.gameId}`} aria-labelledby={`game-${game.gameId}`}>
               <h3 id={`game-${game.gameId}`}>{name}</h3>
               <p className="game-blurb">{COPY.playGames.blurbs[game.gameId] ?? ""}</p>
-              <p className="game-best">{best !== undefined ? COPY.playGames.best(best) : COPY.playGames.notPlayed}</p>
+              <p className="game-best">{best !== undefined ? COPY.playGames.best(best, game.gameId) : COPY.playGames.notPlayed}</p>
               <button type="button" className="btn btn-big btn-go" aria-label={COPY.playGames.playGame(name)} disabled={disabled} onClick={() => press(game)}>
                 {COPY.playGames.play}
               </button>

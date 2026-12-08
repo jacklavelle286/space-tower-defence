@@ -1095,6 +1095,8 @@ export type GameRuleView = {
   assetKinds: GameAssetKind[];
   /** Word Lab: the types each deck mode draws. */
   modeTypes?: Record<WordLabMode, string[]>;
+  /** Alien Match (MG4): what a deck's depth is counted in, when not its types ("CARD_PAIR": questions that fit a card). */
+  countTypes?: string[];
 };
 /** A topic with the bank's published questions a play can draw, by school year ("0".."5") and interaction type. */
 export type GameTopic = { topicId: string; subject: string; title: string; counts: Record<string, Record<string, number>> };

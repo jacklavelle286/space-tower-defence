@@ -1,0 +1,135 @@
+/* Alien Match (MG4): a grid of square cards, four across (3 x 4 for 6 pairs, 4 x 4 for 8). Face down: the game's
+   card back (an approved `card` picture) or the built-in one drawn here; face up: the question or its answer.
+   Colours from the shell's tokens (shell.css, art/STYLE.md). */
+.alien-match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.alien-match-top {
+  text-align: center;
+}
+
+.alien-match-top h1 {
+  margin-bottom: 0.25rem;
+}
+
+.alien-match-deck,
+.alien-match-count,
+.alien-match-said {
+  margin: 0.25rem 0;
+  font-size: 1.25rem;
+}
+
+.alien-match-said {
+  min-height: 1.6em;
+}
+
+.alien-match-grid {
+  display: grid;
+  gap: 0.75rem;
+  width: min(40rem, 94vw);
+}
+
+.alien-match-card {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 4px solid var(--plum);
+  border-radius: 1rem;
+  overflow: hidden;
+  cursor: pointer;
+  font: inherit;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 35%);
+}
+
+.alien-match-card:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.alien-match-card.is-down {
+  background: var(--night-blue);
+}
+
+.alien-match-back {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The built-in back: a cream border round a night-blue face with a few stars. */
+  border: 0.6rem solid var(--cream);
+  border-radius: 0.6rem;
+  background:
+    radial-gradient(circle at 25% 25%, #ffe79a 0 4%, transparent 5%),
+    radial-gradient(circle at 75% 30%, #ffe79a 0 3%, transparent 4%),
+    radial-gradient(circle at 30% 75%, #ffe79a 0 3%, transparent 4%),
+    radial-gradient(circle at 72% 72%, #ffe79a 0 4%, transparent 5%),
+    radial-gradient(circle at 50% 50%, #b98af0 0 16%, transparent 17%),
+    var(--night-blue);
+}
+
+.alien-match-back img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--night-blue);
+}
+
+.alien-match-back:has(img) {
+  border: 0;
+}
+
+.alien-match-card.is-up {
+  background: var(--cream);
+  color: var(--plum);
+  cursor: default;
+}
+
+.alien-match-card.is-matched {
+  background: #c8f2d4;
+}
+
+.alien-match-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 0.4rem;
+}
+
+.alien-match-face img {
+  width: 55%;
+  height: auto;
+}
+
+.alien-match-question {
+  font-size: clamp(0.85rem, 2.2vw, 1.15rem);
+  line-height: 1.2;
+}
+
+.alien-match-answer {
+  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-weight: 700;
+}
+
+.alien-match-saving {
+  font-size: 1.25rem;
+}
+
+.alien-match-end {
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .alien-match-card {
+    transition: transform 0.15s ease;
+  }
+
+  .alien-match-card.is-down:hover {
+    transform: translateY(-3px);
+  }
+}

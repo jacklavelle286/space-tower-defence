@@ -1,7 +1,8 @@
 // DEVELOPMENT AND TESTS ONLY. The play routes (R77-R79) and R2's `games` for the fake run server (MG3), small: one
-// made-up Flashcards deck of six questions, judged as the server judges (exact equality with the accepted answers),
-// with the server's three boxes (the browser's copy of the rule, games/flashcards/boxes.ts). The registry the
-// development backend serves (devServices.ts) names two decks of it, so the deck chooser can be tried.
+// made-up deck of six questions, judged as the server judges (exact equality with the accepted answers), with the
+// server's three boxes (the browser's copy of the rule, games/flashcards/boxes.ts). The registry the development
+// backend serves (devServices.ts) names two Flashcards decks of it, so the deck chooser can be tried, and one Alien
+// Match deck (MG4: each item says what its answer card shows, as plays.play_view does; the six answers differ).
 import { LIMITS } from "@scd/shared";
 import { dueAt, nextBox, rightFirstTime } from "../games/flashcards/boxes";
 import type { FakeActivity } from "./fakeRunServer";
@@ -43,8 +44,22 @@ export const DEV_REGISTRY = {
       options: { deckSize: 6 },
       assets: {},
     },
+    {
+      gameId: "alien-match",
+      enabled: true,
+      decks: [{ deckId: "sums", title: "Sums to 10", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["maths-add-within10"] }],
+      options: { pairs: 6 },
+      assets: {},
+    },
   ],
 };
+
+/** What an Alien Match answer card says: the right option's text (shared/selection/pairs.py `pair_label`). */
+function pairLabel(activity: FakeActivity): string | null {
+  const right = activity.answerSpecification.accepted[0];
+  const options = (activity.activityPayload as { options?: { id: string; text?: string }[] }).options ?? [];
+  return options.find((o) => o.id === right)?.text ?? null;
+}
 
 export interface FakePlayItem {
   itemId: string;
@@ -116,6 +131,7 @@ export function playView(play: FakePlay, state: FakePlayState) {
       withdrawn: false,
       resolved: null,
       ...(play.gameId === "flashcards" ? { box: state.cards[item.activity.activityId]?.box ?? 1 } : {}),
+      ...(play.gameId === "alien-match" ? { pair: pairLabel(item.activity) } : {}),
     })),
   };
 }

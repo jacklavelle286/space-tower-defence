@@ -140,7 +140,7 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
               <li key={game.gameId} className="panel progress-card">
                 <h3 className="progress-subject">{COPY.playGames.names[game.gameId] ?? game.gameId}</h3>
                 <p>
-                  {COPY.progress.gamePlays(game.plays)} · {COPY.playGames.best(game.bestScore)}
+                  {COPY.progress.gamePlays(game.plays)} · {COPY.playGames.best(game.bestScore, game.gameId)}
                 </p>
               </li>
             ))}

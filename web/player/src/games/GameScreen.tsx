@@ -1,6 +1,6 @@
 // The games' shell (Stage MG, MG3): /game/:gameId/:deckId starts a play of that deck (R77), holds the account's lease
-// while it is open (renewed on input as on a run, released when the screen is left) and shows the game. Mission
-// Flashcards is the first game; the others say they are coming until their phase builds them (MG4-MG7).
+// while it is open (renewed on input as on a run, released when the screen is left) and shows the game: Mission
+// Flashcards (MG3) and Alien Match (MG4); the others say they are coming until their phase builds them (MG5-MG7).
 import { escapeOrTrap, ReturnFocus } from "@scd/shared";
 import type { ClipPlayer } from "@scd/shared/audio";
 import { Loading } from "@scd/shared/spinner";
@@ -9,9 +9,10 @@ import type { PlayerApi } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
 import type { PlayLease } from "../run/lease";
 import type { SyncQueue } from "../sync/queue";
+import { AlienMatch } from "./alien-match/AlienMatch";
 import { Flashcards } from "./flashcards/Flashcards";
 import { PlayAnswers, startPlay, type StartOutcome } from "./playSession";
-import { findDeck, type GamesRegistry } from "./registry";
+import { findDeck, gamePicture, type GamesRegistry } from "./registry";
 import type { PlayView } from "./types";
 
 export interface GameServices {
@@ -24,15 +25,15 @@ export interface GameServices {
   onSignIn(): void;
 }
 
-/** The games this player can play (MG3: Mission Flashcards). */
-export const PLAYABLE: readonly string[] = ["flashcards"];
+/** The games this player can play (MG3: Mission Flashcards; MG4: Alien Match). */
+export const PLAYABLE: readonly string[] = ["flashcards", "alien-match"];
 
 type State =
   | { kind: "starting" }
   | { kind: "takeover"; playId: string; deviceLabel: string }
   | { kind: "problem"; text: string; retry: boolean }
   | { kind: "stale" }
-  | { kind: "playing"; play: PlayView; answers: PlayAnswers; deckTitle: string };
+  | { kind: "playing"; play: PlayView; answers: PlayAnswers; deckTitle: string; cardBack: string | null };
 
 function problemText(outcome: StartOutcome): string {
   switch (outcome.kind) {
@@ -57,16 +58,18 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
   const start = useCallback(
     async (options: { playId?: string; takeover?: boolean } = {}) => {
       let title = deckId;
+      let cardBack: string | null = null;
       const games = async () => {
         const registry = await loadGames();
         title = findDeck(registry, gameId, deckId)?.title ?? deckId;
+        cardBack = gamePicture(registry, gameId, "card");
         return registry;
       };
       const playId = options.playId ?? retryId.current;
       const outcome = await startPlay({ api, queue, lease, loadGames: games }, { gameId, deckId }, { ...options, ...(playId !== undefined ? { playId } : {}) });
       retryId.current = outcome.kind === "failed" ? outcome.retryPlayId : undefined;
       if (outcome.kind === "ok") {
-        setState({ kind: "playing", play: outcome.play, deckTitle: title, answers: new PlayAnswers({ playId: outcome.play.playId, api, queue, lease }) });
+        setState({ kind: "playing", play: outcome.play, deckTitle: title, cardBack, answers: new PlayAnswers({ playId: outcome.play.playId, api, queue, lease }) });
       } else if (outcome.kind === "takeover-confirm") setState({ kind: "takeover", playId: outcome.playId, deviceLabel: outcome.deviceLabel });
       else if (outcome.kind === "auth-required") onSignIn();
       else setState({ kind: "problem", text: problemText(outcome), retry: outcome.kind === "failed" || outcome.kind === "elsewhere" });
@@ -74,7 +77,12 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
     [api, queue, lease, loadGames, gameId, deckId, onSignIn],
   );
 
+  // One start per screen (it is keyed by game and deck): a change of a service's identity later must never start
+  // another play mid-game (MG4 found the shell passing a new sign-in function on each render).
+  const begun = useRef(false);
   useEffect(() => {
+    if (begun.current) return;
+    begun.current = true;
     if (PLAYABLE.includes(gameId)) void start();
   }, [start, gameId]);
 
@@ -119,6 +127,21 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
         </main>
       );
     case "playing":
+      if (gameId === "alien-match") {
+        return (
+          <AlienMatch
+            key={state.play.playId}
+            play={state.play}
+            deckTitle={state.deckTitle}
+            cardBack={state.cardBack}
+            answers={state.answers}
+            clips={clips}
+            onHome={onHome}
+            onPlayAgain={() => again()}
+            onStale={() => setState({ kind: "stale" })}
+          />
+        );
+      }
       return (
         <Flashcards
           key={state.play.playId}

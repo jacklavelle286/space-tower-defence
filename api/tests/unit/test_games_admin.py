@@ -57,6 +57,8 @@ def test_the_page_before_anything_is_published(api: Admin) -> None:
         "options": {"deckSize": {"min": 6, "max": 12, "default": 10}},
         "assetKinds": ["background", "card"],
     }
+    assert (body["rules"][1]["gameId"], body["rules"][1]["countTypes"]) == ("alien-match", ["CARD_PAIR"])
+    assert "countTypes" not in flashcards
     assert body["rules"][3]["modeTypes"] == {"spell": ["ARRANGE", "TYPED"], "fix": ["MULTIPLE_CHOICE", "ARRANGE"],
                                              "punctuate": []}  # fmt: skip
     assert (body["minItemsPerDeck"], body["assetsPerKindMax"], body["schoolYears"][0]) == (12, 20, "Reception")

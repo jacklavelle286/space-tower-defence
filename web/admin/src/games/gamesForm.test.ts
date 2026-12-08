@@ -6,7 +6,7 @@ import { GAME_RULES, GAME_TOPICS } from "../testing/fakeApi";
 import { deckIdFrom, deckTypes, entryProblems, newEntry, playSize, questionsFor, refusalWords, sameGames, yearShort } from "./gamesForm";
 
 const topics = new Map(GAME_TOPICS.map((t) => [t.topicId, t]));
-const [flashcards, , rocket, wordLab] = GAME_RULES;
+const [flashcards, alienMatch, rocket, wordLab] = GAME_RULES;
 
 const ENTRY: GameEntry = {
   gameId: "flashcards",
@@ -24,6 +24,9 @@ describe("gamesForm", () => {
     expect(deckTypes(wordLab!, {})).toEqual(["ARRANGE", "TYPED"]); // spell when no mode
     expect(deckTypes(wordLab!, { mode: "punctuate" })).toEqual([]);
     expect(deckTypes(flashcards!, { mode: "fix" })).toBe(flashcards!.types);
+    // Alien Match (MG4): only the questions that fit a card count, not every multiple choice.
+    expect(deckTypes(alienMatch!, {})).toEqual(["CARD_PAIR"]);
+    expect(questionsFor(topics, ["maths-add-within10"], deckTypes(alienMatch!, {}), 0)).toBe(9);
   });
 
   it("sizes a play from the options, never asking for fewer than it starts with", () => {

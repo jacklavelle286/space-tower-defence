@@ -829,7 +829,7 @@ export const GAME_RULES: readonly GameRuleView[] = [
   { gameId: "flashcards", types: ANSWERS, minimum: 6, wantedOption: "deckSize", wanted: 10,
     options: { deckSize: { min: 6, max: 12, default: 10 } }, assetKinds: ["background", "card"] },
   { gameId: "alien-match", types: ["MULTIPLE_CHOICE", "NUMBER_SELECT", "TYPED"], minimum: 6, wantedOption: "pairs", wanted: 6,
-    options: { pairs: { min: 6, max: 8, default: 6 } }, assetKinds: ["background", "card", "alien"] },
+    options: { pairs: { min: 6, max: 8, default: 6 } }, assetKinds: ["background", "card", "alien"], countTypes: ["CARD_PAIR"] },
   { gameId: "rocket-countdown", types: ["NUMBER_SELECT", "TYPED"], minimum: 6, wantedOption: null, wanted: 60,
     options: { countdownSeconds: { min: 30, max: 120, default: 60 }, youngCountdownSeconds: { min: 30, max: 180, default: 90 } },
     assetKinds: ["background", "rocket"] },
@@ -839,7 +839,7 @@ export const GAME_RULES: readonly GameRuleView[] = [
 ]; // prettier-ignore
 
 export const GAME_TOPICS: readonly GameTopic[] = [
-  { topicId: "maths-add-within10", subject: "maths", title: "Add within 10", counts: { "0": { MULTIPLE_CHOICE: 12 }, "1": { MULTIPLE_CHOICE: 12 } } },
+  { topicId: "maths-add-within10", subject: "maths", title: "Add within 10", counts: { "0": { MULTIPLE_CHOICE: 12, CARD_PAIR: 9 }, "1": { MULTIPLE_CHOICE: 12 } } },
   { topicId: "maths-bonds-to10", subject: "maths", title: "Number bonds to 10", counts: { "1": { NUMBER_SELECT: 18 } } },
   { topicId: "maths-shape-name-2d", subject: "maths", title: "Name 2D shapes", counts: { "0": { MULTIPLE_CHOICE: 4 } } },
   { topicId: "spelling-cvc-build", subject: "spelling", title: "Build CVC words", counts: { "0": { ARRANGE: 12 } } },

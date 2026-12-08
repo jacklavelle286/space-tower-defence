@@ -40,6 +40,8 @@ from shared.games import (
     RULES,
     WORD_LAB_TYPES,
     bank_counts,
+    card_bands,
+    count_types,
     draft_problems,
     make_for_me,
     registry_pictures,
@@ -48,6 +50,7 @@ from shared.pictures import PIC_PK, kind_of, served_url
 from shared.router import Request
 from shared.rules.contracts import LIMITS
 from shared.selection.bank import HEADER_PK
+from shared.selection.pairs import read_pair_counts
 from shared.topics import TOPICS
 
 Handler = Callable[[Request], dict[str, Any]]
@@ -90,6 +93,8 @@ def rules_view() -> list[dict[str, Any]]:
             "options": {name: dict(GAME_LIMITS[name]) for name in OPTIONS[game_id]},
             "assetKinds": list(ASSET_KINDS[game_id]),
         }
+        if count_types(game_id) != rule.types:  # Alien Match: deck depth is the questions that fit a card (MG4)
+            view["countTypes"] = list(count_types(game_id))
         if game_id == "word-lab":
             view["modeTypes"] = {mode: list(types) for mode, types in WORD_LAB_TYPES.items()}
         out.append(view)
@@ -143,7 +148,8 @@ def make_games_handlers(
     def get_games(request: Request) -> dict[str, Any]:
         content = table()
         draft = plain(content.get_item(GAMES_PK, DRAFT_SK))
-        counts = bank_counts(content.query_prefix(HEADER_PK, ""))
+        headers = content.query_prefix(HEADER_PK, "")
+        counts = bank_counts(headers, read_pair_counts(content, headers, card_bands()))
         pictures = approved_pictures()
         ids = {kind: [p["id"] for p in found] for kind, found in pictures.items()}
         enabled = {g["gameId"]: g["enabled"] for g in (draft or {}).get("games") or [] if isinstance(g, Mapping)}

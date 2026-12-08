@@ -119,6 +119,7 @@ from shared.games import (
     VERSION_PREFIX,
     GamesInvalid,
     bank_counts,
+    card_bands,
     draft_problems,
     parse_games,
     parse_pointer,
@@ -140,6 +141,7 @@ from shared.planets import (
 )
 from shared.selection.bank import HEADER_PK, units_for_band
 from shared.selection.eligibility import AGE_BANDS, band_status, campaign_specs, can_fill, rules_in_force
+from shared.selection.pairs import read_pair_counts
 from shared.selection.plan import LIVE_CONFIG, for_band, slot_specs
 from shared.versions import STATES, SUB, Versions, VersionsUnavailable, parse_versions, versions_body
 
@@ -1283,7 +1285,8 @@ class Publisher:
         ]
         if pictures:
             raise PublishRefused("PICTURES", "a picture cannot be published", {"pictures": pictures})
-        if thin := thin_decks(games, bank_counts(self.d.table.query_prefix(HEADER_PK, ""))):
+        headers = self.d.table.query_prefix(HEADER_PK, "")
+        if thin := thin_decks(games, bank_counts(headers, read_pair_counts(self.d.table, headers, card_bands()))):
             raise PublishRefused("BANK_NOT_READY", "a deck has too few published questions", {"decks": thin})
 
         pointer_key = self.d.prefix + "games/current.json"

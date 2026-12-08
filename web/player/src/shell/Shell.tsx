@@ -249,6 +249,9 @@ export function Shell({ services }: { services: Services }) {
 
   /** Back to Home from a game (the game screen releases the lease as it closes). */
   const leaveGame = useCallback(() => navigate("/home"), [navigate]);
+  // Stable, so the game screen's services do not change when the shell renders again (MG4: a new function here made
+  // GameScreen start another play mid-game).
+  const gameSignIn = useCallback(() => signIn("sign-in"), [signIn]);
 
   const practice = services.localPractice && LocalSlice ? (
     <Route
@@ -371,7 +374,7 @@ export function Shell({ services }: { services: Services }) {
               path="/game/:gameId/:deckId"
               element={
                 me ? (
-                  <GameRoute session={s} loadGames={games.load} onHome={leaveGame} onSignIn={() => signIn("sign-in")} />
+                  <GameRoute session={s} loadGames={games.load} onHome={leaveGame} onSignIn={gameSignIn} />
                 ) : (
                   <Navigate to="/setup" replace />
                 )

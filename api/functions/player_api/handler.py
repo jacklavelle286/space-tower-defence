@@ -54,7 +54,7 @@ from shared.data import (
 )
 from shared.errors import ApiError, json_response
 from shared.game_data import DEFAULT_MANIFEST_VERSION, GameDataReader, GameDataUnavailable, Planet, reader_from_env
-from shared.games import find_deck
+from shared.games import ITEMS_PER_PLAY_MAX, find_deck
 from shared.log import ApiLogger
 from shared.ops import ENDLESS_ENVELOPE, OPS_ENVELOPE, OPS_MAX_BYTES, OpsBatch, accepted_answers, check_envelope
 from shared.plays import (
@@ -113,6 +113,7 @@ from shared.runs import (
 from shared.selection.bank import HEADER_PK, read_units, read_versions, units_for_band, version_key
 from shared.selection.by_topic import choose_for_play, plan_items
 from shared.selection.eligibility import select_units
+from shared.selection.pairs import ALIEN_MATCH, choose_pairs
 from shared.selection.plan import LIVE_CONFIG, BankNotReady, SelectionConfig, for_band, plan_slots, slot_specs
 from shared.session import (
     RESET_HOLDER_PREFIX,
@@ -929,13 +930,21 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
         # Mission Flashcards (D5): the child's cards, so the deck draws those due (or new) first.
         cards = table.query_prefix(pk, CARD_PREFIX) if deck.game_id == FLASHCARDS else []
         boxes = card_boxes(cards) if deck.game_id == FLASHCARDS else None
+        # Alien Match (MG4): more questions are drawn than it needs, and the first that fit a card with different
+        # answers are kept (shared/selection/pairs.py).
+        pairing = deck.game_id == ALIEN_MATCH
+        drawn = ITEMS_PER_PLAY_MAX if pairing else deck.wanted
         try:
             units = units_for_band(content.query_prefix(HEADER_PK, ""), band, any_subject=True)
-            chosen = choose_for_play(units, deck.topics, deck.types, deck.wanted, seed, later=not_due(cards, now))
+            chosen = choose_for_play(units, deck.topics, deck.types, drawn, seed, later=not_due(cards, now))
             if len(chosen) < deck.minimum:
                 raise BankNotReady(f"{len(chosen)} questions for a deck that needs {deck.minimum}", "BELOW_THRESHOLD")
             versions = read_versions(content, {(unit.activity_id, unit.version) for unit in chosen})
             plans = plan_items(chosen, versions, seed)
+            if pairing:
+                plans = choose_pairs(plans, versions, deck.wanted)
+                if len(plans) < deck.minimum:
+                    raise BankNotReady(f"{len(plans)} pairs for a deck that needs {deck.minimum}", "BELOW_THRESHOLD")
         except BankNotReady as refusal:
             logger.line("WARNING", routeKey="POST /api/plays", code="BANK_NOT_READY", result=refusal.cause)
             raise ApiError(

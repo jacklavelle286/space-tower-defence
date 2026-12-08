@@ -1,7 +1,7 @@
 // The game registry as the player reads it (scope-more-games.md §3.1; MG2 publishes it, MG3 reads it): its own pointer
 // /game-data/games/current.json names the version, then /game-data/games/<version>.json. No pointer (nothing published
 // yet) means no games: Home shows no game row. Everything fetched is untrusted until parsed here.
-import { LIMITS } from "@scd/shared";
+import { LIMITS, libraryPictureUrl } from "@scd/shared";
 
 export type GameId = (typeof LIMITS.games.gameIds)[number];
 
@@ -18,6 +18,8 @@ export interface RegistryGame {
   readonly enabled: boolean;
   readonly decks: readonly RegistryDeck[];
   readonly options: Readonly<Record<string, number | string>>;
+  /** Approved library pictures by kind (games.schema.json `assets`), e.g. `card` backs (MG4). */
+  readonly assets: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface GamesRegistry {
@@ -53,7 +55,11 @@ export function parseRegistry(body: unknown, version: string): GamesRegistry {
         ...(typeof d.mode === "string" ? { mode: d.mode } : {}),
       };
     });
-    games.push({ gameId: raw.gameId as GameId, enabled: raw.enabled, decks, options: isObject(raw.options) ? (raw.options as Record<string, number>) : {} });
+    const assets: Record<string, string[]> = {};
+    for (const [kind, ids] of Object.entries(isObject(raw.assets) ? raw.assets : {})) {
+      if (Array.isArray(ids)) assets[kind] = ids.filter((id): id is string => typeof id === "string" && libraryPictureUrl(id) !== null);
+    }
+    games.push({ gameId: raw.gameId as GameId, enabled: raw.enabled, decks, options: isObject(raw.options) ? (raw.options as Record<string, number>) : {}, assets });
   }
   return { version, games };
 }
@@ -85,6 +91,12 @@ export function homeGames(registry: GamesRegistry | null, schoolYear: number | n
     .filter((game) => game.enabled)
     .map((game) => ({ gameId: game.gameId, decks: game.decks.filter((deck) => deck.schoolYears.includes(schoolYear)) }))
     .filter((game) => game.decks.length > 0);
+}
+
+/** The URL of a game's first picture of a kind (the registry lists approved library pictures only), or null. */
+export function gamePicture(registry: GamesRegistry | null, gameId: string, kind: string): string | null {
+  const id = registry?.games.find((g) => g.gameId === gameId)?.assets[kind]?.[0];
+  return id === undefined ? null : libraryPictureUrl(id);
 }
 
 /** A deck of a game in the registry, or null (no such deck, or the game is off). */
