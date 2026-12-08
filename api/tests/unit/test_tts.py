@@ -551,3 +551,66 @@ def test_routes_have_handlers_and_match_the_catalogue() -> None:
     routes = json.loads((REPO / "contracts" / "routes.json").read_text())
     catalogued = {f"{r['method']} {r['path']}" for r in routes["routes"] if r["function"] == "tts"}
     assert set(tts.ROUTER.handlers) == set(tts.ROUTES) == catalogued
+
+
+# --- R15's second form: a play's item (MG1) -------------------------------------------------------------------------
+
+PLAY = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
+
+
+def _pin_play(api: Speech, sub: str, clips: dict[str, str]) -> None:
+    item = {
+        "pk": f"U#{sub}",
+        "sk": f"PLAY#{PLAY}",
+        "status": "IN_PROGRESS",
+        "items": [
+            {"itemId": "i-01", "clips": {}},
+            {
+                "itemId": "i-02",
+                "clips": {v: {"speechId": f"sp-{v}", "speechVersion": "1", "clipKey": k} for v, k in clips.items()},
+            },
+        ],
+    }
+    api.ddb.client.put_item(TableName=TABLE, Item={k: SERIALIZER.serialize(v) for k, v in item.items()})
+
+
+def test_a_plays_item_clip_is_signed_like_a_slots(api: Speech, player_event: dict) -> None:
+    _, preview = api.preview(player_event, WORD)
+    _pin_play(api, SUB, {"prompt": preview["clipKey"]})
+    status, body = api.speech(player_event, {"playId": PLAY, "itemId": "i-02", "variant": "prompt"})
+    assert status == 200
+    assert body["clipKey"] == preview["clipKey"]
+    assert body["sha256"] == hashlib.sha256(api.stored(preview["clipKey"])["body"]).hexdigest()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"playId": PLAY, "itemId": "i-01", "variant": "prompt"},  # the item has no such clip
+        {"playId": PLAY, "itemId": "i-09", "variant": "prompt"},  # no such item
+        {"playId": "0f0f0f0f-1111-4222-8333-444444444444", "itemId": "i-02", "variant": "prompt"},  # no such play
+    ],
+)
+def test_a_missing_play_item_or_clip_is_not_found(api: Speech, player_event: dict, body: dict) -> None:
+    _, preview = api.preview(player_event, WORD)
+    _pin_play(api, SUB, {"prompt": preview["clipKey"]})
+    assert api.speech(player_event, body)[0] == 404
+
+
+def test_another_childs_play_is_not_found(api: Speech, player_event: dict) -> None:
+    _, preview = api.preview(player_event, WORD)
+    _pin_play(api, OTHER_SUB, {"prompt": preview["clipKey"]})
+    assert api.speech(player_event, {"playId": PLAY, "itemId": "i-02", "variant": "prompt"})[0] == 404
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"playId": PLAY, "itemId": "N-001", "variant": "prompt"},  # a slot ID is not an item ID
+        {"playId": PLAY, "itemId": "i-02", "variant": "prompt", "slotId": "N-001"},  # the two forms mixed
+        {"playId": PLAY, "variant": "prompt"},
+    ],
+)
+def test_the_play_form_is_checked_like_the_run_form(api: Speech, player_event: dict, body: dict) -> None:
+    status, answer = api.speech(player_event, body)
+    assert status == 400 and answer["error"]["code"] == "VALIDATION_FAILED"

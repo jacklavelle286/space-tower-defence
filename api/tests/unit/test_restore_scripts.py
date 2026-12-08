@@ -271,7 +271,7 @@ def pinned(tables: Any) -> Any:
 def test_verify_pins_finds_a_missing_version(pinned: Any, capsys: pytest.CaptureFixture[str]) -> None:
     code, text = _run(verify_pins, pinned, ["--content-table", CONTENT, "--game-table", TABLE], capsys)
     assert code == verify_pins.EXIT_UNRESOLVED
-    assert "runs in progress (test-game): 2; their slots: 2" in text
+    assert "runs in progress (test-game): 2; plays in progress: 0\ntheir slots and items: 2" in text
     assert "pinned activity versions: 2; unresolved in test-content-restore: 1\n  add-0007@20261201T090000Z" in text
     assert "gone-0001" not in text
     assert "pinned speech versions: 1; unresolved in test-content-restore: 0" in text
@@ -290,3 +290,18 @@ def test_verify_pins_reports_a_missing_speech_version(pinned: Any, capsys: pytes
     code, text = _run(verify_pins, pinned, ["--content-table", CONTENT, "--game-table", TABLE], capsys)
     assert code == verify_pins.EXIT_UNRESOLVED
     assert "phoneme-sh@20261120T110000Z" in text
+
+
+def test_verify_pins_checks_an_unfinished_plays_items(pinned: Any, capsys: pytest.CaptureFixture[str]) -> None:
+    """MG1: a play pins its questions on the PLAY item's items; an unfinished play's pins must resolve too."""
+    _content(pinned, "ACT#add-0007", "V#20261201T090000Z")
+    item = {"M": {"itemId": {"S": "i-01"}, "activityId": {"S": "tt-0003"}, "activityVersion": {"S": "20261202T0900Z"}}}
+    for sk, status in (("PLAY#p1", "IN_PROGRESS"), ("PLAY#p2", "FINISHED")):
+        pinned.put_item(
+            TableName=TABLE,
+            Item={"pk": {"S": f"U#{SUB}"}, "sk": {"S": sk}, "status": {"S": status}, "items": {"L": [item]}},
+        )
+    code, text = _run(verify_pins, pinned, ["--content-table", CONTENT, "--game-table", TABLE], capsys)
+    assert code == verify_pins.EXIT_UNRESOLVED
+    assert "plays in progress: 1\ntheir slots and items: 3" in text
+    assert "tt-0003@20261202T0900Z" in text

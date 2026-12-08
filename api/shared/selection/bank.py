@@ -94,10 +94,11 @@ def _int(value: Any) -> int | None:
     return int(value) if isinstance(value, Decimal | int) and not isinstance(value, bool) else None
 
 
-def units_for_band(headers: Iterable[Mapping[str, Any]], age_band: int) -> list[Unit]:
+def units_for_band(headers: Iterable[Mapping[str, Any]], age_band: int, *, any_subject: bool = False) -> list[Unit]:
     """The units selection may use for `age_band`: headers PUBLISHED, in age range, with a published version. A FIXED
     activity is one unit; a TEMPLATE gives `template_units(domainSize)` units (a template with no domainSize is left
-    out: it was never published by this code)."""
+    out: it was never published by this code). A run takes only the band's rotation subjects; a game's deck names its
+    own topics, so plays (MG1) pass `any_subject`."""
     units: list[Unit] = []
     for header in headers:
         min_age, max_age = _int(header.get("minAge")), _int(header.get("maxAge"))
@@ -108,7 +109,7 @@ def units_for_band(headers: Iterable[Mapping[str, Any]], age_band: int) -> list[
         if (
             header.get("state") != "PUBLISHED"
             or mode not in ("FIXED", "TEMPLATE")
-            or header.get("subject") not in subjects_for(age_band)
+            or header.get("subject") not in (ALL_SUBJECTS if any_subject else subjects_for(age_band))
             or header.get("rewardCategory") not in CATEGORIES
             or not min_age <= age_band <= max_age
         ):

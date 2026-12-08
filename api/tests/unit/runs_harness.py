@@ -170,6 +170,7 @@ class RunsApi:
         body: Any = None,
         *,
         run_id: str | None = None,
+        path: dict | None = None,
         query: dict | None = None,
         raw: str | None = None,
         sub: str | None = None,
@@ -181,6 +182,8 @@ class RunsApi:
             event["body"] = json.dumps(body)
         if run_id is not None:
             event["pathParameters"] = {"runId": run_id}
+        if path is not None:
+            event["pathParameters"] = path
         if query is not None:
             event["queryStringParameters"] = query
         response = self.router.handle(event)

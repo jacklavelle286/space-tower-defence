@@ -33,6 +33,7 @@ from botocore.exceptions import ClientError
 
 from shared.asset_manifest import ManifestInvalid, parse_manifest
 from shared.bounds import KEY_ID, VERSION
+from shared.games import GAMES_VERSION, GamesInvalid, parse_games, parse_pointer
 from shared.versions import Versions, VersionsUnavailable, parse_versions
 
 BUCKET_ENV = "GAME_DATA_BUCKET"
@@ -220,6 +221,8 @@ class GameDataReader:
         self._documents: dict[str, dict[str, Any]] = {}
         self._manifests: dict[str, dict[str, Any]] = {}
         self._rulesets: dict[str, dict[str, Any]] = {}
+        self._games_current: tuple[float, str] | None = None
+        self._games: dict[str, dict[str, Any]] = {}
 
     def _client(self) -> Any:
         if self._s3 is None:
@@ -310,6 +313,34 @@ class GameDataReader:
             raise GameDataUnavailable(f"ruleset {version}: not the ruleset for this version")
         self._rulesets[version] = data
         return data
+
+    def games_version(self) -> str:
+        """The live game registry's version, from its own pointer `games/current.json` (MG1; cached for
+        CURRENT_TTL_SECONDS like current.json). No pointer yet, or a malformed one: GameDataUnavailable."""
+        now = self._clock()
+        if self._games_current is not None and now - self._games_current[0] < CURRENT_TTL_SECONDS:
+            return self._games_current[1]
+        try:
+            version = parse_pointer(self._get_json(f"{self.prefix}games/current.json"))
+        except GamesInvalid as exc:
+            raise GameDataUnavailable(str(exc)) from exc
+        self._games_current = (now, version)
+        return version
+
+    def games(self, version: str) -> dict[str, Any]:
+        """One game registry as published, checked by shared.games.parse_games (cached: published versions never
+        change). Callers must not change it."""
+        cached = self._games.get(version)
+        if cached is not None:
+            return cached
+        if not isinstance(version, str) or not GAMES_VERSION.match(version):
+            raise GameDataUnavailable("bad gamesVersion")
+        try:
+            registry = parse_games(self._get_json(f"{self.prefix}games/{version}.json"), version)
+        except GamesInvalid as exc:
+            raise GameDataUnavailable(str(exc)) from exc
+        self._games[version] = registry
+        return registry
 
     def asset_manifests(self) -> list[dict[str, Any]]:
         """Every published asset manifest (Gate M, LD8), parsed; cached by version, since a published one never

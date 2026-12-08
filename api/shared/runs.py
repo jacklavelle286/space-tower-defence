@@ -265,7 +265,7 @@ def sorted_slots(slots: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
 
 # Copied from the pinned version, by name (G §4 R10 allow-list). Never: review records, identities, speech text or
 # SSML, voice, engine, bucket names or keys, drafts, minAge/maxAge, generator parameters, definitionHash, audit.
-_VERSION_FIELDS = (
+VERSION_FIELDS = (
     "interactionType",
     "prompt",
     "visualAssetReferences",
@@ -307,7 +307,7 @@ def pack_slot(slot: Mapping[str, Any], version: Mapping[str, Any] | None) -> dic
     withdrawn = version is None or bool(version.get("withdrawn"))
     entry["withdrawn"] = withdrawn
     if not withdrawn and version is not None:
-        for name in _VERSION_FIELDS:
+        for name in VERSION_FIELDS:
             if version.get(name) is not None:
                 entry[name] = plain(version[name])
         resolved = resolved_of(slot)

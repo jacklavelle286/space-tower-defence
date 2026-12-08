@@ -690,6 +690,9 @@ def test_the_lambda_router_has_exactly_this_phases_handlers() -> None:
         "POST /api/runs/{runId}/endless",  # Phase 29
         "PUT /api/session",
         "DELETE /api/session",
+        "POST /api/plays",  # MG1
+        "GET /api/plays/{playId}",
+        "POST /api/plays/{playId}/answers",
     }
 
 

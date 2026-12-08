@@ -4,7 +4,8 @@ M6-05, AC-39). Read-only.
 A run's slots pin the content they show: `activityId` + `activityVersion` (item `ACT#<activityId>` / `V#<version>`)
 and, for each clip, `speechId` + `speechVersion` (item `SPEECH#<speechId>` / `V#<version>`). Versions are immutable
 and `content` is never rolled back behind `game` (spine S1, S8.4), so after a `content` restore every pin held by an
-IN_PROGRESS run must still resolve. The drill runs this against the scratch `content` table: zero unresolved pins.
+IN_PROGRESS run must still resolve. Plays (MG1) pin the same way, on the PLAY item's `items` list, so an IN_PROGRESS
+play's pins are checked too. The drill runs this against the scratch `content` table: zero unresolved pins.
 
 What it prints: counts, and each unresolved pin as `activityId@version` or `speechId@version` (content IDs, no
 account data). It reads the `game` table's runs and slots, and the `content` table's keys only.
@@ -36,7 +37,8 @@ Key = tuple[str, str]
 @dataclass
 class Pins:
     runs: int = 0
-    slots: int = 0
+    plays: int = 0
+    slots: int = 0  # a run's slots and a play's items
     slots_without_activity: int = 0
     activities: set[Key] = field(default_factory=set)  # (activityId, version)
     speech: set[Key] = field(default_factory=set)  # (speechId, version)
@@ -72,19 +74,43 @@ def _s(value: Any) -> str | None:
     return None
 
 
+def _add(pins: Pins, holder: Mapping[str, Any]) -> None:
+    """One slot's or play item's pins."""
+    pins.slots += 1
+    activity, version = _s(holder.get("activityId")), _s(holder.get("activityVersion"))
+    if activity is None or version is None:
+        pins.slots_without_activity += 1
+    else:
+        pins.activities.add((activity, version))
+    for ref in holder.get("clips", {}).get("M", {}).values():
+        fields = ref.get("M", {})
+        speech, speech_version = _s(fields.get("speechId")), _s(fields.get("speechVersion"))
+        if speech is not None and speech_version is not None:
+            pins.speech.add((speech, speech_version))
+
+
 def collect_pins(client: Any, game_table: str) -> Pins:
     pins = Pins()
-    runs = _scan(
+    holders = _scan(
         client,
         {
             "TableName": game_table,
-            "FilterExpression": "begins_with(#sk, :run) AND #status = :in_progress",
-            "ProjectionExpression": "#pk, #sk",
-            "ExpressionAttributeNames": {"#pk": "pk", "#sk": "sk", "#status": "status"},
-            "ExpressionAttributeValues": {":run": {"S": "RUN#"}, ":in_progress": {"S": "IN_PROGRESS"}},
+            "FilterExpression": "(begins_with(#sk, :run) OR begins_with(#sk, :play)) AND #status = :in_progress",
+            "ProjectionExpression": "#pk, #sk, #items",
+            "ExpressionAttributeNames": {"#pk": "pk", "#sk": "sk", "#status": "status", "#items": "items"},
+            "ExpressionAttributeValues": {
+                ":run": {"S": "RUN#"},
+                ":play": {"S": "PLAY#"},
+                ":in_progress": {"S": "IN_PROGRESS"},
+            },
         },
     )
-    for run in runs:
+    for run in holders:
+        if run["sk"]["S"].startswith("PLAY#"):
+            pins.plays += 1
+            for item in run.get("items", {}).get("L", []):
+                _add(pins, item.get("M", {}))
+            continue
         pins.runs += 1
         run_id = run["sk"]["S"].removeprefix("RUN#")
         slots = _query(
@@ -104,17 +130,7 @@ def collect_pins(client: Any, game_table: str) -> Pins:
             },
         )
         for slot in slots:
-            pins.slots += 1
-            activity, version = _s(slot.get("activityId")), _s(slot.get("activityVersion"))
-            if activity is None or version is None:
-                pins.slots_without_activity += 1
-            else:
-                pins.activities.add((activity, version))
-            for ref in slot.get("clips", {}).get("M", {}).values():
-                fields = ref.get("M", {})
-                speech, speech_version = _s(fields.get("speechId")), _s(fields.get("speechVersion"))
-                if speech is not None and speech_version is not None:
-                    pins.speech.add((speech, speech_version))
+            _add(pins, slot)
     return pins
 
 
@@ -172,7 +188,8 @@ def main(argv: list[str] | None = None, client_factory: Callable[[str | None, st
     except (BotoCoreError, ClientError, RuntimeError) as error:
         print(f"AWS error, stopped: {error}", file=sys.stderr)
         return EXIT_AWS
-    print(f"runs in progress ({args.game_table}): {pins.runs}; their slots: {pins.slots}")
+    print(f"runs in progress ({args.game_table}): {pins.runs}; plays in progress: {pins.plays}")
+    print(f"their slots and items: {pins.slots}")
     if pins.slots_without_activity:
         print(f"  slots with no activity pin (not checked): {pins.slots_without_activity}")
     print(f"pinned activity versions: {len(pins.activities)}; unresolved in {args.content_table}: {len(activities)}")

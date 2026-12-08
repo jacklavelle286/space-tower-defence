@@ -31,6 +31,7 @@ STATUS_BY_CODE: Mapping[str, int] = {
     "PUBLISH_REFUSED": 409,  # R48-R52: the game-data publisher refused; details are its {code, message, details}
     "RUN_LIMIT_REACHED": 409,
     "RUN_TERMINAL": 409,
+    "PLAY_FINISHED": 409,  # R77: a playId that has already finished (MG1)
     "STALE_SESSION": 409,
     "TAKEOVER_CONFIRM_REQUIRED": 409,
     "PAYLOAD_TOO_LARGE": 413,  # R34: a picture over 512 KiB once decoded (Gate P)

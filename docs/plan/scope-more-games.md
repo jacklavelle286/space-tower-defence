@@ -95,10 +95,14 @@ CARD  U#<sub> / CARD#<activityId>          Flashcards only: box 1-3 and when it 
 - **Answer:** the browser judges at once with the shared canonical answers, so play feels instant; the attempts
   go to the server in small batches and on finish. **The server judges again** and its result is what is recorded,
   as for runs.
-- **Finish:** in one transaction, the PLAY item closes and each question's result is added to
-  `SUM#<subject>#<topic>` (the same counters the tower-defence game writes), plus GAME and CARD.
-- The SESSION lease covers plays too: one device at a time per account, whichever game.
-- Resets (Settings) also delete PLAY, GAME and CARD items.
+- **Counting:** a question counts in `SUM#<subject>#<topic>` (the same counters the tower-defence game writes) in the
+  transaction of the batch that resolves it, so answers count even when a play is left unfinished, as a run's slot
+  counts when it resolves. *(MG1, 2026-12-08: the earlier draft counted at finish.)*
+- **Finish:** in one transaction, items tried but not resolved fail (and count), the PLAY item closes, and GAME (plays,
+  best score) and, for Flashcards, CARD are written.
+- The SESSION lease covers plays too: one device at a time per account, whichever game. A play holds it with its
+  `playId` in the lease's `runId` (information only), so the existing renew (R13) works unchanged.
+- Resets (Settings): learning history also deletes CARD items; the whole profile also PLAY, GAME and CARD.
 
 ### 3.3 Choosing questions by topic
 
@@ -135,7 +139,7 @@ of the right kinds, default options. The owner reviews, previews and publishes, 
 
 `contracts/routes.json` must equal player-api's allow-list and the routes Terraform makes (`test_routes_contract.py`,
 G-12), so a route goes into it in the phase that builds it, not before. The numbers below are reserved here so that
-nothing else takes them. **[PROPOSAL until the MG1 and MG2 gates]**
+nothing else takes them. **[PROPOSAL until the MG1 and MG2 gates]** R77–R79 and R15's second form were built in MG1.
 
 | ID | Method and path | Function, authoriser | Body or answer | Phase |
 |---|---|---|---|---|

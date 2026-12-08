@@ -5,11 +5,13 @@ request. Each reset is idempotent and answers 200 only when every step has finis
 
     CAMPAIGN_PROGRESS  PROFILE: SET planets = {}, badges = {} (attribute_exists). Runs carry on and re-earn badges by
                        threshold; summaries, SESSION, name, picture and birthday stay.
-    LEARNING_HISTORY   every SUM# item deleted (BatchWriteItem). Everything else stays, slot attempt records included.
+    LEARNING_HISTORY   every SUM# item deleted (BatchWriteItem), and (MG1) every CARD#, Flashcards' memory of what the
+                       child knew. Everything else stays, slot and play attempt records included.
     WHOLE_PROFILE      (1) fence: SESSION ADD generation 1, sessionId = RESET#<requestId>, a 60 s lease, released =
                        false, so a device mid-flush fails the fence and diverges instead of writing under a half-deleted
-                       profile; (2) every RUN#, SLOT# and SUM# item deleted; (3) PROFILE deleted last, so an
-                       interrupted reset still shows a profile and the client repeats; (4) the lease released if the
+                       profile; (2) every RUN#, SLOT# and SUM# item deleted, and (MG1) every PLAY#, GAME# and
+                       CARD#; (3) PROFILE deleted last, so an interrupted reset still shows a profile and the client
+                       repeats; (4) the lease released if the
                        reset still holds it. SESSION (generation only ever rises) and the Cognito user are kept. A
                        repeat after success finds nothing and still answers 200. A RESET# holder left by a reset that
                        died before (4) counts as released at the next claim (shared/session.py).
@@ -32,7 +34,8 @@ from shared.session import RESET_HOLDER_PREFIX, SESSION_SK, iso_z
 TYPES = ("CAMPAIGN_PROGRESS", "LEARNING_HISTORY", "WHOLE_PROFILE")
 PROFILE_SK = "PROFILE"
 RESET_LEASE_SECONDS = 60  # longer than the 25 s function timeout, so the fence always outlives the handler (F §12.5)
-WIPED_PREFIXES = ("RUN#", "SLOT#", "SUM#")
+WIPED_PREFIXES = ("RUN#", "SLOT#", "SUM#", "PLAY#", "GAME#", "CARD#")
+LEARNING_PREFIXES = ("SUM#", "CARD#")
 
 
 def checked_type(body: Mapping[str, Any]) -> str:
@@ -70,7 +73,11 @@ def reset_campaign_progress(table: DynamoTable, pk: str) -> None:
 def reset_learning_history(table: DynamoTable, pk: str, sleep: Callable[[float], None] | None = None) -> None:
     if table.get_item(pk, PROFILE_SK, attributes=("pk",)) is None:
         raise ApiError("PROFILE_NOT_FOUND")
-    keys = [(pk, str(item["sk"])) for item in table.query_prefix(pk, "SUM#", attributes=("pk", "sk"))]
+    keys = [
+        (pk, str(item["sk"]))
+        for prefix in LEARNING_PREFIXES
+        for item in table.query_prefix(pk, prefix, attributes=("pk", "sk"))
+    ]
     table.batch_delete(keys, sleep=sleep)
 
 

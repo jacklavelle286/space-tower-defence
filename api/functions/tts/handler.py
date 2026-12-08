@@ -1,10 +1,11 @@
 """tts: the dedicated speech service (plan G §11 R15-R16, E §E.4, E.6.3; Phase 19, M1-18).
 
 R15 `POST /api/speech` (player) resolves a clip and signs a URL. It never calls Polly and never writes anything
-(D-12, N-1): one consistent GetItem of the caller's own slot (`U#<sub>` / `SLOT#<runId>#<slotId>`), the clip key from
-the slot's pinned clips map, one HeadObject (existence, size and `sha256`), and a 300-second presigned GET. A missing
-object is `503 SPEECH_UNAVAILABLE`, written at ERROR on the request's one log line, which the `speech-unavailable`
-metric filter counts. Ownership, slot and variant failures are one identical `404 NOT_FOUND`.
+(D-12, N-1): one consistent GetItem of the caller's own slot (`U#<sub>` / `SLOT#<runId>#<slotId>`), or, in its second
+form `{playId, itemId, variant}` (MG1), of the caller's own play (`U#<sub>` / `PLAY#<playId>`, the item named); the
+clip key from the slot's or item's pinned clips map, one HeadObject (existence, size and `sha256`), and a 300-second
+presigned GET. A missing object is `503 SPEECH_UNAVAILABLE`, written at ERROR on the request's one log line, which
+the `speech-unavailable` metric filter counts. Ownership, slot and variant failures are one identical `404 NOT_FOUND`.
 
 R16 `POST /api/admin/speech/preview` (operator, exact group `admin`) is the only Polly path in the system. It builds the
 synthesis input (shared/clipkey.py: voice and engine from configuration, never the request; the optional `take`
@@ -56,6 +57,7 @@ from shared.clipkey import (
 from shared.data import GAME_TABLE_ENV, DynamoTable, table_from_env
 from shared.errors import ApiError, json_response
 from shared.log import ApiLogger
+from shared.plays import play_sk
 from shared.router import Request, Router
 from shared.rules.contracts import LIMITS
 from shared.runs import slot_sk
@@ -69,6 +71,7 @@ ROUTES: dict[str, str] = {
 URL_SECONDS: int = LIMITS["speechUrlSeconds"]
 UUID = re.compile(LIMITS["ids"]["uuid"].removeprefix("^").removesuffix("$"))
 SLOT_ID = re.compile(LIMITS["ids"]["slotId"].removeprefix("^").removesuffix("$"))
+ITEM_ID = re.compile(r"i-[0-9]{2}")  # play-answers.schema.json's itemId (MG1)
 SPEECH_ID = re.compile(LIMITS["ids"]["keyId"].removeprefix("^").removesuffix("$"))
 VARIANT = re.compile(r"prompt|instruction|answer|option-[a-f]|bin-[a-z0-9]{1,8}|intro-[1-3]")  # G R15
 LOST_RACE = frozenset({"PreconditionFailed", "ConditionalRequestConflict"})  # 412; 409 while another put is in flight
@@ -107,6 +110,11 @@ def _kind(value: Any) -> str | None:
 SPEECH_FIELDS: dict[str, tuple[bool, Rule]] = {
     "runId": (True, _pattern(UUID)),
     "slotId": (True, _pattern(SLOT_ID)),
+    "variant": (True, _pattern(VARIANT)),
+}
+PLAY_SPEECH_FIELDS: dict[str, tuple[bool, Rule]] = {  # R15's second form (MG1): a play's item
+    "playId": (True, _pattern(UUID)),
+    "itemId": (True, _pattern(ITEM_ID)),
     "variant": (True, _pattern(VARIANT)),
 }
 PREVIEW_FIELDS: dict[str, tuple[bool, Rule]] = {
@@ -197,13 +205,26 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
     """The router with both speech routes bound to `deps`."""
     logger = logger or ApiLogger("tts")
 
+    def pinned_clips(request: Request) -> tuple[Any, str]:
+        """The clips map the request names, and its variant: a run's slot, or (MG1) a play's item. The caller's own
+        key either way: another child's runId or playId is simply a missing item (spine S8.1 G11)."""
+        raw = json_object(request.event)
+        pk = f"U#{request.caller.sub}"
+        if "playId" in raw:
+            body = _checked(raw, PLAY_SPEECH_FIELDS)
+            # The log allow-list names them runId and slotId.
+            request.log.update(runId=body["playId"], slotId=body["itemId"])
+            play = deps.game().get_item(pk, play_sk(body["playId"]), attributes=("items",))
+            items = play.get("items") if play is not None else None
+            item = next((i for i in items or [] if isinstance(i, Mapping) and i.get("itemId") == body["itemId"]), None)
+            return (item.get("clips") if item is not None else None), body["variant"]
+        body = _checked(raw, SPEECH_FIELDS)
+        request.log.update(runId=body["runId"], slotId=body["slotId"])
+        slot = deps.game().get_item(pk, slot_sk(body["runId"], body["slotId"]), attributes=("clips",))
+        return (slot.get("clips") if slot is not None else None), body["variant"]
+
     def post_speech(request: Request) -> dict[str, Any]:
-        body = _checked(json_object(request.event), SPEECH_FIELDS)
-        run_id, slot_id, variant = body["runId"], body["slotId"], body["variant"]
-        request.log.update(runId=run_id, slotId=slot_id)
-        # The caller's own key: another child's runId is simply a missing item (spine S8.1 G11).
-        slot = deps.game().get_item(f"U#{request.caller.sub}", slot_sk(run_id, slot_id), attributes=("clips",))
-        clips = slot.get("clips") if slot is not None else None
+        clips, variant = pinned_clips(request)
         entry = clips.get(variant) if isinstance(clips, Mapping) else None
         key = entry.get("clipKey") if isinstance(entry, Mapping) else None
         if key is None:

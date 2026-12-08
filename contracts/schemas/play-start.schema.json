@@ -11,7 +11,8 @@
     "gamesVersion": { "type": "string", "pattern": "^g[0-9]{1,6}$" },
     "sessionId": { "$ref": "common.schema.json#/$defs/uuid" },
     "deviceLabel": { "type": "string", "maxLength": 40 },
-    "takeover": { "type": "boolean" }
+    "takeover": { "type": "boolean" },
+    "difficulty": { "enum": ["EASY", "HARD"], "description": "As R8 (YG1): EASY, the default, plays the school year; HARD the year above." }
   },
   "required": ["playId", "gameId", "deckId", "gamesVersion", "sessionId", "deviceLabel"],
   "additionalProperties": false

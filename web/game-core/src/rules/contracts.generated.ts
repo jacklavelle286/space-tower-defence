@@ -1433,6 +1433,13 @@ export const SCHEMAS: Readonly<Record<string, unknown>> = {
       },
       "takeover": {
         "type": "boolean"
+      },
+      "difficulty": {
+        "enum": [
+          "EASY",
+          "HARD"
+        ],
+        "description": "As R8 (YG1): EASY, the default, plays the school year; HARD the year above."
       }
     },
     "required": [
@@ -1920,6 +1927,8 @@ export type PlayStartRequest = {
   readonly sessionId: Uuid;
   readonly deviceLabel: string;
   readonly takeover?: boolean;
+  /** As R8 (YG1): EASY, the default, plays the school year; HARD the year above. */
+  readonly difficulty?: "EASY" | "HARD";
 };
 
 /** What the pure rules reducers work on (web/game-core/src/rules, and the Python mirror from Phase 12): the run fields of spine S3.1 that the rules read, plus each slot with the pinned data the client holds for it (accepted answers from the pack, the withdrawn flag from the run view, the reward pinned at creation). Server-only fields (pins, recentOps, writerGeneration, timestamps) are not here: the pure reducers have no duplicate memory and no clock (I.2.3). campaignCompleted stands for campaignCompletedAt being set. */

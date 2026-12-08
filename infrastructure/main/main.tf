@@ -677,6 +677,7 @@ module "api" {
   default_throttle = { rate_limit = 20, burst_limit = 40 }
   route_throttles = {
     "POST /api/runs"                 = { rate_limit = 1, burst_limit = 5 }
+    "POST /api/plays"                = { rate_limit = 1, burst_limit = 5 } # MG1: reads the bank's headers, as runs do
     "POST /api/speech"               = { rate_limit = 20, burst_limit = 40 }
     "POST /api/admin/speech/preview" = { rate_limit = 2, burst_limit = 5 }
     "POST /api/admin/pictures"       = { rate_limit = 2, burst_limit = 5 } # R34 upload, up to 768 KiB body (42a)

@@ -7,8 +7,10 @@ Phase 16 adds runs and the session lease (G §4, §7): `POST /api/runs`, `GET /a
 same pipeline for exactly one CHOOSE_ENDLESS (endless slot planning arrives with endless content, Phase 54). Phase 32
 adds `GET /api/runs` (G §4 R7, shared/runlist.py) and the G9 prune after an op ends a run (shared/prune.py). Phase 43
 adds `GET /api/me/progress` (G §3 R2): the learning summaries the resolving transactions keep. Phase 55 adds
-`POST /api/me/resets` (G §3 R5, shared/resets.py). The other
-catalogued routes still answer 501 NOT_IMPLEMENTED until their phase adds a handler.
+`POST /api/me/resets` (G §3 R5, shared/resets.py). MG1 adds plays, one go at a game outside a run
+(scope-more-games.md section 3.2, shared/plays.py): `POST /api/plays` (R77), `GET /api/plays/{playId}` (R78) and
+`POST /api/plays/{playId}/answers` (R79). The other catalogued routes still answer 501 NOT_IMPLEMENTED until their
+phase adds a handler.
 
 The date of birth is write-only (spine S2): it enters in PUT/PATCH, is stored as PROFILE.dob, and is read back only to
 compute `age` and `ageBand`. No response is built from a stored item directly: every view names the fields it
@@ -52,8 +54,24 @@ from shared.data import (
 )
 from shared.errors import ApiError, json_response
 from shared.game_data import DEFAULT_MANIFEST_VERSION, GameDataReader, GameDataUnavailable, Planet, reader_from_env
+from shared.games import find_deck
 from shared.log import ApiLogger
-from shared.ops import ENDLESS_ENVELOPE, OPS_ENVELOPE, OPS_MAX_BYTES, OpsBatch, check_envelope
+from shared.ops import ENDLESS_ENVELOPE, OPS_ENVELOPE, OPS_MAX_BYTES, OpsBatch, accepted_answers, check_envelope
+from shared.plays import (
+    FLASHCARDS,
+    apply_answers,
+    card_sk,
+    card_updates,
+    game_sk,
+    game_update,
+    new_play_item,
+    pins_of,
+    play_sk,
+    play_summary,
+    play_update,
+    play_view,
+    summary_updates,
+)
 from shared.profile import (
     DIFFICULTIES,
     EASY,
@@ -68,6 +86,7 @@ from shared.prune import prune_terminal_runs
 from shared.resets import apply_reset, checked_type
 from shared.router import Request, Router
 from shared.rules.contracts import LIMITS
+from shared.rules.schema import validate
 from shared.runlist import page, parse_query
 from shared.runs import (
     RUN_PREFIX,
@@ -86,7 +105,8 @@ from shared.runs import (
     slot_sk,
     sorted_slots,
 )
-from shared.selection.bank import read_units, read_versions, version_key
+from shared.selection.bank import HEADER_PK, read_units, read_versions, units_for_band, version_key
+from shared.selection.by_topic import choose_for_play, plan_items
 from shared.selection.eligibility import select_units
 from shared.selection.plan import LIVE_CONFIG, BankNotReady, SelectionConfig, for_band, plan_slots, slot_specs
 from shared.session import (
@@ -121,6 +141,9 @@ ROUTES: dict[str, str] = {
     "POST /api/runs/{runId}/endless": PLAYER,
     "PUT /api/session": PLAYER,
     "DELETE /api/session": PLAYER,
+    "POST /api/plays": PLAYER,
+    "GET /api/plays/{playId}": PLAYER,
+    "POST /api/plays/{playId}/answers": PLAYER,
 }
 
 PROFILE_SK = "PROFILE"
@@ -267,6 +290,29 @@ RELEASE_FIELDS: dict[str, tuple[bool, Rule]] = {
     "sessionId": (True, _uuid_rule),
     "generation": (True, _generation_rule),
 }
+
+
+def _schema_checked(body: Mapping[str, Any], schema_id: str) -> dict[str, Any]:
+    """The body if it meets the contract schema; else VALIDATION_FAILED naming each field and rule (MG1's routes have
+    their schemas in contracts/, so the browser and the server check the same thing)."""
+    problems = validate(schema_id, body, root="body")
+    if problems:
+        details = []
+        for problem in problems:
+            field_path = problem["field"]
+            if problem["rule"] in ("additionalProperties", "propertyNames"):
+                field_path = field_path.rsplit(".", 1)[0]  # never the caller's own key name (G §1.2), as ops does
+            details.append({"field": field_path.removeprefix("body.") or "body", "rule": problem["rule"]})
+        raise ApiError("VALIDATION_FAILED", details=details)
+    return dict(body)
+
+
+def _path_play_id(request: Request) -> str:
+    params = request.event.get("pathParameters")
+    value = params.get("playId") if isinstance(params, Mapping) else None
+    if _uuid_rule(value) is not None:
+        raise invalid("playId", "pattern")
+    return str(value)
 
 
 def _path_run_id(request: Request) -> str:
@@ -808,6 +854,232 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
             raise ApiError("THROTTLED", extra=body)
         return json_response(200, body)
 
+    # --- Plays: R77 POST /api/plays, R78 GET /api/plays/{playId}, R79 POST .../answers (MG1) -------------------------
+
+    def play_replay(table: DynamoTable, pk: str, play: Mapping[str, Any], body: Mapping[str, Any]) -> dict[str, Any]:
+        """R77 for a playId that already exists: the play as stored (never re-chosen), and the lease claimed for this
+        session as R8's replay does. A finished play is 409 PLAY_FINISHED and claims nothing."""
+        if play.get("status") != "IN_PROGRESS":
+            raise ApiError("PLAY_FINISHED")
+        generation, now = claim(
+            table,
+            pk,
+            run_id=body["playId"],
+            session_id=body["sessionId"],
+            device_label=body["deviceLabel"],
+            takeover=body.get("takeover") is True,
+        )
+        versions = read_versions(deps.content(), pins_of(play.get("items") or []))
+        return json_response(
+            200, {"play": play_view(play, versions), "session": lease_view(body["sessionId"], generation, now)}
+        )
+
+    def post_plays(request: Request) -> dict[str, Any]:
+        """Start a play: the deck's questions chosen from the published bank by topic, year band and the game's types,
+        pinned on a new PLAY item, and the account's one lease claimed (the lease's runId holds the playId: it is
+        information only, and R13 renew needs no run). A retry with the same playId is a replay."""
+        body = _schema_checked(json_object(request.event), "play-start.schema.json")
+        play_id, session_id, takeover = body["playId"], body["sessionId"], body.get("takeover") is True
+        table = deps.game()
+        pk = _pk(request)
+        existing = table.get_item(pk, play_sk(play_id))
+        if existing is not None:
+            return play_replay(table, pk, existing, body)
+
+        profile = _profile_or_404(table, pk)
+        reader = deps.game_data()
+        try:
+            live = reader.games_version()
+            registry = reader.games(body["gamesVersion"])
+        except GameDataUnavailable:
+            raise ApiError("CONTENT_VERSION_UNSUPPORTED", "Unknown or unreleased games version") from None
+        if body["gamesVersion"] != live:  # the player re-reads games/current.json on this code and tries once more
+            raise ApiError("CONTENT_VERSION_UNSUPPORTED", "Not the live games version")
+        deck = find_deck(registry, body["gameId"], body["deckId"])
+        if deck is None:
+            raise invalid("deckId", "enum")  # no such deck, or the game is turned off
+        now = deps.now()
+        difficulty = body.get("difficulty", EASY)
+        band = band_for(profile, today_in_london(now), difficulty)
+        if band is None:
+            raise ApiError(
+                "CONTENT_UNAVAILABLE", "No activities for this school year", details={"reason": "AGE_OUT_OF_RANGE"}
+            )
+        seed = deps.seed()
+        content = deps.content()
+        try:
+            units = units_for_band(content.query_prefix(HEADER_PK, ""), band, any_subject=True)
+            chosen = choose_for_play(units, deck.topics, deck.types, deck.wanted, seed)
+            if len(chosen) < deck.minimum:
+                raise BankNotReady(f"{len(chosen)} questions for a deck that needs {deck.minimum}", "BELOW_THRESHOLD")
+            versions = read_versions(content, {(unit.activity_id, unit.version) for unit in chosen})
+            plans = plan_items(chosen, versions, seed)
+        except BankNotReady as refusal:
+            logger.line("WARNING", routeKey="POST /api/plays", code="BANK_NOT_READY", result=refusal.cause)
+            raise ApiError(
+                "CONTENT_UNAVAILABLE", "Activities for this game are not ready", details={"reason": "BANK_NOT_READY"}
+            ) from None
+
+        for attempt in range(ATTEMPTS):
+            now = deps.now()
+            session = table.get_item(pk, SESSION_SK)
+            refusal = conflict(session, session_id, now, takeover)
+            if refusal is not None:
+                raise refusal
+            common = {"session_id": session_id, "run_id": play_id, "device_label": body["deviceLabel"], "now": now}
+            if session is not None and session.get("sessionId") == session_id:
+                generation = generation_of(session)
+                form = same_holder_update(**common, generation=generation)
+            else:
+                generation = generation_of(session) + 1
+                form = takeover_update(**common, takeover=takeover, expected=session)
+            play_item = new_play_item(
+                pk=pk,
+                play_id=play_id,
+                deck=deck,
+                games_version=body["gamesVersion"],
+                age_band=band,
+                difficulty=difficulty,
+                seed=seed,
+                generation=generation,
+                plans=plans,
+                now=iso_z(now),
+            )
+            # Action order is fixed: CancellationReasons come back in this order (F §12.3).
+            actions = [
+                table.update_action(pk, SESSION_SK, **form, return_old_on_failure=True),  # 0 SESSION: the claim
+                table.put_action(play_item, condition="attribute_not_exists(#pk)", names={"#pk": "pk"}),  # 1 PLAY
+                table.condition_check_action(  # 2 PROFILE: a reset racing the start
+                    pk, PROFILE_SK, condition="attribute_exists(#pk)", names={"#pk": "pk"}
+                ),
+            ]
+            try:
+                table.transact_write(actions)
+            except ClientError as error:
+                reasons = cancellation_reasons(error)
+                if reasons is None:
+                    if is_transient(error):
+                        pause(attempt + 1)
+                        continue
+                    raise
+                codes = [reason.code for reason in reasons] + ["None"] * (len(actions) - len(reasons))
+                if codes[1] == CCF:  # the same playId was started meanwhile: the replay path
+                    stored = table.get_item(pk, play_sk(play_id))
+                    if stored is None:
+                        raise RuntimeError("PLAY condition failed but no PLAY item exists") from None
+                    return play_replay(table, pk, stored, body)
+                if codes[2] == CCF:
+                    raise ApiError("PROFILE_NOT_FOUND") from None
+                if codes[0] == CCF:
+                    old = reasons[0].item or table.get_item(pk, SESSION_SK)
+                    refusal = conflict(old, session_id, now, takeover)
+                    if refusal is not None:
+                        raise refusal from None
+                    pause(attempt + 1)
+                    continue
+                if is_transient(error):
+                    pause(attempt + 1)
+                    continue
+                raise
+            return json_response(
+                201, {"play": play_view(play_item, versions), "session": lease_view(session_id, generation, now)}
+            )
+        raise ApiError("THROTTLED")
+
+    def get_play(request: Request) -> dict[str, Any]:
+        """R78: the play as stored, its items with their definitions, for a reload part-way. Claims nothing."""
+        play_id = _path_play_id(request)
+        table = deps.game()
+        play = table.get_item(_pk(request), play_sk(play_id))
+        if play is None:
+            raise ApiError("NOT_FOUND")
+        versions = read_versions(deps.content(), pins_of(play.get("items") or []))
+        return json_response(200, {"play": play_view(play, versions)})
+
+    def post_answers(request: Request) -> dict[str, Any]:
+        """R79: a batch of answers the browser already judged, judged again here (shared/plays.py); `finish` closes
+        the play. Fenced by the session as ops are: a stale tenure is 409 STALE_SESSION and nothing is written. One
+        transaction per batch: the fence, PLAY at the revision read, SUM# per topic resolved, and at finish GAME and
+        (Flashcards) CARD. A lost race reads again, so a retried batch answers ALREADY_APPLIED."""
+        play_id = _path_play_id(request)
+        body = _schema_checked(json_object(request.event), "play-answers.schema.json")
+        table = deps.game()
+        pk = _pk(request)
+        finish = body.get("finish") is True
+        for attempt in range(ATTEMPTS):
+            play = table.get_item(pk, play_sk(play_id))
+            if play is None:
+                raise ApiError("NOT_FOUND")
+            session = table.get_item(pk, SESSION_SK)
+            if session is None or (session.get("sessionId"), generation_of(session)) != (
+                body["sessionId"],
+                body["generation"],
+            ):
+                raise ApiError("STALE_SESSION", "Session generation is no longer current")
+            items = {str(item.get("itemId")): item for item in play.get("items") or []}
+            asked = {
+                (str(item.get("activityId")), str(item.get("activityVersion")))
+                for answer in body["answers"]
+                if (item := items.get(answer["itemId"])) is not None and item.get("status") == "UNRESOLVED"
+            }
+            versions = read_versions(deps.content(), asked) if asked else {}
+            now = deps.now()
+            stamp = iso_z(now)
+            applied = apply_answers(
+                play,
+                body["answers"],
+                lambda item, versions=versions: accepted_answers(
+                    versions.get((str(item.get("activityId")), str(item.get("activityVersion")))), item
+                ),
+                finish=finish,
+                now=stamp,
+            )
+            if not applied.changed:
+                return json_response(200, {"results": applied.results, "play": play_summary(play)})
+            form = play_update(play, applied, generation=body["generation"], now=stamp)
+            actions = [
+                table.condition_check_action(  # 0 SESSION: the fence
+                    pk,
+                    SESSION_SK,
+                    condition="#sessionId = :sessionId AND #generation = :generation",
+                    names={"#sessionId": "sessionId", "#generation": "generation"},
+                    values={":sessionId": body["sessionId"], ":generation": body["generation"]},
+                ),
+                table.update_action(pk, play_sk(play_id), **form),  # 1 PLAY
+                *(table.update_action(pk, sk, **f) for sk, f in summary_updates(applied.resolutions, now=stamp)),
+            ]
+            if applied.finished:
+                succeeded = sum(1 for item in applied.items if item.get("status") == "SUCCEEDED")
+                game_id = str(play.get("gameId"))
+                actions.append(
+                    table.update_action(
+                        pk, game_sk(game_id), **game_update(table.get_item(pk, game_sk(game_id)), succeeded, now=stamp)
+                    )
+                )
+                if game_id == FLASHCARDS:
+                    keys = {(pk, card_sk(str(item.get("activityId")))) for item in applied.items}
+                    cards = {str(c.get("activityId")): c for c in table.batch_get(sorted(keys)).values()}
+                    actions += [
+                        table.update_action(pk, sk, **f) for sk, f in card_updates(applied.items, cards, now=now)
+                    ]
+            try:
+                table.transact_write(actions)
+            except ClientError as error:
+                reasons = cancellation_reasons(error)
+                if reasons is not None and reasons and reasons[0].code == CCF:
+                    raise ApiError("STALE_SESSION", "Session generation is no longer current") from None
+                if reasons is None and not is_transient(error):
+                    raise
+                pause(attempt + 1)  # another batch moved the play (or GAME) first, or DynamoDB was busy: read again
+                continue
+            stored = {**play, "items": applied.items, "revision": int(plain(play.get("revision")) or 0) + 1}
+            if applied.finished:
+                stored |= {"status": "FINISHED", "finishedAt": stamp}
+            return json_response(
+                200, {"results": applied.results, "play": play_summary({**stored, "lastPlayedAt": stamp})}
+            )
+        raise ApiError("THROTTLED")
+
     # --- Profile routes (Phase 15) ---------------------------------------------------------------------------------
 
     def get_me(request: Request) -> dict[str, Any]:
@@ -1022,6 +1294,9 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
         "POST /api/runs/{runId}/endless": post_endless,
         "PUT /api/session": put_session,
         "DELETE /api/session": delete_session,
+        "POST /api/plays": post_plays,
+        "GET /api/plays/{playId}": get_play,
+        "POST /api/plays/{playId}/answers": post_answers,
     }
     return Router(routes=ROUTES, handlers=handlers, logger=logger)
 

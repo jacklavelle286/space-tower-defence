@@ -186,7 +186,7 @@ def _slot_ids(run: Mapping[str, Any], op: Mapping[str, Any]) -> tuple[str | None
 # --- Building the reducer's state ----------------------------------------------------------------------------------
 
 
-def _accepted(version: Mapping[str, Any] | None, slot: Mapping[str, Any]) -> list[str] | None:
+def accepted_answers(version: Mapping[str, Any] | None, slot: Mapping[str, Any]) -> list[str] | None:
     """The pinned version's accepted canonical answers, or None when the version is withdrawn, missing or has no
     usable list (all three are treated alike: the slot is voided, F §4.4). A template slot's answers are its
     materialised instance's (`resolved`, C25.1), which only counts while the pinned version stands."""
@@ -572,7 +572,7 @@ class OpsBatch:
             version = self._content().get_item(
                 *version_key(str(addressed_slot.get("activityId")), str(addressed_slot.get("activityVersion")))
             )
-            accepted[str(reads.addressed)] = _accepted(version, addressed_slot)
+            accepted[str(reads.addressed)] = accepted_answers(version, addressed_slot)
             version_missing = version is None
         power_cap = int(bounds["powerInventoryCap"]) if bounds is not None else 0
         state = run_state(run, list(reads.slots.values()), power_cap, accepted)

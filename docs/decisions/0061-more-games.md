@@ -1,5 +1,6 @@
 # 0061. Four more games on one question bank, one registry and one learning record
-Status: Proposed (decisions D1-D10 confirmed by owner 2026-12-08: "all as recommended") · Date: 2026-12-08
+Status: Proposed (decisions D1-D10 confirmed by owner 2026-12-08: "all as recommended"; MG0 gate approved 2026-12-08;
+Accepted when the stage's gates are) · Date: 2026-12-08
 
 Context: backlog B-6 (owner, 2026-12-05) asks for four games beside tower defence: Mission Flashcards, Alien Match,
 Rocket Countdown and Word Lab. The owner set four rules: assets by category and never tied to one game; made in one
@@ -10,14 +11,16 @@ through the run ops route [VERIFIED api/shared/selection/plan.py, the R11 handle
 
 Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
 1. **After the freeze** (D1). Stage MG follows Phase 74. MG0 (this ADR and the contracts) may be done during 72-73.
-   Everything is additive: new item kinds in the existing `game` table, new game-data files, new routes.
+   Everything is additive: new item kinds in the existing `game` table, new game-data files, new routes. *Changed by
+   the owner, 2026-12-08 ("approved, start MG1 now"): MG1 is built before the freeze; it stays additive.*
 2. **One bank** (D2). Questions come from the published bank by topic, school year and type. No per-game sets.
 3. **Plays.** One go at a game is a PLAY item (`U#<sub>` / `PLAY#<playId>`), with GAME (bests) and CARD
    (Flashcards' boxes) beside it. The SESSION lease covers plays: one device at a time per account.
 4. **Both judge** (D3). The browser gets each question in the run pack's allow-listed form and judges at once;
    the server judges again and records its own verdict.
 5. **One learning record** (D8). Every answered question in every game adds to the same `SUM#<subject>#<topic>`
-   counters, in the transaction that finishes the play. Alien Match counts a made pair, not a wrong turn-over.
+   counters, in the transaction of the answer batch that resolves it (as a run's slot; MG1). Alien Match counts a
+   made pair, not a wrong turn-over.
 6. **The registry** is game data: `game-data/games/<version>.json`, create-only, named by its own pointer
    `game-data/games/current.json`, not by a field in `current.json`: today's readers refuse unknown keys [VERIFIED
    api/shared/game_data.py:150-169], so a field there would break a rollback to any older release. A play pins the
