@@ -1,6 +1,6 @@
 # 0061. Four more games on one question bank, one registry and one learning record
-Status: Proposed (decisions D1-D10 confirmed by owner 2026-12-08: "all as recommended"; MG0 gate approved 2026-12-08;
-Accepted when the stage's gates are) · Date: 2026-12-08
+Status: Accepted (decisions D1-D10 confirmed by owner 2026-12-08: "all as recommended"; gates MG0 to MG8 approved,
+the last on 2026-12-09; the MG8 playtest notes are to follow and may change game options) · Date: 2026-12-08
 
 Context: backlog B-6 (owner, 2026-12-05) asks for four games beside tower defence: Mission Flashcards, Alien Match,
 Rocket Countdown and Word Lab. The owner set four rules: assets by category and never tied to one game; made in one
@@ -9,7 +9,7 @@ Today questions reach a child only through a run's slots, and attempts reach the
 through the run ops route [VERIFIED api/shared/selection/plan.py, the R11 handler]. R15 speech needs a `runId` and
 `slotId` [VERIFIED contracts/schemas]. Scope: [scope-more-games.md](../plan/scope-more-games.md).
 
-Decision [PROPOSAL until each MG gate; D1-D10 confirmed]:
+Decision [CONFIRMED by owner at the MG0-MG8 gates; D1-D10 confirmed 2026-12-08]:
 1. **After the freeze** (D1). Stage MG follows Phase 74. MG0 (this ADR and the contracts) may be done during 72-73.
    Everything is additive: new item kinds in the existing `game` table, new game-data files, new routes. *Changed by
    the owner, 2026-12-08 ("approved, start MG1 now"): MG1 is built before the freeze; it stays additive.*
