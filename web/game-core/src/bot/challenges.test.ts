@@ -41,6 +41,10 @@ function make(seed: number, count: number, ownsCampaign: boolean): { sections: L
   return { sections, made: makeChallenges(RULESET, planetOf(sections), plans, { seed, levelId: "lvl", ownsCampaign }) };
 }
 
+/** About 40 s alone, but CI runs it beside every other test file on a shared runner: 120 s timed out twice there
+ * (2026-12-09), so five minutes. */
+const SLOW_MS = 300_000;
+
 describe("planChallenges", () => {
   it("plans an opening, a boss fight and middles, each 2 to 8 waves, the same from the same number", () => {
     const plans = planChallenges(7, 4, { bosses: true });
@@ -55,7 +59,7 @@ describe("planChallenges", () => {
 });
 
 describe("makeChallenges", () => {
-  it("makes challenges that parse and that the competent player wins at 0 %", { timeout: 120_000, tags: ["slow"] }, () => {
+  it("makes challenges that parse and that the competent player wins at 0 %", { timeout: SLOW_MS, tags: ["slow"] }, () => {
     for (const seed of [3, 11]) {
       const { sections, made } = make(seed, 4, true);
       const ids = Object.keys(made.waveSets);
@@ -75,7 +79,7 @@ describe("makeChallenges", () => {
     }
   });
 
-  it("is the same from the same number, and one made on its own (a worker's) is the same as in the list", { timeout: 120_000, tags: ["slow"] }, () => {
+  it("is the same from the same number, and one made on its own (a worker's) is the same as in the list", { timeout: SLOW_MS, tags: ["slow"] }, () => {
     const { sections, made } = make(5, 2, true);
     expect(make(5, 2, true).made).toEqual(made);
     const plan = planChallenges(5, 2, { bosses: true })[1];
@@ -95,7 +99,7 @@ describe("makeChallenges", () => {
     expect(Object.keys(long.waveSets)).toEqual(["a-very-long-level-id-thirty-chars-c1"]);
   });
 
-  it("gives a level without the campaign its own challenge waves, never a boss", { timeout: 120_000, tags: ["slow"] }, () => {
+  it("gives a level without the campaign its own challenge waves, never a boss", { timeout: SLOW_MS, tags: ["slow"] }, () => {
     const { sections, made } = make(3, 3, false);
     const refs = Object.values(made.waveSets).flatMap((s) => s.waves);
     expect(refs.every((r) => typeof r === "string" && r.startsWith("lvl-w"))).toBe(true);
