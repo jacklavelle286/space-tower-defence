@@ -2,11 +2,12 @@
 // Admin → Levels → Aliens (Gate M, AM1; ADR-0041): make an alien inside the limits, draw it, make and save its walk as
 // six approved Alien pictures, and publish it with the three hand ticks.
 import { LIMITS } from "@scd/shared";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeAdminApi } from "../../testing/fakeApi";
 import { AliensPage, statusText } from "./AliensPage";
 import type { WalkTools } from "./walk";
+import { renderWithToasts } from "../../testing/toasts";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><g id="alien"><g id="leg-front"><path d="M150 220 L150 250"/></g><circle cx="128" cy="170" r="70"/></g></svg>';
 
@@ -25,7 +26,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const page = () =>
-  render(<AliensPage api={fake.api} walkTools={tools} delay={() => 0} newJobId={() => `00000000-0000-4000-8000-00000000000${(ids += 1)}`} preview={() => "blob:frame"} />);
+  renderWithToasts(<AliensPage api={fake.api} walkTools={tools} delay={() => 0} newJobId={() => `00000000-0000-4000-8000-00000000000${(ids += 1)}`} preview={() => "blob:frame"} />);
 
 describe("AliensPage", () => {
   it("lists the game's aliens and makes a new one inside the limits", async () => {

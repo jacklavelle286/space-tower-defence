@@ -65,9 +65,9 @@
     "changeMaxLength": 200,
     "defaultKind": "activity-object",
     "kinds": [
-      {"id": "activity-object", "label": "Activity picture (one object)", "consumer": "activity",
+      {"id": "activity-object", "label": "Question picture (one object)", "consumer": "activity",
        "width": 256, "height": 256, "svgMaxBytes": 65536, "maxBytes": 524288, "bodyMaxBytes": 786432},
-      {"id": "activity-scene", "label": "Activity scene (fills the square)", "consumer": "activity",
+      {"id": "activity-scene", "label": "Question scene (fills the square)", "consumer": "activity",
        "width": 256, "height": 256, "svgMaxBytes": 65536, "maxBytes": 524288, "bodyMaxBytes": 786432},
       {"id": "avatar", "label": "Profile avatar", "consumer": "later",
        "width": 256, "height": 256, "svgMaxBytes": 65536, "maxBytes": 524288, "bodyMaxBytes": 786432},

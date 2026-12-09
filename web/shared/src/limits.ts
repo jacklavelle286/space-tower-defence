@@ -95,7 +95,7 @@ export const LIMITS = {
     "kinds": [
       {
         "id": "activity-object",
-        "label": "Activity picture (one object)",
+        "label": "Question picture (one object)",
         "consumer": "activity",
         "width": 256,
         "height": 256,
@@ -105,7 +105,7 @@ export const LIMITS = {
       },
       {
         "id": "activity-scene",
-        "label": "Activity scene (fills the square)",
+        "label": "Question scene (fills the square)",
         "consumer": "activity",
         "width": 256,
         "height": 256,

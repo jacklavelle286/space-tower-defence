@@ -11,6 +11,7 @@ import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
 import { hrefOf } from "../routes";
 import { Loading } from "@scd/shared/spinner";
 import { freeId, makeOwnMap, MAP_ID, mapIdFor, MOON, onTheMoon, planetOf, stillOnTheMoon } from "./maps";
+import { toast } from "../ui/toast";
 
 /** The repository's first map (game-data/campaign/luna-1-c*.json): released with the game, not saved here. */
 const MOONBEAM_NAME = "Moonbeam Colony";
@@ -47,7 +48,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
   const trigger = useRef<HTMLButtonElement | null>(null);
   useFocusReturn(confirming, trigger);
   const [hiding, setHiding] = useState<{ planetId: string; name: string } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const hideTrigger = useRef<HTMLButtonElement | null>(null);
   useFocusReturn(hiding !== null, hideTrigger);
   const onHome = planets.filter((p) => p.status === "RELEASED").length;
@@ -57,10 +57,9 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
   const hide = async (target: { planetId: string; name: string }): Promise<void> => {
     onBusy(true);
     setError(null);
-    setNotice(null);
     try {
       await api.hidePlanet(target.planetId);
-      setNotice(`${target.name} is off Home. Games already started on it can still be finished.`);
+      toast(`${target.name} is off Home. Games already started on it can still be finished.`);
       onHomeChanged();
     } catch (e) {
       setError(`${target.name} is still on Home: ${describeError(e)}`);
@@ -74,10 +73,9 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
   const putBack = async (planetId: string, name: string): Promise<void> => {
     onBusy(true);
     setError(null);
-    setNotice(null);
     try {
       await api.releasePlanet(planetId);
-      setNotice(`${name} is back on Home.`);
+      toast(`${name} is back on Home.`);
       onHomeChanged();
     } catch (e) {
       setError(`${name} is not back on Home: ${describeError(e)}`);
@@ -160,7 +158,6 @@ export function MapList({ api, items, planets, levelIds, planetIds, busy, onBusy
           </p>
         )}
         {error !== null && <p role="alert">{error}</p>}
-        {notice !== null && <p role="status">{notice}</p>}
         <table>
           <thead>
             <tr>

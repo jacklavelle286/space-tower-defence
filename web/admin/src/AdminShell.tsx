@@ -11,6 +11,8 @@ import { SpeechPage } from "./pages/SpeechPage";
 import type { Route } from "./routes";
 import { Sidebar } from "./Sidebar";
 import { Loading } from "@scd/shared/spinner";
+import { Toasts } from "./ui/toast";
+import { LeaveGuard } from "./ui/unsaved";
 
 // The level designer (Gate M) loads on demand: game-core, the design rules and the map art stay out of the rest of the
 // admin's first load (LD0 measured game-core and the test players at +17 KiB gzip).
@@ -44,6 +46,7 @@ export function AdminShell({
   banner?: ReactNode;
 }) {
   return (
+    <LeaveGuard>
     <div className="shell">
       <Sidebar route={route} username={username} onSignOut={onSignOut} />
       <div className="content">
@@ -76,6 +79,8 @@ export function AdminShell({
           )}
         </main>
       </div>
+      <Toasts />
     </div>
+    </LeaveGuard>
   );
 }

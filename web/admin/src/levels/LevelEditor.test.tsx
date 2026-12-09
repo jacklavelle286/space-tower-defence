@@ -2,7 +2,7 @@
 // The map editor in the DOM (Gate M, LD3): a whole map drawn with the keyboard only (exit criterion "every editor
 // action works by keyboard"), saved with Ctrl+S; problems that jump to their cell; unsaved edits kept in the tab; a save
 // someone else beat shows the conflict screen.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { makeChallenge, parseRuleset } from "@scd/game-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type LevelFile } from "../api";
@@ -10,6 +10,7 @@ import { FakeAdminApi } from "../testing/fakeApi";
 import { LevelEditor } from "./LevelEditor";
 import { mergedLevel, newLevel, REPO_BASE, resetLiveBase } from "./levelFile";
 import type { ChallengeReply, ChallengeRequest, ChallengeWorker } from "./maker/challenges";
+import { renderWithToasts } from "../testing/toasts";
 
 let fake: FakeAdminApi;
 
@@ -24,7 +25,7 @@ afterEach(() => {
 });
 
 async function open() {
-  render(<LevelEditor api={fake.api} levelId="lvl" />);
+  renderWithToasts(<LevelEditor api={fake.api} levelId="lvl" />);
   const canvas = await screen.findByRole("application");
   canvas.focus();
   return canvas;
@@ -51,7 +52,7 @@ function challengeWorker(): ChallengeWorker {
 describe("LevelEditor", () => {
   it("checks against the live version from admin-api, and a failed load turns publishing off (LD7)", async () => {
     await open();
-    await screen.findByText(new RegExp(`checked against ${REPO_BASE.version}$`, "u"));
+    await screen.findByText(new RegExp(`checked against the game data ${REPO_BASE.version}\\.$`, "u"));
     expect(fake.callsNamed("getGameData")).toHaveLength(1);
     cleanup();
     resetLiveBase();
@@ -185,7 +186,7 @@ describe("LevelEditor", () => {
     };
     fake = new FakeAdminApi();
     await fake.api.createLevel(level);
-    render(<LevelEditor api={fake.api} levelId="lvl" maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
+    renderWithToasts(<LevelEditor api={fake.api} levelId="lvl" maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
     await screen.findByRole("application");
     // Saved before the fix: fitted when it opens, said, and unsaved until saved.
     expect((await screen.findByText(/1 astronaut was taken off challenge pads/u)).textContent).toMatch(/Meteor Mite Surprise \(1\)/u);

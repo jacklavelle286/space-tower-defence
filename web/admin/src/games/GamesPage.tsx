@@ -45,6 +45,10 @@ import {
 } from "./gamesForm";
 import { Loading } from "@scd/shared/spinner";
 import "./games.css";
+import { PageHeader } from "../ui/PageHeader";
+import { WhyButton } from "../ui/WhyButton";
+import { toast } from "../ui/toast";
+import { useUnsavedGuard } from "../ui/unsaved";
 
 type GamesApi = Pick<AdminApi, "getGames" | "saveGames" | "publishGames">;
 
@@ -70,6 +74,7 @@ export function GamesPage({ api }: { api: GamesApi }) {
     );
   }
   useEffect(load, [api]);
+  useUnsavedGuard(dirty);
 
   const topics = useMemo(() => new Map((view?.topics ?? []).map((t) => [t.topicId, t])), [view]);
   if (view === null) {
@@ -110,7 +115,7 @@ export function GamesPage({ api }: { api: GamesApi }) {
       setRevision(draft.revision);
       setView({ ...view!, draft });
       setDirty(false);
-      setMessage(`Draft saved (revision ${draft.revision}).`);
+      toast(`Draft saved (revision ${draft.revision}).`);
     } catch (error) {
       setMessage(describeError(error));
     } finally {
@@ -123,7 +128,7 @@ export function GamesPage({ api }: { api: GamesApi }) {
     setMessage(null);
     try {
       const result = await api.publishGames(revision);
-      setMessage(
+      toast(
         result.unchanged === true
           ? `Nothing to publish: the live games are already this draft (${result.gamesVersion}).`
           : `Published as ${result.gamesVersion}. Home shows the games that are on.`,
@@ -139,12 +144,10 @@ export function GamesPage({ api }: { api: GamesApi }) {
 
   return (
     <div className="games-page">
-      <h1>Games</h1>
-      <p className="muted">
-        The games beside the tower defence. Turn a game on, give it decks and pictures, save the draft, then publish. A
-        child sees a game on Home once it is on and published. A play started before a publish keeps the games it started
-        with.
-      </p>
+      <PageHeader
+        title="Games"
+        intro="The mini games beside the tower defence. Turn a game on, give it decks and pictures, save the draft, then publish. A child sees a game on Home once it is on and published. A play started before a publish keeps the games it started with."
+      />
       <p>
         {view.live === null
           ? "Nothing is published yet: no game is on Home."
@@ -186,14 +189,13 @@ export function GamesPage({ api }: { api: GamesApi }) {
               }`}
         </p>
         <div className="row">
-          <button type="button" onClick={save} disabled={busy || !dirty || problems.length > 0}>
+          <WhyButton type="button" onClick={save} disabled={busy} why={!dirty ? "No changes to save." : problems.length > 0 ? "Fix the problems above first." : null}>
             Save draft
-          </button>
-          <button type="button" className="primary" onClick={publish} disabled={busy || dirty || revision === 0 || problems.length > 0 || draftIsLive}>
+          </WhyButton>
+          <WhyButton type="button" className="primary" onClick={publish} disabled={busy} why={dirty ? "Save the draft first." : revision === 0 ? "Save a draft first." : problems.length > 0 ? "Fix the problems above first." : draftIsLive ? "The live games are this draft already." : null}>
             {busy ? "Working…" : "Publish"}
-          </button>
+          </WhyButton>
         </div>
-        {draftIsLive && !dirty && <p className="muted">The live games are this draft.</p>}
         {message !== null && <p role="status">{message}</p>}
       </section>
     </div>

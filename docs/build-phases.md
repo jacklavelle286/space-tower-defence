@@ -3873,7 +3873,8 @@ phase, simplest first, so Flashcards proves the foundation.
 
 The owner, 2026-12-09: "can we improve the ui and navigabilty for the admin portal then the players portal? i want it
 to be very intuitive please scope it out" ([scope](plan/scope-ui-navigation.md),
-[ADR-0063](decisions/0063-intuitive-admin-and-player-ui.md), Proposed). Admin first (UX1–UX4), then player (UX5–UX7).
+[ADR-0063](decisions/0063-intuitive-admin-and-player-ui.md), Accepted). Then: "all as recommended, start UX1" (UD1–UD11
+confirmed 2026-12-09). Admin first (UX1–UX4), then player (UX5–UX7).
 Layout, navigation and words only: no data, API or game-rule changes.
 
 ### Phase UX0 — An intuitive admin and player UI: scope and decisions
@@ -3896,13 +3897,41 @@ read for the admin Home's counts if UX2 finds one is needed, named at its gate.
 
 | Phase | In scope | Exit criteria |
 |---|---|---|
-| UX1 | Admin foundations: sticky full-height sidebar, page header, one button set whose disabled state gives a reason, a plain-words sweep and its test, toasts, the unsaved guard on every form | Every admin page has the header; no plan reference in rendered text (test); axe clean |
+| UX1 | Admin foundations: page header, one button set whose disabled state gives a reason, a plain-words sweep and its test, toasts, the unsaved guard on every form (the sticky sidebar was already there: finding A3 was wrong) | Every admin page has the header; no plan reference in rendered text (test); axe clean |
 | UX2 | Admin navigation: Home "What needs you"; 9 links in four groups; Add questions and Characters as tabbed pages; redirects from every old route | Every old link lands on its new page (test); Home's counts match their pages |
 | UX3 | Admin workflows: Review and publish with the child's panel, filters and a sticky publish bar; All questions with search and kept filters; the Question bank summary; Versions in plain words; Games as cards | A question of every type shows as the child sees it (test per type) |
 | UX4 | The level editor: real tabs, saved state, problems panel, grouped toolbar | Level journeys pass unchanged; axe clean |
 | UX5 | Player foundations: the top bar, one centred layout, "For grown-ups" behind a press-and-hold | Top bar by keys from every non-play screen; resets unreachable without the hold (test) |
 | UX6 | Player Home and choosers: Continue, the big adventure, challenges and mini games as picture tiles; two new tile SVGs; decks grouped by subject | Every game and map one press from Home; journeys and axe at desktop and phone sizes |
 | UX7 | My progress and Settings polish; every journey and axe scan updated; playtest and the owner's admin run-through | The playtest notes answered |
+
+**UX1 as built (2026-12-09).**
+- **Page header** (`web/admin/src/ui/PageHeader.tsx`) on all 15 admin pages and the template view: the page's name as its
+  one `<h1>` (signed in, the admin had no `<h1>` at all before), one or two sentences on what the page is for, a way back
+  where there is one, and the main action on the right (All questions: Write a question, Draft with AI, Review and
+  publish; Question bank: Refresh). The map editor gets one too (it had none).
+- **Buttons that say why** (`ui/WhyButton.tsx`): about 40 main buttons (Save, Validate, Publish, Approve, Preview, Draw
+  it, Make…, Add, Compare, Run checks, Create…) show their reason under them when they are off, linked by
+  `aria-describedby`; reasons that sat beside a button as loose text are now this. A button that is only busy for a
+  moment gives none. Disabled main buttons are faded, never dashed (the dashed border read as a focus ring).
+- **Plain words** (UD1): "question" for "activity" in everything the operator reads, including the two picture kinds
+  ("Question picture (one object)", "Question scene (fills the square)"; the labels in `contracts/limits.json`, the IDs
+  unchanged). Sidebar labels: All questions, Write a question, Question bank. Plan references removed from the admin and
+  from six game-core strings the admin shows (a design rule, a check's text, a curve's name, three data errors).
+  `web/admin/src/plainWords.test.ts` reads every admin, game-core and shared source file with the oxc parser (through
+  rolldown: TypeScript 7 has no JavaScript API) and fails on a plan reference in any string or JSX text, or on
+  "activity" in admin text; the admin journey checks what is on screen, server text included.
+- **Toasts** (`ui/toast.tsx`): one message after a save, publish, approve or delete, bottom right, `role="status"`,
+  gone after 6 seconds unless pointed at or focused, × to dismiss; it survives a change of page, so a delete that goes
+  back to the list still says so (it replaces the one-off flash for deletes and conversions). Errors stay on the page.
+  Messages that move the focus on purpose (Speech after a delete, Upload after an add) are unchanged.
+- **Leaving with changes not saved** (`ui/unsaved.tsx`): a page link asks "Leave without saving?" (Stay first, focus
+  given back) and closing the tab asks, for Games, Versions' testers, Speech's words, the Aliens, Bosses and Astronauts
+  editors, a drafted set not saved, a bulk draft or publish run, and an upload not added. The question and map editors
+  keep their edits in the tab, as before, so they do not ask. The browser's Back is not asked about.
+- **Tests**: 10 for the new pieces (`ui/ui.test.tsx`), the plain-words test, 59 page tests updated for the words and
+  toasts; admin journey: one `<h1>` in the page header and no plan reference on every sidebar page, a question and each
+  map editor tab, and a new keyboard journey for the leave dialog (axe clean).
 
 ---
 

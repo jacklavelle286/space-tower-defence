@@ -1,5 +1,5 @@
 # 0063. An intuitive admin and player UI: homes, fewer pages, plain words, pictures for children
-Status: Proposed (asked for by the owner 2026-12-09; Accepted when UX0's gate is approved) · Date: 2026-12-09
+Status: Accepted (UD1–UD11 confirmed by the owner 2026-12-09, "all as recommended, start UX1"; UX0 gate approved) · Date: 2026-12-09
 
 Context: The owner asked to "improve the ui and navigabilty for the admin portal then the players portal ... very
 intuitive". A review of every admin and player screen on 2026-12-09 found: no admin home, 13 sidebar links with
@@ -9,8 +9,8 @@ cards, an unclear main adventure, the important places as small buttons at the b
 code open to children [VERIFIED by screenshots; findings in [scope-ui-navigation.md](../plan/scope-ui-navigation.md)
 §3–§4].
 
-Decision [PROPOSAL until the owner answers UD1–UD11]:
-- **Admin**: a "What needs you" Home; a sticky sidebar of 9 links in four groups (Questions, Pictures and sound,
+Decision [CONFIRMED by owner, 2026-12-09, for UD1–UD11; the design details are PROPOSAL until each phase's gate]:
+- **Admin**: a "What needs you" Home; a sidebar of 9 links in four groups (Questions, Pictures and sound,
   Tower defence, Mini games); Add questions and Characters as tabbed pages; one page header, one button set whose
   disabled state gives a reason, toasts, and the unsaved guard on every form; no plan references in rendered text,
   held by a test; "questions" instead of "activities" in what the operator reads.

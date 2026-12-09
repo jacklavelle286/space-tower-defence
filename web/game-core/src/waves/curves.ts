@@ -45,7 +45,7 @@ export interface MarginPreset {
 }
 
 export const MARGIN_PRESETS: readonly MarginPreset[] = [
-  { id: "campaign", label: "The campaign's curve (C8.3)", scale: 1 },
+  { id: "campaign", label: "The campaign's curve", scale: 1 },
   { id: "gentle", label: "Gentler (a fifth more room)", scale: 1.2 },
   { id: "tough", label: "Tougher (15 % less room)", scale: 0.85 },
 ];

@@ -16,6 +16,8 @@ import { agesText, defaultAges, nextActivityId, oldestChoices, subjectName, topi
 import { blankStep, fromDefinition, KINDS, kindInfo, REWARD_OPTIONS, rewardHint, toDefinition, type StepKind } from "./model";
 import { fieldId } from "./problems";
 import { Loading } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
+import { WhyButton } from "../ui/WhyButton";
 
 /** How many IDs Create tries when the proposed one turns out to be taken. */
 export const ID_TRIES = 5;
@@ -37,7 +39,7 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
   useEffect(() => {
     api.listActivities().then(
       (list) => setTaken(list.items.map((item) => item.activityId)),
-      (error: unknown) => setMessage(`The activity list did not load, so the next ID is not known. ${describeError(error)}`),
+      (error: unknown) => setMessage(`The question list did not load, so the next ID is not known. ${describeError(error)}`),
     );
   }, [api]);
 
@@ -63,7 +65,6 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
   };
 
   const activityId = topic !== null && taken !== null ? nextActivityId(topic.subject, taken) : null;
-  const ready = topic !== null && activityId !== null && title.trim() !== "";
 
   const create = async () => {
     if (topic === null || taken === null) return;
@@ -111,14 +112,11 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
 
   return (
     <div className="detail">
-      <p>
-        <a href={hrefOf({ page: "activities" })}>← All activities</a>
-      </p>
-      <h2>New activity</h2>
-      <p className="muted">
-        Pick the type and the topic; the rest fills itself in. Topic, type and reward are locked once the activity is first published; the ID can
-        never change.
-      </p>
+      <PageHeader
+        back={{ href: hrefOf({ page: "activities" }), label: "All questions" }}
+        title="Write a question"
+        intro="Pick the type and the topic; the rest fills itself in. Topic, type and reward are locked once the question is first published; the ID can never change."
+      />
       <fieldset>
         <legend>What it is</legend>
         <div className="grid">
@@ -154,10 +152,10 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
           <TextField path="subject" label="Subject" value={topic === null ? "" : subjectName(topic.subject)} readOnly onChange={() => undefined} />
           <TextField
             path="activityId"
-            label="Activity ID"
+            label="Question ID"
             value={activityId ?? ""}
             readOnly
-            hint={taken === null ? <Loading>Loading the activity list…</Loading> : "The next free number for the subject."}
+            hint={taken === null ? <Loading>Loading the question list…</Loading> : "The next free number for the subject."}
             onChange={() => undefined}
           />
           <TextField path="title" label="Title (for the admin list)" value={title} maxLength={80} wide onChange={setTitle} />
@@ -185,9 +183,9 @@ export function NewActivityPage({ api, navigate = (hash) => window.location.assi
             onChange={setReward}
           />
         </div>
-        <button type="button" className="primary" disabled={busy || !ready} onClick={() => void create()}>
+        <WhyButton type="button" className="primary" disabled={busy} why={topic === null ? "Choose a topic first." : activityId === null ? "Waiting for the next free ID…" : title.trim() === "" ? "Give it a title first." : null} onClick={() => void create()}>
           Create draft
-        </button>
+        </WhyButton>
       </fieldset>
       {message !== null && (
         <p className="error" role="status">

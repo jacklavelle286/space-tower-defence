@@ -9,7 +9,6 @@ import { LIMITS } from "@scd/shared";
 import {
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -26,6 +25,7 @@ import {
 } from "../api";
 import { LISTENING_CHECKLIST } from "../review";
 import { SpeechPage } from "./SpeechPage";
+import { renderWithToasts } from "../testing/toasts";
 
 afterEach(cleanup);
 
@@ -192,7 +192,7 @@ const button = (name: string) =>
   screen.getByRole("button", { name }) as HTMLButtonElement;
 
 async function open(fake: FakeAdmin) {
-  render(<SpeechPage api={fake.api()} initial="phoneme-sh" />);
+  renderWithToasts(<SpeechPage api={fake.api()} initial="phoneme-sh" />);
   await screen.findByText(/draft revision/);
 }
 
@@ -424,7 +424,7 @@ describe("New speech (Phase 40)", () => {
     fake.listGate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    render(<SpeechPage api={fake.api()} initial={null} />);
+    renderWithToasts(<SpeechPage api={fake.api()} initial={null} />);
     fireEvent.change(field("Word"), { target: { value: "ship" } });
     expect(button("Create").disabled).toBe(true);
     expect(

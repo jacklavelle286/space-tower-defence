@@ -218,7 +218,7 @@ describe("PublishStatus and refusalText", () => {
     expect(screen.getByRole("status").textContent).toMatch(/it is a preview\. Make it live in Versions/u);
     cleanup();
     render(<PublishStatus publish={{ draftRevision: 3, state: "REFUSED", refusal: { code: "BANK_NOT_READY", message: "x" } }} />);
-    expect(screen.getByRole("alert").textContent).toMatch(/not enough activities/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/not enough questions/u);
   });
 
   it("names an unknown code rather than hiding it", () => {

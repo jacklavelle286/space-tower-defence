@@ -43,7 +43,7 @@ describe("bank status page", () => {
       name: "What to add for Reception",
     });
     expect(within(todo).getAllByRole("listitem")[0]!.textContent).toBe(
-      "22 more maths activities for normal slots (Normal or Both): 12 of 34.",
+      "22 more maths questions for normal slots (Normal or Both): 12 of 34.",
     );
     expect(todo.textContent).toMatch(/Topics with none yet: /u);
 

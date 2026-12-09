@@ -166,11 +166,11 @@ describe("shell", () => {
     expect(within(nav).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Questions", "Sound and pictures", "The game"]);
     const links = within(nav).getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual([
-      "Activities",
-      "New activity",
+      "All questions",
+      "Write a question",
       "Draft with AI",
       "Review and publish",
-      "Bank status",
+      "Question bank",
       "Speech",
       "Pictures",
       "Maps",
@@ -181,11 +181,11 @@ describe("shell", () => {
       "Games",
     ]);
     expect(within(within(nav).getByRole("list", { name: "The game" })).getAllByRole("link")).toHaveLength(6);
-    expect(within(nav).getByRole("link", { name: "Activities" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "All questions" }).getAttribute("aria-current")).toBe("page");
 
     await goTo("#bank");
-    expect(screen.getByRole("heading", { name: "Bank status" })).toBeTruthy();
-    expect(within(nav).getByRole("link", { name: "Bank status" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("heading", { name: "Question bank" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Question bank" }).getAttribute("aria-current")).toBe("page");
     expect(await screen.findByRole("article", { name: /Reception/u })).toBeTruthy();
     expect(calls).toContain("/api/admin/bank-status"); // R30 (Phase 42)
 
@@ -200,26 +200,26 @@ describe("shell", () => {
     await goTo("#activities/ph-0102");
     expect(await screen.findByDisplayValue("Listen. Which letters make this sound?")).toBeTruthy();
     expect(calls).toContain("/api/admin/activities/ph-0102");
-    expect(screen.getByRole("link", { name: "← All activities" }).getAttribute("href")).toBe("#activities");
+    expect(screen.getByRole("link", { name: "← All questions" }).getAttribute("href")).toBe("#activities");
   });
 
-  it("opens New activity from the list or the sidebar, and marks its own link", async () => {
+  it("opens Write a question from the list or the sidebar, and marks its own link", async () => {
     signedInAs(operatorToken());
     const nav = await screen.findByRole("navigation", { name: "Admin pages" });
-    const link = await within(screen.getByRole("main")).findByRole("link", { name: "New activity" });
+    const link = await within(screen.getByRole("main")).findByRole("link", { name: "Write a question" });
     expect(link.getAttribute("href")).toBe("#new-activity");
-    expect(within(nav).getByRole("link", { name: "New activity" }).getAttribute("href")).toBe("#new-activity");
+    expect(within(nav).getByRole("link", { name: "Write a question" }).getAttribute("href")).toBe("#new-activity");
     await goTo("#new-activity");
-    expect(screen.getByRole("heading", { name: "New activity" })).toBeTruthy();
-    expect(within(nav).getByRole("link", { name: "New activity" }).getAttribute("aria-current")).toBe("page");
-    expect(within(nav).getByRole("link", { name: "Activities" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Write a question" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Write a question" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "All questions" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("marks the list an edited activity belongs to, and the page itself for Bosses (no longer under Aliens)", async () => {
     signedInAs(operatorToken());
     const nav = await screen.findByRole("navigation", { name: "Admin pages" });
     await goTo("#activities/ph-0102");
-    expect(within(nav).getByRole("link", { name: "Activities" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "All questions" }).getAttribute("aria-current")).toBe("page");
     await goTo("#bosses");
     await waitFor(() => expect(within(nav).getByRole("link", { name: "Bosses" }).getAttribute("aria-current")).toBe("page"));
     expect(within(nav).getByRole("link", { name: "Aliens" }).getAttribute("aria-current")).toBeNull();

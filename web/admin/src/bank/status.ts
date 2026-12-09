@@ -38,12 +38,12 @@ export function modeSentence(band: BankBand): string {
     case "READY":
       return "Ready. New games use the full selection rules.";
     case "STARTER":
-      return "Not ready yet, but new games still start: until this year is ready, any subject can fill a slot while activities last.";
+      return "Not ready yet, but new games still start: until this year is ready, any subject can fill a slot while questions last.";
     case "BLOCKED":
       if (band.activities === 0)
         return `Blocked: nothing is published for ${bandName(band.ageBand)}, so new games cannot start.`;
       if (stuck.length > 0) {
-        return `Blocked: there are not enough activities for every slot of ${stuck.join(", ")} (a meteor slot needs one marked Meteor or Both), so new games are refused until you publish more.`;
+        return `Blocked: there are not enough questions for every slot of ${stuck.join(", ")} (a meteor slot needs one marked Meteor or Both), so new games are refused until you publish more.`;
       }
       return `Blocked: ${bandName(band.ageBand)} is below its thresholds, so new games are refused until you publish more.`;
   }
@@ -56,20 +56,20 @@ export function campaignNote(
 ): string | null {
   if (band.campaignFillable || band.starterCampaignFillable) return null;
   const needed = slots.NORMAL + slots.METEOR;
-  return `A full campaign needs ${needed} different activities (${slots.NORMAL} normal and ${slots.METEOR} meteor slots); this year has ${band.activities}.`;
+  return `A full campaign needs ${needed} different questions (${slots.NORMAL} normal and ${slots.METEOR} meteor slots); this year has ${band.activities}.`;
 }
 
 /** One line of "What to add". */
 export function needSentence(need: BankNeed, unitsPerTopic: number): string {
   switch (need.what) {
     case "UNITS":
-      return `${plural(need.more, `more ${need.subject} activity`, `more ${need.subject} activities`)} for ${SLOT_WORD[need.rewardCategory]} slots (${FILLED_BY[need.rewardCategory]}): ${need.have} of ${need.need}.`;
+      return `${plural(need.more, `more ${need.subject} question`, `more ${need.subject} questions`)} for ${SLOT_WORD[need.rewardCategory]} slots (${FILLED_BY[need.rewardCategory]}): ${need.have} of ${need.need}.`;
     case "TOPICS":
-      return `${capital(need.subject)}: ${plural(need.more, "more topic")} with at least ${unitsPerTopic} activities each (${need.have} of ${need.need} now).`;
+      return `${capital(need.subject)}: ${plural(need.more, "more topic")} with at least ${unitsPerTopic} questions each (${need.have} of ${need.need} now).`;
     case "TEMPLATE_INSTANCES":
       return `${capital(need.subject)} templates offering ${need.more} more questions for ${SLOT_WORD[need.rewardCategory]} slots (${need.have} of ${need.need}; a template counts every question it can make).`;
     case "CAMPAIGN":
-      return "Every count is met, but a full campaign cannot be filled yet: add a few more activities marked Normal or Meteor (not Both).";
+      return "Every count is met, but a full campaign cannot be filled yet: add a few more questions marked Normal or Meteor (not Both).";
   }
 }
 

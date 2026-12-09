@@ -15,6 +15,9 @@ import { PUBLISH_CHECKLIST, tickAll } from "../review";
 import { hrefOf } from "../routes";
 import { DraftView } from "./DraftPage";
 import { Loading } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
+import { WhyButton } from "../ui/WhyButton";
+import { useUnsavedGuard } from "../ui/unsaved";
 
 /** Activities read, validated or published at the same time. */
 export const AT_ONCE = 3;
@@ -46,6 +49,7 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
   const [band, setBand] = useState<number | "all">("all");
   const [checked, setChecked] = useState(false);
   const [running, setRunning] = useState(false);
+  useUnsavedGuard(running); // the run carries on, but leaving loses which ones published and which failed
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,7 +75,7 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
         found.sort((a, b) => Number(a.definition.minAge) - Number(b.definition.minAge) || a.activityId.localeCompare(b.activityId));
         if (live) setRows(found);
       } catch (error) {
-        if (live) setMessage(`The activity list did not load. ${describeError(error)}`);
+        if (live) setMessage(`The question list did not load. ${describeError(error)}`);
       }
     })();
     return () => {
@@ -116,14 +120,11 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
 
   return (
     <div className="detail">
-      <p>
-        <a href={hrefOf({ page: "activities" })}>← All activities</a>
-      </p>
-      <h2>Review and publish drafts</h2>
-      <p className="muted">
-        Every unpublished draft with a question in it, as a child would read it. Untick any that are wrong (fix or delete those in the editor later),
-        then confirm you have checked the rest and publish them in one go. Children see a question once it is published.
-      </p>
+      <PageHeader
+        back={{ href: hrefOf({ page: "activities" }), label: "All questions" }}
+        title="Review and publish"
+        intro="Every draft question that is not published yet, as a child would read it. Untick any that are wrong (fix or delete those later), then confirm you have checked the rest and publish them in one go. Children see a question once it is published."
+      />
       {message !== null && (
         <p className="error" role="alert">
           {message}
@@ -196,9 +197,9 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
               personal, branded or frightening.
             </label>
             <p>
-              <button type="button" className="primary" disabled={!checked} onClick={() => void publishAll()}>
+              <WhyButton type="button" className="primary" why={checked ? null : "Tick the box above first."} onClick={() => void publishAll()}>
                 Validate and publish {ticked.length}
-              </button>
+              </WhyButton>
               {/* A run checks and publishes one draft after another: it can take a while. */}
               {running && (
                 <>

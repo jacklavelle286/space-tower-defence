@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // The Versions page (Gate M, LD7): which version is live, Make live (the rollback) after a question, Retire and Mark
 // invalid per wave set, the testers list, and a comparison of two versions.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeAdminApi } from "../../testing/fakeApi";
 import { REPO_BASE } from "../levelFile";
 import { VersionsPage } from "./VersionsPage";
+import { renderWithToasts } from "../../testing/toasts";
 
 let fake: FakeAdminApi;
 const TESTER = "0f0e0d0c-0b0a-4908-8706-050403020100";
@@ -31,7 +32,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function open() {
-  render(<VersionsPage api={fake.api} />);
+  renderWithToasts(<VersionsPage api={fake.api} />);
   return screen.findByRole("heading", { name: "Versions" });
 }
 

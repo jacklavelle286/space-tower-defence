@@ -15,6 +15,16 @@ async function settled(page: Page): Promise<void> {
   await expect(page.locator("main.page")).not.toContainText("Loading…");
 }
 
+/** UX1 (ADR-0063): the page has one <h1>, in its page header, and nothing on it names the plan (src/plainWords.test.ts
+ * checks the source; this checks what is on screen, server text included). */
+const PLAN_REF = /(?<![\w-])(?:[A-Z]\d+(?:\.\d+)+[a-z]?|R\d{2,3}|ADR-\d{4}|(?:LD|AB|AS|MG|YG|AM|UX)\d{1,2}|Phase \d{2,}|prompt\.md|§)(?!\w)/u;
+async function plainPage(page: Page, name: string): Promise<void> {
+  await expect(page.locator("main.page h1"), `${name}: one h1`).toHaveCount(1);
+  await expect(page.locator("main.page .page-header h1"), `${name}: the h1 is the page header's`).toHaveCount(1);
+  const text = await page.locator("main.page").innerText();
+  expect(text.match(PLAN_REF)?.[0] ?? null, `${name}: no plan reference on screen`).toBeNull();
+}
+
 /** Maps → "Make an editable copy" of the built-in map (the fake API starts with no saved maps), by keyboard; the
  * copy's editor opens. */
 async function editableCopy(page: Page): Promise<void> {
@@ -48,6 +58,7 @@ test("every sidebar page by keyboard: axe clean, every Tab stop shows its focus"
     await expect(sidebar.getByRole("link", { name: item.label })).toHaveAttribute("aria-current", "page");
     await axe(page, `admin: ${item.label}`);
     await tabWalk(page, `admin: ${item.label}`, 80);
+    await plainPage(page, item.label);
   }
 });
 
@@ -62,14 +73,16 @@ test("the Pictures tabs, an activity and a map's editor", async ({ page }) => {
   await settled(page);
   await page.locator('main.page a[href^="#activities/"]').first().click();
   await settled(page);
-  await axe(page, "admin: an activity");
-  await tabWalk(page, "admin: an activity", 80);
+  await axe(page, "admin: a question");
+  await tabWalk(page, "admin: a question", 80);
+  await plainPage(page, "a question");
 
   await editableCopy(page);
   const tabs = page.getByRole("tab");
   for (const name of await tabs.allInnerTexts()) {
     await page.getByRole("tab", { name }).click();
     await axe(page, `admin: map editor, ${name} tab`);
+    await plainPage(page, `map editor, ${name} tab`);
   }
 });
 
@@ -102,4 +115,25 @@ test("the activity editor, each type (development page)", async ({ page }) => {
     // The preview's own type switcher is not part of the admin app.
     await axe(page, `admin: activity editor, ${kind}`, { exclude: "header.top" });
   }
+});
+
+test("leaving a page with changes not saved asks first, by keyboard (UX1)", async ({ page }) => {
+  await page.goto(`${APP}#versions`);
+  await settled(page);
+  await page.getByLabel("Tester code").fill("00000000-0000-4000-8000-000000000001"); // a made-up code, not a person
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const maps = page.getByRole("navigation", { name: "Admin pages" }).getByRole("link", { name: "Maps" });
+  await maps.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Leave without saving?" });
+  await dialog.waitFor();
+  expect(await focused(page)).toMatch(/Stay on this page/u); // the safe choice first
+  await axe(page, "admin: leave without saving");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#versions$/u);
+  expect(await focused(page)).toBe("A Maps");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL(/#levels$/u);
 });

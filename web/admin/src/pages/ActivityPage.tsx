@@ -16,8 +16,8 @@ export function ActivityPage({ api, activityId, navigate }: Props) {
   const markLoaded = useCallback(() => setLoaded(true), []);
   return (
     <div className="detail">
-      <p>
-        <a href={hrefOf({ page: "activities" })}>← All activities</a>
+      <p className="page-back">
+        <a href={hrefOf({ page: "activities" })}>← All questions</a>
       </p>
       <ActivityEditor api={api} activityId={activityId} onLoad={markLoaded} />
       {loaded && <DeleteActivity api={api} activityId={activityId} {...(navigate === undefined ? {} : { navigate })} />}

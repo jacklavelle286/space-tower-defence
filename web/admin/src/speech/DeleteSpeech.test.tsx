@@ -96,7 +96,7 @@ describe("Delete speech", () => {
     await openPage();
     fireEvent.click(within(openDialog()).getByRole("button", { name: "Delete speech" }));
     const region = screen.getByRole("region", { name: "Delete speech" });
-    await within(region).findByText(/these 2 activities use it/);
+    await within(region).findByText(/these 2 questions use it/);
     expect(confirmDialog()).toBeNull();
     const links = within(region).getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([

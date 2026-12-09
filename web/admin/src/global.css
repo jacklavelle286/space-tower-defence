@@ -205,11 +205,12 @@ button[aria-pressed="true"]:not(.preview-stage *) {
   box-shadow: inset 0 0 0 2px var(--plum);
 }
 
+/* Disabled is plainly off: greyed and flat. Never dashed: a dashed border read as a focus ring (UX1). */
 button.primary:disabled {
   background: var(--field);
-  border-style: dashed;
+  border-color: var(--muted);
   color: var(--muted);
-  opacity: 1;
+  opacity: 0.6;
 }
 
 button.link {
@@ -1590,4 +1591,127 @@ button.library-item .thumb.empty.library-draft {
   button.library-item:hover:not(:disabled) {
     transform: none;
   }
+}
+
+/* ---- UX1 (ADR-0063): the page header, buttons that say why, toasts -------------------------------------------- */
+
+.page-header {
+  margin: 0 0 var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 2px solid rgb(42 30 61 / 12%);
+}
+
+.page-back {
+  margin: 0 0 var(--space-2);
+}
+
+.page-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.page-header-text {
+  flex: 1 1 32rem;
+  min-width: 0;
+}
+
+.page-header h1 {
+  margin: 0 0 var(--space-2);
+}
+
+.page-header h1 small {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.5em;
+  font-weight: 400;
+}
+
+.page-intro {
+  max-width: 72ch;
+  color: var(--muted);
+}
+
+.page-intro > p {
+  margin: 0 0 var(--space-2);
+}
+
+.page-intro > p:last-child {
+  margin-bottom: 0;
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* A button's reason for being off sits under it (WhyButton). */
+/* In a row of buttons the wrap lines up by its button's top, so the reason hangs below without moving the others. */
+.why-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  gap: 2px;
+  vertical-align: top;
+}
+
+.why {
+  max-width: 28ch;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.toasts {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: min(28rem, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--night-blue);
+  color: var(--cream);
+  font-weight: 600;
+  box-shadow: var(--shadow-pop);
+  pointer-events: auto;
+}
+
+:where(.toast button.toast-close) {
+  min-height: 28px;
+  padding: 0 8px;
+  border-color: var(--cream);
+  background: transparent;
+  color: var(--cream);
+  box-shadow: none;
+}
+
+:where(.toast button.toast-close:hover) {
+  background: rgb(255 244 214 / 15%);
+  color: var(--cream);
+}
+
+/* On the night-blue toast the focus ring is gold, as in the sidebar. */
+.toast button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  box-shadow: none;
 }

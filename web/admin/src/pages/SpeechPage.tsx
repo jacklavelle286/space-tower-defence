@@ -7,6 +7,8 @@ import { DeleteSpeech } from "../speech/DeleteSpeech";
 import { NewSpeech } from "../speech/NewSpeech";
 import { SpeechEditor } from "../speech/SpeechEditor";
 import { Spinner } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
+import { WhyButton } from "../ui/WhyButton";
 
 // A9 (D §D9.3; Phase 40, M3-05): the speech list (search, kind, state) and "New speech" on the left; the chosen
 // definition's editor, preview, listening checks and Approve on the right (speech/SpeechEditor.tsx), and below them
@@ -69,9 +71,14 @@ export function SpeechPage({ api, initial }: Props) {
   const set = (patch: Partial<SpeechFilter>) => setFilter({ ...filter, ...patch });
 
   return (
+    <>
+    <PageHeader
+      title="Speech"
+      intro="The spoken clips children hear. Choose one on the left, or make a new one; write what is said, preview it, listen to the end, tick the listening checks and approve it. The listening queue plays the drafts one after another."
+    />
     <div className="split">
       <section className="list">
-        <h2>Speech</h2>
+        <h2 className="visually-hidden">Speech clips</h2>
         <div className="list-card">
           {message !== null && (
             <p className="error" role="alert">
@@ -114,18 +121,18 @@ export function SpeechPage({ api, initial }: Props) {
             {!loaded && <Spinner gap />}
             Showing {shown.length} of {items.length}.
           </p>
-          <button
+          <WhyButton
             type="button"
             className="primary"
             onClick={() => {
               setNotice(null); // a note about the last create or delete is not a queue result
               setQueue(drafts);
             }}
-            disabled={!loaded || drafts.length === 0 || queue !== null}
+            disabled={!loaded || queue !== null} why={loaded && drafts.length === 0 ? "No drafts in the list to listen to." : null}
             title="Preview, play and approve each draft shown in the list, one after another"
           >
             Listening queue ({drafts.length} {drafts.length === 1 ? "draft" : "drafts"})
-          </button>
+          </WhyButton>
           <ul>
             {shown.map((item) => (
               <li key={item.speechId}>
@@ -170,5 +177,6 @@ export function SpeechPage({ api, initial }: Props) {
         )}
       </section>
     </div>
+    </>
   );
 }

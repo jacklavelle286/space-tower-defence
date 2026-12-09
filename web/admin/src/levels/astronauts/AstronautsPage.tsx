@@ -54,6 +54,10 @@ import {
 } from "./astronautForm";
 import "../levels.css";
 import { Loading, Spinner } from "@scd/shared/spinner";
+import { PageHeader } from "../../ui/PageHeader";
+import { toast } from "../../ui/toast";
+import { useUnsavedGuard } from "../../ui/unsaved";
+import { WhyButton } from "../../ui/WhyButton";
 
 const PUBLISH_POLL_MS = 4000;
 const FRAMES = A.idleFrames + A.actionFrames;
@@ -160,7 +164,7 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
     setMessage(null);
     try {
       const { astronaut } = await api.createAstronaut({ ...start, astronautId });
-      setMessage(`${astronaut.name} made. Shape its levels, then draw it.`);
+      toast(`${astronaut.name} made. Shape its levels, then draw it.`);
       setEditing(astronaut.astronautId);
       setName("");
       setRole("");
@@ -175,11 +179,16 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
 
   return (
     <section className="aliens-page" aria-labelledby="astronauts-heading">
-      <h2 id="astronauts-heading">Astronauts</h2>
-      <p className="muted">
-        A made astronaut does one of the five things the six do, with three levels. Its numbers stay inside the six&apos;s, and no level may be better value for
-        its price than the best of the six at that level. The test players buy it in place of the one of the six it plays like.
-      </p>
+      <PageHeader
+        headingId="astronauts-heading"
+        title="Astronauts"
+        intro={
+          <p>
+            A made astronaut does one of the five things the six do, with three levels. Its numbers stay inside the six&apos;s, and no level may be better value for
+            its price than the best of the six at that level. The test players buy it in place of the one of the six it plays like.
+          </p>
+        }
+      />
       {message !== null && (
         <p role="status" className="notice">
           {message}
@@ -214,7 +223,7 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
           </table>
 
           <h3>Made here</h3>
-          <p className="muted">A published astronaut is in no level until a level offers it (the next stage, AS4, adds that to the Waves tab).</p>
+          <p className="muted">A published astronaut is in no map until you pick it for a wave set, on the Wave sets tab of the map editor.</p>
           {list.astronauts.length === 0 ? (
             <p className="muted">None yet.</p>
           ) : (
@@ -245,12 +254,12 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
               newJobId={newJobId}
               preview={preview}
               onChanged={(text) => {
-                if (text !== null) setMessage(text);
+                if (text !== null) toast(text);
                 load();
               }}
               onDeleted={() => {
                 setEditing(null);
-                setMessage("Draft deleted.");
+                toast("Draft deleted.");
                 load();
               }}
               onClose={() => setEditing(null)}
@@ -300,9 +309,9 @@ export function AstronautsPage({ api, walkTools = browserWalkTools, delay = poll
                   {problemText(p, start, list.bounds)}
                 </p>
               ))}
-            <button type="submit" disabled={!ok || busy}>
+            <WhyButton type="submit" disabled={busy} why={ok ? null : taken ? "Choose a free ID first." : "Give the astronaut a start, a name, a role and an ID first."}>
               Make astronaut
-            </button>
+            </WhyButton>
           </form>
         </>
       )}
@@ -394,6 +403,7 @@ function AstronautEditor({
   const shape = bounds.shapes[fields.attack];
   const problems = astronautProblems(fields, bounds);
   const changed = JSON.stringify(cleanFields(fields)) !== JSON.stringify(cleanFields(saved));
+  useUnsavedGuard(changed);
   const twin = twinName(twinOfFields(fields));
   const art = Array.from({ length: A.levels }, (_, n) => astronaut.art[n] ?? []);
 
@@ -589,13 +599,13 @@ function AstronautEditor({
         ))}
         {!fixed && (
           <p className="row">
-            <button
+            <WhyButton
               type="button"
-              disabled={!changed || problems.length > 0}
+              why={!changed ? "No changes to save." : problems.length > 0 ? "Fix the problems above first." : null}
               onClick={() => void run(async () => (await api.updateAstronaut(astronaut.astronautId, { ...cleanFields(fields), art, cards: astronaut.cards }), "Saved."))}
             >
               Save
-            </button>
+            </WhyButton>
           </p>
         )}
       </fieldset>
@@ -630,14 +640,13 @@ function AstronautEditor({
                     placeholder={n === 0 ? "a cheerful astronaut in a green suit holding a bubble wand" : "a shinier helmet and a bigger wand with a glowing tip"}
                   />
                 </label>
-                <button
+                <WhyButton
                   type="button"
-                  disabled={jobId !== null || busy || changed || tidyText(words[n] ?? "").length < (n === 0 ? LIMITS.picture.descriptionMinLength : 1)}
+                  disabled={jobId !== null || busy} why={changed ? "Save first." : tidyText(words[n] ?? "").length < (n === 0 ? LIMITS.picture.descriptionMinLength : 1) ? (n === 0 ? `Describe it in at least ${LIMITS.picture.descriptionMinLength} characters.` : "Say what changes at this level.") : null}
                   onClick={() => void draw(n)}
                 >
                   {urls.length > 0 ? "Draw it again" : n === 0 ? "Draw it" : `Redraw from level ${n}`}
-                </button>
-                {changed && <span className="muted"> Save first.</span>}
+                </WhyButton>
                 {jobId !== null && drawing === n && (
                   <p role="status">
                     <Spinner gap />
@@ -660,9 +669,9 @@ function AstronautEditor({
                     <TextFreeTick checked={checks.textFree} onChange={(v) => setChecks({ ...checks, textFree: v })} />
                     <Tick checked={checks.friendly} onChange={(v) => setChecks({ ...checks, friendly: v })} label="Friendly and cheerful: a gadget, never a gun or a sword" />
                     <Tick checked={checks.edges} onChange={(v) => setChecks({ ...checks, edges: v })} label="Nothing is cut off at the edges in any frame" />
-                    <button type="button" className="primary" disabled={!allChecks || busy} onClick={() => void run(() => useArt(made))}>
+                    <WhyButton type="button" className="primary" disabled={busy} why={allChecks ? null : "Tick the three checks first."} onClick={() => void run(() => useArt(made))}>
                       Use this look for level {n + 1}
-                    </button>
+                    </WhyButton>
                   </div>
                 )}
               </div>
@@ -674,19 +683,18 @@ function AstronautEditor({
       {astronaut.status === "DRAFT" && !fixed && drawn && (
         <fieldset disabled={busy}>
           <legend>Publish</legend>
-          <p className="muted">The publisher checks the bounds again, then adds it to the game&apos;s rules. Levels offer it from AS4.</p>
+          <p className="muted">The publisher checks the bounds again, then adds it to the game&apos;s rules. Then pick it for a wave set on a map&apos;s Wave sets tab.</p>
           {(Object.keys(TICK_LABEL) as (keyof AstronautTicks)[]).map((k) => (
             <Tick key={k} checked={ticks[k]} onChange={(v) => setTicks({ ...ticks, [k]: v })} label={TICK_LABEL[k]} />
           ))}
-          <button
+          <WhyButton
             type="button"
             className="primary"
-            disabled={!allTicks || changed || problems.length > 0}
+            why={changed ? "Save first." : problems.length > 0 ? "Fix the problems above first." : !allTicks ? "Tick every box above first." : null}
             onClick={() => void run(async () => (await api.publishAstronaut(astronaut.astronautId, ticks), "Publishing. This takes a few seconds."))}
           >
             Publish
-          </button>
-          {changed && <span className="muted"> Save first.</span>}
+          </WhyButton>
         </fieldset>
       )}
 

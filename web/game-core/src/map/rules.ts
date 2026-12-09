@@ -69,7 +69,7 @@ export const PROBLEM_TEXT = {
   sameInitial: "Two astronauts here start with the same letter: children pick an astronaut by pressing its first letter.",
   campaignNova: "The campaign always offers Nova, the astronaut every player starts with.",
   speedMult: "Campaign aliens faster than 1.25 times are hard to follow.",
-  newAlienIntro: "A new alien should first come on its own, before it is mixed with others (prompt.md).",
+  newAlienIntro: "A new alien should first come on its own, before it is mixed with others.",
   decorationPlacement: "Decorations stay off the route, the cells beside it, the pads and the portal and colony.",
 } as const;
 

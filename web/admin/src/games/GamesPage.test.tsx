@@ -2,10 +2,11 @@
 // Admin → Games (Stage MG, MG2; ADR-0061): Make it for me fills a game from the bank and the library, the owner turns
 // it on, saves the draft (R81) and publishes (R82); a deck by hand shows the bank's counts per year; a thin deck of a
 // game that is on stops the save; a refusal says why.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeAdminApi } from "../testing/fakeApi";
 import { GamesPage } from "./GamesPage";
+import { renderWithToasts } from "../testing/toasts";
 
 let fake: FakeAdminApi;
 beforeEach(() => {
@@ -18,7 +19,7 @@ const section = async (name: string) => screen.findByRole("region", { name });
 describe("GamesPage", () => {
   it("makes a game for the owner, then saves and publishes it", async () => {
     const backdrop = fake.seedPicture("Moon base", "APPROVED", "UPLOAD", "background");
-    render(<GamesPage api={fake.api} />);
+    renderWithToasts(<GamesPage api={fake.api} />);
     expect(await screen.findByText("Nothing is published yet: no game is on Home.")).toBeTruthy();
     const flashcards = await section("Mission Flashcards");
     expect(within(flashcards).getByText(/Draws multiple choice, pick a picture, pick a number, typed answers/u)).toBeTruthy();
@@ -46,7 +47,7 @@ describe("GamesPage", () => {
   });
 
   it("offers Make it for me only when the bank is deep enough, and asks before replacing decks", async () => {
-    render(<GamesPage api={fake.api} />);
+    renderWithToasts(<GamesPage api={fake.api} />);
     const match = await section("Alien Match");
     expect((within(match).getByRole("button", { name: "Make it for me" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(match).getByText(/needs a topic with at least 12 published questions/u)).toBeTruthy();
@@ -62,7 +63,7 @@ describe("GamesPage", () => {
   });
 
   it("adds a deck by hand with the counts per year, and a thin deck of a game that is on stops the save", async () => {
-    render(<GamesPage api={fake.api} />);
+    renderWithToasts(<GamesPage api={fake.api} />);
     const flashcards = await section("Mission Flashcards");
     fireEvent.click(within(flashcards).getByRole("button", { name: "Add by hand" }));
     fireEvent.change(within(flashcards).getByLabelText("Title"), { target: { value: "Shapes" } });
@@ -89,7 +90,7 @@ describe("GamesPage", () => {
       games: [{ gameId: "flashcards", enabled: false, decks: [{ deckId: "a", title: "A", schoolYears: [0], topics: ["maths-add-within10"] }], options: {}, assets: {} }],
     };
     fake.gamesRefusal = "FROZEN";
-    render(<GamesPage api={fake.api} />);
+    renderWithToasts(<GamesPage api={fake.api} />);
     expect(await screen.findByText(/Draft revision 3\./u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(await screen.findByText("Publishing is switched off (the game data is frozen).")).toBeTruthy();

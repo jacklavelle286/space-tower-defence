@@ -13,6 +13,7 @@ import { PictureLibrary } from "../pictures/PictureLibrary";
 import { UploadPicture } from "../pictures/UploadPicture";
 import { hrefOf, PICTURE_TABS, type PictureTab } from "../routes";
 import { Loading } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
 
 type Props = {
   readonly api: AdminApi;
@@ -56,13 +57,17 @@ export function PicturesPage({ api, tab, tools, delay, newJobId }: Props) {
 
   return (
     <section className="pictures">
-      <h2>Pictures</h2>
-      <p className="muted">
-        Pictures for activities, for the game (aliens, bosses, astronauts, map decorations and backgrounds) and some
-        kept for later (avatars, planet icons, badges and route tiles). Approved activity pictures appear in the
-        activity editor under “My pictures”.
-        {usage !== null && ` Drawings: ${usageText(usage)}.`}
-      </p>
+      <PageHeader
+        title="Pictures"
+        intro={
+          <p>
+            Pictures for questions, for the game (aliens, bosses, astronauts, map decorations and backgrounds) and some kept for later (avatars,
+            planet icons, badges and route tiles). Upload one, draw one with AI, or look through the library. Approved question pictures appear in
+            the question editor under “My pictures”.
+            {usage !== null && ` Drawings: ${usageText(usage)}.`}
+          </p>
+        }
+      />
       <nav aria-label="Picture tabs" className="tabs">
         <ul>
           {PICTURE_TABS.map((t) => (

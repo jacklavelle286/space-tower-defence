@@ -92,7 +92,7 @@ export const CHECK_TEXT: Readonly<Record<CheckRule, string>> = {
   minimalOpening: "The minimal player (three Novas, nothing more) does not clear waves 1 to 5: the opening is too hard.",
   // Retired 2026-12-09 (owner, ADR-0062): no longer found; kept so older publish records still read.
   competentClears: "The competent player with no learning success does not clear every wave.",
-  minimalNine: "The minimal player does not clear waves 1 to 9 (C17.2 has it clearing them).",
+  minimalNine: "The minimal player does not clear waves 1 to 9 (they should be easy enough for it).",
   noneLoses: "With no astronauts at all, the colony still survives every wave.",
   playsItself: "The preset astronauts alone clear every wave: this challenge plays itself.",
   naiveReach: "A young first-time player at 60% learning success reaches wave 20 in fewer than half the runs.",

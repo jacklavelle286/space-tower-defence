@@ -840,7 +840,7 @@ export function checkReleases(releases: readonly ReleaseSpec[], aliens: Readonly
     const alien = aliens[r.type];
     if (alien === undefined) fail(`${path}[${i}].type`, `alien "${r.type}" is not in this ruleset`);
     if (alien.traits.children !== undefined) {
-      fail(`${path}[${i}].type`, `"${r.type}" releases aliens itself; a release may not contain a carrier or splitter (C6.3)`);
+      fail(`${path}[${i}].type`, `"${r.type}" releases aliens itself; a release may not contain a carrier or splitter`);
     }
   });
 }
@@ -939,7 +939,7 @@ function checkAlienCatalogue(aliens: Readonly<Record<string, Alien>>, caps: Rule
     const healer = alien.traits.healer;
     if (healer !== undefined) {
       if (period !== null && healer.period !== period) {
-        fail(`ruleset.aliens.${id}.traits.healer.period`, `every healer shares one clock (C6.1), so must be ${period}`);
+        fail(`ruleset.aliens.${id}.traits.healer.period`, `every healer shares one clock, so must be ${period}`);
       }
       period = healer.period;
     }
@@ -1297,7 +1297,7 @@ function parseWaveSet(
     fail(
       path,
       `G-15: creating a run on this wave set needs 3 + (${finalWave} - 1) + ${meteorAfter.length} = ${actions} ` +
-        `TransactWriteItems actions, more than DynamoDB's ${MAX_TRANSACTION_ACTIONS} (spine S5.1)`,
+        `TransactWriteItems actions, more than DynamoDB's ${MAX_TRANSACTION_ACTIONS}`,
     );
   }
 
@@ -1430,7 +1430,7 @@ function parseWaveBody(v: unknown, p: string, ruleset: Ruleset, keys: readonly s
     } else {
       const alien = ruleset.aliens[type];
       if (alien === undefined) fail(`${gp}.type`, `alien "${type}" is not in ruleset ${ruleset.version}`);
-      if (alien.descendantOnly) fail(`${gp}.type`, `"${type}" is only ever released by another alien, never scheduled (C6.1)`);
+      if (alien.descendantOnly) fail(`${gp}.type`, `"${type}" is only ever released by another alien, never scheduled`);
     }
     const parsed: SpawnGroup = {
       type,

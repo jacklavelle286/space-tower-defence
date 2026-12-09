@@ -17,6 +17,7 @@ import {
   topicNames,
 } from "./status";
 import { Spinner } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
 
 // A10 bank status (D §D8.5; Phase 42, M3-07): for each age, the published activities per subject and slot kind
 // against the thresholds (R30), whether the age is ready, and plainly what to add. Read-only: one request, one
@@ -51,19 +52,23 @@ export function BankStatus({ api }: Props) {
 
   return (
     <section aria-labelledby="bank-heading" className="bank">
-      <h2 id="bank-heading">Bank status</h2>
-      <p className="muted">
-        Published activities for each school year, against the thresholds new games
-        need. An activity marked <em>Both</em> counts for normal and for meteor
-        slots. <em>Counted</em> is what the thresholds measure: an activity
-        counts 1, and a template counts 2 when it can make 20 or more questions.
-      </p>
-      <p>
-        <button type="button" onClick={refresh} disabled={loading}>
-          {loading && <Spinner gap />}
-          {loading ? "Loading…" : "Refresh"}
-        </button>
-      </p>
+      <PageHeader
+        headingId="bank-heading"
+        title="Question bank"
+        intro={
+          <p>
+            How many published questions each school year has, against what new games need. A question marked <em>Both</em> counts for normal
+            and for meteor slots. <em>Counted</em> is what the targets measure: a question counts 1, and a template counts 2 when it can make 20
+            or more questions.
+          </p>
+        }
+        actions={
+          <button type="button" onClick={refresh} disabled={loading}>
+            {loading && <Spinner gap />}
+            {loading ? "Loading…" : "Refresh"}
+          </button>
+        }
+      />
       <p className="visually-hidden" role="status">
         {loading
           ? "Loading bank status…"
@@ -79,7 +84,7 @@ export function BankStatus({ api }: Props) {
       {status !== null && status.releasedWaveSets === null && (
         <p className="notice">
           The released game could not be read, so each age was judged without
-          its wave sets: it needs at least one activity for a normal slot and
+          its wave sets: it needs at least one question for a normal slot and
           one for a meteor slot. Refresh to try again.
         </p>
       )}
@@ -153,7 +158,7 @@ function AgeBand({
         {band.subjects.map((s) => (
           <li key={s.subject}>
             {s.subject}: {plural(s.topics, "topic")} covered,{" "}
-            {s.topicsWithEnough} with {unitsPerTopic} or more activities (needs{" "}
+            {s.topicsWithEnough} with {unitsPerTopic} or more questions (needs{" "}
             {s.topicsNeeded}) <Met ok={s.ok} />
           </li>
         ))}

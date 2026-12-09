@@ -102,6 +102,6 @@ describe("picture kinds", () => {
   it("labels each kind", () => {
     expect(pictureKindLabel("background")).toBe("Background (battle scene)");
     expect(pictureKindLabel("avatar")).toBe("Profile avatar");
-    expect(pictureKindLabel("activity-scene")).toBe("Activity scene (fills the square)");
+    expect(pictureKindLabel("activity-scene")).toBe("Question scene (fills the square)");
   });
 });

@@ -12,6 +12,8 @@ import { subjectName } from "../editor/identity";
 import { hrefOf } from "../routes";
 import { MAX_DRAFTS, POLL_MS, saveDraft, topicsFor } from "./draftSave";
 import { Spinner } from "@scd/shared/spinner";
+import { WhyButton } from "../ui/WhyButton";
+import { useUnsavedGuard } from "../ui/unsaved";
 
 export const IN_FLIGHT = 2;
 const STORE_KEY = "scd-admin-bulk-draft";
@@ -96,6 +98,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
   const [skipped, setSkipped] = useState<Set<string>>(() => defaultSkips(9));
   const [batch, setBatch] = useState<Batch | null>(load);
   const [running, setRunning] = useState(false);
+  useUnsavedGuard(running); // leaving stops starting new jobs
   const [message, setMessage] = useState<string | null>(null);
   const stop = useRef(false);
   const live = useRef<Batch | null>(batch);
@@ -174,7 +177,7 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
     try {
       taken = (await api.listActivities()).items.map((item) => item.activityId);
     } catch (error) {
-      setMessage(`The activity list did not load, so drafts cannot be given IDs. ${describeError(error)}`);
+      setMessage(`The question list did not load, so drafts cannot be given IDs. ${describeError(error)}`);
       setRunning(false);
       return;
     }
@@ -212,8 +215,8 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
     <section aria-labelledby="bulk-heading">
       <h3 id="bulk-heading">Draft a whole year</h3>
       <p className="muted">
-        Drafts every ticked topic, {IN_FLIGHT} at a time, and saves each draft that passes the checks as an unpublished activity. Keep this tab
-        open while it runs (it can take an hour or more); review the drafts afterwards in Activities. Each topic takes one place in the daily
+        Drafts every ticked topic, {IN_FLIGHT} at a time, and saves each draft that passes the checks as an unpublished question. Keep this tab
+        open while it runs (it can take an hour or more); review the drafts afterwards in Review and publish. Each topic takes one place in the daily
         drawing limit.
       </p>
       {batch === null || !unfinished ? (
@@ -288,9 +291,9 @@ export function BulkDraft({ api, newJobId = () => crypto.randomUUID(), pollMs = 
             })}
           </details>
           <p>
-            <button type="button" className="primary" disabled={chosen.length === 0} onClick={start}>
+            <WhyButton type="button" className="primary" why={chosen.length === 0 ? "Tick at least one topic." : null} onClick={start}>
               Draft {chosen.length * perTopic} questions for {choiceName(band)}
-            </button>{" "}
+            </WhyButton>{" "}
             <span className="muted">
               {chosen.length} topics × {perTopic}
             </span>

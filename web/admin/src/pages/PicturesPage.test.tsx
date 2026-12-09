@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** A library tile's name is its visible text (Phase 68): "Fox Approved · Upload Activity picture (one object)". */
+/** A library tile's name is its visible text (Phase 68): "Fox Approved · Upload Question picture (one object)". */
 const tileName = (name: string, state: "Approved" | "Draft") => new RegExp(`^${name} ${state} · `, "u");
 const jobId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -97,7 +97,7 @@ describe("Upload", () => {
     expect(select.value).toBe("activity-object");
     const groups = [...select.querySelectorAll("optgroup")].map((g) => [g.label, [...g.querySelectorAll("option")].map((o) => o.value)]);
     expect(groups).toEqual([
-      ["Use in activities", ["activity-object", "activity-scene"]],
+      ["Use in questions", ["activity-object", "activity-scene"]],
       ["Use in the game", ["alien", "boss", "astronaut", "decoration", "background", "card", "rocket"]],
       ["For later (not used in the game yet)", ["avatar", "planet", "badge", "route-tile"]],
     ]);
@@ -246,7 +246,7 @@ describe("Draw", () => {
     await openPage("draw");
     const select = screen.getByLabelText("What kind of picture?") as HTMLSelectElement;
     expect(select.value).toBe("");
-    expect([...select.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["Use in activities", "Use in the game", "For later (not used in the game yet)"]);
+    expect([...select.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["Use in questions", "Use in the game", "For later (not used in the game yet)"]);
     fireEvent.change(screen.getByLabelText("Describe the picture"), { target: { value: "a smiling astronaut girl" } });
     const draw = screen.getByRole("button", { name: "Draw it" }) as HTMLButtonElement;
     expect(draw.disabled).toBe(true);
@@ -280,7 +280,7 @@ describe("Draw", () => {
     await openPage("draw");
     const frog = await screen.findByRole("article", { name: "Drawing: a green frog" });
     const planet = await screen.findByRole("article", { name: "Drawing: a red planet" });
-    expect(within(frog).getByText("Activity picture (one object)")).toBeTruthy();
+    expect(within(frog).getByText("Question picture (one object)")).toBeTruthy();
     expect(within(planet).getByText("Planet")).toBeTruthy();
     fireEvent.click(await within(frog).findByRole("button", { name: "Try again" }));
     fireEvent.click(await within(planet).findByRole("button", { name: "Try again" }));
@@ -438,7 +438,7 @@ describe("Library", () => {
     fake.seedPicture("Fox");
     fake.seedPicture("Kite draft", "DRAFT", "GENERATED");
     await openPage("library");
-    expect(screen.getByText("2 of 2 pictures. Only approved pictures of the activity kinds can go in activities.", { exact: false })).toBeTruthy();
+    expect(screen.getByText("2 of 2 pictures. Only approved pictures of the question kinds can go in questions.", { exact: false })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Show"), { target: { value: "DRAFT" } });
     expect(screen.getByRole("button", { name: tileName("Kite draft", "Draft") })).toBeTruthy();
     expect(screen.queryByRole("button", { name: tileName("Fox", "Approved") })).toBeNull();
@@ -454,8 +454,8 @@ describe("Library", () => {
     fake.seedPicture("Captain Zed", "DRAFT", "GENERATED", "avatar");
     await openPage("library");
     const tile = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} (Approved|Draft) · `, "u") });
-    expect(tile("Fox").textContent).toContain("Activity picture (one object)");
-    expect(tile("Beach").textContent).toContain("Activity scene (fills the square)");
+    expect(tile("Fox").textContent).toContain("Question picture (one object)");
+    expect(tile("Beach").textContent).toContain("Question scene (fills the square)");
     expect(tile("Captain Zed").textContent).toContain("Profile avatar");
     const kind = screen.getByLabelText("Kind") as HTMLSelectElement;
     expect(kind.value).toBe("");
@@ -497,7 +497,7 @@ describe("Library", () => {
     expect(dialog.textContent).toContain("from the websites");
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete picture" }));
     const zone = within(details).getByRole("region", { name: "Delete picture" });
-    expect(await within(zone).findByText(/can't be deleted: these 2 activities use it/u)).toBeTruthy();
+    expect(await within(zone).findByText(/can't be deleted: these 2 questions use it/u)).toBeTruthy();
     expect(within(zone).getByRole("link", { name: "ma-0101" }).getAttribute("href")).toBe("#activities/ma-0101");
     expect(fake.pictures.has(fox.id)).toBe(true);
   });
@@ -521,7 +521,7 @@ describe("Library", () => {
     await openPage("library");
     fireEvent.click(screen.getByRole("button", { name: tileName("Fox", "Approved") }));
     const details = await screen.findByRole("region", { name: "Picture: Fox" });
-    await within(details).findByText("No activity, level or game art uses it.");
+    await within(details).findByText("No question, level or game art uses it.");
     fireEvent.click(within(details).getByRole("button", { name: "Delete picture" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Delete “Fox”?" })).getByRole("button", { name: "Delete picture" }));
     const done = await screen.findByText('"Fox" deleted.');

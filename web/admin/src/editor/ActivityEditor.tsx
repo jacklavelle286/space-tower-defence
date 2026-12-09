@@ -19,6 +19,9 @@ import { StepEditor } from "./StepEditor";
 import { TemplateView } from "./TemplateView";
 import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsaved";
 import { Loading } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
+import { toast } from "../ui/toast";
+import { WhyButton } from "../ui/WhyButton";
 
 /** YG1: every question band, labelled by its school year (5 Reception, 6 Year 1, ...). */
 const BAND_OPTIONS = LIMITS.ageBands.map((band) => ({ value: String(band), label: bandName(band) }));
@@ -119,7 +122,7 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
       setValidated(null); // a new revision clears both ticks (D §D8.4)
       setSolvedRevision(null);
       setTicks({});
-      setMessage({ text: `Saved as revision ${next.draft.draftRevision}.`, ok: true });
+      toast(`Saved as revision ${next.draft.draftRevision}.`);
     });
 
   const discard = () => {
@@ -141,7 +144,7 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
       });
       adopt(await api.getActivity(activityId), false);
       setTicks({});
-      setMessage({ text: `Published as v${result.displayNumber} (${result.versionId}).`, ok: true });
+      toast(`Published as v${result.displayNumber} (${result.versionId}).`);
     });
 
   const changeKind = (kind: StepKind) => set({ step: blankStep(kind) });
@@ -150,14 +153,20 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
   return (
     <PictureLibraryProvider api={api}>
     <div className="editor">
-      <h2>
-        {state.title || activityId} <small>{activityId}</small>
-      </h2>
-      <p className="muted">
-        Draft revision {revision} · {header.state.toLowerCase()}
-        {header.publishedVersion !== null && ` · published ${header.publishedVersion}`}
-        {locked && " · subject, topic, type and reward are locked after the first publish"}
-      </p>
+      <PageHeader
+        title={
+          <>
+            {state.title || activityId} <small>{activityId}</small>
+          </>
+        }
+        intro={
+          <p>
+            Draft revision {revision} · {header.state.toLowerCase()}
+            {header.publishedVersion !== null && ` · published ${header.publishedVersion}`}
+            {locked && " · subject, topic, type and reward are locked after the first publish"}
+          </p>
+        }
+      />
       {restored && (
         <p className="notice" role="status">
           Your unsaved changes from earlier are back.{" "}
@@ -168,10 +177,10 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
       )}
 
       <fieldset>
-        <legend>About this activity</legend>
+        <legend>About this question</legend>
         <div className="grid">
           <TextField path="title" label="Title (for the admin list)" value={state.title} maxLength={80} wide onChange={(title) => set({ title })} />
-          <TextField path="subject" label="Subject" value={subjectName(state.subject)} readOnly hint="Set by the activity ID and topic." onChange={() => undefined} />
+          <TextField path="subject" label="Subject" value={subjectName(state.subject)} readOnly hint="Set by the question ID and topic." onChange={() => undefined} />
           <TopicSelect state={state} locked={locked} onChange={(topicId) => set({ topicId })} />
           <SelectField
             path="rewardCategory"
@@ -246,9 +255,9 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
       </fieldset>
 
       <div className="actions">
-        <button type="button" className="primary" onClick={() => void save()} disabled={busy || (!dirty && legacy.length === 0)}>
+        <WhyButton type="button" className="primary" onClick={() => void save()} disabled={busy} why={!dirty && legacy.length === 0 ? "No changes to save." : null}>
           Save draft
-        </button>
+        </WhyButton>
         {dirty && <span className="muted"> Unsaved changes.</span>}
 
         {message !== null && (
@@ -272,10 +281,9 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
       <fieldset>
         <legend>Validate</legend>
         <span>
-          <button type="button" onClick={() => void validate()} disabled={busy || dirty}>
+          <WhyButton type="button" onClick={() => void validate()} disabled={busy} why={dirty ? "Save the draft first." : null}>
             Validate
-          </button>
-          {dirty && <span className="muted"> Save first.</span>}
+          </WhyButton>
           {validated !== null && validated.draftRevision === revision && (
             <span className={validated.valid ? "ok" : "error"}>
               {" "}
@@ -308,12 +316,11 @@ export function ActivityEditor({ api, activityId, play, onLoad }: Props) {
           Validated: {validated?.valid === true && validated.draftRevision === revision ? `yes, revision ${revision}` : "not yet"} · Preview solved:{" "}
           {solvedRevision === revision ? `yes, revision ${revision}` : "not yet"}
         </p>
-        <CheckAll items={PUBLISH_CHECKLIST} ticks={ticks} onChange={setTicks} label="I have checked this activity" />
+        <CheckAll items={PUBLISH_CHECKLIST} ticks={ticks} onChange={setTicks} label="I have checked this question" />
         <span>
-          <button type="button" className="primary" onClick={() => void publish()} disabled={busy || !gate.ok}>
+          <WhyButton type="button" className="primary" onClick={() => void publish()} disabled={busy} why={gate.ok ? null : gate.reason}>
             Publish
-          </button>
-          {!gate.ok && <span className="muted"> {gate.reason}</span>}
+          </WhyButton>
         </span>
       </fieldset>
 

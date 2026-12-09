@@ -2,7 +2,7 @@
 // Admin → Levels (Gate M, LD3): New level from a template, Upload level file, Delete with a confirm; LD18: Make it all
 // for me (the default "Start from"), with the challenge maker run in a fake worker that does the real work at once.
 import { makeChallenge, parseRuleset } from "@scd/game-core";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearFlash, peekFlash } from "../flash";
 import { FakeAdminApi } from "../testing/fakeApi";
@@ -11,6 +11,8 @@ import { currentRulesetRaw, levelFileDownload, mergedLevel, newLevel, resetLiveB
 import type { CurveWorker } from "./curves/measure";
 import type { ChallengeReply, ChallengeRequest, ChallengeWorker } from "./maker/challenges";
 import { LevelListPage, slugOf } from "./LevelListPage";
+import { renderWithToasts } from "../testing/toasts";
+import { currentToasts } from "../ui/toast";
 
 /** challenges.worker.ts, run in this thread. */
 function challengeWorker(): ChallengeWorker {
@@ -44,7 +46,7 @@ describe("LevelListPage (Maps, LD22)", () => {
 
   it("makes an editable copy of Moonbeam Colony: an ordinary map with its 50 waves, opened in the editor", async () => {
     const navigate = vi.fn();
-    render(<LevelListPage api={fake.api} navigate={navigate} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={navigate} />);
     await screen.findByText("No maps of your own yet.");
     fireEvent.click(screen.getByRole("button", { name: "Make an editable copy" }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("#levels/moonbeam-colony"));
@@ -56,14 +58,14 @@ describe("LevelListPage (Maps, LD22)", () => {
   });
 
   it("takes Moonbeam Colony off Home after a confirm, then no longer lists it; a map taken off Home can be put back (R71)", async () => {
-    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     await screen.findByText("No maps of your own yet.");
     const row = () => screen.getByText("Moonbeam Colony").closest("tr")!;
     expect(within(row()).queryByRole("button", { name: "Take off Home…" })).toBeNull(); // the only map on Home
     cleanup();
 
     fake.planets.set("ice-colony", { planetId: "ice-colony", name: "Ice colony", status: "RELEASED", order: 1, liveVersion: "ice-colony-a1" });
-    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     await waitFor(() => expect(within(row()).getByRole("button", { name: "Take off Home…" })).toBeTruthy());
     fireEvent.click(within(row()).getByRole("button", { name: "Take off Home…" }));
     const dialog = await screen.findByRole("dialog");
@@ -77,7 +79,7 @@ describe("LevelListPage (Maps, LD22)", () => {
 
   it("makes a map from a template: its own planet, with the Moon's 50 waves, then opens it", async () => {
     const navigate = vi.fn();
-    render(<LevelListPage api={fake.api} navigate={navigate} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={navigate} />);
     await screen.findByText("No maps of your own yet.");
     // The built-in map is listed first, read-only (owner 2026-12-06: it looked missing).
     const moonbeam = screen.getByText("Moonbeam Colony").closest("tr")!;
@@ -105,7 +107,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     const lava = fake.levels.get("lava");
     if (lava !== undefined) lava.versions = [{ campaignVersion: "luna-1-a1", draftRevision: 0, sourceVersion: "luna-1-c2", publishedAt: "2026-11-19T02:13:19Z", by: "op" }];
     await fake.api.createLevel(newLevel("frost", "Frost", "blank")); // on the Moon, a draft
-    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     const maps = await screen.findByRole("region", { name: "Maps" });
     const iceRow = (await within(maps).findByRole("link", { name: "Ice World" })).closest("tr") as HTMLElement;
     await within(iceRow).findByText("On Home");
@@ -116,7 +118,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Turn them into maps…" }));
     const dialog = screen.getByRole("dialog", { name: "Turn 2 older levels into maps?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Turn them into maps" }));
-    await waitFor(() => expect(peekFlash()).toMatch(/^2 older levels are maps now/u));
+    await waitFor(() => expect(currentToasts().map((t) => t.text).join(" ")).toMatch(/^2 older levels are maps now/u));
     expect(fake.levels.get("frost")?.planetId).toBe("frost"); // the draft moved
     expect(fake.levels.get("lava")?.planetId).toBe("luna-1"); // the published one stays for saved games...
     expect(fake.levels.get("lava-map")?.planetId).toBe("lava-map"); // ...and its copy is the map
@@ -129,7 +131,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     fake.planets.set("blob-rush", { planetId: "blob-rush", name: "Old", status: "DRAFT", artSet: "moon" });
     await fake.api.createLevel(newLevel("blob-rush", "Old", "blank"), "blob-rush");
     fake.planets.set("fire-pit", { planetId: "fire-pit", name: "Fire Pit", status: "RELEASED", artSet: "moon" });
-    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     await screen.findByRole("link", { name: "Old" });
     fireEvent.change(screen.getByLabelText(/Start from/), { target: { value: "blank" } });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Blob Rush" } });
@@ -141,7 +143,7 @@ describe("LevelListPage (Maps, LD22)", () => {
 
   it("makes a whole map with one button: map, its 50 waves and its challenges", { timeout: 60_000 }, async () => {
     const navigate = vi.fn();
-    render(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
     await screen.findByText("No maps of your own yet.");
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Fire Pit" } });
     expect(screen.queryByLabelText(/The 50 campaign waves/u)).toBeNull();
@@ -166,7 +168,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     fake.bosses.set("grumble", { ...fields, bossId: "grumble", wave: 30, onDefeatRelease: [], art: [[], []], status: "PUBLISHED" });
     const hills = fake.seedPicture("Red hills", "APPROVED", "UPLOAD", "background");
     const navigate = vi.fn();
-    render(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
     await screen.findByText("No maps of your own yet.");
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Boss Hill" } });
     fireEvent.click(screen.getByLabelText(/Tune the waves/u));
@@ -189,7 +191,7 @@ describe("LevelListPage (Maps, LD22)", () => {
     setLiveRuleset(live);
     fake.gameData.ruleset = live;
     const navigate = vi.fn();
-    render(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={navigate} maker={{ firstSeed: 4, workers: { challenge: challengeWorker } }} />);
     await screen.findByText("No maps of your own yet.");
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Fizz Hill" } });
     fireEvent.click(screen.getByLabelText(/Tune the waves/u));
@@ -210,7 +212,7 @@ describe("LevelListPage (Maps, LD22)", () => {
 
   it("Stop while tuning makes no map", async () => {
     const hold = (): CurveWorker => ({ onmessage: null, terminate: vi.fn(), postMessage: () => undefined });
-    render(<LevelListPage api={fake.api} navigate={vi.fn()} maker={{ firstSeed: 4, workers: { curve: hold, challenge: challengeWorker } }} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={vi.fn()} maker={{ firstSeed: 4, workers: { curve: hold, challenge: challengeWorker } }} />);
     await screen.findByText("No maps of your own yet.");
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Halted" } });
     fireEvent.click(screen.getByRole("button", { name: "Make the map" }));
@@ -222,7 +224,7 @@ describe("LevelListPage (Maps, LD22)", () => {
 
   it("uploads a level file as a map, and refuses one that is not", async () => {
     const navigate = vi.fn();
-    render(<LevelListPage api={fake.api} navigate={navigate} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={navigate} />);
     const input = await screen.findByLabelText(/Upload level file/);
     const good = levelFileDownload(newLevel("kept", "Kept", "u-bends"));
     fireEvent.change(input, { target: { files: [new File([good.text], good.name, { type: "application/json" })] } });
@@ -235,7 +237,7 @@ describe("LevelListPage (Maps, LD22)", () => {
   it("deletes a draft after the confirm", async () => {
     fake.planets.set("gone", { planetId: "gone", name: "Gone", status: "DRAFT", artSet: "moon" });
     await fake.api.createLevel(newLevel("gone", "Gone", "blank"), "gone");
-    render(<LevelListPage api={fake.api} navigate={vi.fn()} />);
+    renderWithToasts(<LevelListPage api={fake.api} navigate={vi.fn()} />);
     await screen.findByRole("link", { name: "Gone" });
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = screen.getByRole("dialog", { name: "Delete gone?" });

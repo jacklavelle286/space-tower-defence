@@ -16,6 +16,7 @@ import { pictureError } from "./messages";
 import { base64ToBlob, browserTools, previewSize, type ImageTools } from "./normalise";
 import { TextFreeTick } from "./TextFreeTick";
 import { Spinner } from "@scd/shared/spinner";
+import { WhyButton } from "../ui/WhyButton";
 
 type Props = {
   readonly api: AdminApi;
@@ -94,7 +95,7 @@ export function PictureLibrary({ api, pictures, onChanged, tools = browserTools 
       </div>
       <p className="muted">
         {shown.length} of {pictures.length} picture{pictures.length === 1 ? "" : "s"}. Only approved pictures of the
-        activity kinds can go in activities.
+        question kinds can go in questions.
       </p>
       <ul className="library-grid">
         {shown.map((p) => (
@@ -241,7 +242,7 @@ function PictureDetails({
           {detail !== null && (
             <p>
               {usedBy.length === 0 ? (
-                "No activity, level or game art uses it."
+                "No question, level or game art uses it."
               ) : (
                 <>
                   Used by:{" "}
@@ -270,9 +271,9 @@ function PictureDetails({
             <>
               <TextFreeTick checked={textFree} onChange={setTextFree} />
               <p className="actions">
-                <button type="button" className="primary" disabled={busy || !textFree} onClick={() => void approve()}>
+                <WhyButton type="button" className="primary" disabled={busy} why={textFree ? null : "Tick that it has no text in it first."} onClick={() => void approve()}>
                   Approve
-                </button>
+                </WhyButton>
               </p>
             </>
           )}
@@ -313,9 +314,9 @@ function RenamePicture({ api, picture, onRenamed }: { readonly api: AdminApi; re
         Name{" "}
         <input type="text" value={name} maxLength={LIMITS.picture.nameMaxLength} onChange={(e) => setName(e.target.value)} />
       </label>{" "}
-      <button type="button" disabled={busy || !changed} onClick={() => void save()}>
+      <WhyButton type="button" disabled={busy} why={changed ? null : "Change the name first."} onClick={() => void save()}>
         Rename
-      </button>
+      </WhyButton>
       {error !== null && <span className="error"> {error}</span>}
     </p>
   );
@@ -360,8 +361,8 @@ function DeletePicture({ api, picture, onDeleted }: { readonly api: AdminApi; re
         {users.length > 0 && (
           <div className="error">
             <p>
-              “{picture.name}” can't be deleted: {users.length === 1 ? "this activity uses it" : `these ${users.length} activities use it`}. Change or
-              delete {users.length === 1 ? "it" : "them"} first. A published activity keeps its pictures in every version until the activity itself
+              “{picture.name}” can't be deleted: {users.length === 1 ? "this question uses it" : `these ${users.length} questions use it`}. Change or
+              delete {users.length === 1 ? "it" : "them"} first. A published question keeps its pictures in every version until the question itself
               is deleted.
             </p>
             <ul>
@@ -384,7 +385,7 @@ function DeletePicture({ api, picture, onDeleted }: { readonly api: AdminApi; re
               <p>
                 <strong>This cannot be undone.</strong>
               </p>
-              {approved && <p className="muted">If any activity uses this picture, in its draft or in any published version, nothing is deleted and you get the list of those activities.</p>}
+              {approved && <p className="muted">If any question uses this picture, in its draft or in any published version, nothing is deleted and you get the list of those questions.</p>}
               <p className="dialog-actions">
                 <button type="button" ref={cancelRef} onClick={() => setOpen(false)} disabled={busy}>
                   Cancel

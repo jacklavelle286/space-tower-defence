@@ -25,6 +25,10 @@ import { B, BOSS_ID, bossProblems, cleanFields, describePhase, marginWords, newB
 import { browserTrialWorker, type TrialReply, type TrialWorker } from "./trialRun";
 import "../levels.css";
 import { Loading, Spinner } from "@scd/shared/spinner";
+import { PageHeader } from "../../ui/PageHeader";
+import { toast } from "../../ui/toast";
+import { useUnsavedGuard } from "../../ui/unsaved";
+import { WhyButton } from "../../ui/WhyButton";
 
 const PUBLISH_POLL_MS = 4000;
 const NO_TICKS: BossTicks = { friendly: false, phasesLookRight: false, statsFitTheName: false };
@@ -154,7 +158,7 @@ export function BossesPage({ api, walkTools = browserWalkTools, delay = pollDela
     setMessage(null);
     try {
       const { boss } = await api.createBoss({ ...newBossFields(name.trim()), wave, bossId });
-      setMessage(`${boss.name} made. Shape its phases, then draw it.`);
+      toast(`${boss.name} made. Shape its phases, then draw it.`);
       setEditing(boss.bossId);
       setName("");
       setIdTyped(null);
@@ -168,11 +172,16 @@ export function BossesPage({ api, walkTools = browserWalkTools, delay = pollDela
 
   return (
     <section className="aliens-page" aria-labelledby="bosses-heading">
-      <h2 id="bosses-heading">Bosses</h2>
-      <p className="muted">
-        A boss is a big alien that changes as it gets hurt: each phase can make it faster or armoured, give it bubbles, bubble its friends or let more aliens
-        out. It never hurts the astronauts. Before it is published the test player must beat it in its boss wave, with any one astronaut missing too.
-      </p>
+      <PageHeader
+        headingId="bosses-heading"
+        title="Bosses"
+        intro={
+          <p>
+            A boss is a big alien that changes as it gets hurt: each phase can make it faster or armoured, give it bubbles, bubble its friends or let more aliens
+            out. It never hurts the astronauts. Before it is published the test player must beat it in its boss wave, with any one astronaut missing too.
+          </p>
+        }
+      />
       {message !== null && (
         <p role="status" className="notice">
           {message}
@@ -241,12 +250,12 @@ export function BossesPage({ api, walkTools = browserWalkTools, delay = pollDela
               preview={preview}
               trialWorker={trialWorker}
               onChanged={(text) => {
-                if (text !== null) setMessage(text);
+                if (text !== null) toast(text);
                 load();
               }}
               onDeleted={() => {
                 setEditing(null);
-                setMessage("Draft deleted.");
+                toast("Draft deleted.");
                 load();
               }}
               onClose={() => setEditing(null)}
@@ -275,9 +284,9 @@ export function BossesPage({ api, walkTools = browserWalkTools, delay = pollDela
           <WavePick value={wave} onChange={setWave} />
         </p>
         {taken && <p className="error">The game already has an alien or boss with this ID.</p>}
-        <button type="submit" disabled={!ok || busy}>
+        <WhyButton type="submit" disabled={busy} why={ok ? null : taken ? "Choose a free ID first." : "Give the boss a name and an ID first."}>
           Make boss
-        </button>
+        </WhyButton>
       </form>
     </section>
   );
@@ -462,6 +471,7 @@ function BossEditor({
   const nameOf = (id: string) => aliens.find((a) => a.alienId === id)?.name ?? id;
   const problems = bossProblems(fields, aliensIds);
   const changed = JSON.stringify(cleanFields(fields)) !== JSON.stringify(cleanFields(saved));
+  useUnsavedGuard(changed);
   const artFor = (phases: number): string[][] => Array.from({ length: phases }, (_, i) => boss.art[i] ?? []);
 
   async function run(action: () => Promise<string | null>) {
@@ -661,16 +671,16 @@ function BossEditor({
         ))}
         {!fixed && (
           <p className="row">
-            <button
+            <WhyButton
               type="button"
-              disabled={!changed || problems.length > 0}
+              why={!changed ? "No changes to save." : problems.length > 0 ? "Fix the problems above first." : null}
               onClick={() => void run(async () => (await api.updateBoss(boss.bossId, { ...cleanFields(fields), art: artFor(fields.phases.length) }), "Saved."))}
             >
               Save
-            </button>
-            <button type="button" disabled={problems.length > 0 || (trial !== null && !trial.done)} onClick={() => void check()}>
+            </WhyButton>
+            <WhyButton type="button" disabled={trial !== null && !trial.done} why={problems.length > 0 ? "Fix the problems above first." : null} onClick={() => void check()}>
               Check it is fair
-            </button>
+            </WhyButton>
           </p>
         )}
       </fieldset>
@@ -697,14 +707,13 @@ function BossEditor({
                     placeholder={i === 0 ? "a huge round purple alien with a crown and tiny feet" : "its crown falls off and it turns red and steams"}
                   />
                 </label>
-                <button
+                <WhyButton
                   type="button"
-                  disabled={jobId !== null || busy || changed || tidyText(words[i] ?? "").length < (i === 0 ? LIMITS.picture.descriptionMinLength : 1)}
+                  disabled={jobId !== null || busy} why={changed ? "Save first." : tidyText(words[i] ?? "").length < (i === 0 ? LIMITS.picture.descriptionMinLength : 1) ? (i === 0 ? `Describe it in at least ${LIMITS.picture.descriptionMinLength} characters.` : "Say what changes in this phase.") : null}
                   onClick={() => void draw(i)}
                 >
                   {urls.length > 0 ? "Draw it again" : i === 0 ? "Draw it" : `Redraw from phase ${i}`}
-                </button>
-                {changed && <span className="muted"> Save first.</span>}
+                </WhyButton>
                 {jobId !== null && drawing === i && (
                   <p role="status">
                     <Spinner gap />
@@ -721,9 +730,9 @@ function BossEditor({
                     <TextFreeTick checked={checks.textFree} onChange={(v) => setChecks({ ...checks, textFree: v })} />
                     <Tick checked={checks.friendly} onChange={(v) => setChecks({ ...checks, friendly: v })} label="Big and silly, never scary: no teeth, claws, horns or angry eyebrows" />
                     <Tick checked={checks.edges} onChange={(v) => setChecks({ ...checks, edges: v })} label="Nothing is cut off at the edges in any frame" />
-                    <button type="button" className="primary" disabled={!allChecks || busy} onClick={() => void run(() => useWalk(made))}>
+                    <WhyButton type="button" className="primary" disabled={busy} why={allChecks ? null : "Tick the three checks first."} onClick={() => void run(() => useWalk(made))}>
                       Use this walk for phase {i + 1}
-                    </button>
+                    </WhyButton>
                   </div>
                 )}
               </div>
@@ -739,15 +748,14 @@ function BossEditor({
           {(Object.keys(TICK_LABEL) as (keyof BossTicks)[]).map((k) => (
             <Tick key={k} checked={ticks[k]} onChange={(v) => setTicks({ ...ticks, [k]: v })} label={TICK_LABEL[k]} />
           ))}
-          <button
+          <WhyButton
             type="button"
             className="primary"
-            disabled={!allTicks || changed}
+            why={changed ? "Save first." : !allTicks ? "Tick every box above first." : null}
             onClick={() => void run(async () => (await api.publishBoss(boss.bossId, ticks), "Publishing. The test player tries it first; this takes a minute or two."))}
           >
             Publish
-          </button>
-          {changed && <span className="muted"> Save first.</span>}
+          </WhyButton>
         </fieldset>
       )}
 

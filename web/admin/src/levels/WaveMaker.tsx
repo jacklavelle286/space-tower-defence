@@ -13,6 +13,7 @@ import { campaignCard, currentRuleset, routeTiles } from "./levelFile";
 import { BUILT_IN_CHOICE, bossesFor, NO_CAST, type Cast, type CastChoice } from "./maker/cast";
 import { CastPicker } from "./maker/LevelMaker";
 import { Loading } from "@scd/shared/spinner";
+import { WhyButton } from "../ui/WhyButton";
 
 type Props = {
   readonly level: LevelFile;
@@ -128,9 +129,9 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker, cast = NO_CAST
       <label htmlFor={`${id}-seed`}>Waves number</label>
       <input id={`${id}-seed`} type="number" min={1} max={SEED_MAX} value={seed} disabled={busy} onChange={(e) => setSeed(Math.max(1, Math.min(SEED_MAX, Math.round(Number(e.target.value)) || 1)))} />
       <p className="row">
-        <button type="button" disabled={busy || !hasRoute} onClick={() => void make(seed)}>
+        <WhyButton type="button" disabled={busy} why={hasRoute ? null : "Draw a route on the map first."} onClick={() => void make(seed)}>
           Make the waves
-        </button>
+        </WhyButton>
         <button type="button" disabled={busy || !hasRoute} onClick={() => void make(seed >= SEED_MAX ? 1 : seed + 1)}>
           Another set
         </button>

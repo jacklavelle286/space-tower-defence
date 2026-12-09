@@ -5,6 +5,9 @@ import { canApprove, LISTENING_CHECKLIST, nextTake, previewBody } from "../revie
 import { KIND_INFO } from "./ids";
 import { speechError } from "./messages";
 import { Loading, Spinner } from "@scd/shared/spinner";
+import { toast } from "../ui/toast";
+import { useUnsavedGuard } from "../ui/unsaved";
+import { WhyButton } from "../ui/WhyButton";
 
 // A9 (D §D9.3): edit the draft, Preview (the only Polly path), play it to the end, tick the listening checks, Approve.
 // Voice, engine and provider are shown, never chosen: the server picks them for the kind (E §E.4.1a). Approve is
@@ -38,7 +41,6 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
   const [busy, setBusy] = useState(false);
   const [doing, setDoing] = useState<"preview" | "take" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
 
   const adopt = useCallback((next: SpeechView) => {
@@ -51,6 +53,14 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
   useEffect(() => {
     api.getSpeech(speechId).then(adopt, (error: unknown) => setMessage(speechError(error)));
   }, [api, speechId, adopt]);
+
+  // Leaving with words not saved asks first; the starter body a new clip opens with is not a change.
+  const savedBody = view === null ? "" : (view.draft.ssml ?? view.draft.text ?? "");
+  useUnsavedGuard(
+    view !== null &&
+      (value !== savedBody || (savedBody !== "" && field !== (view.draft.ssml !== undefined ? "ssml" : "text"))) &&
+      !(savedBody === "" && value === blankBody(view)),
+  );
 
   if (view === null) return <p>{message ?? <Loading>Loading…</Loading>}</p>;
   const { header, draft } = view;
@@ -71,7 +81,6 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
     setBusy(true);
     setDoing(name);
     setMessage(null);
-    setDone(null);
     try {
       await action();
     } catch (error) {
@@ -125,7 +134,7 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
       forget();
       setNote("");
       onChange();
-      setDone(`Approved as version ${result.versionId}${result.renderedAt === null ? "" : ` (rendered ${result.renderedAt})`}.`);
+      toast(`Approved as version ${result.versionId}${result.renderedAt === null ? "" : ` (rendered ${result.renderedAt})`}.`);
     });
 
   const playTwice = () => {
@@ -165,18 +174,18 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
           <p className="muted">A sound in plain text is usually read as letter names: use SSML with a phoneme tag.</p>
         )}
         <textarea aria-label="Draft" value={value} onChange={(e) => setValue(e.target.value)} rows={3} maxLength={300} spellCheck={false} />
-        <button type="button" onClick={() => void save()} disabled={busy || !dirty || value.trim() === ""}>
+        <WhyButton type="button" onClick={() => void save()} disabled={busy} why={!dirty ? "No changes to save." : value.trim() === "" ? "Write what is said first." : null}>
           Save draft
-        </button>
+        </WhyButton>
         {dirty && <span className="muted"> Unsaved changes.</span>}
       </fieldset>
 
       <fieldset>
         <legend>Preview and listen</legend>
-        <button type="button" onClick={() => void makePreview()} disabled={busy || dirty || draft.clipKey === null}>
+        <WhyButton type="button" onClick={() => void makePreview()} disabled={busy} why={dirty ? "Save the draft first." : draft.clipKey === null ? "Save some words to hear first." : null}>
           {doing === "preview" && <Spinner gap />}
           Preview
-        </button>{" "}
+        </WhyButton>{" "}
         <button
           type="button"
           onClick={() => void anotherTake()}
@@ -214,22 +223,16 @@ export function SpeechEditor({ api, speechId, onChange }: Props) {
       </fieldset>
 
       <fieldset disabled={preview === null || !preview.played}>
-        <legend>Listening checks (D9.4)</legend>
+        <legend>Listening checks</legend>
         <CheckAll items={LISTENING_CHECKLIST} ticks={ticks} onChange={setTicks} label="I have listened and the clip passes every check above" />
         <label>
           Review note (optional) <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         </label>
-        <button type="button" className="primary" onClick={() => void approve()} disabled={busy || !gate.ok}>
+        <WhyButton type="button" className="primary" onClick={() => void approve()} disabled={busy} why={gate.ok ? null : gate.reason}>
           Approve
-        </button>
-        {!gate.ok && <span className="muted"> {gate.reason}</span>}
+        </WhyButton>
       </fieldset>
 
-      {done !== null && (
-        <p className="ok" role="status">
-          {done}
-        </p>
-      )}
       {message !== null && (
         <p className="error" role="alert">
           {message}

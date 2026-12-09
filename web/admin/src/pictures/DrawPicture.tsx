@@ -26,6 +26,7 @@ import { KindSelect } from "./KindSelect";
 import { blobToBase64, browserTools, nameFromDescription, nameOk, NAME_MAX, PictureError, pictureProblemMessage, previewSize, renderSvg, type ImageTools } from "./normalise";
 import { TextFreeTick } from "./TextFreeTick";
 import { Spinner } from "@scd/shared/spinner";
+import { WhyButton } from "../ui/WhyButton";
 
 export const DESCRIPTION_MIN = LIMITS.picture.descriptionMinLength;
 export const DESCRIPTION_MAX = LIMITS.picture.descriptionMaxLength;
@@ -153,7 +154,7 @@ export function DrawPicture({ api, usage, openJobs, onUsage, onChanged, tools = 
         <label htmlFor={`${descriptionId}-kind`}>What kind of picture?</label>
         <KindSelect id={`${descriptionId}-kind`} value={kind} onChange={setKind} first="Choose a kind of picture…" describedBy={`${descriptionId}-kind-hint`} />
         <small id={`${descriptionId}-kind-hint`} className="muted">
-          Each kind is drawn differently. Only the kinds under “Use in activities” can go in an activity.
+          Each kind is drawn differently. Only the kinds under “Use in questions” can go in a question.
           {weight > 1 && ` This kind counts as ${weight} drawings in the daily and monthly limits.`}
         </small>
       </p>
@@ -190,9 +191,9 @@ export function DrawPicture({ api, usage, openJobs, onUsage, onChanged, tools = 
         </small>
       </p>
       <p className="actions">
-        <button type="button" className="primary" disabled={!good || off || reached !== null || noRoom !== null} onClick={draw}>
+        <WhyButton type="button" className="primary" disabled={off || reached !== null || noRoom !== null} why={good ? null : kind === "" ? "Choose what the picture is for first." : `Describe it in ${DESCRIPTION_MIN} to ${DESCRIPTION_MAX} characters first.`} onClick={draw}>
           Draw it
-        </button>
+        </WhyButton>
       </p>
       <div className="job-cards">
         {cards.map((spec) => (
@@ -466,9 +467,9 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
             </p>
             <TextFreeTick checked={textFree} onChange={setTextFree} />
             <p className="actions">
-              <button type="button" className="primary" disabled={busy || !textFree || !nameGood} onClick={() => void save(true)}>
+              <WhyButton type="button" className="primary" disabled={busy} why={!nameGood ? "Give the picture a name first." : !textFree ? "Tick that it has no text in it first." : null} onClick={() => void save(true)}>
                 Approve
-              </button>
+              </WhyButton>
               <button type="button" disabled={busy} onClick={() => onRetry()}>
                 Try again
               </button>
@@ -478,9 +479,9 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
               <button type="button" disabled={busy} onClick={onDiscard}>
                 Discard
               </button>
-              <button type="button" disabled={busy || !nameGood} onClick={() => void save(false)}>
+              <WhyButton type="button" disabled={busy} why={nameGood ? null : "Give the picture a name first."} onClick={() => void save(false)}>
                 Save as draft
-              </button>
+              </WhyButton>
             </p>
             {changing && (
               <p className="field">
@@ -496,9 +497,9 @@ function JobCard({ api, spec, tools, delay, onUsage, onChanged, onDiscard, onRet
                 <small id={`${ids}-change-hint`} className="muted">
                   1 to {CHANGE_MAX} characters, no &lt; or &gt;. Extra spaces and new lines are tidied away.
                 </small>
-                <button type="button" className="primary" disabled={busy || !changeGood} onClick={() => onRetry(tidyChange)}>
+                <WhyButton type="button" className="primary" disabled={busy} why={changeGood ? null : `Say what to change, in 1 to ${CHANGE_MAX} characters.`} onClick={() => onRetry(tidyChange)}>
                   Draw it again with this change
-                </button>
+                </WhyButton>
               </p>
             )}
           </div>

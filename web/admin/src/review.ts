@@ -92,6 +92,6 @@ export function canPublish(state: PublishState): Gate {
     return { ok: false, reason: "Validate this revision without problems first." };
   }
   if (state.solvedRevision !== state.draftRevision) return { ok: false, reason: "Solve the preview of this revision first." };
-  if (!allTicked(PUBLISH_CHECKLIST, state.ticks)) return { ok: false, reason: "Tick “I have checked this activity”." };
+  if (!allTicked(PUBLISH_CHECKLIST, state.ticks)) return { ok: false, reason: "Tick “I have checked this question”." };
   return { ok: true };
 }

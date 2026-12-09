@@ -6,7 +6,7 @@
 // Upload and the library filter pass a first option of their own.
 import { ACTIVITY_PICTURE_KINDS, GAME_PICTURE_KINDS, isPictureKind, LATER_PICTURE_KINDS, type PictureKindId } from "@scd/shared";
 
-export const ACTIVITY_GROUP_LABEL = "Use in activities";
+export const ACTIVITY_GROUP_LABEL = "Use in questions";
 export const GAME_GROUP_LABEL = "Use in the game";
 export const LATER_GROUP_LABEL = "For later (not used in the game yet)";
 

@@ -25,6 +25,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { LevelFile, LevelWave } from "../../api";
 import { currentRuleset, mergedLevel } from "../levelFile";
 import { measureCurve, type CurveRun, type CurveWorker } from "./measure";
+import { WhyButton } from "../../ui/WhyButton";
 
 type Props = {
   readonly level: LevelFile;
@@ -175,9 +176,9 @@ export function CurvePanel({ level, onSetWaves, makeWorker }: Props) {
         <button type="button" onClick={setFromToughness}>
           Set health from the toughness curve
         </button>
-        <button type="button" disabled={missing.length > 0 || running !== null} onClick={setFromMargin} title={missing.length > 0 ? "Measure these waves first" : undefined}>
+        <WhyButton type="button" disabled={running !== null} why={missing.length > 0 ? "Measure these waves first." : null} onClick={setFromMargin}>
           Set health to meet the margin target
-        </button>
+        </WhyButton>
       </p>
       {message !== null && <p role="status">{message}</p>}
       <table className="versions-table curve-table">

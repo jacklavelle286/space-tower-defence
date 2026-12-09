@@ -73,6 +73,9 @@ import { TestTab } from "./TestTab";
 import { WaveSetsTab } from "./WaveSetsTab";
 import { WavesTab } from "./WavesTab";
 import { Loading, Spinner } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
+import { toast } from "../ui/toast";
+import { WhyButton } from "../ui/WhyButton";
 
 // The map editor (Gate M, LD3; scope-level-designer.md §3.1 steps 3-7). The canvas is the 20 x 11 battlefield drawn
 // with the game's own tiles (@scd/shared/map); every edit goes through editorReducer (editorModel.ts), so mouse and
@@ -337,7 +340,8 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
         forgetUnsaved(levelId);
         setLoaded(fromView(view));
         setConflict(false);
-        setMessage("Saved.");
+        setMessage(null);
+        toast("Saved.");
       } catch (error) {
         if (error instanceof ApiError && error.code === "DRAFT_CONFLICT")
           setConflict(true);
@@ -503,22 +507,30 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
 
   return (
     <section className="level-editor">
-      <p>
-        <a href={hrefOf({ page: "levels" })}>Maps</a> / {level.name}
-        <span className="muted">
-          {" "}
-          · checked against {baseVersion ?? liveBase().version}
-          {baseVersion === null && baseError === null ? (
-            <>
-              {" "}
-              <Spinner gap />
-              (loading the live version…)
-            </>
-          ) : (
-            ""
-          )}
-        </span>
-      </p>
+      <PageHeader
+        back={{ href: hrefOf({ page: "levels" }), label: "Maps" }}
+        title={
+          <>
+            {level.name} <small>{level.levelId}</small>
+          </>
+        }
+        intro={
+          <p>
+            Draw the map, make its waves and wave sets, test it, then publish it. The rules are checked against the game data{" "}
+            {baseVersion ?? liveBase().version}
+            {baseVersion === null && baseError === null ? (
+              <>
+                {" "}
+                <Spinner gap />
+                (loading the live version…)
+              </>
+            ) : (
+              ""
+            )}
+            .
+          </p>
+        }
+      />
       {baseError !== null && (
         <p className="warning" role="alert">
           The live game data could not be loaded ({baseError}), so the rules use this build's copy (
@@ -543,14 +555,14 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
             onChange={(e) => dispatch({ type: "rename", name: e.target.value })}
           />
         </label>
-        <button
+        <WhyButton
           type="button"
           onClick={() => void save()}
-          disabled={!dirty || busy}
+          disabled={busy} why={dirty ? null : "No changes to save."}
           aria-keyshortcuts="Control+S"
         >
           Save
-        </button>
+        </WhyButton>
         <button
           type="button"
           onClick={() => dispatch({ type: "undo" })}

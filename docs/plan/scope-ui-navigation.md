@@ -1,8 +1,9 @@
 # Scope: an intuitive admin and player UI (UX stage)
 
-Status: **[PROPOSAL]**, written 2026-12-09 at the owner's ask: "can we improve the ui and navigabilty for the admin
-portal then the players portal? i want it to be very intuitive please scope it out". Nothing here is built. The
-decisions in §6 wait for the owner; ADR-0063 records them at UX0's gate. Admin first, then player, as asked.
+Status: decisions UD1–UD11 **[CONFIRMED by owner, 2026-12-09]** ("all as recommended, start UX1"); the design details
+stay **[PROPOSAL]** until each phase's gate. Written 2026-12-09 at the owner's ask: "can we improve the ui and
+navigabilty for the admin portal then the players portal? i want it to be very intuitive please scope it out".
+ADR-0063 records the decisions. Admin first, then player, as asked.
 
 ## 1. Goal and what "intuitive" means here
 
@@ -37,7 +38,7 @@ unsaved-changes keeper (`editor/unsaved.ts`) and the player's art (`web/player/p
 |---|---|---|
 | A1 | **No home.** The admin opens on the Activities list. Nothing says what is waiting (drafts to review, pictures to approve, a publish that failed, a map with problems) | `routes.ts` default route |
 | A2 | **13 links in three groups**, some splitting one job across pages: New activity and Draft with AI both add questions; Aliens, Bosses and Astronauts are all characters; Games (four mini games) sits under "The game" beside the tower-defence pages | `routes.ts` NAV |
-| A3 | **The sidebar's dark background stops at the screen's height** on a long page, and the sidebar scrolls away with the page | `global.css` `.top` |
+| A3 | ~~The sidebar's dark background stops at the screen's height on a long page~~ **Wrong** (found in UX1): the sidebar is already sticky and full height; the gap was in the full-page screenshot only, which stretches the page but not the sidebar. Scrolled in a real window it stays put [VERIFIED 2026-12-09, Chrome at 1440×900] | `global.css` `.top` |
 | A4 | **Plan references in the text**: "Listening checks (D9.4)" and others; terms such as slot, meteor slot, threshold, wave set, Retire, Mark invalid | `SpeechEditor.tsx`, `BankStatus.tsx`, Versions |
 | A5 | **Disabled buttons look focused** (a dashed border) and do not say why they are disabled | `global.css`, every page |
 | A6 | **Review and publish** labels every answer "Answer (a number)", also for words and for canonical strings such as `z1=3;z2=3`; shows picture options as empty bullets; one long unfiltered list; the Publish button is at the bottom | `pages/DraftPage.tsx` `DraftView` (line 283: anything not a word is "a number"), used by `PublishDrafts.tsx` |
@@ -72,7 +73,7 @@ unsaved-changes keeper (`editor/unsaved.ts`) and the player's art (`web/player/p
 Only counts the admin API already returns are used [UNVERIFIED which counts need a new read; checked in UX2; if one
 needs a new route, it is listed at UX2's gate rather than built silently].
 
-**A regrouped sidebar (A2, A3).** Sticky, full height, with a Home link on top:
+**A regrouped sidebar (A2).** With a Home link on top:
 
 | Group | Links |
 |---|---|

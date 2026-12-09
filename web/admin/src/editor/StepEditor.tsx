@@ -90,7 +90,7 @@ function CueEditor({ value, onChange, path, prefix }: { value: Cue | null; onCha
         <input type="checkbox" checked={value !== null} onChange={(e) => onChange(e.target.checked ? { assetId: "", alt: "", text: "" } : null)} />{" "}
         {prefix}Show a cue (a picture and/or rule text such as "hop + ing")
       </label>
-      {value === null && <small className="muted">Without a cue, the activity needs a prompt clip that says the word.</small>}
+      {value === null && <small className="muted">Without a cue, the question needs a prompt clip that says the word.</small>}
       {value !== null && (
         <Row label={`${prefix}Cue`}>
           <PicturePicker path={`${path}.cue.assetId`} label={`${prefix}Cue picture`} value={value.assetId} optional onChange={(assetId) => onChange({ ...value, assetId })} />

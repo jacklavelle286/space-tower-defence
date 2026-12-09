@@ -4,7 +4,7 @@
 // the shared draft for that kind (contracts/fixtures/activities/editor-drafts.json), which admin-api's own validation
 // accepts (api/tests/unit/test_activity_fixtures.py): so what this editor writes is what the server checks.
 import { PANEL_COPY } from "@scd/shared/learning";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminApi, Definition } from "../api";
 import { PUBLISH_CHECKLIST } from "../review";
@@ -14,6 +14,7 @@ import { FakeAdminApi } from "../testing/fakeApi";
 import { ActivityEditor } from "./ActivityEditor";
 import { NewActivityPage } from "./NewActivity";
 import { kindOf } from "./model";
+import { renderWithToasts } from "../testing/toasts";
 
 let fake: FakeAdminApi;
 const played: string[] = [];
@@ -65,12 +66,12 @@ async function createFor(definition: Definition) {
   // An earlier activity in the subject, so the next free ID is the shared draft's own.
   fake.seed({ ...definition, activityId: previous(definition.activityId), title: "An earlier activity" }, 1);
   const navigate = vi.fn();
-  render(<NewActivityPage api={fake.api} navigate={navigate} />);
+  renderWithToasts(<NewActivityPage api={fake.api} navigate={navigate} />);
   await settle();
   const kind = kindOf(definition.interactionType, definition.activityPayload) ?? "MULTIPLE_CHOICE";
   type("Interaction type", kind);
   type("Topic", definition.topicId);
-  expect(field("Activity ID").value).toBe(definition.activityId); // the next free number, not typed
+  expect(field("Question ID").value).toBe(definition.activityId); // the next free number, not typed
   type("Title (for the admin list)", definition.title);
   type("Reward", definition.rewardCategory);
   type("Lowest school year", String(definition.minAge));
@@ -81,7 +82,7 @@ async function createFor(definition: Definition) {
 }
 
 async function openEditor(activityId: string) {
-  render(<ActivityEditor api={fake.api} activityId={activityId} play={play} />);
+  renderWithToasts(<ActivityEditor api={fake.api} activityId={activityId} play={play} />);
   await screen.findByRole("button", { name: "Save draft" });
   await settle();
 }
@@ -251,9 +252,9 @@ describe("create -> validate -> preview-solve -> publish, for each type", () => 
       SOLVE[draft.kind]?.();
       await checkInPanel();
       expect(stage().getByText(PANEL_COPY.correct)).toBeTruthy();
-      expect(screen.getByText("Tick “I have checked this activity”.")).toBeTruthy();
+      expect(screen.getByText("Tick “I have checked this question”.")).toBeTruthy();
       for (const item of PUBLISH_CHECKLIST) expect(screen.getByText(item.label)).toBeTruthy(); // listed as text
-      tick("I have checked this activity"); // one tick, not seven
+      tick("I have checked this question"); // one tick, not seven
       expect(publish.disabled).toBe(false);
       await act(async () => click("Publish"));
       await screen.findByText(/^Published as v1/u);
@@ -281,7 +282,7 @@ describe("the editor", () => {
     expect(screen.getByText("Solve the preview of this revision first.")).toBeTruthy();
     fireEvent.change(stage().getByRole("textbox"), { target: { value: "7" } });
     await checkInPanel();
-    expect(screen.getByText("Tick “I have checked this activity”.")).toBeTruthy();
+    expect(screen.getByText("Tick “I have checked this question”.")).toBeTruthy();
 
     type("Question", "What is one more than 5?");
     type("Right number", "6");
@@ -496,7 +497,7 @@ describe("New activity", () => {
     fake.seed({ ...draftOf("NUMERIC").definition, activityId: "ma-0041" }, 1);
     fake.seed({ ...draftOf("WORD").definition, activityId: "sp-0003" }, 1);
     const navigate = vi.fn();
-    render(<NewActivityPage api={fake.api} navigate={navigate} />);
+    renderWithToasts(<NewActivityPage api={fake.api} navigate={navigate} />);
     await settle();
     expect((screen.getByRole("button", { name: "Create draft" }) as HTMLButtonElement).disabled).toBe(true);
     type("Interaction type", "SORT");
@@ -504,8 +505,8 @@ describe("New activity", () => {
     expect(within(field("Topic")).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "phonics-alt-pronunciation"]);
     type("Topic", "phonics-alt-pronunciation");
     expect(field("Subject").value).toBe("Phonics");
-    expect(field("Activity ID").value).toBe("ph-0001");
-    expect((field("Activity ID") as HTMLInputElement).readOnly).toBe(true);
+    expect(field("Question ID").value).toBe("ph-0001");
+    expect((field("Question ID") as HTMLInputElement).readOnly).toBe(true);
     expect(field("Title (for the admin list)").value).toBe("Alt pronunciation");
     expect([field("Lowest school year").value, field("Highest school year").value]).toEqual(["6", "7"]);
     expect(within(field("Lowest school year")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Year 1", "Year 2"]);
@@ -535,10 +536,10 @@ describe("New activity", () => {
     fake.seed({ ...draftOf("NUMERIC").definition, activityId: "ma-0002" }, 1);
     const stale: AdminApi = { ...fake.api, listActivities: async () => ({ items: [] }) }; // read before those two were made
     const navigate = vi.fn();
-    render(<NewActivityPage api={stale} navigate={navigate} />);
+    renderWithToasts(<NewActivityPage api={stale} navigate={navigate} />);
     await settle();
     type("Topic", "maths-count-objects-to10");
-    expect(field("Activity ID").value).toBe("ma-0001");
+    expect(field("Question ID").value).toBe("ma-0001");
     await act(async () => click("Create draft"));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("#activities/ma-0003"));
     expect(fake.callsNamed("createActivity").map((c) => (c.args[0] as { activityId: string }).activityId)).toEqual(["ma-0001", "ma-0002", "ma-0003"]);
@@ -549,7 +550,7 @@ describe("New activity", () => {
     for (let n = 1; n <= 5; n += 1) fake.seed({ ...draftOf("NUMERIC").definition, activityId: `ma-000${n}` }, 1);
     const stale: AdminApi = { ...fake.api, listActivities: async () => ({ items: [] }) };
     const navigate = vi.fn();
-    render(<NewActivityPage api={stale} navigate={navigate} />);
+    renderWithToasts(<NewActivityPage api={stale} navigate={navigate} />);
     await settle();
     type("Topic", "maths-count-objects-to10");
     await act(async () => click("Create draft"));
@@ -567,9 +568,9 @@ describe("a template activity", () => {
     fake.seed({ activityId: "ma-0301", title: "Bonds to 20", subject: "maths", topicId: "maths-bonds-to20", minAge: 6, maxAge: 7, interactionType: "NUMBER_SELECT", authoringMode: "TEMPLATE", rewardCategory: "NORMAL", template });
     const sample = [{ index: 0, interactionType: "NUMBER_SELECT", prompt: { text: "1 + ? = 20" }, activityPayload: {}, answerSpecification: { accepted: ["19"] } }];
     const validate = vi.spyOn(fake.api, "validate").mockResolvedValue({ valid: true, problems: [], draftRevision: 1, domainSize: 38, sample });
-    render(<ActivityEditor api={fake.api} activityId="ma-0301" />);
+    renderWithToasts(<ActivityEditor api={fake.api} activityId="ma-0301" />);
     await settle();
-    expect(screen.getByText(/This activity is a template/u).textContent).toContain("BOND_TO");
+    expect(screen.getByText(/This question is a template/u).textContent).toContain("BOND_TO");
     expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
     click("Check the template");
     await settle();

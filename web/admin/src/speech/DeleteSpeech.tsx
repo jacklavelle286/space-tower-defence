@@ -57,9 +57,9 @@ export function DeleteSpeech({ api, speechId, onDeleted }: Props) {
         {users.length > 0 && (
           <div className="error">
             <p>
-              {speechId} can't be deleted: {users.length === 1 ? "this activity uses it" : `these ${users.length} activities use it`}.
-              Change or delete {users.length === 1 ? "it" : "them"} first. A published activity keeps its sound in every
-              version until the activity itself is deleted.
+              {speechId} can't be deleted: {users.length === 1 ? "this question uses it" : `these ${users.length} questions use it`}.
+              Change or delete {users.length === 1 ? "it" : "them"} first. A published question keeps its sound in every
+              version until the question itself is deleted.
             </p>
             <ul>
               {users.map((id) => (
@@ -82,8 +82,8 @@ export function DeleteSpeech({ api, speechId, onDeleted }: Props) {
                 <strong>This cannot be undone.</strong>
               </p>
               <p className="muted">
-                If any activity uses this speech, in its draft or in any published version, nothing is deleted and you
-                get the list of those activities.
+                If any question uses this speech, in its draft or in any published version, nothing is deleted and you
+                get the list of those questions.
               </p>
               <p className="dialog-actions">
                 <button type="button" ref={cancelRef} onClick={() => setOpen(false)} disabled={busy}>

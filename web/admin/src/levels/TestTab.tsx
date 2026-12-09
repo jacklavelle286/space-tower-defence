@@ -8,6 +8,7 @@ import {
   type CheckRun,
   type CheckWorker,
 } from "./checkRun";
+import { WhyButton } from "../ui/WhyButton";
 
 // The Test tab (Gate M, LD5; scope-level-designer.md §3.1 step 10, §4 option A): Run checks plays the C17.1 test players
 // on the saved draft in Web Workers and shows, for each wave set, a verdict, the findings and a table of how each player
@@ -210,13 +211,13 @@ export function TestTab({
         </p>
       ) : (
         <p>
-          <button
+          <WhyButton
             type="button"
             onClick={start}
-            disabled={progress !== null || dirty || blocked}
+            disabled={progress !== null} why={dirty ? "Save first: the checks play the saved draft." : blocked ? "Fix the problems that block publishing first." : null}
           >
             Run checks
-          </button>{" "}
+          </WhyButton>{" "}
           {progress !== null && (
             <>
               <progress
@@ -229,18 +230,6 @@ export function TestTab({
                 Cancel
               </button>
             </>
-          )}
-          {dirty && (
-            <span className="muted">
-              {" "}
-              Save first: the checks play the saved draft.
-            </span>
-          )}
-          {blocked && !dirty && (
-            <span className="muted">
-              {" "}
-              Fix the problems that block publishing first.
-            </span>
           )}
         </p>
       )}

@@ -19,7 +19,7 @@ describe("problems", () => {
     expect(describeProblem({ field: "activityPayload.tiles", rule: "count" })).toBe("Tiles has the wrong number of entries.");
     expect(describeProblem({ field: "title", rule: "some_new_rule" })).toBe('Title breaks the rule "some_new_rule".');
     expect(describeProblem({ field: "activityPayload.options.3.assetId", rule: "picture_not_for_activities" })).toMatch(
-      /is a picture from My pictures that is not an activity picture: choose another\.$/,
+      /is a picture from My pictures that is not a question picture: choose another\.$/,
     );
   });
 

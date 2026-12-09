@@ -20,9 +20,9 @@ import {
   type SortKey,
 } from "../activityList";
 import { describeError, type ActivitySummary, type AdminApi } from "../api";
-import { clearFlash, peekFlash } from "../flash";
 import { hrefOf } from "../routes";
 import { Loading } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
 
 // A2 (D §D8.2): every activity header in one table, filtered in the browser. Each ID is a link to the activity's page,
 // so the list works with the keyboard (Tab to a link, Enter) and a row can be opened in a new tab. Every column has a
@@ -40,8 +40,6 @@ export function ActivityListPage({ api }: Props) {
   const [saved] = useState(loadListState);
   const [filter, setFilter] = useState<ListFilter>(saved.filter);
   const [sort, setSort] = useState<Sort>(saved.sort);
-  const [flash] = useState(peekFlash); // e.g. "Activity ph-0102 deleted." after a delete sent the operator here
-  useEffect(clearFlash, []);
 
   useEffect(() => {
     api.listActivities().then(
@@ -113,23 +111,24 @@ export function ActivityListPage({ api }: Props) {
 
   return (
     <section aria-labelledby="activities-heading">
-      <h2 id="activities-heading">Activities</h2>
-      <p>
-        <a className="button primary" href={hrefOf({ page: "new" })}>
-          New activity
-        </a>{" "}
-        <a className="button" href={hrefOf({ page: "drafts" })}>
-          Draft questions with AI
-        </a>{" "}
-        <a className="button" href={hrefOf({ page: "publish" })}>
-          Review and publish drafts
-        </a>
-      </p>
-      {flash !== null && (
-        <p className="notice" role="status">
-          {flash}
-        </p>
-      )}
+      <PageHeader
+        headingId="activities-heading"
+        title="All questions"
+        intro="Every question, published or still a draft. Click a question's ID to open it. Filter or sort by any column; your filters stay when you come back."
+        actions={
+          <>
+            <a className="button primary" href={hrefOf({ page: "new" })}>
+              Write a question
+            </a>
+            <a className="button" href={hrefOf({ page: "drafts" })}>
+              Draft questions with AI
+            </a>
+            <a className="button" href={hrefOf({ page: "publish" })}>
+              Review and publish
+            </a>
+          </>
+        }
+      />
       {message !== null && <p className="error">{message}</p>}
 
       {items === null ? (
@@ -139,7 +138,7 @@ export function ActivityListPage({ api }: Props) {
           </p>
         )
       ) : items.length === 0 ? (
-        <p className="muted">No activities yet. The seed script creates the first drafts.</p>
+        <p className="muted">No questions yet. Write one, or draft some with AI.</p>
       ) : (
         <>
           <div className="list-tools">
@@ -199,7 +198,7 @@ export function ActivityListPage({ api }: Props) {
               </tbody>
             </table>
           </div>
-          {shown.length === 0 && <p className="muted">No activity matches these filters.</p>}
+          {shown.length === 0 && <p className="muted">No question matches these filters.</p>}
         </>
       )}
     </section>

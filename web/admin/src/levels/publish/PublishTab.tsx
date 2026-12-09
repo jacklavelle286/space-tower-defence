@@ -30,6 +30,7 @@ import { hrefOf } from "../../routes";
 import { liveBase } from "../levelFile";
 import { diffText, levelDiff } from "./diff";
 import { Loading, Spinner } from "@scd/shared/spinner";
+import { WhyButton } from "../../ui/WhyButton";
 
 const POLL_MS = 3000;
 const POLL_LIMIT = 300; // 15 minutes: past the publisher's timeout
@@ -46,7 +47,7 @@ export function refusalText(refusal: PublishRefusal): string {
     case "PICTURES":
       return "A picture is not approved, is the wrong kind, or the backdrop is too big.";
     case "BANK_NOT_READY":
-      return "There are not enough activities for a new wave set at some age. See Bank status.";
+      return "There are not enough questions for a new wave set at some age. See Bank status.";
     case "FROZEN":
       return "Publishing is switched off (the game data is frozen).";
     case "DRAFT_CONFLICT":
@@ -151,7 +152,15 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
     ],
     ["The server's Validate passes (rules and pictures).", validated],
   ];
-  const ready = baseVersion !== null && automatic.every(([, ok]) => ok) && HAND_TICKS.every(([k]) => ticks[k]);
+  // Why Send to testers and Publish cannot be pressed yet, in the order the operator fixes it (shown under Publish).
+  const whyNot =
+    baseVersion === null
+      ? "Waiting for the live game data."
+      : !automatic.every(([, ok]) => ok)
+        ? "Every check in the list above must be ticked first."
+        : !HAND_TICKS.every(([k]) => ticks[k])
+          ? "Tick every box under “Look at the map yourself” first."
+          : null;
   const running = publish !== null && (publish.state === "QUEUED" || publish.state === "RUNNING");
 
   // Follow a running publish until it is done or refused (the effect ends when `running` turns false).
@@ -310,9 +319,9 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       </ul>
       <p className="row">
         {onGetReady !== undefined && (
-          <button type="button" className="primary" onClick={() => void getReady()} disabled={busy || running || baseVersion === null}>
+          <WhyButton type="button" className="primary" onClick={() => void getReady()} disabled={busy || running} why={baseVersion === null ? "Waiting for the live game data." : null}>
             Get it ready
-          </button>
+          </WhyButton>
         )}
         <button type="button" onClick={() => void validate()} disabled={busy || dirty}>
           Validate on the server
@@ -364,12 +373,12 @@ export function PublishTab({ api, levelId, level, draftRevision, review, dirty, 
       </fieldset>
 
       <div className="publish-actions">
-        <button type="button" onClick={() => void send(false)} disabled={!ready || busy || running}>
+        <button type="button" onClick={() => void send(false)} disabled={busy || running || whyNot !== null}>
           Send to testers
         </button>
-        <button type="button" className="primary" onClick={() => setConfirmLive(true)} disabled={!ready || busy || running || (!released && planetId === undefined)}>
+        <WhyButton type="button" className="primary" onClick={() => setConfirmLive(true)} disabled={busy || running} why={whyNot ?? (!released && planetId === undefined ? "This map has no planet to put on Home." : null)}>
           Publish
-        </button>
+        </WhyButton>
         {!released && planetId !== undefined && versions.length > 0 && (
           <button type="button" onClick={() => void putOnHome()} disabled={busy || running}>
             Put it on Home

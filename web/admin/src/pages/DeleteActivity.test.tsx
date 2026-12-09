@@ -6,10 +6,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type AdminApi } from "../api";
 import { keepUnsaved, unsavedFor } from "../editor/unsaved";
-import { clearFlash, peekFlash } from "../flash";
+import { clearToasts, currentToasts } from "../ui/toast";
 import { draftOf } from "../testing/drafts";
 import { FakeAdminApi } from "../testing/fakeApi";
-import { ActivityListPage } from "./ActivityListPage";
 import { ActivityPage } from "./ActivityPage";
 
 const DRAFT = draftOf("MULTIPLE_CHOICE").definition;
@@ -21,7 +20,7 @@ beforeEach(() => {
   fake = new FakeAdminApi();
   fake.seed(DRAFT, 2, "20261115T120000Z");
   window.sessionStorage.clear();
-  clearFlash();
+  clearToasts();
 });
 afterEach(cleanup);
 
@@ -32,17 +31,17 @@ async function openPage(api: AdminApi = fake.api) {
   return navigate;
 }
 
-const deleteButton = () => within(screen.getByRole("region", { name: "Delete activity" })).getByRole("button", { name: "Delete activity" });
+const deleteButton = () => within(screen.getByRole("region", { name: "Delete question" })).getByRole("button", { name: "Delete question" });
 
 /** The confirm dialog, or null (the editor's preview panel is a dialog too, so this one is found by its name). */
-const confirmDialog = () => screen.queryByRole("dialog", { name: `Delete activity ${ID}?` });
+const confirmDialog = () => screen.queryByRole("dialog", { name: `Delete question ${ID}?` });
 
 function openDialog(): HTMLElement {
   fireEvent.click(deleteButton());
-  return screen.getByRole("dialog", { name: `Delete activity ${ID}?` });
+  return screen.getByRole("dialog", { name: `Delete question ${ID}?` });
 }
 
-describe("Delete activity", () => {
+describe("Delete question", () => {
   it("asks first, says what goes and what happens to games in progress, with Cancel focused", async () => {
     await openPage();
     expect(confirmDialog()).toBeNull();
@@ -79,23 +78,21 @@ describe("Delete activity", () => {
     keepUnsaved(ID, 1, { kept: true } as never); // edits on an older revision: kept, not restored
     const navigate = await openPage();
     const dialog = openDialog();
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete activity" })));
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete question" })));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("#activities"));
     expect(fake.callsNamed("deleteActivity")).toEqual([{ name: "deleteActivity", args: [ID] }]);
     expect(fake.activities.has(ID)).toBe(false);
     expect(unsavedFor(ID, 1)).toBeNull();
     cleanup();
 
-    render(<ActivityListPage api={fake.api} />);
-    expect(screen.getByRole("status").textContent).toBe(`Activity ${ID} deleted, with 1 published version.`);
-    await waitFor(() => expect(peekFlash()).toBeNull()); // shown once
+    expect(currentToasts().map((t) => t.text)).toEqual([`Question ${ID} deleted, with 1 published version.`]); // shown on the list
   });
 
   it("shows the error and stays on the page when the delete is refused", async () => {
     const refusing: AdminApi = { ...fake.api, deleteActivity: async () => Promise.reject(new ApiError(503, "THROTTLED")) };
     const navigate = await openPage(refusing);
     const dialog = openDialog();
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete activity" })));
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete question" })));
     expect(await screen.findByText("Busy. Wait a moment and try again.")).toBeTruthy();
     expect(confirmDialog()).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
@@ -108,9 +105,9 @@ describe("Delete activity", () => {
     const gone: AdminApi = { ...fake.api, deleteActivity: async () => Promise.reject(new ApiError(404, "NOT_FOUND")) };
     const navigate = await openPage(gone);
     const dialog = openDialog();
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete activity" })));
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete question" })));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("#activities"));
-    expect(peekFlash()).toBe(`Activity ${ID} was already deleted.`);
+    expect(currentToasts().map((t) => t.text)).toEqual([`Question ${ID} was already deleted.`]);
     expect(unsavedFor(ID, 1)).toBeNull();
     expect(screen.queryByText("Not found.")).toBeNull();
   });
@@ -118,7 +115,7 @@ describe("Delete activity", () => {
   it("offers no Delete for an activity that did not load", async () => {
     render(<ActivityPage api={fake.api} activityId="zz-9999" navigate={vi.fn()} />);
     expect(await screen.findByText("Not found.")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Delete activity" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete activity" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Delete question" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete question" })).toBeNull();
   });
 });

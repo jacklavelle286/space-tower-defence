@@ -11,6 +11,10 @@ import "../levels.css";
 import { diffPlanets, diffText, type DiffLine } from "./diff";
 import { refusalText } from "./PublishTab";
 import { Loading } from "@scd/shared/spinner";
+import { PageHeader } from "../../ui/PageHeader";
+import { WhyButton } from "../../ui/WhyButton";
+import { toast } from "../../ui/toast";
+import { useUnsavedGuard } from "../../ui/unsaved";
 
 const TESTER_CODE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const MAX_TESTERS = 20; // api/shared/versions.py
@@ -68,7 +72,7 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
     setMessage(null);
     try {
       await run();
-      setMessage(done);
+      toast(done);
       load();
     } catch (error) {
       setMessage(errorText(error));
@@ -86,6 +90,9 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
       setMessage(describeError(error));
     }
   }
+
+  // Tester codes added or removed but not saved: leaving asks first.
+  useUnsavedGuard(data !== null && JSON.stringify([...testers].sort()) !== JSON.stringify([...data.testers].sort()));
 
   if (data === null)
     return (
@@ -105,12 +112,17 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
 
   return (
     <section className="versions-page" aria-labelledby="versions-heading">
-      <h2 id="versions-heading">Versions</h2>
-      <p className="muted">
-        Live for new games:{" "}
-        <strong>{(data.current.planets ?? []).length > 1 ? (data.current.planets ?? []).map((p) => `${p.planetId ?? "?"} ${p.campaignVersion}`).join(", ") : data.current.campaignVersion}</strong>{" "}
-        (rules {data.current.rulesetVersion}). Saved games always stay on the version they started on.
-      </p>
+      <PageHeader
+        headingId="versions-heading"
+        title="Versions"
+        intro={
+          <p>
+            Every published version of the tower-defence game. Live for new games:{" "}
+            <strong>{(data.current.planets ?? []).length > 1 ? (data.current.planets ?? []).map((p) => `${p.planetId ?? "?"} ${p.campaignVersion}`).join(", ") : data.current.campaignVersion}</strong>{" "}
+            (rules {data.current.rulesetVersion}). Saved games always stay on the version they started on.
+          </p>
+        }
+      />
       {message !== null && (
         <p role="status" className="notice">
           {message}
@@ -190,9 +202,9 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
             </select>
           </label>
         ))}
-        <button type="button" onClick={() => void showDiff()} disabled={compare.a === "" || compare.a === compare.b}>
+        <WhyButton type="button" onClick={() => void showDiff()} why={compare.a === "" ? "Choose a version to compare." : compare.a === compare.b ? "Choose two different versions." : null}>
           Compare
-        </button>
+        </WhyButton>
       </div>
       {diff !== null &&
         (diff.length === 0 ? (
@@ -223,19 +235,19 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
       <label>
         Tester code <input value={newTester} onChange={(e) => setNewTester(e.target.value)} autoComplete="off" spellCheck={false} />
       </label>{" "}
-      <button
+      <WhyButton
         type="button"
-        disabled={!newTesterOk || testers.length >= MAX_TESTERS}
+        why={testers.length >= MAX_TESTERS ? `At most ${MAX_TESTERS} testers.` : newTester.trim() === "" ? "Type a tester code first." : !newTesterOk ? "That code is not a tester code, or is on the list already." : null}
         onClick={() => {
           setTesters([...testers, newTester.trim()]);
           setNewTester("");
         }}
       >
         Add
-      </button>{" "}
-      <button type="button" className="primary" disabled={busy || !testersChanged} onClick={() => void act(() => api.setTesters(testers), "Testers saved.")}>
+      </WhyButton>{" "}
+      <WhyButton type="button" className="primary" disabled={busy} why={testersChanged ? null : "No changes to save."} onClick={() => void act(() => api.setTesters(testers), "Testers saved.")}>
         Save testers
-      </button>
+      </WhyButton>
 
       <h3>History</h3>
       {data.history.length === 0 ? (

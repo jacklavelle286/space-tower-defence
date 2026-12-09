@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, describeError, type AdminApi, type LevelFile, type LevelSummary, type PlanetSummary } from "../api";
 import { ConfirmDialog, useFocusReturn } from "../ConfirmDialog";
-import { clearFlash, peekFlash, setFlash } from "../flash";
+import { setFlash } from "../flash";
+import { toast } from "../ui/toast";
+import { PageHeader } from "../ui/PageHeader";
 import { hrefOf } from "../routes";
 import { Loading } from "@scd/shared/spinner";
 import { LEVEL_ID, NAME_MAX, newLevel, readLevelFile, TEMPLATES } from "./levelFile";
@@ -10,6 +12,7 @@ import { loadCast, NO_CAST, type Cast } from "./maker/cast";
 import { LevelMaker } from "./maker/LevelMaker";
 import { MapList } from "./MapList";
 import { createMap, emptyPlanet, freeId, MAP_ID, MAP_ID_MAX } from "./maps";
+import { WhyButton } from "../ui/WhyButton";
 
 // Admin → Maps (Gate M, LD3; maps instead of planets, LD22 and ADR-0043): the maps (each its own adventure on Home)
 // and the older levels made on the Moon (MapList.tsx), New map made whole (LD18, maker/) or from a template, Upload
@@ -45,8 +48,6 @@ function createError(error: unknown): string {
 export function LevelListPage({ api, navigate = (hash) => window.location.assign(hash), maker }: Props) {
   const [items, setItems] = useState<LevelSummary[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [flash] = useState(peekFlash);
-  useEffect(clearFlash, []);
   const [name, setName] = useState("");
   const [levelId, setLevelId] = useState("");
   const [idTouched, setIdTouched] = useState(false);
@@ -128,7 +129,7 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
     setBusy(true);
     try {
       await api.deleteLevel(target);
-      setFlash(`${target} deleted.`);
+      toast(`${target} deleted.`);
       setDeleting(null);
       setMessage(null);
       load();
@@ -141,15 +142,17 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
 
   return (
     <section className="levels">
-      <h2>Maps</h2>
-      <p>
-        <a href={hrefOf({ page: "versions" })}>Versions</a>: what is live, rollback, retire, testers. <a href={hrefOf({ page: "aliens" })}>Aliens</a>: make an
-        alien for your waves.
-      </p>
-      <div role="status">
-        {flash !== null && <p className="flash">{flash}</p>}
-        {message !== null && <p className="error">{message}</p>}
-      </div>
+      <PageHeader
+        title="Maps"
+        intro={
+          <p>
+            Each map is its own adventure on Home: 50 waves and its challenges. Make a new one below or open one to edit it. What is live and
+            who tests it is on <a href={hrefOf({ page: "versions" })}>Versions</a>; the aliens for your waves are made on{" "}
+            <a href={hrefOf({ page: "aliens" })}>Aliens</a>.
+          </p>
+        }
+      />
+      <div role="status">{message !== null && <p className="error">{message}</p>}</div>
 
       <form
         className="level-new"
@@ -196,9 +199,9 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
         ) : (
           <>
             <p className="muted">A map that starts without waves of its own gets the starter 50 (Make it all again on its Map tab makes new ones).</p>
-            <button type="submit" disabled={!idOk || !nameOk || busy}>
+            <WhyButton type="submit" disabled={busy} why={!nameOk ? "Give the map a name first." : !idOk ? "Choose a free map ID first." : null}>
               Create
-            </button>
+            </WhyButton>
           </>
         )}
       </form>
@@ -246,7 +249,7 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
             )
           }
           onConverted={(text) => {
-            if (text !== null) setFlash(text);
+            if (text !== null) toast(text);
             load();
             reloadPlanets();
           }}

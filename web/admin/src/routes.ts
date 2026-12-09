@@ -134,11 +134,11 @@ export const NAV: readonly NavGroup[] = [
   {
     heading: "Questions",
     items: [
-      { key: "activities", label: "Activities", href: hrefOf({ page: "activities" }) },
-      { key: "new", label: "New activity", href: hrefOf({ page: "new" }) },
+      { key: "activities", label: "All questions", href: hrefOf({ page: "activities" }) },
+      { key: "new", label: "Write a question", href: hrefOf({ page: "new" }) },
       { key: "drafts", label: "Draft with AI", href: hrefOf({ page: "drafts" }) }, // YG3
       { key: "publish", label: "Review and publish", href: hrefOf({ page: "publish" }) }, // YG3
-      { key: "bank", label: "Bank status", href: hrefOf({ page: "bank" }) },
+      { key: "bank", label: "Question bank", href: hrefOf({ page: "bank" }) },
     ],
   },
   {

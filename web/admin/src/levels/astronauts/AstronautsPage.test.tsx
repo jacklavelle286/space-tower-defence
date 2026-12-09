@@ -3,12 +3,13 @@
 // levels inside the bounds from the six (each said in words, with its value for its price), draw level 1 and redraw
 // later levels from it, save each level as 8 approved Astronaut pictures (and level 1's two cards), and publish with
 // the three hand ticks; a refusal says what was wrong.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { NewAstronaut } from "../../api";
 import { FakeAdminApi } from "../../testing/fakeApi";
 import type { WalkTools } from "../aliens/walk";
 import { AstronautsPage } from "./AstronautsPage";
+import { renderWithToasts } from "../../testing/toasts";
 
 const SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><g id="star"><g id="arm-front"><path d="M158 148 L188 174"/></g>' +
@@ -41,7 +42,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const page = () => render(<AstronautsPage api={fake.api} walkTools={tools} delay={() => 0} newJobId={() => JOB((ids += 1))} preview={() => "blob:frame"} />);
+const page = () => renderWithToasts(<AstronautsPage api={fake.api} walkTools={tools} delay={() => 0} newJobId={() => JOB((ids += 1))} preview={() => "blob:frame"} />);
 const pictures = (name: string, n: number) => Array.from({ length: n }, (_, i) => fake.seedPicture(`${name} ${i + 1}`, "APPROVED", "UPLOAD", "astronaut").id);
 
 describe("AstronautsPage", () => {

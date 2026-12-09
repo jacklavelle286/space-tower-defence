@@ -6,6 +6,7 @@ import { bandRangeName } from "@scd/shared";
 import { useState } from "react";
 import { describeError, type AdminApi, type Definition, type Validation } from "../api";
 import { describeProblem } from "./problems";
+import { PageHeader } from "../ui/PageHeader";
 
 type Props = {
   readonly api: AdminApi;
@@ -36,9 +37,9 @@ export function TemplateView({ api, activityId, definition, draftRevision }: Pro
 
   return (
     <section aria-label="Template">
-      <h2>{definition.title}</h2>
+      <PageHeader title={definition.title} />
       <p className="notice">
-        This activity is a template: the server makes its questions with the generator {String(template.generatorKind ?? "?")} (version{" "}
+        This question is a template: the server makes its questions with the generator {String(template.generatorKind ?? "?")} (version{" "}
         {String(template.generatorVersion ?? "?")}). The editor cannot change a template; edit its seed file instead.
       </p>
       <dl>

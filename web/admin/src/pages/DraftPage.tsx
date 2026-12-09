@@ -16,6 +16,9 @@ import { MAX_DRAFTS, POLL_MS, saveDraft, topicsFor } from "./draftSave";
 export { MAX_DRAFTS, POLL_MS, topicsFor };
 import { hrefOf } from "../routes";
 import { Loading } from "@scd/shared/spinner";
+import { PageHeader } from "../ui/PageHeader";
+import { WhyButton } from "../ui/WhyButton";
+import { useUnsavedGuard } from "../ui/unsaved";
 
 const TYPES = [
   { value: "MULTIPLE_CHOICE", label: "Multiple choice (four options)" },
@@ -43,12 +46,14 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
   const [dropped, setDropped] = useState<Set<number>>(new Set());
   // Drafts whose save is in flight: their button is off, so a double click saves once.
   const [saving, setSaving] = useState<ReadonlySet<number>>(new Set());
+  // Drafts the AI wrote that are neither saved nor dropped are lost by leaving: ask first.
+  useUnsavedGuard(job !== null && job.state === "READY" && job.drafts.some((_, index) => saved[index] === undefined && !dropped.has(index)));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     api.listActivities().then(
       (list) => setTaken(list.items.map((item) => item.activityId)),
-      (error: unknown) => setMessage(`The activity list did not load, so drafts cannot be saved yet. ${describeError(error)}`),
+      (error: unknown) => setMessage(`The question list did not load, so drafts cannot be saved yet. ${describeError(error)}`),
     );
     return () => {
       if (timer.current !== null) clearTimeout(timer.current);
@@ -111,14 +116,11 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
 
   return (
     <div className="detail">
-      <p>
-        <a href={hrefOf({ page: "activities" })}>← All activities</a>
-      </p>
-      <h2>Draft questions with AI</h2>
-      <p className="muted">
-        Choose a school year and a topic; the AI writes questions in the year&apos;s curriculum. Read each one: save the good ones as drafts, then open
-        them in the editor to check and publish. Each job takes one place in the daily drawing limit.
-      </p>
+      <PageHeader
+        back={{ href: hrefOf({ page: "activities" }), label: "All questions" }}
+        title="Draft questions with AI"
+        intro="Choose a school year and a topic; the AI writes questions in the year's curriculum. Read each one and save the good ones as drafts, then review and publish them. Each job takes one place in the daily drawing limit."
+      />
       <fieldset disabled={running}>
         <legend>What to draft</legend>
         <div className="grid">
@@ -309,9 +311,9 @@ function DraftActions({
   }
   return (
     <p>
-      <button type="button" disabled={!canSave || saving} onClick={onSave}>
+      <WhyButton type="button" disabled={saving} why={canSave ? null : "Waiting for the question list to load."} onClick={onSave}>
         Save as a draft
-      </button>{" "}
+      </WhyButton>{" "}
       <button type="button" onClick={onDiscard}>
         Discard
       </button>

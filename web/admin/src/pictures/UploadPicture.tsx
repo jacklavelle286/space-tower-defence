@@ -28,6 +28,8 @@ import {
 } from "./normalise";
 import { TextFreeTick } from "./TextFreeTick";
 import { Spinner } from "@scd/shared/spinner";
+import { WhyButton } from "../ui/WhyButton";
+import { useUnsavedGuard } from "../ui/unsaved";
 
 type Props = {
   readonly api: AdminApi;
@@ -48,6 +50,7 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
   const [preparing, setPreparing] = useState(false); // the chosen file is being made into the stored picture
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  useUnsavedGuard(ready !== null); // a picture chosen but not added yet
   const fileInput = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
   const nameId = useId();
@@ -181,12 +184,12 @@ export function UploadPicture({ api, onSaved, tools = browserTools }: Props) {
             </p>
             <TextFreeTick checked={textFree} onChange={setTextFree} />
             <p className="actions">
-              <button type="button" className="primary" disabled={busy || !textFree || !nameGood} onClick={() => void save(true)}>
+              <WhyButton type="button" className="primary" disabled={busy} why={!nameGood ? "Give the picture a name first." : !textFree ? "Tick that it has no text in it first." : null} onClick={() => void save(true)}>
                 Add and approve
-              </button>
-              <button type="button" disabled={busy || !nameGood} onClick={() => void save(false)}>
+              </WhyButton>
+              <WhyButton type="button" disabled={busy} why={nameGood ? null : "Give the picture a name first."} onClick={() => void save(false)}>
                 Save as draft
-              </button>
+              </WhyButton>
             </p>
           </div>
         </div>

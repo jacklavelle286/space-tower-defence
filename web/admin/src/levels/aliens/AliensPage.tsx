@@ -21,6 +21,10 @@ import { refusalText } from "../publish/PublishTab";
 import { browserWalkTools, makeWalk, partsText, WalkError, type Walk, type WalkTools } from "./walk";
 import "../levels.css";
 import { Loading, Spinner } from "@scd/shared/spinner";
+import { PageHeader } from "../../ui/PageHeader";
+import { toast } from "../../ui/toast";
+import { useUnsavedGuard } from "../../ui/unsaved";
+import { WhyButton } from "../../ui/WhyButton";
 
 const A = LIMITS.alienMaker;
 const ALIEN_ID = new RegExp(A.idPattern, "u");
@@ -181,7 +185,7 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
     setMessage(null);
     try {
       const { alien } = await api.createAlien({ ...form, alienId, name: form.name.trim() });
-      setMessage(`${alien.name} made. Draw it next.`);
+      toast(`${alien.name} made. Draw it next.`);
       setEditing(alien.alienId);
       setForm({ ...form, alienId: "", name: "" });
       setIdTouched(false);
@@ -195,11 +199,16 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
 
   return (
     <section className="aliens-page" aria-labelledby="aliens-heading">
-      <h2 id="aliens-heading">Aliens</h2>
-      <p className="muted">
-        A made alien is a plain alien (no special powers): it walks, has health, a speed, the damage it does if it reaches the colony and the credits it
-        gives. Once published, new games can meet it in any wave that names it; saved games keep the aliens they started with.
-      </p>
+      <PageHeader
+        headingId="aliens-heading"
+        title="Aliens"
+        intro={
+          <p>
+            A made alien is a plain alien (no special powers): it walks, has health, a speed, the damage it does if it reaches the colony and the credits it
+            gives. Once published, new games can meet it in any wave that names it; saved games keep the aliens they started with.
+          </p>
+        }
+      />
       {message !== null && (
         <p role="status" className="notice">
           {message}
@@ -267,12 +276,12 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
               newJobId={newJobId}
               preview={preview}
               onChanged={(text) => {
-                if (text !== null) setMessage(text);
+                if (text !== null) toast(text);
                 load();
               }}
               onDeleted={() => {
                 setEditing(null);
-                setMessage("Draft deleted.");
+                toast("Draft deleted.");
                 load();
               }}
               onClose={() => setEditing(null)}
@@ -311,9 +320,9 @@ export function AliensPage({ api, walkTools = browserWalkTools, delay = pollDela
         {STATS.map((s) => (
           <StatSlider key={s} stat={s} value={form[s]} onChange={(v) => setForm({ ...form, [s]: v })} />
         ))}
-        <button type="submit" disabled={!ok || busy}>
+        <WhyButton type="submit" disabled={busy} why={!nameOk ? "Give the alien a name first." : !ok ? "Choose a free alien ID first." : null}>
           Make alien
-        </button>
+        </WhyButton>
       </form>
     </section>
   );
@@ -369,6 +378,7 @@ function AlienEditor({
   const changed =
     (Object.keys(stats) as (keyof AlienStats)[]).some((k) => k !== "traits" && stats[k] !== alien[k]) ||
     JSON.stringify(traits) !== JSON.stringify(alien.traits ?? {});
+  useUnsavedGuard(changed);
   const nameOk = stats.name.trim() !== "" && stats.name.trim().length <= A.nameMaxLength;
   const traitProblems = abilityProblems(traits);
   const hpOk = stats.hp <= hpMax(traits);
@@ -559,13 +569,13 @@ function AlienEditor({
           {!hpOk && <p className="error">Health is at most {hpMax(traits)} with these abilities.</p>}
         </fieldset>
         {!fixed && (
-          <button
+          <WhyButton
             type="button"
-            disabled={!changed || !nameOk || traitProblems.length > 0 || !hpOk}
+            why={!changed ? "No changes to save." : !nameOk ? "Give it a name first." : traitProblems.length > 0 ? "Fix the problems with its powers first." : !hpOk ? "Too much health for its powers." : null}
             onClick={() => void run(async () => (await api.updateAlien(alien.alienId, { ...stats, name: stats.name.trim(), traits, art: alien.art }), "Saved."))}
           >
             Save
-          </button>
+          </WhyButton>
         )}
       </fieldset>
 
@@ -584,9 +594,9 @@ function AlienEditor({
               placeholder="a round green alien with three wobbly legs and big curious eyes"
             />
           </label>
-          <button type="button" disabled={jobId !== null || busy || tidyText(description).length < LIMITS.picture.descriptionMinLength} onClick={() => void draw()}>
+          <WhyButton type="button" disabled={jobId !== null || busy} why={tidyText(description).length < LIMITS.picture.descriptionMinLength ? `Describe it in at least ${LIMITS.picture.descriptionMinLength} characters.` : null} onClick={() => void draw()}>
             {savedUrls.length > 0 ? "Draw it again" : "Draw it"}
-          </button>
+          </WhyButton>
           {jobId !== null && (
             <p role="status">
               <Spinner gap />
@@ -603,10 +613,9 @@ function AlienEditor({
               <TextFreeTick checked={checks.textFree} onChange={(v) => setChecks({ ...checks, textFree: v })} />
               <Tick checked={checks.friendly} onChange={(v) => setChecks({ ...checks, friendly: v })} label="Friendly, never scary: no teeth, claws, horns or angry eyebrows" />
               <Tick checked={checks.edges} onChange={(v) => setChecks({ ...checks, edges: v })} label="Nothing is cut off at the edges in any frame" />
-              <button type="button" className="primary" disabled={!allChecks || busy || !nameOk || changed} onClick={() => void run(() => useWalk(made))}>
+              <WhyButton type="button" className="primary" disabled={busy} why={changed ? "Save the stats first." : !nameOk ? "Give it a name first." : !allChecks ? "Tick the three checks first." : null} onClick={() => void run(() => useWalk(made))}>
                 Use this walk
-              </button>
-              {changed && <span className="muted"> Save the stats first.</span>}
+              </WhyButton>
             </div>
           )}
         </div>
@@ -618,15 +627,14 @@ function AlienEditor({
           {(Object.keys(TICK_LABEL) as (keyof AlienTicks)[]).map((k) => (
             <Tick key={k} checked={ticks[k]} onChange={(v) => setTicks({ ...ticks, [k]: v })} label={TICK_LABEL[k]} />
           ))}
-          <button
+          <WhyButton
             type="button"
             className="primary"
-            disabled={!allTicks || changed}
+            why={changed ? "Save the stats first." : !allTicks ? "Tick every box above first." : null}
             onClick={() => void run(async () => (await api.publishAlien(alien.alienId, ticks), "Publishing. New games get the alien when it is done."))}
           >
             Publish
-          </button>
-          {changed && <span className="muted"> Save the stats first.</span>}
+          </WhyButton>
         </fieldset>
       )}
 

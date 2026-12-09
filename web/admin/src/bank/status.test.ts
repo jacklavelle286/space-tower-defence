@@ -35,20 +35,20 @@ describe("bank status words", () => {
       waveSets: [{ waveSetId: "long-night", fillable: false }],
     };
     expect(modeSentence(meteorless)).toMatch(
-      /^Blocked: there are not enough activities for every slot of long-night \(a meteor slot/u,
+      /^Blocked: there are not enough questions for every slot of long-night \(a meteor slot/u,
     );
   });
 
   it("words every kind of need, with Both counting for either slot", () => {
     const sentences = five.needs.map((need) => needSentence(need, 2));
     expect(sentences[0]).toBe(
-      "22 more maths activities for normal slots (Normal or Both): 12 of 34.",
+      "22 more maths questions for normal slots (Normal or Both): 12 of 34.",
     );
     expect(sentences[2]).toBe(
-      "1 more phonics activity for meteor slots (Meteor or Both): 3 of 4.",
+      "1 more phonics question for meteor slots (Meteor or Both): 3 of 4.",
     );
     expect(sentences[4]).toBe(
-      "Maths: 4 more topics with at least 2 activities each (1 of 5 now).",
+      "Maths: 4 more topics with at least 2 questions each (1 of 5 now).",
     );
     expect(sentences[5]).toMatch(
       /^Maths templates offering 500 more questions for normal slots/u,
@@ -60,7 +60,7 @@ describe("bank status words", () => {
 
   it("notes the full campaign only when it cannot be filled", () => {
     expect(campaignNote(five, BANK.rules.campaignSlots)).toBe(
-      "A full campaign needs 54 different activities (49 normal and 5 meteor slots); this year has 26.",
+      "A full campaign needs 54 different questions (49 normal and 5 meteor slots); this year has 26.",
     );
     expect(campaignNote(six, BANK.rules.campaignSlots)).toBeNull();
   });

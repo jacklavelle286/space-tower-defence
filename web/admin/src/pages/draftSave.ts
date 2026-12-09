@@ -40,5 +40,5 @@ export async function saveDraft(api: Pick<AdminApi, "createActivity" | "saveActi
     await api.saveActivity(activityId, { draftRevision: 0, definition: { ...draft, activityId } });
     return activityId;
   }
-  throw new Error(`${ID_TRIES} activity IDs in a row were already taken. Reload the page and try again.`);
+  throw new Error(`${ID_TRIES} question IDs in a row were already taken. Reload the page and try again.`);
 }

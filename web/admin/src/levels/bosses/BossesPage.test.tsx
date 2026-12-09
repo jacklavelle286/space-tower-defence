@@ -2,7 +2,7 @@
 // Admin → Aliens → Bosses (Stage AB, AB4; ADR-0057): make a boss inside LIMITS.bossMaker, shape its phases, check it is
 // fair with the boss trial, draw phase 1 and redraw later phases from it, save each walk as six approved Boss pictures,
 // and publish with the three hand ticks; a refusal shows the publisher's trial.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BossFields } from "../../api";
 import { FakeAdminApi } from "../../testing/fakeApi";
@@ -10,6 +10,7 @@ import type { WalkTools } from "../aliens/walk";
 import { BossesPage } from "./BossesPage";
 import { newBossFields } from "./bossForm";
 import { inlineTrialWorker } from "./trialRun";
+import { renderWithToasts } from "../../testing/toasts";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><g id="alien"><g id="leg-front"><path d="M150 220 L150 250"/></g><circle cx="128" cy="170" r="70"/></g></svg>';
 const tools: WalkTools = {
@@ -30,7 +31,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const page = () =>
-  render(<BossesPage api={fake.api} walkTools={tools} delay={() => 0} newJobId={() => JOB((ids += 1))} preview={() => "blob:frame"} trialWorker={inlineTrialWorker} />);
+  renderWithToasts(<BossesPage api={fake.api} walkTools={tools} delay={() => 0} newJobId={() => JOB((ids += 1))} preview={() => "blob:frame"} trialWorker={inlineTrialWorker} />);
 
 const walk = (name: string) => Array.from({ length: 6 }, (_, i) => fake.seedPicture(`${name} walk ${i + 1}`, "APPROVED", "UPLOAD", "boss").id);
 

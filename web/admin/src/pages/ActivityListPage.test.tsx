@@ -154,7 +154,7 @@ describe("Activity list", () => {
   it("says so when nothing matches, and keeps the filter row", async () => {
     await openList();
     fireEvent.change(screen.getByLabelText("Filter ID: contains"), { target: { value: "zz" } });
-    expect(screen.getByText("No activity matches these filters.")).toBeTruthy();
+    expect(screen.getByText("No question matches these filters.")).toBeTruthy();
     expect(screen.getByLabelText("Filter ID: contains")).toBeTruthy();
   });
 });

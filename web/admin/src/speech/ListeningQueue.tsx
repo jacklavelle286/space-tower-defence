@@ -6,6 +6,7 @@ import { KIND_INFO } from "./ids";
 import { speechError } from "./messages";
 import "./queue.css";
 import { Loading, Spinner } from "@scd/shared/spinner";
+import { WhyButton } from "../ui/WhyButton";
 
 // Listening queue (owner's request, 2026-11-16: approve the drafts with fewer clicks). It walks the draft speech
 // definitions in list order. For each one it saves nothing: it previews the saved draft (the same request as the
@@ -261,9 +262,9 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
         </p>
         <CheckAll items={LISTENING_CHECKLIST} ticks={confirmed} onChange={setConfirmed} label="I'll check every clip against these" />
         <div className="queue-minor">
-          <button type="button" className="primary" onClick={start} disabled={!ready || items.length === 0}>
+          <WhyButton type="button" className="primary" onClick={start} why={items.length === 0 ? "No drafts to listen to." : !ready ? "Tick every check above first." : null}>
             Start the queue
-          </button>
+          </WhyButton>
           <button type="button" onClick={onClose}>
             Cancel
           </button>
@@ -386,24 +387,23 @@ export function ListeningQueue({ api, items, onChange, onClose }: Props) {
         </p>
       )}
       <div className="queue-actions">
-        <button type="button" className="primary" onClick={() => void approve()} disabled={busy || !gate.ok} aria-keyshortcuts="A">
+        <WhyButton type="button" className="primary" onClick={() => void approve()} disabled={busy} why={gate.ok ? null : gate.reason} aria-keyshortcuts="A">
           Approve<kbd aria-hidden="true">A</kbd>
-        </button>
-        <button
+        </WhyButton>
+        <WhyButton
           type="button"
           onClick={() => void anotherTake()}
-          disabled={busy || take === null || draft?.clipKey == null}
+          disabled={busy} why={take === null ? "No takes left." : draft?.clipKey == null ? "This draft has no words to hear yet." : null}
           aria-keyshortcuts="R"
           title="Save the same text as the next take and preview it: a fresh render from Polly"
         >
           {doing === "take" && <Spinner gap />}
           Try another take<kbd aria-hidden="true">R</kbd>
-        </button>
+        </WhyButton>
         <button type="button" onClick={() => void skip()} disabled={busy} aria-keyshortcuts="S">
           Skip<kbd aria-hidden="true">S</kbd>
         </button>
       </div>
-      {!gate.ok && view !== null && <p className="muted">{gate.reason}</p>}
       {take === null && view !== null && <p className="muted">No takes left (the limit is {view.draft.take}).</p>}
       <div className="queue-minor">
         <button type="button" onClick={play} disabled={heard === null} aria-keyshortcuts="P">
