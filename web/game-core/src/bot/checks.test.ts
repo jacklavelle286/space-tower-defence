@@ -47,14 +47,30 @@ describe("balance checks", () => {
     expect(a.columns[0]?.cells).toHaveLength(2);
   });
 
-  it("unwinnable: the competent player cannot clear it, which blocks", () => {
+  it("unwinnable: the competent player cannot clear it, which the verdict says but nothing blocks (owner, 2026-12-09)", () => {
     // Forty very tough blobs: even leaking one health each they are more than the colony's 20.
     const doc = planet((d) => {
       d.challengeWaves["blob-burst"].hpMult = 60;
       d.challengeWaves["blob-burst"].groups = [{ type: "blob", count: 40, at: 0, gap: 0.8 }];
     });
     const report = check(doc, "blob-rush");
-    expect(report.findings).toContainEqual({ waveSetId: "blob-rush", rule: "competentClears", severity: "block", wave: 2 });
+    expect(report.findings.map((f) => f.rule)).not.toContain("competentClears");
+    expect(report.findings.filter((f) => f.severity === "block")).toEqual([]);
+    expect(report.verdict).toMatch(/Competent at 0% learning stops at wave \d\..*Nothing blocks publishing\./);
+  });
+
+  it("the campaign: only the minimal player's opening blocks; the competent player stopping early does not (owner, 2026-12-09)", () => {
+    const doc = planet();
+    const run = (policy: "minimal" | "competent", cleared: number) => ({
+      job: { waveSetId: "campaign", policy, learn: 0, seed: 1 },
+      result: { policy, learn: 0, seed: 1, cleared, defeatedAt: cleared + 1, health: 0, rows: [] },
+    });
+    const judge = (minimal: number) => {
+      const [report] = judgeChecks(doc, r4, [run("competent", 19), run("minimal", minimal)]);
+      return report?.findings.filter((f) => f.severity === "block") ?? [];
+    };
+    expect(judge(3)).toEqual([{ waveSetId: "campaign", rule: "minimalOpening", severity: "block", wave: 4 }]);
+    expect(judge(9)).toEqual([]);
   });
 
   it("plays itself: the presets alone win", () => {

@@ -98,15 +98,14 @@ describe("check", () => {
     expect(out.problems.every((p) => p.field.includes("zigzag"))).toBe(true);
   });
 
-  it("re-runs the blocking balance check: an unwinnable challenge is refused", () => {
+  it("an unwinnable challenge is no longer refused: the competent player's check was retired (owner, 2026-12-09)", () => {
     const level = zigzagLevel();
     const waves = level["challengeWaves"] as Record<string, Record<string, unknown>>;
     // Forty very tough blobs: more than the colony's 20 health even if each leaks one (as LD5's known-bad level).
     waves["zigzag-burst"] = { groups: [{ type: "blob", count: 40, at: 0, gap: 0.8 }], hpMult: 60, speedMult: 1 };
     const out = check(input(level));
-    expect(out.findings).toContainEqual(expect.objectContaining({ rule: "competentClears", severity: "block", waveSetId: "zigzag-rush" }));
-    expect(out.ok).toBe(false);
-    expect(check(input(level, { runBots: false })).ok).toBe(true); // a quick validate skips the bots
+    expect(out.findings).toEqual([]);
+    expect(out.ok).toBe(true);
   });
 
   it("lists the library pictures the map uses", () => {

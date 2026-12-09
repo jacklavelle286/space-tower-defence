@@ -398,7 +398,7 @@ seeds; competent), each at 0%, 60% and 100% learning success (C9.6, C17.2), usin
 | Bosses only on 10/20/30/40/50, one each | H (once bosses exist) | AC-11; G-2 (I §257) |
 | Challenge wave ids only in CHALLENGE sets; challenge 2-8 waves (an activity follows every wave) | H / P | prompt.md:97,125 [CONFIRMED]; numbers [PROPOSAL] |
 | Campaign colonyHealth = maxHealth; challenge colonyHealth ≥10; credits within limits.json friendly ranges | P | parser allows 1..max (game-data.ts:549-550 [VERIFIED]) |
-| Minimal player clears waves 1-5; competent at 0% learning clears the whole set | S Block | C:691,1098 [VERIFIED]; C9.6, C17.2 |
+| Minimal player clears waves 1-5 (the competent player's check was retired by the owner, 2026-12-09; ADR-0062) | S Block | C:691,1098 [VERIFIED]; C9.6, C17.2 |
 | Minimal clears 1-9; naive (20 seeds) median and spread; "None" board loses | S Warn | C §C17.1, §C8.3 |
 | Presets-only board (never buys) loses or leaks before the last wave, else "this challenge plays itself" | S Warn | this design |
 | Nova-only clears; any one class removed still clears; no meteor power used; checked against the set's classes | S | prompt.md:301,439 [CONFIRMED]; C17.4 |
@@ -470,7 +470,7 @@ seeds; competent), each at 0%, 60% and 100% learning success (C9.6, C17.2), usin
 8. **Balance gate.** Which bot results block publish? *Recommend:* "minimal clears 1-5" and "competent at 0% learning clears
    the set" block from the start (they are C targets); everything else warns until the LD0 spike proves the bots.
    *Later (owner, 2026-12-08; ADR-0062):* the operator may publish past those two with Publish anyway, recorded on the
-   version.
+   version. *Later still (owner, 2026-12-09):* "competent at 0% learning clears the set" is retired: no finding at all.
 9. **Publish unit.** Per-level drafts that own sections, merged at publish with a stale-source refusal, or one planet-wide
    draft? *Recommend:* owned sections.
 10. **Retire granularity.** Retire and invalid per (version, wave set) rather than per version. *Recommend:* yes.

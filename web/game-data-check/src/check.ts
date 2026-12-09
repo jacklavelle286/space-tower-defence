@@ -137,13 +137,13 @@ export function check(input: CheckInput): CheckOutput {
     }
   }
 
-  // The blocking balance checks (ADR-0032): the minimal player clears waves 1-5 of the campaign, the competent player
-  // with no learning success clears every owned wave set. The warnings come from the editor's Test tab run (LD5).
+  // The blocking balance check (ADR-0032, ADR-0062): the minimal player clears waves 1-5 of the campaign. (The competent
+  // player's check was retired by the owner, 2026-12-09.) The warnings come from the editor's Test tab run (LD5).
   let findings: CheckFinding[] = [];
   const blockingProblem = problems.some((p) => p.severity !== "warn");
   if (input.runBots && !blockingProblem) {
     const owned = waveSets.filter((id) => id !== "campaign" || ownsCampaign(level));
-    const jobs = planChecks(planet, owned).filter((j) => (j.policy === "competent" && j.learn === 0) || j.policy === "minimal");
+    const jobs = planChecks(planet, owned).filter((j) => j.policy === "minimal");
     findings = judgeChecks(planet, ruleset, jobs.map((j) => runJob(ruleset, planet, j))).flatMap((r) => r.findings);
   }
   const ok = !blockingProblem && !findings.some((f) => f.severity === "block");

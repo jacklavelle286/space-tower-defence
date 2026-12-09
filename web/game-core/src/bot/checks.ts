@@ -6,8 +6,9 @@
 //   runJob(ruleset, planet, job)   one run (the slow part)
 //   judgeChecks(planet, results)   findings and the results table
 //
-// Two findings block publishing from the start (ADR-0032): the minimal player clears waves 1-5 of the campaign, and the
-// competent player with no learning success clears the whole set. Everything else warns until playtests trust the bots
+// One finding blocks publishing (ADR-0032, ADR-0062): the minimal player clears waves 1-5 of the campaign. The owner
+// retired the second, "the competent player with no learning success clears the whole set" (2026-12-09): where that
+// player stops is in the results table and the verdict, not a finding. Everything else warns until playtests trust the bots
 // (LD0 showed the competent and minimal players match the simulator; the naive child runs 1.5-2.5 waves lower).
 import type { PlanetDocument, Ruleset } from "../data/game-data";
 import { compileBattleConfig } from "../sim/config";
@@ -89,6 +90,7 @@ export type CheckRule =
 
 export const CHECK_TEXT: Readonly<Record<CheckRule, string>> = {
   minimalOpening: "The minimal player (three Novas, nothing more) does not clear waves 1 to 5: the opening is too hard.",
+  // Retired 2026-12-09 (owner, ADR-0062): no longer found; kept so older publish records still read.
   competentClears: "The competent player with no learning success does not clear every wave.",
   minimalNine: "The minimal player does not clear waves 1 to 9 (C17.2 has it clearing them).",
   noneLoses: "With no astronauts at all, the colony still survives every wave.",
@@ -183,7 +185,6 @@ export function judgeChecks(planet: PlanetDocument, ruleset: Ruleset, results: r
     if (none !== undefined) columns.push(column("No astronauts", none, finalWave));
 
     const competent0 = one("competent", 0);
-    if (competent0 !== undefined && competent0.cleared < finalWave) add("competentClears", "block", competent0.cleared + 1);
     if (minimal !== undefined) {
       if (minimal.cleared < Math.min(5, finalWave)) add("minimalOpening", "block", minimal.cleared + 1);
       else if (minimal.cleared < Math.min(9, finalWave)) add("minimalNine", "warn", minimal.cleared + 1);
