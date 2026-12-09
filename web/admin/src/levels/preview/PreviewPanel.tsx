@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import type { LevelFile } from "../../api";
 import { ownedWaveSets } from "../checkRun";
 import { openPreview, previewDraft, type PreviewPorts } from "./openPreview";
+import { NumberInput } from "../../ui/NumberInput";
 
 export function PreviewPanel({ level, blocked, ports }: { readonly level: LevelFile; readonly blocked: boolean; readonly ports?: PreviewPorts }) {
   const sets = ownedWaveSets(level);
@@ -40,7 +41,7 @@ export function PreviewPanel({ level, blocked, ports }: { readonly level: LevelF
           ))}
         </select>
         <label htmlFor={ids.wave}>From wave</label>
-        <input id={ids.wave} type="number" min={1} max={waves} value={Math.min(wave, waves)} onChange={(e) => setWave(Math.max(1, Math.min(waves, Math.round(Number(e.target.value)) || 1)))} />
+        <NumberInput id={ids.wave} min={1} max={waves} value={Math.min(wave, waves)} onValue={(n) => setWave(n)} />
         <label htmlFor={ids.speed}>Speed</label>
         <select id={ids.speed} value={speed} onChange={(e) => setSpeed(Number(e.target.value) as PreviewSpeed)}>
           <option value={1}>1x</option>

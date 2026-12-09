@@ -4,6 +4,7 @@ import { TILE_PX } from "@scd/shared/map";
 import { useState } from "react";
 import type { LevelFile, LevelWaveSet } from "../api";
 import { currentRuleset, liveBase, problemText, type LevelProblem } from "./levelFile";
+import { NumberInput } from "../ui/NumberInput";
 
 // The Wave sets tab (Gate M, LD4; scope-level-designer.md §3.1 step 9). The campaign card (a campaign level) has a
 // fixed shape (50 waves, meteors after 9, 19, 29, 39, 49): only its credits and colony health are yours to set.
@@ -53,8 +54,6 @@ function AstronautPicks({ set, campaign, onChange }: { set: LevelWaveSet; campai
   );
 }
 const OPEN_AS_FOR = [1, 6, 11, 16, 21, 26];
-
-const clamp = (v: number, lo: number, hi: number): number => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : lo);
 
 function MiniMap({ level, set }: { level: LevelFile; set: LevelWaveSet }) {
   const presets = new Map(set.presetPlacements.map((p) => [p.padId, p]));
@@ -135,11 +134,11 @@ function ChallengeCard({ id, set, level, problems, onChange, onRemove }: { id: s
       </div>
       <label>
         Starting credits{" "}
-        <input type="number" min={R.startCredits.min} max={R.startCredits.max} step={10} value={set.startCredits} onChange={(e) => onChange({ ...set, startCredits: clamp(Number(e.target.value), R.startCredits.min, R.startCredits.max) })} />
+        <NumberInput min={R.startCredits.min} max={R.startCredits.max} step={10} value={set.startCredits} onValue={(n) => onChange({ ...set, startCredits: n })} />
       </label>
       <label>
         Colony health{" "}
-        <input type="number" min={R.colonyHealth.min} max={R.colonyHealth.max} value={set.colonyHealth} onChange={(e) => onChange({ ...set, colonyHealth: clamp(Number(e.target.value), R.colonyHealth.min, R.colonyHealth.max) })} />
+        <NumberInput min={R.colonyHealth.min} max={R.colonyHealth.max} value={set.colonyHealth} onValue={(n) => onChange({ ...set, colonyHealth: n })} />
       </label>
       <AstronautPicks set={set} campaign={false} onChange={onChange} />
       <label>
@@ -236,7 +235,7 @@ export function WaveSetsTab({ level, problems, onEdit }: Props) {
           </p>
           <label>
             Starting credits{" "}
-            <input type="number" min={R.startCredits.min} max={R.startCredits.max} step={10} value={campaign.startCredits} onChange={(e) => setSet("campaign", { ...campaign, startCredits: clamp(Number(e.target.value), R.startCredits.min, R.startCredits.max) })} />
+            <NumberInput min={R.startCredits.min} max={R.startCredits.max} step={10} value={campaign.startCredits} onValue={(n) => setSet("campaign", { ...campaign, startCredits: n })} />
           </label>
           <AstronautPicks set={campaign} campaign onChange={(next) => setSet("campaign", next)} />
           {at("campaign").map((p, i) => (

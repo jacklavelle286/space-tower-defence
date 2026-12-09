@@ -14,6 +14,7 @@ import { BUILT_IN_CHOICE, bossesFor, NO_CAST, type Cast, type CastChoice } from 
 import { CastPicker } from "./maker/LevelMaker";
 import { Loading } from "@scd/shared/spinner";
 import { WhyButton } from "../ui/WhyButton";
+import { NumberInput } from "../ui/NumberInput";
 
 type Props = {
   readonly level: LevelFile;
@@ -127,7 +128,7 @@ export function WaveMaker({ level, onEdit, firstSeed, makeWorker, cast = NO_CAST
         <input type="checkbox" checked={tune} disabled={busy} onChange={(e) => setTune(e.target.checked)} /> Tune with the test player (about half a minute)
       </label>
       <label htmlFor={`${id}-seed`}>Waves number</label>
-      <input id={`${id}-seed`} type="number" min={1} max={SEED_MAX} value={seed} disabled={busy} onChange={(e) => setSeed(Math.max(1, Math.min(SEED_MAX, Math.round(Number(e.target.value)) || 1)))} />
+      <NumberInput id={`${id}-seed`} min={1} max={SEED_MAX} value={seed} disabled={busy} onValue={(n) => setSeed(n)} />
       <p className="row">
         <WhyButton type="button" disabled={busy} why={hasRoute ? null : "Draw a route on the map first."} onClick={() => void make(seed)}>
           Make the waves

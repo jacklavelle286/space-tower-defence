@@ -34,6 +34,7 @@ import type { CurveWorker } from "../curves/measure";
 import type { ChallengeWorker } from "./challenges";
 import { makeWholeLevel, type WholeLevelRun } from "./wholeLevel";
 import { Loading } from "@scd/shared/spinner";
+import { NumberInput } from "../../ui/NumberInput";
 
 type Props = {
   readonly levelId: string;
@@ -139,14 +140,14 @@ export function LevelMaker({ levelId, name, ready, ownsCampaign = true, onMade, 
         hint="Any boss can go on any boss wave. Left as they are, each boss wave gets one of your bosses made for it (or its usual boss), each astronaut one of yours that plays like it, and the map one of your backgrounds, picked by the level number."
       />
       <label htmlFor={`${id}-seed`}>Level number</label>
-      <input
+      <NumberInput
         id={`${id}-seed`}
-        type="number"
+       
         min={1}
         max={SEED_MAX}
         value={seed}
         disabled={busy}
-        onChange={(e) => setSeed(Math.max(1, Math.min(SEED_MAX, Math.round(Number(e.target.value)) || 1)))}
+        onValue={(n) => setSeed(n)}
       />
       <p className="row">
         <button type="button" className="primary" disabled={!ready || busy} onClick={() => void make()}>

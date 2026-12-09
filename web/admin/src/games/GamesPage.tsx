@@ -49,6 +49,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { WhyButton } from "../ui/WhyButton";
 import { toast } from "../ui/toast";
 import { useUnsavedGuard } from "../ui/unsaved";
+import { NumberInput } from "../ui/NumberInput";
 
 type GamesApi = Pick<AdminApi, "getGames" | "saveGames" | "publishGames">;
 
@@ -310,12 +311,11 @@ function Options({ rule, entry, onChange }: { rule: GameRuleView; entry: GameEnt
         return (
           <label key={option}>
             {OPTION_WORDS[option] ?? option} ({limits.min} to {limits.max})
-            <input
-              type="number"
+            <NumberInput
               min={limits.min}
               max={limits.max}
               value={entry.options[key] ?? limits.default}
-              onChange={(e) => onChange({ ...entry, options: { ...entry.options, [key]: Number(e.target.value) } })}
+              onValue={(n) => onChange({ ...entry, options: { ...entry.options, [key]: n } })}
             />
           </label>
         );

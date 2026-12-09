@@ -137,3 +137,23 @@ test("leaving a page with changes not saved asks first, by keyboard (UX1)", asyn
   await page.getByRole("button", { name: "Leave without saving" }).click();
   await expect(page).toHaveURL(/#levels$/u);
 });
+
+test("a number box can be emptied and typed into, and a click selects what is in it (UX1)", async ({ page }) => {
+  // Owner, 2026-12-09: "all the number pickers when deleted go to 0 and i have to delete that zero before typing".
+  await editableCopy(page);
+  await page.getByRole("tab", { name: "Waves" }).click();
+  const box = page.getByRole("spinbutton").first();
+  await box.click();
+  await page.keyboard.press("Backspace");
+  await expect(box).toHaveValue("");
+  await page.keyboard.type("12");
+  await expect(box).toHaveValue("12");
+  await page.keyboard.press("Tab");
+  await expect(box).toHaveValue("12");
+  await box.click(); // the click selects the 12, so typing replaces it
+  await page.keyboard.type("3");
+  await expect(box).toHaveValue("3");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Tab"); // left empty: the last good number comes back
+  await expect(box).toHaveValue("3");
+});

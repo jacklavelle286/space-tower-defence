@@ -7,6 +7,7 @@ import { CurvePanel } from "./curves/CurvePanel";
 import { currentRuleset, liveBase, problemText, REPO_RULESET, routeTiles as routeTilesOf, type LevelProblem } from "./levelFile";
 import type { Cast } from "./maker/cast";
 import { WaveMaker } from "./WaveMaker";
+import { NumberInput } from "../ui/NumberInput";
 
 // The Waves tab (Gate M, LD4; scope-level-designer.md §3.1 step 8 and §3.1a). A campaign level edits the 50 campaign
 // waves: mark a few as keyframes, Fill in rebuilds the waves between them along a curve, a wave set by hand is kept;
@@ -34,10 +35,6 @@ const aliens = () =>
 // AB5: a made boss (published here, so in the live ruleset) is offered beside the five, marked as the owner's.
 const bosses = () => Object.entries(currentRuleset().bosses).map(([id, b]) => ({ id, name: Object.hasOwn(REPO_RULESET.bosses, id) ? b.name : `${b.name} (yours)` }));
 
-function num(value: string, lo: number, hi: number, fallback: number): number {
-  const v = Number(value);
-  return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
-}
 
 /** One wave's groups and multipliers, with its derived numbers. */
 function WaveEditor({
@@ -99,20 +96,19 @@ function WaveEditor({
                 </select>
               </td>
               <td>
-                <input
-                  type="number"
+                <NumberInput
                   aria-label={`${label}, group ${j + 1}, count`}
                   min={R.groupCount.min}
                   max={isBoss(ruleset, g.type) ? 1 : R.groupCount.max}
                   value={g.count}
-                  onChange={(e) => setGroup(j, { count: Math.round(num(e.target.value, R.groupCount.min, isBoss(ruleset, g.type) ? 1 : R.groupCount.max, g.count)) })}
+                  onValue={(n) => setGroup(j, { count: n })}
                 />
               </td>
               <td>
-                <input type="number" step={0.5} aria-label={`${label}, group ${j + 1}, starts`} min={R.groupSeconds.min} max={R.groupSeconds.max} value={g.at} onChange={(e) => setGroup(j, { at: num(e.target.value, R.groupSeconds.min, R.groupSeconds.max, g.at) })} />
+                <NumberInput step={0.5} aria-label={`${label}, group ${j + 1}, starts`} min={R.groupSeconds.min} max={R.groupSeconds.max} value={g.at} onValue={(n) => setGroup(j, { at: n })} />
               </td>
               <td>
-                <input type="number" step={0.1} aria-label={`${label}, group ${j + 1}, gap`} min={R.groupSeconds.min} max={R.groupSeconds.max} value={g.gap} onChange={(e) => setGroup(j, { gap: num(e.target.value, R.groupSeconds.min, R.groupSeconds.max, g.gap) })} />
+                <NumberInput step={0.1} aria-label={`${label}, group ${j + 1}, gap`} min={R.groupSeconds.min} max={R.groupSeconds.max} value={g.gap} onValue={(n) => setGroup(j, { gap: n })} />
               </td>
               <td>
                 <button type="button" aria-label={`${label}, remove group ${j + 1}`} disabled={body.groups.length === 1} onClick={() => onChange({ ...body, groups: body.groups.filter((_, k) => k !== j) })}>
@@ -129,11 +125,11 @@ function WaveEditor({
         </button>
         <label>
           Health ×{" "}
-          <input type="number" step={0.05} min={R.hpMult.min} max={R.hpMult.max} value={body.hpMult} onChange={(e) => onChange({ ...body, hpMult: num(e.target.value, R.hpMult.min, R.hpMult.max, body.hpMult) })} />
+          <NumberInput step={0.05} min={R.hpMult.min} max={R.hpMult.max} value={body.hpMult} onValue={(n) => onChange({ ...body, hpMult: n })} />
         </label>
         <label>
           Speed ×{" "}
-          <input type="number" step={0.05} min={R.speedMult.min} max={R.speedMult.max} value={body.speedMult} onChange={(e) => onChange({ ...body, speedMult: num(e.target.value, R.speedMult.min, R.speedMult.max, body.speedMult) })} />
+          <NumberInput step={0.05} min={R.speedMult.min} max={R.speedMult.max} value={body.speedMult} onValue={(n) => onChange({ ...body, speedMult: n })} />
         </label>
         {extra}
       </p>
@@ -195,9 +191,9 @@ export function WavesTab({ level, problems, onEdit, api, cast }: Props) {
               Keyframes: {keyframes.join(", ") || "none"}. Set by hand: {overrides.join(", ") || "none"}.
             </span>
             <label>
-              Scale counts in waves <input type="number" aria-label="From wave" min={1} max={50} value={range.from} onChange={(e) => setRange({ ...range, from: num(e.target.value, 1, 50, 1) })} /> to{" "}
-              <input type="number" aria-label="To wave" min={1} max={50} value={range.to} onChange={(e) => setRange({ ...range, to: num(e.target.value, 1, 50, 50) })} /> by{" "}
-              <input type="number" aria-label="Percent" min={-50} max={100} value={range.pct} onChange={(e) => setRange({ ...range, pct: num(e.target.value, -50, 100, 10) })} /> %
+              Scale counts in waves <NumberInput aria-label="From wave" min={1} max={50} value={range.from} onValue={(n) => setRange({ ...range, from: n })} /> to{" "}
+              <NumberInput aria-label="To wave" min={1} max={50} value={range.to} onValue={(n) => setRange({ ...range, to: n })} /> by{" "}
+              <NumberInput aria-label="Percent" min={-50} max={100} value={range.pct} onValue={(n) => setRange({ ...range, pct: n })} /> %
             </label>
             <button type="button" onClick={() => setWaves(scaleCounts(currentRuleset(), waves as AuthoredWave[], range.from, range.to, range.pct))}>
               Scale

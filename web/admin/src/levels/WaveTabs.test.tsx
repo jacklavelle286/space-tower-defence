@@ -127,6 +127,7 @@ describe("Waves tab", () => {
     expect(count(other).value).toBe("1");
     expect(within(row).queryByText(/at most one boss/u)).toBeNull();
     fireEvent.change(count(other), { target: { value: "4" } });
+    fireEvent.blur(count(other)); // the box holds what is typed until it is left, then keeps a boss to one
     expect(count(other).value).toBe("1");
   });
 });

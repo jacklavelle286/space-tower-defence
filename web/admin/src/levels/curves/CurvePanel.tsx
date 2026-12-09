@@ -26,6 +26,7 @@ import type { LevelFile, LevelWave } from "../../api";
 import { currentRuleset, mergedLevel } from "../levelFile";
 import { measureCurve, type CurveRun, type CurveWorker } from "./measure";
 import { WhyButton } from "../../ui/WhyButton";
+import { NumberInput } from "../../ui/NumberInput";
 
 type Props = {
   readonly level: LevelFile;
@@ -157,9 +158,9 @@ export function CurvePanel({ level, onSetWaves, makeWorker }: Props) {
           ))}
         </select>
         <label htmlFor={ids.from}>Waves</label>
-        <input id={ids.from} type="number" min={1} max={waves.length} value={range.from} onChange={(e) => setRange({ ...range, from: Math.max(1, Math.min(range.to, Number(e.target.value) || 1)) })} />
+        <NumberInput id={ids.from} min={1} max={range.to} value={range.from} onValue={(n) => setRange({ ...range, from: n })} />
         <label htmlFor={ids.to}>to</label>
-        <input id={ids.to} type="number" min={1} max={waves.length} value={range.to} onChange={(e) => setRange({ ...range, to: Math.min(waves.length, Math.max(range.from, Number(e.target.value) || 1)) })} />
+        <NumberInput id={ids.to} min={range.from} max={waves.length} value={range.to} onValue={(n) => setRange({ ...range, to: n })} />
       </p>
       <p className="row">
         <button type="button" disabled={running !== null} onClick={measure}>

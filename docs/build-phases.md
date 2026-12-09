@@ -3929,9 +3929,19 @@ read for the admin Home's counts if UX2 finds one is needed, named at its gate.
   given back) and closing the tab asks, for Games, Versions' testers, Speech's words, the Aliens, Bosses and Astronauts
   editors, a drafted set not saved, a bulk draft or publish run, and an upload not added. The question and map editors
   keep their edits in the tab, as before, so they do not ask. The browser's Back is not asked about.
+- **Number boxes** (`ui/NumberInput.tsx`; owner, 2026-12-09: "all the number pickers when deleted go to 0 and i have to
+  delete that zero before typing"). The old boxes turned every keystroke into a number and clamped it, so an emptied
+  box became 0 or its lowest value at once. Every number box in the map editor (waves, wave sets, map maker,
+  preview, curves), the level and wave makers, Games, and the Aliens, Bosses and Astronauts makers now keep what is
+  typed while the box has the focus: an allowed number is passed on as it is typed (previews follow), anything else
+  waits. Leaving the box brings a number back inside its bounds (a boss group's count back to 1, shields back to 4) or
+  puts back the last good one when it was left empty. A click selects what is in the box, so typing replaces it. A
+  value changed from elsewhere (a group made a boss) shows at once. A curve's "from" and "to" now bound each other.
+  The question editor's number fields did not have the fault (an empty one stays empty until saved) and are unchanged.
 - **Tests**: 10 for the new pieces (`ui/ui.test.tsx`), the plain-words test, 59 page tests updated for the words and
   toasts; admin journey: one `<h1>` in the page header and no plan reference on every sidebar page, a question and each
-  map editor tab, and a new keyboard journey for the leave dialog (axe clean).
+  map editor tab, and a new keyboard journey for the leave dialog (axe clean). Number boxes: 8 tests
+  (`ui/NumberInput.test.tsx`) and a journey in Chrome (empty a box, type, Tab, click to select, type over it).
 
 ---
 

@@ -110,14 +110,16 @@ describe("AliensPage", () => {
     expect(fake.aliens.get("zorp")?.traits).toEqual({ armour: 3, children: [{ type: "blob", count: 2 }] });
   });
 
-  it("refuses to save abilities outside their bounds", async () => {
+  it("keeps abilities inside their bounds: a number typed past them is brought back when the box is left", async () => {
     await fake.api.createAlien({ alienId: "zorp", name: "Zorp", hp: 30, speed: 1.1, leak: 1, bounty: 4 });
     page();
     fireEvent.click(await screen.findByRole("button", { name: "Open" }));
     fireEvent.click(screen.getByLabelText("Bubble shields"));
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Shields" }), { target: { value: "9" } });
-    expect(screen.getByText(/Bubble shields are 1 to 4/u)).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    const shields = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Shields" });
+    fireEvent.change(shields, { target: { value: "9" } });
+    fireEvent.blur(shields);
+    expect(shields.value).toBe("4");
+    expect(screen.queryByText(/Bubble shields are 1 to 4/u)).toBeNull();
   });
 
   it("says why a publish was refused, and where a published alien is", () => {

@@ -22,6 +22,7 @@ import { browserWalkTools, makeWalk, partsText, WalkError, type Walk, type WalkT
 import "../levels.css";
 import { Loading, Spinner } from "@scd/shared/spinner";
 import { PageHeader } from "../../ui/PageHeader";
+import { NumberInput } from "../../ui/NumberInput";
 import { toast } from "../../ui/toast";
 import { useUnsavedGuard } from "../../ui/unsaved";
 import { WhyButton } from "../../ui/WhyButton";
@@ -682,7 +683,7 @@ export function NumberPick({ label, value, min, max, step = 1, onChange }: { rea
   return (
     <span className="row">
       <label htmlFor={id}>{label}</label>{" "}
-      <input id={id} type="number" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <NumberInput id={id} min={min} max={max} step={step} value={value} onValue={onChange} />
     </span>
   );
 }

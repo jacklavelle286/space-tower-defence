@@ -5,6 +5,7 @@ import { ANY_DIRECTION_ROUTES, generateMap, TWISTS, type GeneratedMap, type MapE
 import { DECORATIONS } from "@scd/shared/map";
 import { useId, useState } from "react";
 import type { LevelFile, PictureSummary } from "../api";
+import { NumberInput } from "../ui/NumberInput";
 
 type Props = {
   readonly level: LevelFile;
@@ -100,15 +101,15 @@ export function MapMaker({ level, libraryDecorations, onMake, firstSeed }: Props
         ))}
       </select>
       <label htmlFor={`${id}-pads`}>Pads</label>
-      <input id={`${id}-pads`} type="number" min={12} max={16} value={pads} onChange={(e) => setPads(Math.max(12, Math.min(16, Number(e.target.value) || 14)))} />
+      <NumberInput id={`${id}-pads`} min={12} max={16} value={pads} onValue={(n) => setPads(n)} />
       <label htmlFor={`${id}-decorations`}>Decorations</label>
-      <input
+      <NumberInput
         id={`${id}-decorations`}
-        type="number"
+       
         min={0}
         max={24}
         value={decorationCount}
-        onChange={(e) => setDecorationCount(Math.max(0, Math.min(24, Number(e.target.value) || 0)))}
+        onValue={(n) => setDecorationCount(n)}
       />
       <label htmlFor={`${id}-source`}>Decorations from</label>
       <select id={`${id}-source`} value={source} onChange={(e) => setSource(e.target.value as DecorationSource)}>
@@ -125,7 +126,7 @@ export function MapMaker({ level, libraryDecorations, onMake, firstSeed }: Props
         only pads and decorations)
       </label>
       <label htmlFor={`${id}-seed`}>Map number</label>
-      <input id={`${id}-seed`} type="number" min={1} max={SEED_MAX} value={seed} onChange={(e) => setSeed(Math.max(1, Math.min(SEED_MAX, Math.round(Number(e.target.value)) || 1)))} />
+      <NumberInput id={`${id}-seed`} min={1} max={SEED_MAX} value={seed} onValue={(n) => setSeed(n)} />
       <p className="row">
         <button type="button" onClick={() => make(seed)}>
           Make a map
