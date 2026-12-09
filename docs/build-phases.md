@@ -152,6 +152,14 @@ until then it was `release.yml` then `apply.yml`, and older rows still say "disp
 | MG6 | Word Lab: spell it | MG | — | The existing spelling questions are played by catching letter aliens | Release; play it |
 | MG7 | Word Lab: punctuate and fix it (PUNCTUATE type) | MG | — | A PUNCTUATE question is drafted, approved and played; both checkers agree on its fixtures | Release; write and approve a few; play it |
 | MG8 | Keys and accessibility over the four games; playtest | MG | — | Each game played to the end by keys alone; axe clean | Playtest with the children |
+| UX0 | Intuitive UI: scope, decisions UD1–UD11, ADR-0063 | UX | — | The owner answers the decisions | Review the scope |
+| UX1 | Admin foundations: sidebar, page header, buttons with reasons, plain words, toasts, unsaved guard | UX | — | No plan reference in rendered admin text (test); axe clean | Review screenshots |
+| UX2 | Admin navigation: Home "What needs you", 9 links in four groups, tabbed Add questions and Characters | UX | — | Every old link lands on its new page (test) | Release; use it |
+| UX3 | Admin workflows: Review and publish as the child sees it, question search, bank summary, Games cards | UX | — | A question of every type shows as the child sees it (test per type) | Release; review some drafts |
+| UX4 | The level editor tidied | UX | — | Level journeys pass unchanged; axe clean | Release; edit a map |
+| UX5 | Player foundations: top bar, one layout, the grown-ups area | UX | — | Top bar works by keys from every non-play screen; resets need the hold (test) | Release |
+| UX6 | Player Home and choosers: picture tiles, adventure first, decks by subject | UX | — | Every game and map one press from Home; journeys and axe at desktop and phone sizes | Release; watch a child choose |
+| UX7 | Polish, journeys and axe updated, playtest | UX | — | The playtest notes answered | Playtest with the children |
 
 Reading the table: phases 0–9 build the platform and a deployed walking skeleton (a page, sign-in and an API that refuses strangers)
 before any game code is large. Phases 10–23 build the M1 slice layer by layer, each reviewable on its own. Phases 24 onwards follow J's
@@ -3858,6 +3866,43 @@ phase, simplest first, so Flashcards proves the foundation.
 | Owner actions | Playtest with the children; tell me what was hard, slow or confusing |
 | Exit criteria | Each game played to the end by keys alone; axe clean; the playtest notes answered |
 | As built (2026-12-08) | **Tests only; no game needed a fix.** The journeys are in `web/player/e2e/local/` (the entry's `web/player/tests/` does not exist). Each game's keys-only journey now runs twice, once with reduced motion asked for (`MOTIONS` in `a11y.ts`), and checks the motion is off: the Flashcards and punctuate sparkle not drawn, Alien Match's cards not lifting, Rocket Countdown's rocket not flying and its flame not flickering, Word Lab's aliens still. A Tab walk on each game screen checks every stop shows a focus ring. A new journey plays Word Lab's fix deck (Year 4: three sentences to punctuate and three word questions, mixed). 11 game journeys, 38 axe scans of 20 game screens, **0 findings at any level**. Record: [validation/mg8-games-keyboard.md](validation/mg8-games-keyboard.md). **The playtest** is the owner's: sheet [validation/playtests/MG8.md](validation/playtests/MG8.md) (what to watch per game, Rocket Countdown's countdown first); its findings become fixes, Games page option changes or backlog items |
+
+---
+
+## Stage UX — An intuitive admin and player UI (owner 2026-12-09)
+
+The owner, 2026-12-09: "can we improve the ui and navigabilty for the admin portal then the players portal? i want it
+to be very intuitive please scope it out" ([scope](plan/scope-ui-navigation.md),
+[ADR-0063](decisions/0063-intuitive-admin-and-player-ui.md), Proposed). Admin first (UX1–UX4), then player (UX5–UX7).
+Layout, navigation and words only: no data, API or game-rule changes.
+
+### Phase UX0 — An intuitive admin and player UI: scope and decisions
+
+**Goal.** The owner reads the scope and answers its decisions before any screen changes.
+
+| Field | Detail |
+|---|---|
+| In scope | [plan/scope-ui-navigation.md](plan/scope-ui-navigation.md) (findings, proposals, decisions UD1–UD11, phases UX1–UX7); [ADR-0063](decisions/0063-intuitive-admin-and-player-ui.md) Proposed |
+| Files | `docs/plan/scope-ui-navigation.md`, `docs/decisions/0063-intuitive-admin-and-player-ui.md`, this file |
+| Depends on | MG8 |
+| Owner actions | Accept or change UD1–UD11 |
+| Exit criteria | Every decision answered; ADR-0063 Accepted at the gate |
+
+### Phases UX1–UX7 — Admin first, then player
+
+Each is one gate, built on `family` (UD10), with before-and-after screenshots shown in chat (UD11). The detail and
+exit criteria are in [the scope §7](plan/scope-ui-navigation.md#7-phases); no data, API or game-rule change except a
+read for the admin Home's counts if UX2 finds one is needed, named at its gate.
+
+| Phase | In scope | Exit criteria |
+|---|---|---|
+| UX1 | Admin foundations: sticky full-height sidebar, page header, one button set whose disabled state gives a reason, a plain-words sweep and its test, toasts, the unsaved guard on every form | Every admin page has the header; no plan reference in rendered text (test); axe clean |
+| UX2 | Admin navigation: Home "What needs you"; 9 links in four groups; Add questions and Characters as tabbed pages; redirects from every old route | Every old link lands on its new page (test); Home's counts match their pages |
+| UX3 | Admin workflows: Review and publish with the child's panel, filters and a sticky publish bar; All questions with search and kept filters; the Question bank summary; Versions in plain words; Games as cards | A question of every type shows as the child sees it (test per type) |
+| UX4 | The level editor: real tabs, saved state, problems panel, grouped toolbar | Level journeys pass unchanged; axe clean |
+| UX5 | Player foundations: the top bar, one centred layout, "For grown-ups" behind a press-and-hold | Top bar by keys from every non-play screen; resets unreachable without the hold (test) |
+| UX6 | Player Home and choosers: Continue, the big adventure, challenges and mini games as picture tiles; two new tile SVGs; decks grouped by subject | Every game and map one press from Home; journeys and axe at desktop and phone sizes |
+| UX7 | My progress and Settings polish; every journey and axe scan updated; playtest and the owner's admin run-through | The playtest notes answered |
 
 ---
 
