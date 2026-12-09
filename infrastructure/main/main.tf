@@ -195,6 +195,9 @@ data "aws_iam_policy_document" "player_api" {
     actions = [
       "dynamodb:GetItem",
       "dynamodb:Query",
+      # MG3: a Flashcards finish, resume and R78 read the deck's CARD items in one batch (shared/data.py batch_get);
+      # without it each refused with AccessDenied, a 500, "We couldn't save the end of the deck" (owner, 2026-12-09).
+      "dynamodb:BatchGetItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
@@ -203,7 +206,7 @@ data "aws_iam_policy_document" "player_api" {
     ]
     resources = [local.table_arns.game]
 
-    # Never SYS#* keys. Transactions are authorised per contained action (E.6.4 notes).
+    # Never SYS#* keys (a batch's every key is checked). Transactions are authorised per contained action (E.6.4 notes).
     condition {
       test     = "ForAllValues:StringLike"
       variable = "dynamodb:LeadingKeys"
