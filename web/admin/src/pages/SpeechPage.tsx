@@ -3,6 +3,7 @@ import { describeError, SPEECH_KINDS, type AdminApi, type SpeechKind, type Speec
 import { KIND_INFO } from "../speech/ids";
 import { ListeningQueue } from "../speech/ListeningQueue";
 import { filterSpeech, NO_SPEECH_FILTER, type SpeechFilter } from "../speech/list";
+import { speechWaiting } from "../home/needs";
 import { DeleteSpeech } from "../speech/DeleteSpeech";
 import { NewSpeech } from "../speech/NewSpeech";
 import { SpeechEditor } from "../speech/SpeechEditor";
@@ -67,7 +68,7 @@ export function SpeechPage({ api, initial }: Props) {
   const shown = useMemo(() => filterSpeech(items, filter), [items, filter]);
   // null until the list has loaded once: New speech cannot see a taken ID without it.
   const taken = useMemo(() => (loaded ? new Map(items.map((item) => [item.speechId, item.title])) : null), [items, loaded]);
-  const drafts = useMemo(() => shown.filter((item) => item.state === "DRAFT"), [shown]);
+  const drafts = useMemo(() => speechWaiting(shown), [shown]); // with no filter set, the count Home shows (UX2)
   const set = (patch: Partial<SpeechFilter>) => setFilter({ ...filter, ...patch });
 
   return (

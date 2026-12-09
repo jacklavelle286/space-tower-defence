@@ -24,13 +24,15 @@ type Props = {
   /** After an approve or a delete: the page reads the library again. */
   readonly onChanged: () => void;
   readonly tools?: ImageTools;
+  /** Start with "Show: Drafts" (Home's link to the pictures waiting for approval, UX2). */
+  readonly showDrafts?: boolean;
 };
 
 const STATE_LABEL: Record<PictureState, string> = { APPROVED: "Approved", DRAFT: "Draft" };
 const SOURCE_LABEL: Record<PictureSource, string> = { UPLOAD: "Uploaded", GENERATED: "Drawn" };
 
-export function PictureLibrary({ api, pictures, onChanged, tools = browserTools }: Props) {
-  const [state, setState] = useState<PictureState | "">("");
+export function PictureLibrary({ api, pictures, onChanged, tools = browserTools, showDrafts = false }: Props) {
+  const [state, setState] = useState<PictureState | "">(showDrafts ? "DRAFT" : "");
   const [source, setSource] = useState<PictureSource | "">("");
   const [kind, setKind] = useState<PictureKindId | "">("");
   const [query, setQuery] = useState("");

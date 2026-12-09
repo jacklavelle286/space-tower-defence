@@ -157,3 +157,29 @@ test("a number box can be emptied and typed into, and a click selects what is in
   await page.keyboard.press("Tab"); // left empty: the last good number comes back
   await expect(box).toHaveValue("3");
 });
+
+test("every old address lands on its new page and tab; each tab is axe clean (UX2)", async ({ page }) => {
+  const moves: [string, string, string][] = [
+    ["#new-activity", "#add-questions", "Write one"],
+    ["#draft-questions", "#add-questions/ai", "Draft with AI"],
+    ["#aliens", "#characters", "Aliens"],
+    ["#bosses", "#characters/bosses", "Bosses"],
+    ["#astronauts", "#characters/astronauts", "Astronauts"],
+    ["#planets", "#levels", ""],
+    ["", "#home", ""],
+  ];
+  for (const [old, now, tab] of moves) {
+    await page.goto(`${APP}${old}`);
+    await expect(page, `${old || "(no address)"} becomes ${now}`).toHaveURL(new RegExp(`${now}$`, "u"));
+    await settled(page);
+    if (tab !== "") await expect(page.locator("nav.tabs").getByRole("link", { name: tab })).toHaveAttribute("aria-current", "page");
+    await axe(page, `admin: ${now}`);
+    await plainPage(page, now);
+  }
+  // Home's picture card opens the library showing the drafts it counted.
+  await page.goto(`${APP}#home`);
+  await settled(page);
+  await page.getByRole("link", { name: "Pictures to approve" }).click();
+  await expect(page).toHaveURL(/#pictures\/library\/drafts$/u);
+  await expect(page.getByLabel("Show")).toHaveValue("DRAFT");
+});

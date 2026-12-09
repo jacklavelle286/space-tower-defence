@@ -148,7 +148,7 @@ export function LevelListPage({ api, navigate = (hash) => window.location.assign
           <p>
             Each map is its own adventure on Home: 50 waves and its challenges. Make a new one below or open one to edit it. What is live and
             who tests it is on <a href={hrefOf({ page: "versions" })}>Versions</a>; the aliens for your waves are made on{" "}
-            <a href={hrefOf({ page: "aliens" })}>Aliens</a>.
+            <a href={hrefOf({ page: "characters", tab: "aliens" })}>Characters</a>.
           </p>
         }
       />

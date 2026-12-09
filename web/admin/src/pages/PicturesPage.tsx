@@ -14,10 +14,13 @@ import { UploadPicture } from "../pictures/UploadPicture";
 import { hrefOf, PICTURE_TABS, type PictureTab } from "../routes";
 import { Loading } from "@scd/shared/spinner";
 import { PageHeader } from "../ui/PageHeader";
+import { TabLinks } from "../ui/TabbedPage";
 
 type Props = {
   readonly api: AdminApi;
   readonly tab: PictureTab;
+  /** The library opens showing drafts only (Home's "Pictures to approve", UX2). */
+  readonly showDrafts?: boolean;
   /** Test seams: a fake canvas, no wait between polls, fixed job IDs. */
   readonly tools?: ImageTools;
   readonly delay?: (elapsedMs: number) => number;
@@ -33,7 +36,7 @@ function openJobsWithoutPictures(list: PictureList): PictureList["openJobs"] {
   return list.openJobs.filter((job) => !saved.has(job.jobId));
 }
 
-export function PicturesPage({ api, tab, tools, delay, newJobId }: Props) {
+export function PicturesPage({ api, tab, showDrafts = false, tools, delay, newJobId }: Props) {
   const [list, setList] = useState<PictureList | null>(null);
   const [usage, setUsage] = useState<PictureUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,17 +71,7 @@ export function PicturesPage({ api, tab, tools, delay, newJobId }: Props) {
           </p>
         }
       />
-      <nav aria-label="Picture tabs" className="tabs">
-        <ul>
-          {PICTURE_TABS.map((t) => (
-            <li key={t}>
-              <a href={hrefOf({ page: "pictures", tab: t })} aria-current={t === tab ? "page" : undefined}>
-                {TAB_LABEL[t]}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <TabLinks label="Picture tabs" tabs={PICTURE_TABS.map((t) => ({ key: t, label: TAB_LABEL[t], href: hrefOf({ page: "pictures", tab: t }) }))} current={tab} />
       {error !== null && (
         <p className="error" role="alert">
           {error}{" "}
@@ -111,7 +104,7 @@ export function PicturesPage({ api, tab, tools, delay, newJobId }: Props) {
             />
           </div>
           <div hidden={tab !== "library"}>
-            <PictureLibrary api={api} pictures={list.pictures} onChanged={reload} {...optional} />
+            <PictureLibrary key={showDrafts ? "drafts" : "all"} api={api} pictures={list.pictures} onChanged={reload} showDrafts={showDrafts} {...optional} />
           </div>
         </>
       )}

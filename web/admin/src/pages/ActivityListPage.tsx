@@ -117,10 +117,10 @@ export function ActivityListPage({ api }: Props) {
         intro="Every question, published or still a draft. Click a question's ID to open it. Filter or sort by any column; your filters stay when you come back."
         actions={
           <>
-            <a className="button primary" href={hrefOf({ page: "new" })}>
+            <a className="button primary" href={hrefOf({ page: "add", tab: "write" })}>
               Write a question
             </a>
-            <a className="button" href={hrefOf({ page: "drafts" })}>
+            <a className="button" href={hrefOf({ page: "add", tab: "ai" })}>
               Draft questions with AI
             </a>
             <a className="button" href={hrefOf({ page: "publish" })}>

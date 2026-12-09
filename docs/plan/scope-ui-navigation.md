@@ -70,8 +70,11 @@ unsaved-changes keeper (`editor/unsaved.ts`) and the player's art (`web/player/p
 - Topics with too few questions for a Year (count) → Bank status, filtered.
 - Maps with design problems, and the last publish of each kind (level, game registry, boss) if it failed.
 - What is live: the live game-data version, the games turned on, and the last release time if the API has it.
-Only counts the admin API already returns are used [UNVERIFIED which counts need a new read; checked in UX2; if one
-needs a new route, it is listed at UX2's gate rather than built silently].
+Only counts the admin API already returns are used. **Checked in UX2: no new read was needed** [VERIFIED 2026-12-09,
+`web/admin/src/home/needs.ts`]. As built, two items above changed: the bank card names each school year that is not
+ready with its state (the per-topic shortfall stays on Question bank, whose summary is UX3), and maps with design
+problems are not counted (that needs the design checks run over every map on opening Home; it stays in the map
+editor). A level's failed publish is not in the maps list the API returns, so only characters' refused publishes show.
 
 **A regrouped sidebar (A2).** With a Home link on top:
 
@@ -83,7 +86,8 @@ needs a new route, it is listed at UX2's gate rather than built silently].
 | **Tower defence** | Maps · Characters (tabs: Aliens, Bosses, Astronauts) · Versions |
 | **Mini games** | Games |
 
-13 links become 9. Every old link still works (the old hash routes redirect to the new page and tab).
+13 links become 10 under Home (this said 9 at UX0: a miscount of the table above). Every old link still works (the
+old hash routes redirect to the new page and tab).
 
 **Foundations on every page (A4, A5, A11, A12).**
 - A page header: the page's name, one sentence on what it is for, and its main action on the right.

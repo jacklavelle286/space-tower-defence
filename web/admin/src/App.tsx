@@ -4,7 +4,7 @@ import { completeSignIn, forgetSession, freshSession, isCallback, signOut, start
 import { loadConfig, type AdminConfig } from "./config";
 import { accessDetail, checkAccess, NOT_AUTHORISED } from "./guard";
 import { AdminShell } from "./AdminShell";
-import { parseRoute, type Route } from "./routes";
+import { useRoute } from "./useRoute";
 import { Loading } from "@scd/shared/spinner";
 
 // The admin app shell (Phase 35, M3-01; D §D8): sign-in, the route guard, navigation and the pages. The order matters:
@@ -54,16 +54,6 @@ function renewingToken(config: AdminConfig): () => Promise<string> {
     if (session === null) throw new ApiError(401, "AUTH_REQUIRED");
     return session.accessToken;
   };
-}
-
-function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
-  useEffect(() => {
-    const follow = () => setRoute(parseRoute(window.location.hash));
-    window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
-  }, []);
-  return route;
 }
 
 function useOnline(): boolean {

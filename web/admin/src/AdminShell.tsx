@@ -2,8 +2,8 @@ import { lazy, Suspense, type ReactNode } from "react";
 import type { AdminApi } from "./api";
 import { ActivityListPage } from "./pages/ActivityListPage";
 import { ActivityPage } from "./pages/ActivityPage";
-import { NewActivityPage } from "./editor/NewActivity";
-import { DraftPage } from "./pages/DraftPage";
+import { AddQuestionsPage } from "./pages/AddQuestionsPage";
+import { HomePage } from "./home/HomePage";
 import { PublishDrafts } from "./pages/PublishDrafts";
 import { BankStatusPage } from "./pages/BankStatusPage";
 import { PicturesPage } from "./pages/PicturesPage";
@@ -19,9 +19,7 @@ import { LeaveGuard } from "./ui/unsaved";
 const LevelListPage = lazy(() => import("./levels/LevelListPage").then((m) => ({ default: m.LevelListPage })));
 const LevelEditor = lazy(() => import("./levels/LevelEditor").then((m) => ({ default: m.LevelEditor })));
 const VersionsPage = lazy(() => import("./levels/publish/VersionsPage").then((m) => ({ default: m.VersionsPage })));
-const AliensPage = lazy(() => import("./levels/aliens/AliensPage").then((m) => ({ default: m.AliensPage })));
-const BossesPage = lazy(() => import("./levels/bosses/BossesPage").then((m) => ({ default: m.BossesPage })));
-const AstronautsPage = lazy(() => import("./levels/astronauts/AstronautsPage").then((m) => ({ default: m.AstronautsPage })));
+const CharactersPage = lazy(() => import("./levels/CharactersPage").then((m) => ({ default: m.CharactersPage })));
 const GamesPage = lazy(() => import("./games/GamesPage").then((m) => ({ default: m.GamesPage })));
 
 /**
@@ -52,15 +50,15 @@ export function AdminShell({
       <div className="content">
         {banner}
         <main className="page">
+          {route.page === "home" && <HomePage api={api} />}
           {route.page === "activities" && <ActivityListPage api={api} />}
           {route.page === "activity" && <ActivityPage key={route.id} api={api} activityId={route.id} />}
-          {route.page === "new" && <NewActivityPage api={api} />}
-          {route.page === "drafts" && <DraftPage api={api} />}
+          {route.page === "add" && <AddQuestionsPage key={route.tab} api={api} tab={route.tab} />}
           {route.page === "publish" && <PublishDrafts api={api} />}
           {route.page === "speech" && <SpeechPage key={route.id ?? ""} api={api} initial={route.id} />}
-          {route.page === "pictures" && <PicturesPage api={api} tab={route.tab} />}
+          {route.page === "pictures" && <PicturesPage api={api} tab={route.tab} showDrafts={route.drafts === true} />}
           {route.page === "bank" && <BankStatusPage api={api} />}
-          {(route.page === "levels" || route.page === "level" || route.page === "versions" || route.page === "aliens" || route.page === "bosses" || route.page === "astronauts" || route.page === "games") && (
+          {(route.page === "levels" || route.page === "level" || route.page === "versions" || route.page === "characters" || route.page === "games") && (
             <Suspense
               fallback={
                 <p>
@@ -71,9 +69,7 @@ export function AdminShell({
               {route.page === "levels" && <LevelListPage api={api} />}
               {route.page === "level" && <LevelEditor key={route.id} api={api} levelId={route.id} />}
               {route.page === "versions" && <VersionsPage api={api} />}
-              {route.page === "aliens" && <AliensPage api={api} />}
-              {route.page === "bosses" && <BossesPage api={api} />}
-              {route.page === "astronauts" && <AstronautsPage api={api} />}
+              {route.page === "characters" && <CharactersPage key={route.tab} api={api} tab={route.tab} />}
               {route.page === "games" && <GamesPage api={api} />}
             </Suspense>
           )}

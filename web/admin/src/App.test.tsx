@@ -135,6 +135,7 @@ describe("staying signed in (ADR-0042)", () => {
       input === `https://${CONFIG.authDomain}/oauth2/token`
         ? Promise.resolve(json({ access_token: operatorToken(), refresh_token: "r2" }))
         : fallback?.(input, init)) as typeof fetch);
+    window.history.replaceState(null, "", "/#activities");
     render(<App />);
     expect(await screen.findByRole("table")).toBeTruthy();
     expect(window.localStorage.getItem("scd-admin-refresh")).toBe("r2");
@@ -149,8 +150,26 @@ describe("staying signed in (ADR-0042)", () => {
 });
 
 describe("shell", () => {
-  it("opens on the activity list with state, type, subject and ages", async () => {
+  it("opens on Home, What needs you, with each card linking to its page (UX2)", async () => {
     signedInAs(operatorToken());
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
+    expect(window.location.hash).toBe("#home"); // the empty address is rewritten to Home's
+    expect(screen.getByRole("heading", { level: 2, name: "What needs you" })).toBeTruthy();
+    const card = screen.getByRole("heading", { level: 3, name: "Questions to publish" }).closest("li");
+    if (card === null) throw new Error("the card is a list item");
+    // The one question in the fake list is published, so nothing is waiting.
+    expect(await within(card).findByText("No draft questions are waiting.")).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Review and publish" }).getAttribute("href")).toBe("#publish-drafts");
+    expect(calls).toContain("/api/admin/activities?limit=200");
+    expect(calls).toContain("/api/admin/bank-status");
+    // A read that fails leaves its own card saying so, and the others showing.
+    const maps = screen.getByRole("heading", { level: 3, name: "Maps" }).closest("li");
+    if (maps === null) throw new Error("the card is a list item");
+    expect(await within(maps).findByText(/This did not load/u)).toBeTruthy();
+  });
+
+  it("opens the activity list with state, type, subject and ages", async () => {
+    signedInAs(operatorToken(), "#activities");
     const table = await screen.findByRole("table");
     const row = within(table).getByRole("row", { name: /ph-0102/u });
     for (const text of ["phonics", "Reception–Year 1", "multiple choice", "published", "fixed"]) {
@@ -162,26 +181,24 @@ describe("shell", () => {
   it("navigates with links and marks the current page", async () => {
     signedInAs(operatorToken());
     const nav = await screen.findByRole("navigation", { name: "Admin pages" });
-    // Every page has its own link, in three groups by job (owner, 2026-12-07).
-    expect(within(nav).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Questions", "Sound and pictures", "The game"]);
+    // Home, then ten links in four groups by job (UX2; 13 links in three groups before).
+    expect(within(nav).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Questions", "Pictures and sound", "Tower defence", "Mini games"]);
     const links = within(nav).getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual([
+      "Home",
       "All questions",
-      "Write a question",
-      "Draft with AI",
+      "Add questions",
       "Review and publish",
       "Question bank",
-      "Speech",
       "Pictures",
+      "Speech",
       "Maps",
+      "Characters",
       "Versions",
-      "Aliens",
-      "Bosses",
-      "Astronauts",
       "Games",
     ]);
-    expect(within(within(nav).getByRole("list", { name: "The game" })).getAllByRole("link")).toHaveLength(6);
-    expect(within(nav).getByRole("link", { name: "All questions" }).getAttribute("aria-current")).toBe("page");
+    expect(within(within(nav).getByRole("list", { name: "Tower defence" })).getAllByRole("link")).toHaveLength(3);
+    expect(within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
 
     await goTo("#bank");
     expect(screen.getByRole("heading", { name: "Question bank" })).toBeTruthy();
@@ -194,7 +211,7 @@ describe("shell", () => {
   });
 
   it("opens one activity from its link and goes back to the list", async () => {
-    signedInAs(operatorToken());
+    signedInAs(operatorToken(), "#activities");
     const link = await screen.findByRole("link", { name: "ph-0102" });
     expect(link.getAttribute("href")).toBe("#activities/ph-0102");
     await goTo("#activities/ph-0102");
@@ -203,25 +220,37 @@ describe("shell", () => {
     expect(screen.getByRole("link", { name: "← All questions" }).getAttribute("href")).toBe("#activities");
   });
 
-  it("opens Write a question from the list or the sidebar, and marks its own link", async () => {
-    signedInAs(operatorToken());
+  it("opens Add questions from the list or the sidebar, and an old Write a question link still lands there (UX2)", async () => {
+    signedInAs(operatorToken(), "#activities");
     const nav = await screen.findByRole("navigation", { name: "Admin pages" });
     const link = await within(screen.getByRole("main")).findByRole("link", { name: "Write a question" });
-    expect(link.getAttribute("href")).toBe("#new-activity");
-    expect(within(nav).getByRole("link", { name: "Write a question" }).getAttribute("href")).toBe("#new-activity");
+    expect(link.getAttribute("href")).toBe("#add-questions");
+    expect(within(nav).getByRole("link", { name: "Add questions" }).getAttribute("href")).toBe("#add-questions");
     await goTo("#new-activity");
-    expect(screen.getByRole("heading", { name: "Write a question" })).toBeTruthy();
-    expect(within(nav).getByRole("link", { name: "Write a question" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("heading", { level: 1, name: "Add questions" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Write a question" })).toBeTruthy();
+    expect(window.location.hash).toBe("#add-questions");
+    const tabs = screen.getByRole("navigation", { name: "Ways to add questions" });
+    expect(within(tabs).getByRole("link", { name: "Write one" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "Add questions" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("link", { name: "All questions" }).getAttribute("aria-current")).toBeNull();
+    await goTo("#draft-questions");
+    expect(screen.getByRole("heading", { level: 2, name: "Draft questions with AI" })).toBeTruthy();
+    expect(window.location.hash).toBe("#add-questions/ai");
+    const aiTabs = screen.getByRole("navigation", { name: "Ways to add questions" }); // each tab is its own page
+    expect(within(aiTabs).getByRole("link", { name: "Draft with AI" }).getAttribute("aria-current")).toBe("page");
   });
 
-  it("marks the list an edited activity belongs to, and the page itself for Bosses (no longer under Aliens)", async () => {
+  it("marks the list an edited activity belongs to, and Characters for an old Bosses link (UX2)", async () => {
     signedInAs(operatorToken());
     const nav = await screen.findByRole("navigation", { name: "Admin pages" });
     await goTo("#activities/ph-0102");
     expect(within(nav).getByRole("link", { name: "All questions" }).getAttribute("aria-current")).toBe("page");
     await goTo("#bosses");
-    await waitFor(() => expect(within(nav).getByRole("link", { name: "Bosses" }).getAttribute("aria-current")).toBe("page"));
-    expect(within(nav).getByRole("link", { name: "Aliens" }).getAttribute("aria-current")).toBeNull();
+    await waitFor(() => expect(within(nav).getByRole("link", { name: "Characters" }).getAttribute("aria-current")).toBe("page"));
+    expect(window.location.hash).toBe("#characters/bosses");
+    const tabs = await screen.findByRole("navigation", { name: "Kinds of character" });
+    expect(within(tabs).getByRole("link", { name: "Bosses" }).getAttribute("aria-current")).toBe("page");
+    expect(within(tabs).getByRole("link", { name: "Aliens" }).getAttribute("aria-current")).toBeNull();
   });
 });

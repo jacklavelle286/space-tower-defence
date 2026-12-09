@@ -18,6 +18,7 @@ import { Loading } from "@scd/shared/spinner";
 import { PageHeader } from "../ui/PageHeader";
 import { WhyButton } from "../ui/WhyButton";
 import { useUnsavedGuard } from "../ui/unsaved";
+import { count, unpublishedDrafts } from "../home/needs";
 
 /** Activities read, validated or published at the same time. */
 export const AT_ONCE = 3;
@@ -46,6 +47,8 @@ async function eachLimited<T>(items: readonly T[], limit: number, work: (item: T
 export function PublishDrafts({ api }: { readonly api: AdminApi }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loaded, setLoaded] = useState<{ done: number; of: number }>({ done: 0, of: 0 });
+  /** Drafts not shown because they have no question written yet (or could not be read). */
+  const [unwritten, setUnwritten] = useState(0);
   const [band, setBand] = useState<number | "all">("all");
   const [checked, setChecked] = useState(false);
   const [running, setRunning] = useState(false);
@@ -57,7 +60,7 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
     void (async () => {
       try {
         const list = await api.listActivities();
-        const drafts = list.items.filter((item) => item.state === "DRAFT" && item.publishedVersion === null);
+        const drafts = unpublishedDrafts(list.items); // the count Home shows (UX2)
         setLoaded({ done: 0, of: drafts.length });
         const found: Row[] = [];
         await eachLimited(drafts, AT_ONCE, async (item) => {
@@ -73,7 +76,10 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
           if (live) setLoaded((l) => ({ ...l, done: l.done + 1 }));
         });
         found.sort((a, b) => Number(a.definition.minAge) - Number(b.definition.minAge) || a.activityId.localeCompare(b.activityId));
-        if (live) setRows(found);
+        if (live) {
+          setUnwritten(drafts.length - found.length);
+          setRows(found);
+        }
       } catch (error) {
         if (live) setMessage(`The question list did not load. ${describeError(error)}`);
       }
@@ -137,9 +143,16 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
           </Loading>
         </p>
       ) : rows.length === 0 ? (
-        <p>There are no unpublished drafts with a question in them.</p>
+        <p>
+          There are no unpublished drafts with a question in them.
+          {unwritten > 0 && ` ${count(unwritten, "draft")} with no question written yet ${unwritten === 1 ? "is" : "are"} in All questions.`}
+        </p>
       ) : (
         <>
+          <p>
+            {count(rows.length + unwritten, "draft question")} not published yet
+            {unwritten > 0 ? `: ${rows.length} below, and ${unwritten} with no question written yet, which ${unwritten === 1 ? "is" : "are"} left to All questions.` : "."}
+          </p>
           <div className="grid">
             <span className="field">
               <label htmlFor="publish-band">School year</label>
