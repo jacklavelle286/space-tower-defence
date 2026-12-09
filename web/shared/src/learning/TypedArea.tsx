@@ -10,10 +10,12 @@
 // - inputMode "none": a tablet shows the keypad here rather than its own keyboard, whose keys are capitals. [ASSUMPTION]
 // What may be typed is filtered as it is typed (digits only; letters, apostrophes, spaces and hyphens); the
 // canonicaliser still does the real normalising at Check.
+// - Typing works without clicking the box first (typeAnywhere.ts): the first key typed anywhere goes into it.
 import { useRef, type ChangeEvent, type KeyboardEvent } from "react";
 import type { TypedFields } from "./activity";
 import type { RawAnswer } from "./canonical";
 import { PANEL_COPY as COPY } from "./copy";
+import { TYPE_ANYWHERE, useTypeAnywhere } from "./typeAnywhere";
 
 export interface TypedAreaProps {
   readonly step: TypedFields;
@@ -42,6 +44,7 @@ function allowed(mode: TypedFields["mode"], text: string, maxLength: number): st
 
 export function TypedArea({ step, labelledBy, value, disabled, onChange, onSubmit }: TypedAreaProps) {
   const input = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLDivElement>(null);
   const text = typeof value === "string" ? value : "";
   const keys = step.mode === "NUMERIC" ? DIGIT_KEYS : LETTER_KEYS;
 
@@ -49,6 +52,16 @@ export function TypedArea({ step, labelledBy, value, disabled, onChange, onSubmi
     if (disabled) return;
     onChange(allowed(step.mode, next, step.maxLength));
   }
+
+  // A key typed anywhere goes into the box, and the focus with it, so Enter then checks.
+  useTypeAnywhere(area, (event) => {
+    if (disabled) return false;
+    if (event.key === "Backspace") set(text.slice(0, -1));
+    else if (event.key.length === 1 && event.key !== " " && allowed(step.mode, event.key, 1) !== "") set(text + event.key);
+    else return false;
+    input.current?.focus();
+    return true;
+  });
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
@@ -58,7 +71,7 @@ export function TypedArea({ step, labelledBy, value, disabled, onChange, onSubmi
   }
 
   return (
-    <div className={step.mode === "NUMERIC" ? "lp-typed lp-typed-numeric" : "lp-typed lp-typed-word"}>
+    <div ref={area} {...{ [TYPE_ANYWHERE]: "" }} className={step.mode === "NUMERIC" ? "lp-typed lp-typed-numeric" : "lp-typed lp-typed-word"}>
       <input
         ref={input}
         className="lp-reading lp-typed-input"

@@ -35,10 +35,10 @@
 .rocket-countdown-stage {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  align-items: flex-start;
+  gap: 1.5rem;
+  align-items: stretch;
   justify-content: center;
-  width: min(60rem, 96vw);
+  width: min(64rem, 96vw);
 }
 
 .rocket-countdown-stage > .panel {
@@ -56,27 +56,40 @@
   background: none;
 }
 
+/* The start and the end fill the sky's height, their words in the middle. */
 .rocket-countdown-ready,
 .rocket-countdown-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 1.5rem;
   text-align: center;
 }
 
+.rocket-countdown-ready p,
+.rocket-countdown-end p {
+  margin: 0.5rem 0;
+}
+
 .rocket-countdown-ready .rocket-countdown-time {
-  font-size: 1.6rem;
+  font-size: 2.2rem;
   font-weight: 700;
 }
 
-/* The sky is 26rem tall. The rocket (a 5rem square picture, the rocket its full height) flies to bottom = 2.5rem +
-   share x 18rem, so its nose reaches 7.5rem + share x 18rem: each place below is drawn at the height the nose
+/* The sky is 26em tall, its em set by the window's height (sizes inside it are in em, so it all scales). The rocket (a 5em square picture, the rocket its full height) flies to bottom = 2.5em +
+   share x 18em, so its nose reaches 7.5em + share x 18em: each place below is drawn at the height the nose
    reaches for it (flight.ts LANDMARKS: clouds 1/6, space 2/6, the Moon 3/6, Mars 4/6, Jupiter 5/6, the stars 1). */
 .rocket-countdown-sky {
   position: relative;
   flex: 0 0 auto;
-  width: 11rem;
-  height: 26rem;
+  width: 12em;
+  height: 26em;
+  font-size: clamp(14px, 2.5vh, 24px);
   overflow: hidden;
   border: 4px solid var(--plum);
-  border-radius: 1rem;
+  border-radius: 1em;
   background:
     radial-gradient(circle at 22% 6%, #ffe79a 0 1.5%, transparent 2%),
     radial-gradient(circle at 78% 4%, #ffe79a 0 1.2%, transparent 1.7%),
@@ -94,38 +107,38 @@
 }
 
 .rocket-countdown-cloud {
-  bottom: 9.5rem; /* the nose at 1/6: 10.5rem */
-  left: -1rem;
-  width: 5.5rem;
-  height: 1.8rem;
-  border-radius: 1rem;
+  bottom: 9.5em; /* the nose at 1/6: 10.5em */
+  left: -1em;
+  width: 5.5em;
+  height: 1.8em;
+  border-radius: 1em;
   background: rgb(255 255 255 / 85%);
 }
 
 .rocket-countdown-moon {
-  bottom: 15.4rem; /* 3/6: 16.5rem */
-  right: 0.8rem;
-  width: 2.2rem;
-  height: 2.2rem;
+  bottom: 15.4em; /* 3/6: 16.5em */
+  right: 0.8em;
+  width: 2.2em;
+  height: 2.2em;
   background: #f4f1ea;
   box-shadow: inset -6px -4px 0 #c9c3b5;
 }
 
 .rocket-countdown-mars {
-  bottom: 18.8rem; /* 4/6: 19.5rem */
-  left: 0.9rem;
-  width: 1.5rem;
-  height: 1.5rem;
+  bottom: 18.8em; /* 4/6: 19.5em */
+  left: 0.9em;
+  width: 1.5em;
+  height: 1.5em;
   background: #e2603a;
   box-shadow: inset -4px -3px 0 #a8402a;
 }
 
 .rocket-countdown-jupiter {
-  bottom: 21.3rem; /* 5/6: 22.5rem */
-  right: 0.6rem;
-  width: 2.4rem;
-  height: 2.4rem;
-  background: repeating-linear-gradient(to bottom, #f0c48a 0 0.35rem, #c98a4b 0.35rem 0.6rem);
+  bottom: 21.3em; /* 5/6: 22.5em */
+  right: 0.6em;
+  width: 2.4em;
+  height: 2.4em;
+  background: repeating-linear-gradient(to bottom, #f0c48a 0 0.35em, #c98a4b 0.35em 0.6em);
 }
 
 .rocket-countdown-pad {
@@ -133,7 +146,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 1.4rem;
+  height: 1.4em;
   background: #a7b0c8;
   border-top: 4px solid var(--plum);
 }
@@ -141,14 +154,14 @@
 .rocket-countdown-rocket {
   position: absolute;
   left: 50%;
-  bottom: 1.5rem; /* the nozzles on the pad's top edge */
-  width: 5rem;
+  bottom: 1.5em; /* the nozzles on the pad's top edge */
+  width: 5em;
   transform: translateX(-50%);
 }
 
 .rocket-countdown-sky.is-flying .rocket-countdown-rocket {
   /* Always off the ground: no fuel still lifts it off the pad (D4). */
-  bottom: calc(2.5rem + var(--rocket-height, 0) * 18rem);
+  bottom: calc(2.5em + var(--rocket-height, 0) * 18em);
 }
 
 .rocket-countdown-rocket img,
@@ -161,9 +174,9 @@
 .rocket-countdown-flame {
   position: absolute;
   left: 50%;
-  bottom: -1.1rem;
-  width: 1.5rem;
-  height: 1.6rem;
+  bottom: -1.1em;
+  width: 1.5em;
+  height: 1.6em;
   transform: translateX(-50%);
   border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
   background: radial-gradient(circle at 50% 30%, #fff4d6 0 25%, #ffd23f 45%, #ff8a2a 75%);
@@ -171,13 +184,13 @@
 
 .rocket-countdown-gauge {
   position: absolute;
-  right: 0.5rem;
-  bottom: 2rem;
-  width: 1rem;
-  height: 9rem;
+  right: 0.5em;
+  bottom: 2em;
+  width: 1em;
+  height: 9em;
   overflow: hidden;
   border: 3px solid var(--plum);
-  border-radius: 0.5rem;
+  border-radius: 0.5em;
   background: var(--cream);
 }
 
@@ -187,6 +200,13 @@
   right: 0;
   bottom: 0;
   background: #ff8a2a;
+}
+
+/* A phone: the sky stacks above the question, so it is smaller. */
+@media (width <= 700px) {
+  .rocket-countdown-sky {
+    font-size: 12px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

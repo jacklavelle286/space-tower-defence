@@ -68,7 +68,7 @@ export function GameRow({ schoolYear, loadGames, getProgress, onPlay, disabled }
       </ul>
       {choosing !== null ? (
         <div className="dialog-backdrop">
-          <div className="panel dialog" role="dialog" aria-modal="true" aria-labelledby="choose-deck" onKeyDown={escapeOrTrap(() => setChoosing(null))}>
+          <div className="panel dialog deck-dialog" role="dialog" aria-modal="true" aria-labelledby="choose-deck" onKeyDown={escapeOrTrap(() => setChoosing(null))}>
             <ReturnFocus />
             <h2 id="choose-deck">{COPY.playGames.chooseDeck(COPY.playGames.names[choosing.gameId] ?? choosing.gameId)}</h2>
             <ul className="deck-choices">

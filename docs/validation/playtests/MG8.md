@@ -8,7 +8,7 @@ playtest: time pressure at 5 to 7 in Rocket Countdown (D4,
 **No names, no dates of birth, no photos, no recordings of the child.** Write "child A, Year 2". Only the school year
 and the session code go in this file. Do not copy the child's answers beyond what the game already records (I.5.4).
 
-Status: **template, not yet run**. Results below are **[UNVERIFIED]** until the owner fills them.
+Status: **in progress**: the owner's first findings (2026-12-09) are in the table at the end; the sessions and observations are **[UNVERIFIED]** until the owner fills them.
 
 ## The build
 
@@ -61,4 +61,8 @@ number change to a game option is a registry change (published, never an edit of
 
 | Finding | Fix, option change or backlog item | Where it lands |
 |---|---|---|
-| | | |
+| Owner, 2026-12-09: the deck chooser ran off the screen (its top and its Back button cut off) with a deck for every topic | Fix: every dialog scrolls inside the window; the chooser keeps its heading and Back in place and lays the decks out in columns that scroll | `shell.css`, `GameRow.tsx` |
+| Owner, 2026-12-09: Rocket Countdown looks bad (a thin sky, a small panel, a lot of empty screen) | Fix: the sky grows with the window (its sizes in em), the start and end panels fill its height; on a phone the sky is smaller | `rocket-countdown.css` |
+| Owner, 2026-12-09: a child should not have to click the box before typing | Fix: a key typed anywhere goes to the answer (a typed answer's box, or a choice's number), and the focus with it; the question still has the focus first | `typeAnywhere.ts`, `TypedArea.tsx`, `ChoiceArea.tsx` |
+| Owner, 2026-12-09: the question covered the game behind it (Flashcards) | Fix: in Flashcards and Word Lab the question sits in the page under the deck's name and count, as in Rocket Countdown, not over a dimmed screen | `flashcards.css`, `word-lab.css` |
+| Owner, 2026-12-09: "We couldn't save the end of the deck" every time (Flashcards, live) | **Open**: the cause is not in the code as read; the player API's logs are needed (the read-only sign-in had expired) | — |

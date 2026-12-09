@@ -168,3 +168,13 @@
     }
   }
 }
+
+/* A punctuation or grammar question sits in the page, not over a dimmed screen, as Flashcards' does (owner,
+   2026-12-09): the deck's name and the count stay in view. */
+.word-lab > .lp-backdrop {
+  position: static;
+  z-index: auto;
+  width: min(680px, 96vw);
+  padding: 0;
+  background: none;
+}

@@ -96,6 +96,15 @@ const check = () =>
 afterEach(cleanup);
 
 describe("LearningPanel", () => {
+  it("a choice's number key works with the focus still on the question (owner, 2026-12-09)", () => {
+    render(<Harness />);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: ACTIVITY.prompt }));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "2" });
+    const radios = screen.getAllByRole("radio");
+    expect(radios[1]?.getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement).toBe(radios[1]);
+  });
+
   it("shows the options in the slot's order, numbered, in the reading font, with the heading focused", () => {
     render(<Harness />);
     const radios = screen.getAllByRole("radio");

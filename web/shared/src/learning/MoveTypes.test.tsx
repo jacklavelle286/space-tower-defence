@@ -477,6 +477,23 @@ describe("ARRANGE sequence", () => {
 });
 
 describe("TYPED", () => {
+  it("number: typed with the focus still on the question, no click or Tab to the box first (owner, 2026-12-09)", () => {
+    render(<Harness activity={NUMERIC} />);
+    const heading = document.activeElement as HTMLElement;
+    expect(heading.tagName).toBe("H2");
+    const box = screen.getByRole("textbox") as HTMLInputElement;
+    press("1");
+    expect(box.value).toBe("1");
+    expect(document.activeElement).toBe(box); // so the next keys and Enter go to the box
+    heading.focus();
+    press("a"); // not a digit: left alone
+    press("6");
+    expect(box.value).toBe("16");
+    heading.focus();
+    press("Backspace");
+    expect(box.value).toBe("1");
+  });
+
   it("the box has spellcheck, autocorrect, autocomplete and autocapitalise off", () => {
     render(<Harness activity={WORD} />);
     const box = screen.getByRole("textbox", { name: WORD.prompt });

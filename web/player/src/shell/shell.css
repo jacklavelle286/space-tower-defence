@@ -473,6 +473,9 @@ body {
 
 .dialog {
   max-width: 560px;
+  /* A dialog taller than the window scrolls inside it; centred by the backdrop, it would otherwise lose its top. */
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   font-size: 24px;
 }
 
@@ -572,13 +575,42 @@ body {
   font-size: 18px;
 }
 
-.deck-choices {
+/* The deck chooser: the heading and Cancel stay put and the decks scroll between them, in as many columns as fit (a
+   game made for every topic can have twenty decks). */
+.deck-dialog {
   display: flex;
   flex-direction: column;
+  max-width: 820px;
+  overflow: hidden;
+}
+
+.deck-dialog > h2,
+.deck-dialog > .btn-small {
+  flex: none;
+}
+
+.deck-dialog > .btn-small {
+  align-self: flex-start;
+}
+
+.deck-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 10px;
+  min-height: 0;
   margin: 12px 0;
-  padding: 0;
+  padding: 6px; /* room for the focus ring inside the scrolling list */
+  overflow-y: auto;
   list-style: none;
+}
+
+.deck-choices .btn-big {
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  height: 100%;
+  padding: 8px 16px;
+  font-size: 22px;
 }
 
 .progress-games {

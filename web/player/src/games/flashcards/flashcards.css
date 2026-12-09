@@ -80,3 +80,13 @@
 .flashcards-when {
   font-size: 1rem;
 }
+
+/* The question sits in the page under the deck, not over a dimmed screen: the deck's name, the card count and the
+   stack stay in view (owner, 2026-12-09). */
+.flashcards > .lp-backdrop {
+  position: static;
+  z-index: auto;
+  width: min(680px, 96vw);
+  padding: 0;
+  background: none;
+}

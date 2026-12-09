@@ -13,6 +13,7 @@ import { assetUrl } from "../assets";
 import { TICK_ICON, TRIED_ICON } from "./icons";
 import { PANEL_COPY as COPY } from "./copy";
 import { isMoveKey, moveChoice, type ChoiceLayout } from "./keys";
+import { TYPE_ANYWHERE, useTypeAnywhere } from "./typeAnywhere";
 import { widestWordEm } from "./wordWidth";
 
 /** A "choose one" step: its options or numbers, and its accepted answers (for the highlight once it has ended). */
@@ -243,9 +244,11 @@ export interface ChoiceStepProps {
 /**
  * One "choose one" step with its keys: arrows move and select (keys.ts), digits 1-9 pick by badge on the types with
  * badges, and a click focuses the choice too (Safari does not focus buttons on click), so arrows carry on from it.
+ * The digits work from anywhere on the screen, not only from inside the choices (typeAnywhere.ts).
  */
 export function ChoiceStep({ step, labelledBy, selected, tried, resolved, busy, onChoose }: ChoiceStepProps) {
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const area = useRef<HTMLDivElement>(null);
   const values = choiceValues(step);
   const choosable = values.filter((v) => !tried.has(v));
   const tabStop = selected ?? choosable[0] ?? null;
@@ -267,12 +270,19 @@ export function ChoiceStep({ step, labelledBy, selected, tried, resolved, busy, 
     }
   }
 
+  /** Digits pick by badge on the choice types with badges (D6.3); a number board has no badges. */
+  function digit(key: string): boolean {
+    if (step.interactionType === "NUMBER_SELECT" || key.length !== 1 || key < "1" || key > "9") return false;
+    const value = values[key.charCodeAt(0) - "1".charCodeAt(0)];
+    if (value !== undefined && !tried.has(value)) pick(value);
+    return true;
+  }
+
+  useTypeAnywhere(area, (event) => !busy && !resolved && digit(event.key));
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (busy || resolved) return;
-    // Digits pick by badge on the choice types with badges (D6.3); a number board has no badges.
-    if (step.interactionType !== "NUMBER_SELECT" && event.key.length === 1 && event.key >= "1" && event.key <= "9") {
-      const value = values[event.key.charCodeAt(0) - "1".charCodeAt(0)];
-      if (value !== undefined && !tried.has(value)) pick(value);
+    if (digit(event.key)) {
       event.preventDefault();
       return;
     }
@@ -285,17 +295,20 @@ export function ChoiceStep({ step, labelledBy, selected, tried, resolved, busy, 
   }
 
   return (
-    <ChoiceArea
-      activity={step}
-      labelledBy={labelledBy}
-      selected={selected}
-      tried={tried}
-      resolved={resolved}
-      busy={busy}
-      tabStop={tabStop}
-      register={register}
-      onChoose={pick}
-      onKeyDown={onKeyDown}
-    />
+    // A box only for the keys (display: contents), so the choices' own layout is unchanged.
+    <div ref={area} {...(step.interactionType === "NUMBER_SELECT" ? {} : { [TYPE_ANYWHERE]: "" })} style={{ display: "contents" }}>
+      <ChoiceArea
+        activity={step}
+        labelledBy={labelledBy}
+        selected={selected}
+        tried={tried}
+        resolved={resolved}
+        busy={busy}
+        tabStop={tabStop}
+        register={register}
+        onChoose={pick}
+        onKeyDown={onKeyDown}
+      />
+    </div>
   );
 }
