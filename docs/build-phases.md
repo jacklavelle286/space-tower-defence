@@ -3972,6 +3972,38 @@ read for the admin Home's counts if UX2 finds one is needed, named at its gate.
   keyboard, and a new one that opens every old address and every tab (axe clean, one `<h1>`, no plan reference) and
   follows Home's picture card to the drafts.
 
+## Stage WR — Play with a Wii Remote on the television (owner 2026-12-10, family only)
+
+The owner, 2026-12-10: "idea for only the family branch - i would like to be able to connect a wii remote and nunchuk
+and play the game through a connected wii remote and through the television (hdmi)"; then the sensor bar, "full
+functionality across the web app" and a Settings switch ([scope](plan/scope-wii-remote.md),
+[ADR-0064](decisions/0064-wii-remote-and-tv-play.md), Proposed). All in the browser (WebHID in Chrome): no server,
+API, data or game-rule change.
+
+### Phase WR0 — Wii Remote: scope, decisions and the hardware check
+
+**Goal.** The owner answers the decisions, and the remote, the Nunchuk and the sensor bar are shown to work with
+Chrome on the PC before any app code is written.
+
+| Field | Detail |
+|---|---|
+| In scope | [plan/scope-wii-remote.md](plan/scope-wii-remote.md) (decisions WD1–WD9, phases WR0–WR3); [ADR-0064](decisions/0064-wii-remote-and-tv-play.md) Proposed; the udev rule in `tools/wii/`; a dev-only test page `web/player/wii-test.html` |
+| Files | the scope, the ADR, this file, `tools/wii/`, `web/player/wii-test.html` and its module, `docs/validation/wr0-wii-hardware.md` |
+| Depends on | Nothing in the app; the remote and the DolphinBar on hand |
+| Owner actions | Answer WD1–WD9; install the udev rule (sudo); pair the remote; run the test page with the DolphinBar |
+| Exit criteria | Every decision answered; on the PC the remote connects in Chrome and all buttons, the Nunchuk and the camera read; the `hid-wiimote` question and the DolphinBar's pass-through answered; results recorded; ADR-0064 Accepted at the gate |
+
+### Phases WR1–WR3
+
+Each is one gate, built on `family`; detail and exit criteria in [the scope §7](plan/scope-wii-remote.md#7-phases).
+Proposed order: after UX3.
+
+| Phase | In scope | Exit criteria |
+|---|---|---|
+| WR1 | The Settings switch, TV sizing, connecting and reconnecting, the highlight by stick and D-pad on every player screen, A, B, Home and the battlefield's actions; the button map settled with the owner | Every keyboard journey has a fake-remote twin that finishes the same; axe clean with TV sizing; switch off changes nothing |
+| WR2 | Pointing: the camera's spots to a steady cursor; point and A on every screen and on the battlefield's pads | A pointed press reaches every button and pad in the journeys; the cursor holds still when the remote does |
+| WR3 | The mini games' and learning panel's remote details; the disconnect and low-battery signs; a playtest on the television | The playtest notes answered |
+
 ---
 
 ## Gate log

@@ -1,0 +1,30 @@
+# 0064. Play the family edition with a Wii Remote and Nunchuk on the television, read in the browser
+Status: Proposed · Date: 2026-12-10
+
+Context: The owner, 2026-12-10, for the family branch only: "i would like to be able to connect a wii remote and
+nunchuk and play the game through a connected wii remote and through the television (hdmi)", with the sensor bar,
+"full functionality across the web app", and a switch in Settings. The PC is the Linux Mint 22.3 machine the repo is
+worked on, connected to the television; it has the kernel's `hid-wiimote` driver, a Bluetooth adapter, BlueZ 5.72 and
+Chrome 157, but `/dev/hidraw*` is root-only [VERIFIED 2026-12-10, read-only checks]. A Mayflash DolphinBar (USB) is
+the sensor bar. The player is already playable by keys alone (Phases 31, 68, MG8). The site sends no
+`Permissions-Policy`, so WebHID is allowed on its own pages [VERIFIED, `infrastructure/main/main.tf`]. Details in
+[scope-wii-remote.md](../plan/scope-wii-remote.md).
+
+Decision [PROPOSAL until the WR0 gate; WD1 CONFIRMED by owner 2026-12-10]:
+- **Where**: `family` only, never `dev` (WD1); the player app only, not the admin (WD4); one remote at a time (WD5).
+- **How**: Chrome's WebHID reads the remote, the Nunchuk and the infrared camera directly, from the format documented
+  by WiiBrew; no library, and no server, API, data, infrastructure or game-rule change (WD2, WD6). The remote does
+  not fake key presses: it calls the app's own actions (move the highlight, press, back, the battlefield's
+  `KeyAction`s), and the pointer presses what it is over. The DolphinBar is used as a light; its pass-through mode
+  is only tried.
+- **Switch**: one "Wii Remote mode" in Settings, off by default, remembered on this computer, which also turns on TV
+  sizing (WD3); open to the child (WD8).
+- **The PC**: a udev rule and, if needed, a `hid-wiimote` blacklist, written by Claude in `tools/wii/` and installed
+  by the owner.
+- **Phases** WR0 (this scope, the hardware check with a dev-only test page), WR1 (switch, TV sizing, stick and
+  buttons, the button map settled with the owner, WD7), WR2 (pointing), WR3 (mini games, playtest). Releases are
+  family releases the owner dispatches (WD9).
+
+Consequences: Works in Chrome and Edge only; other browsers show the section as unavailable. Every keyboard journey
+gets a twin played by a fake remote. The owner tests the feel on the television at each gate. If WebHID cannot open
+the remote on Linux, WR0 finds it before any app code is written.
