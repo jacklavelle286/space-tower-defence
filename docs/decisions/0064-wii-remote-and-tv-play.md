@@ -1,5 +1,5 @@
 # 0064. Play the family edition with a Wii Remote and Nunchuk on the television, read in the browser
-Status: Proposed · Date: 2026-12-10
+Status: Proposed (WD1–WD9 confirmed by the owner 2026-12-10, "all as recommended"; Accepted when the WR0 gate is approved) · Date: 2026-12-10
 
 Context: The owner, 2026-12-10, for the family branch only: "i would like to be able to connect a wii remote and
 nunchuk and play the game through a connected wii remote and through the television (hdmi)", with the sensor bar,
@@ -10,7 +10,7 @@ the sensor bar. The player is already playable by keys alone (Phases 31, 68, MG8
 `Permissions-Policy`, so WebHID is allowed on its own pages [VERIFIED, `infrastructure/main/main.tf`]. Details in
 [scope-wii-remote.md](../plan/scope-wii-remote.md).
 
-Decision [PROPOSAL until the WR0 gate; WD1 CONFIRMED by owner 2026-12-10]:
+Decision [CONFIRMED by owner, 2026-12-10, for WD1–WD9; the design details are PROPOSAL until each phase's gate]:
 - **Where**: `family` only, never `dev` (WD1); the player app only, not the admin (WD4); one remote at a time (WD5).
 - **How**: Chrome's WebHID reads the remote, the Nunchuk and the infrared camera directly, from the format documented
   by WiiBrew; no library, and no server, API, data, infrastructure or game-rule change (WD2, WD6). The remote does

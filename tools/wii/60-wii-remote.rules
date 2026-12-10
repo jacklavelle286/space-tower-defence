@@ -1,0 +1,11 @@
+# Let the person logged in at this PC open a Wii Remote through hidraw, so Chrome's WebHID can read it (WR0,
+# docs/plan/scope-wii-remote.md section 5). Nintendo controllers only: vendor 057e, product 0306 (the standard
+# remote) and 0330 (the Wii Remote Plus). TAG+="uaccess" gives the logged-in user access and nobody else; it must
+# sort before 73-seat-late.rules, hence 60-.
+#
+# Over Bluetooth the hidraw node's parent is the HID device named like 0005:057E:0306.0004.
+KERNEL=="hidraw*", KERNELS=="*:057E:0306.*", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*:057E:0330.*", TAG+="uaccess"
+# Over USB (the DolphinBar's pass-through mode, if it works on Linux).
+KERNEL=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0306", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0330", TAG+="uaccess"

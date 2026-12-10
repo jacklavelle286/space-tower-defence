@@ -68,7 +68,7 @@ The rules are in [J §J.6](../plan/J-execution-backlog.md#j6-decision-log-practi
 | [0061](0061-more-games.md) | Four more games (Flashcards, Alien Match, Rocket Countdown, Word Lab) after the freeze, on the one question bank: plays beside runs, judged by browser and server, every answer in the same `SUM#` record; a published game registry; two new picture kinds | Accepted (D1-D10 confirmed 2026-12-08; MG8 gate approved 2026-12-09) |
 | [0062](0062-publish-anyway-past-red-balance-results.md) | Publish anyway: the operator may publish a level past the two red balance results, never past a design problem; the findings passed are recorded on the version; the competent player's check retired (2026-12-09); amends 0032 | Proposed (asked for by owner 2026-12-08) |
 | [0063](0063-intuitive-admin-and-player-ui.md) | An intuitive admin and player UI: an admin Home, 9 sidebar links, plain words, reasons on disabled buttons; a player top bar, picture tiles, resets behind a grown-ups hold; no data or API changes | Accepted (UD1-UD11 confirmed 2026-12-09; UX0 gate approved 2026-12-09) |
-| [0064](0064-wii-remote-and-tv-play.md) | Family edition only: play the player app with a Wii Remote and Nunchuk on the television, read by Chrome (WebHID) in the browser; a Settings switch with TV sizing; the DolphinBar as a light; no server, API or data change | Proposed (WD1 confirmed 2026-12-10) |
+| [0064](0064-wii-remote-and-tv-play.md) | Family edition only: play the player app with a Wii Remote and Nunchuk on the television, read by Chrome (WebHID) in the browser; a Settings switch with TV sizing; the DolphinBar as a light; no server, API or data change | Proposed (WD1–WD9 confirmed 2026-12-10) |
 
 ## Next in line
 

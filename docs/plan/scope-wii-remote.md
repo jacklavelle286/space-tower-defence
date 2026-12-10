@@ -1,6 +1,7 @@
 # Scope: play with a Wii Remote and Nunchuk on the television (WR stage)
 
-Status: **[PROPOSAL]** until the owner answers §6 at the WR0 gate. Written 2026-12-10 at the owner's ask, for the
+Status: decisions WD1–WD9 **[CONFIRMED by owner, 2026-12-10]** ("all as recommended, build the test page now"); the
+design details stay **[PROPOSAL]** until each phase's gate. Written 2026-12-10 at the owner's ask, for the
 family edition only: "i would like to be able to connect a wii remote and nunchuk and play the game through a connected
 wii remote and through the television (hdmi)". ADR-0064 records the decisions.
 
@@ -118,7 +119,7 @@ button mapping later") **[PROPOSAL]**:
 
 These change the PC, not the project, so the owner runs them; Claude writes them into the repo and explains each line.
 
-1. **A permission rule** (`tools/wii/99-wii-remote.rules`, copied to `/etc/udev/rules.d/` with `sudo`) that lets the
+1. **A permission rule** (`tools/wii/60-wii-remote.rules`, copied to `/etc/udev/rules.d/` with `sudo`; steps in [tools/wii/README.md](../../tools/wii/README.md)) that lets the
    logged-in user open Nintendo controllers only (vendor `057e`, products `0306` the standard remote and `0330` the
    Plus) through `hidraw`, over Bluetooth and USB. The exact rule is tested in WR0.
 2. **Pairing** the remote over Bluetooth (Mint's Bluetooth settings, or `bluetoothctl`), pressing the red sync button

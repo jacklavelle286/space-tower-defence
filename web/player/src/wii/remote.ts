@@ -1,0 +1,253 @@
+// One connected Wii Remote over WebHID (WR0): opens it, sets up the camera and the Nunchuk, asks for report 0x37 and
+// keeps the latest state. The steps follow WiiBrew (https://wiibrew.org/wiki/Wiimote): a register write is answered
+// by an acknowledgement (0x22) before the next is sent; a status report (0x20) that arrives on its own (an extension
+// plugged in or pulled out) stops the data reports until the reporting mode is sent again. WR1 builds the game's
+// controls on this; in WR0 only the dev test page uses it.
+import {
+  type Buttons,
+  decodeAck,
+  decodeButtons,
+  decodeNunchuk,
+  decodeReadData,
+  decodeReport37,
+  decodeStatus,
+  enableReport,
+  EXTENSION_ID_ADDRESS,
+  EXTENSION_INIT,
+  extensionName,
+  hexOf,
+  IN_ACK,
+  IN_BUTTONS_ACCEL_IR10_EXT6,
+  IN_READ_DATA,
+  IN_STATUS,
+  IR_INIT,
+  type IrSpot,
+  ledsReport,
+  type Nunchuk,
+  OUT_IR_CLOCK,
+  OUT_IR_LOGIC,
+  OUT_LEDS,
+  OUT_READ_MEMORY,
+  OUT_REPORT_MODE,
+  OUT_STATUS_REQUEST,
+  OUT_WRITE_MEMORY,
+  readReport,
+  reportModeReport,
+  statusRequestReport,
+  writeReport,
+} from "./protocol";
+import { bytesOf, type HidDevice, type HidInputReportEvent } from "./webhid";
+
+export interface RemoteState {
+  readonly buttons: Buttons;
+  /** "none", "Nunchuk", another extension's name, or "checking". */
+  readonly extension: string;
+  readonly nunchuk: Nunchuk | null;
+  readonly spots: readonly IrSpot[];
+  readonly battery: number | null;
+  readonly batteryLow: boolean;
+  readonly irOn: boolean;
+  /** Data reports (0x37) in the last second. */
+  readonly reportsPerSecond: number;
+  /** When the last data report arrived (the `now` clock), or null before the first. */
+  readonly lastDataAt: number | null;
+}
+
+export interface RawReport {
+  /** Milliseconds since the remote was started. */
+  readonly t: number;
+  readonly id: number;
+  readonly hex: string;
+}
+
+interface Waiter {
+  readonly match: (id: number, data: Uint8Array) => boolean;
+  readonly resolve: (data: Uint8Array) => void;
+  readonly reject: (error: Error) => void;
+  readonly timer: ReturnType<typeof setTimeout>;
+}
+
+export interface RemoteOptions {
+  readonly onState: (state: RemoteState) => void;
+  readonly onLog?: (line: string) => void;
+  readonly now?: () => number;
+  /** How long to wait for an acknowledgement or a read (default 1 s). */
+  readonly timeoutMs?: number;
+  /** How many raw reports to keep for a recording (default 300). */
+  readonly keep?: number;
+}
+
+const NO_BUTTONS = decodeButtons(new Uint8Array(2));
+
+export class WiiRemote {
+  private state: RemoteState = {
+    buttons: NO_BUTTONS,
+    extension: "checking",
+    nunchuk: null,
+    spots: [],
+    battery: null,
+    batteryLow: false,
+    irOn: false,
+    reportsPerSecond: 0,
+    lastDataAt: null,
+  };
+  private waiters: Waiter[] = [];
+  private recent: number[] = [];
+  private raw: RawReport[] = [];
+  private started = 0;
+  private ready = false;
+  private settingUpExtension = false;
+  private readonly now: () => number;
+  private readonly listener = (event: HidInputReportEvent) => this.onInput(event.reportId, bytesOf(event.data));
+
+  constructor(
+    readonly device: HidDevice,
+    private readonly options: RemoteOptions,
+  ) {
+    this.now = options.now ?? (() => performance.now());
+  }
+
+  get current(): RemoteState {
+    return this.state;
+  }
+
+  /** The last few hundred reports as they arrived, for the WR0 record (button presses and light positions only). */
+  recording(): readonly RawReport[] {
+    return this.raw;
+  }
+
+  async start(): Promise<void> {
+    this.started = this.now();
+    if (!this.device.opened) await this.device.open();
+    this.device.addEventListener("inputreport", this.listener);
+    await this.send(OUT_LEDS, ledsReport(1));
+    await this.step("camera", async () => {
+      await this.send(OUT_IR_CLOCK, enableReport());
+      await this.send(OUT_IR_LOGIC, enableReport());
+      for (const [address, bytes] of IR_INIT) await this.write(address, bytes);
+    });
+    const status = this.waitFor((id) => id === IN_STATUS);
+    await this.send(OUT_STATUS_REQUEST, statusRequestReport());
+    await this.step("status", async () => {
+      const data = await status;
+      if (decodeStatus(data).extension) await this.setUpExtension();
+      else this.update({ extension: "none" });
+    });
+    await this.send(OUT_REPORT_MODE, reportModeReport(IN_BUTTONS_ACCEL_IR10_EXT6));
+    this.ready = true;
+    this.log("started: report 0x37 asked for");
+  }
+
+  async stop(): Promise<void> {
+    this.device.removeEventListener("inputreport", this.listener);
+    for (const w of this.waiters) {
+      clearTimeout(w.timer);
+      w.reject(new Error("stopped"));
+    }
+    this.waiters = [];
+    if (this.device.opened) await this.device.close();
+  }
+
+  /** One part of the set-up; a failure is logged and the rest goes on, so the buttons work even if the camera fails. */
+  private async step(name: string, run: () => Promise<void>): Promise<void> {
+    try {
+      await run();
+      this.log(`${name}: done`);
+    } catch (error) {
+      this.log(`${name}: failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  private async setUpExtension(): Promise<void> {
+    this.settingUpExtension = true;
+    this.update({ extension: "checking" });
+    try {
+      for (const [address, bytes] of EXTENSION_INIT) await this.write(address, bytes);
+      const reply = this.waitFor((id, data) => id === IN_READ_DATA && decodeReadData(data).address === (EXTENSION_ID_ADDRESS & 0xffff));
+      await this.send(OUT_READ_MEMORY, readReport(EXTENSION_ID_ADDRESS, 6));
+      const read = decodeReadData(await reply);
+      if (read.error !== 0) throw new Error(`reading the extension's ID gave error ${read.error}`);
+      this.update({ extension: extensionName(read.bytes) });
+      this.log(`extension: ${this.state.extension}`);
+    } finally {
+      this.settingUpExtension = false;
+    }
+  }
+
+  private async write(address: number, bytes: readonly number[]): Promise<void> {
+    const ack = this.waitFor((id, data) => id === IN_ACK && decodeAck(data).report === OUT_WRITE_MEMORY);
+    await this.send(OUT_WRITE_MEMORY, writeReport(address, bytes));
+    const { error } = decodeAck(await ack);
+    if (error !== 0) throw new Error(`writing 0x${address.toString(16)} gave error ${error}`);
+  }
+
+  private send(reportId: number, data: Uint8Array): Promise<void> {
+    return this.device.sendReport(reportId, data as Uint8Array<ArrayBuffer>);
+  }
+
+  private waitFor(match: Waiter["match"]): Promise<Uint8Array> {
+    const ms = this.options.timeoutMs ?? 1000;
+    return new Promise((resolve, reject) => {
+      const waiter: Waiter = {
+        match,
+        resolve,
+        reject,
+        timer: setTimeout(() => {
+          this.waiters = this.waiters.filter((w) => w !== waiter);
+          reject(new Error(`no answer from the remote in ${ms} ms`));
+        }, ms),
+      };
+      this.waiters.push(waiter);
+    });
+  }
+
+  private onInput(id: number, data: Uint8Array): void {
+    const at = this.now();
+    this.raw.push({ t: Math.round(at - this.started), id, hex: hexOf(data) });
+    if (this.raw.length > (this.options.keep ?? 300)) this.raw.shift();
+    const waiter = this.waiters.find((w) => w.match(id, data));
+    if (waiter !== undefined) {
+      clearTimeout(waiter.timer);
+      this.waiters = this.waiters.filter((w) => w !== waiter);
+      waiter.resolve(data);
+    }
+    if (id === IN_BUTTONS_ACCEL_IR10_EXT6) {
+      const report = decodeReport37(data);
+      this.recent.push(at);
+      while (this.recent.length > 0 && (this.recent[0] ?? at) <= at - 1000) this.recent.shift();
+      this.update({
+        buttons: report.buttons,
+        spots: report.spots,
+        nunchuk: this.state.extension === "Nunchuk" ? decodeNunchuk(report.extension) : null,
+        reportsPerSecond: this.recent.length,
+        lastDataAt: at,
+      });
+    } else if (id === IN_STATUS) {
+      const status = decodeStatus(data);
+      this.update({ buttons: status.buttons, battery: status.battery, batteryLow: status.batteryLow, irOn: status.irOn });
+      if (this.ready) void this.afterStatus(status.extension);
+    } else if (id === IN_ACK || id === IN_READ_DATA) {
+      this.update({ buttons: decodeButtons(data) });
+    }
+  }
+
+  /** A status report after start: an extension came or went. Set it up (or forget it), then ask for 0x37 again. */
+  private async afterStatus(extension: boolean): Promise<void> {
+    const had = this.state.extension !== "none";
+    if (extension && !had && !this.settingUpExtension) await this.step("extension", () => this.setUpExtension());
+    if (!extension && had) {
+      this.update({ extension: "none", nunchuk: null });
+      this.log("extension: unplugged");
+    }
+    await this.send(OUT_REPORT_MODE, reportModeReport(IN_BUTTONS_ACCEL_IR10_EXT6));
+  }
+
+  private update(change: Partial<RemoteState>): void {
+    this.state = { ...this.state, ...change };
+    this.options.onState(this.state);
+  }
+
+  private log(line: string): void {
+    this.options.onLog?.(line);
+  }
+}
