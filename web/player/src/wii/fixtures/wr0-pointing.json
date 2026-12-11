@@ -1,0 +1,1193 @@
+{
+"about": "Report 0x37 from the owner's remote through the DolphinBar, pointing at the laptop screen and moving (WR0, 2026-12-11; docs/validation/wr0-wii-hardware.md). Buttons, motion and light positions only. t: milliseconds from the first.",
+"reports": [
+{
+"t": 0,
+"hex": "4040837b99c243462f5dffffffffff827b787a4d4b"
+},
+{
+"t": 10,
+"hex": "2020837b99b747462162ffffffffff827b787a4d47"
+},
+{
+"t": 27,
+"hex": "2020837b99ab48461664ffffffffff827b787a4d87"
+},
+{
+"t": 27,
+"hex": "6000827b99a14d460d65ffffffffff827b787a4d97"
+},
+{
+"t": 32,
+"hex": "4000827b99954f46016affffffffff827b787a4dd7"
+},
+{
+"t": 43,
+"hex": "2040827b98875345f86cffffffffff827b787a4d9b"
+},
+{
+"t": 53,
+"hex": "0000827b987f5745ed6fffffffffff827b787a4d5b"
+},
+{
+"t": 62,
+"hex": "0000827b98745c45e674ffffffffff827b787a4d57"
+},
+{
+"t": 77,
+"hex": "0000827b986e6045dd79ffffffffff827b787a4d47"
+},
+{
+"t": 84,
+"hex": "0020827b98656745d77dffffffffff827b787a4d57"
+},
+{
+"t": 93,
+"hex": "2060827b975e6f45ce84ffffffffff827b787a4d97"
+},
+{
+"t": 103,
+"hex": "6060827b96577745c98bffffffffff827b787a4da7"
+},
+{
+"t": 113,
+"hex": "4040827b964e7f45c193ffffffffff827b787a4deb"
+},
+{
+"t": 126,
+"hex": "6020827b97488845bf9bffffffffff827b787a4d9b"
+},
+{
+"t": 143,
+"hex": "4020827b97449645b9a3ffffffffff827b787a4d57"
+},
+{
+"t": 144,
+"hex": "2060817b9842a145b6acffffffffff827b787a4d57"
+},
+{
+"t": 153,
+"hex": "0040817c993eb045b7baffffffffff827b787a4d97"
+},
+{
+"t": 163,
+"hex": "6020817c9a41bf45b6c4ffffffffff827b787a4d97"
+},
+{
+"t": 177,
+"hex": "4000827d9940c945b8d1ffffffffff827b787a4d97"
+},
+{
+"t": 184,
+"hex": "2020827d9845d845bbdcffffffffff827b787a4d97"
+},
+{
+"t": 193,
+"hex": "4000817d9949e745c0ecffffffffff827b787a4d97"
+},
+{
+"t": 204,
+"hex": "2020817d9a51f745c8fcffffffffff827b787a4d57"
+},
+{
+"t": 214,
+"hex": "4000817e9b590789ce0cffffffffff827b787a4d5b"
+},
+{
+"t": 226,
+"hex": "4000817e9c621889d81cffffffffff827b787a4d9b"
+},
+{
+"t": 234,
+"hex": "2060817e9c6a2789e12bffffffffff827b787a4ddb"
+},
+{
+"t": 255,
+"hex": "4000807e9d7b3289ec39ffffffffff827b787a4d97"
+},
+{
+"t": 259,
+"hex": "2000807e9d864089f944ffffffffff827b787a4d47"
+},
+{
+"t": 275,
+"hex": "2000807f9e94498a0952ffffffffff827b78794d37"
+},
+{
+"t": 276,
+"hex": "0040807f9ea2558a135bffffffffff827b787a4d4b"
+},
+{
+"t": 283,
+"hex": "60607f7f9fb15a8a2163ffffffffff827b787a4d8b"
+},
+{
+"t": 293,
+"hex": "60207f7fa0c1608a316affffffffff827b787a4d8b"
+},
+{
+"t": 303,
+"hex": "60407f80a0cf648a3e6dffffffffff827b787a4d97"
+},
+{
+"t": 313,
+"hex": "40407f80a1e2668a5171ffffffffff827b787a4d57"
+},
+{
+"t": 326,
+"hex": "60607e80a2f4618a6271ffffffffff827b787a4d57"
+},
+{
+"t": 333,
+"hex": "20407e80a2085e9a746cffffffffff827b787a4d97"
+},
+{
+"t": 343,
+"hex": "20007e80a219519a8564ffffffffff827b787a4da7"
+},
+{
+"t": 353,
+"hex": "40207d7fa12a479a9559ffffffffff827b787a4da7"
+},
+{
+"t": 371,
+"hex": "40007d7fa03b369aa44bffffffffff827b787a4d57"
+},
+{
+"t": 376,
+"hex": "60207d7e9e4d229ab33affffffffff827b787a4d57"
+},
+{
+"t": 385,
+"hex": "60207d7d9e5a0f9ac228ffffffffff827b787a4d9b"
+},
+{
+"t": 395,
+"hex": "20007d7d9e6bfa5ad014ffffffffff827b787a4d97"
+},
+{
+"t": 406,
+"hex": "40607d7c9d78e55adf02ffffffffff827b787a4d97"
+},
+{
+"t": 415,
+"hex": "60007d7c9c85ce56eeecffffffffff827b787a4d57"
+},
+{
+"t": 426,
+"hex": "20607d7b9a94b556fbd6ffffffffff827b787a4d47"
+},
+{
+"t": 435,
+"hex": "20207c7a9aa49d5709c1ffffffffff827b787a4d57"
+},
+{
+"t": 446,
+"hex": "20407b7999b3855718aaffffffffff827b787a4d57"
+},
+{
+"t": 459,
+"hex": "40407a7898c16d572694ffffffffff827b787a4d97"
+},
+{
+"t": 466,
+"hex": "6040797797cc56573080ffffffffff827b787a4da7"
+},
+{
+"t": 476,
+"hex": "40607a7697d44257376cffffffffff827b787a4d67"
+},
+{
+"t": 486,
+"hex": "20007b7797d72e573d5bffffffffff827b787a4d67"
+},
+{
+"t": 496,
+"hex": "40207b7696dd1c57404affffffffff827b787a4d67"
+},
+{
+"t": 509,
+"hex": "60207b7696dd0b57413affffffffff827b787a4d67"
+},
+{
+"t": 516,
+"hex": "00407c7695ddfb17402affffffffff827b787a4d6b"
+},
+{
+"t": 526,
+"hex": "20007c7695dcec173f1cffffffffff827b787a4d5b"
+},
+{
+"t": 536,
+"hex": "20207c7595d8de173c10ffffffffff827b787a4d5b"
+},
+{
+"t": 546,
+"hex": "00407c7594d4d4173604ffffffffff827b787a4d9b"
+},
+{
+"t": 559,
+"hex": "60007b7595ccca132ffbffffffffff827b787a4d97"
+},
+{
+"t": 567,
+"hex": "40007c7595c4c31327f4ffffffffff827b787a4d97"
+},
+{
+"t": 581,
+"hex": "00407d7695b8bd131aeeffffffffff827b787a4d97"
+},
+{
+"t": 593,
+"hex": "00607d7595a2b71305eaffffffffff827b78794d63"
+},
+{
+"t": 601,
+"hex": "00407d759593b512f5e9ffffffffff827b787a4d87"
+},
+{
+"t": 611,
+"hex": "60607d759581b512e2e9ffffffffff827b787a4da7"
+},
+{
+"t": 621,
+"hex": "20607f76956bb712ceebffffffffff827b787a4db7"
+},
+{
+"t": 631,
+"hex": "202080769557b912b8eeffffffffff827b787a4da3"
+},
+{
+"t": 643,
+"hex": "204080779542bf12a0f4ffffffffff827b787a4d53"
+},
+{
+"t": 651,
+"hex": "004081779529c6128efcffffffffff827b787a4d47"
+},
+{
+"t": 661,
+"hex": "402081779612cf167704ffffffffff827b787a4d97"
+},
+{
+"t": 671,
+"hex": "2000827896fbd8065d0effffffffff827b787a4ddb"
+},
+{
+"t": 681,
+"hex": "4020827896e3e506481bffffffffff827b787a4d47"
+},
+{
+"t": 694,
+"hex": "6020827896cbf1063227ffffffffff827b78794d37"
+},
+{
+"t": 701,
+"hex": "4060837996b1ff061a34ffffffffff827b787a4d8b"
+},
+{
+"t": 714,
+"hex": "2040847b96990f460443ffffffffff827b787a4d8b"
+},
+{
+"t": 727,
+"hex": "0020867b96822145f054ffffffffff827b787a4d97"
+},
+{
+"t": 734,
+"hex": "2040867c956d3645dc66ffffffffff827b787a4d97"
+},
+{
+"t": 734,
+"hex": "2000867d97594a45c87bffffffffff827b787a4d97"
+},
+{
+"t": 746,
+"hex": "0040877e97496045ba8fffffffffff827b787a4d57"
+},
+{
+"t": 760,
+"hex": "6000877f98397845aea6ffffffffff827b787a4d67"
+},
+{
+"t": 766,
+"hex": "20408880992a9145a1bbffffffffff827b787a4da3"
+},
+{
+"t": 777,
+"hex": "000089819a21a84599d1ffffffffff827b787a4d67"
+},
+{
+"t": 786,
+"hex": "606089819a1ebf4597e5ffffffffff827b787a4d67"
+},
+{
+"t": 804,
+"hex": "602089819b21d74597f8ffffffffff827b787a4d67"
+},
+{
+"t": 812,
+"hex": "000089829c22ea499e0cffffffffff827b787a4da7"
+},
+{
+"t": 816,
+"hex": "204088829c2fff49a81dffffffffff827b787a4da7"
+},
+{
+"t": 826,
+"hex": "204087829d3d0f89b42fffffffffff827b787a4da7"
+},
+{
+"t": 836,
+"hex": "600086829e4f1f89c43fffffffffff827b787a4da7"
+},
+{
+"t": 847,
+"hex": "400086829e612b89d74cffffffffff827b787a4da7"
+},
+{
+"t": 861,
+"hex": "404086829e773789ea5affffffffff827b787a4d57"
+},
+{
+"t": 866,
+"hex": "000086829f8f3f8a0162ffffffffff827b787a4d57"
+},
+{
+"t": 877,
+"hex": "202085819fa6438a1868ffffffffff827b787a4d67"
+},
+{
+"t": 886,
+"hex": "406084819fc2468a316affffffffff827b787a4db7"
+},
+{
+"t": 896,
+"hex": "60208281a0e1478a4e6cffffffffff827b787b4dd7"
+},
+{
+"t": 911,
+"hex": "00008181a101449a6e6bffffffffff827b787a4db7"
+},
+{
+"t": 927,
+"hex": "00407f80a1203f9a8b66ffffffffff827b787a4d67"
+},
+{
+"t": 929,
+"hex": "60007d7fa23e379aa961ffffffffff827b787a4d6b"
+},
+{
+"t": 944,
+"hex": "40407d7fa05c2b9ac659ffffffffff827b787a4d67"
+},
+{
+"t": 949,
+"hex": "40407d7e9f7a1e9ae24dffffffffff827b787a4d67"
+},
+{
+"t": 960,
+"hex": "00207d7d9f930f9afd42ffffffffff827b787a4da7"
+},
+{
+"t": 969,
+"hex": "60607c7c9eadff5b1333ffffffffff827b787a4da7"
+},
+{
+"t": 980,
+"hex": "20007c7c9ec2ec5b2a22ffffffffff827b787a4de7"
+},
+{
+"t": 993,
+"hex": "40607b7b9dd6d85b3d0dffffffffff827b787a4df7"
+},
+{
+"t": 1000,
+"hex": "00607b7a9ce9c45750faffffffffff827b787a4da7"
+},
+{
+"t": 1010,
+"hex": "602079799cfcaf5763e6ffffffffff827b787a4d67"
+},
+{
+"t": 1020,
+"hex": "006079789a0a9b6772d2ffffffffff827b787a4d67"
+},
+{
+"t": 1030,
+"hex": "606078779918866781bfffffffffff827b787a4d67"
+},
+{
+"t": 1043,
+"hex": "00007977982273678aacffffffffff827b787a4d67"
+},
+{
+"t": 1060,
+"hex": "40207976972960678f9affffffffff827b787a4d67"
+},
+{
+"t": 1061,
+"hex": "00407a76952d4e679689ffffffffff827b787a4da7"
+},
+{
+"t": 1067,
+"hex": "60207a75952e3d679578ffffffffff827b787a4da7"
+},
+{
+"t": 1077,
+"hex": "20207b75942a2f679168ffffffffff827b787a4da7"
+},
+{
+"t": 1089,
+"hex": "40207b75942621678d5affffffffff827b787a4da7"
+},
+{
+"t": 1099,
+"hex": "60007c76941d1667854effffffffff827b787a4d67"
+},
+{
+"t": 1110,
+"hex": "60207d7694150e677c45ffffffffff827b787a4d67"
+},
+{
+"t": 1119,
+"hex": "00407f77940c0867703effffffffff827b787a4d67"
+},
+{
+"t": 1128,
+"hex": "60207f77950005676639ffffffffff827b787a4d97"
+},
+{
+"t": 1138,
+"hex": "4020807795f601575936ffffffffff827b787a4d9b"
+},
+{
+"t": 1149,
+"hex": "2040817895ec01575036ffffffffff827b787a4d97"
+},
+{
+"t": 1160,
+"hex": "6000817896e304574637ffffffffff827b787a4d57"
+},
+{
+"t": 1170,
+"hex": "0060827896d806573d3affffffffff827b787a4d63"
+},
+{
+"t": 1180,
+"hex": "4020827897d20857313dffffffffff827b787a4d63"
+},
+{
+"t": 1193,
+"hex": "4040827997c80e572941ffffffffff827b787a4da3"
+},
+{
+"t": 1200,
+"hex": "6020827998be14571f44ffffffffff827b787a4da3"
+},
+{
+"t": 1210,
+"hex": "6020827998b717571949ffffffffff827b787a4d93"
+},
+{
+"t": 1220,
+"hex": "4020827998b01d57144cffffffffff827b787a4da7"
+},
+{
+"t": 1230,
+"hex": "4020827999ab20570d52ffffffffff827b787a4da7"
+},
+{
+"t": 1243,
+"hex": "4040827a99a627570a55ffffffffff827b787a4da7"
+},
+{
+"t": 1250,
+"hex": "2040827a99a32d57065cffffffffff827b787a4d67"
+},
+{
+"t": 1261,
+"hex": "2020827a9a9f33570262ffffffffff827b787a4d67"
+},
+{
+"t": 1270,
+"hex": "0020827a9a9c38570166ffffffffff827b787a4d67"
+},
+{
+"t": 1287,
+"hex": "6060817a9a9a3f56ff6cffffffffff827b787a4d67"
+},
+{
+"t": 1293,
+"hex": "6020817a9b984556fb71ffffffffff827b787a4da7"
+},
+{
+"t": 1299,
+"hex": "4060817a9b964756f875ffffffffff827b787a4d9b"
+},
+{
+"t": 1310,
+"hex": "2060817a9b964d56f979ffffffffff827b787a4d9b"
+},
+{
+"t": 1319,
+"hex": "0060817a9b964f56f87cffffffffff827b787a4d9b"
+},
+{
+"t": 1328,
+"hex": "0020817a9b945156f97effffffffff827b787a4dab"
+},
+{
+"t": 1343,
+"hex": "4020807a9b985556fb80ffffffffff827b787a4dab"
+},
+{
+"t": 1350,
+"hex": "202080799b985556fb82ffffffffff827b787a4d6b"
+},
+{
+"t": 1360,
+"hex": "206080799a985656fd82ffffffffff827b787a4d7b"
+},
+{
+"t": 1370,
+"hex": "0040807a9a9c5656fe83ffffffffff827b787a4d7b"
+},
+{
+"t": 1380,
+"hex": "006080799a9e5756ff83ffffffffff827b787a4d7b"
+},
+{
+"t": 1400,
+"hex": "006080799a9e57570082ffffffffff827b787a4d7b"
+},
+{
+"t": 1401,
+"hex": "002080799a9e55570182ffffffffff827b787a4d7b"
+},
+{
+"t": 1410,
+"hex": "002080799aa055570381ffffffffff827b787a4d7b"
+},
+{
+"t": 1417,
+"hex": "002080799aa353570381ffffffffff827b787a4d77"
+},
+{
+"t": 1427,
+"hex": "60007f799aa451570480ffffffffff827b787a4d77"
+},
+{
+"t": 1437,
+"hex": "60007f799aa35057067fffffffffff827b787a4d77"
+},
+{
+"t": 1460,
+"hex": "60407f7999a45057077dffffffffff827b787a4db7"
+},
+{
+"t": 1460,
+"hex": "0040807999a35057077dffffffffff827b787a4db7"
+},
+{
+"t": 1468,
+"hex": "0000807999a24f57077dffffffffff827b787a4db7"
+},
+{
+"t": 1478,
+"hex": "0040807999a14f57057dffffffffff827b787a4da7"
+},
+{
+"t": 1489,
+"hex": "0040807999a14f57047dffffffffff827b787a4da3"
+},
+{
+"t": 1499,
+"hex": "20008079999f4f57017dffffffffff827b787a4da3"
+},
+{
+"t": 1515,
+"hex": "00008079999f4f57007cffffffffff827b787a4da3"
+},
+{
+"t": 1528,
+"hex": "20408079999e4f56ff7cffffffffff827b787a4da3"
+},
+{
+"t": 1542,
+"hex": "40408079999a4f56fd7cffffffffff827b787a4d93"
+},
+{
+"t": 1550,
+"hex": "4060807999974f56fb7bffffffffff827b787a4d53"
+},
+{
+"t": 1560,
+"hex": "4060807999974f56f97bffffffffff827b787a4d43"
+},
+{
+"t": 1570,
+"hex": "4060807999964f56f87cffffffffff827b777a4d8f"
+},
+{
+"t": 1580,
+"hex": "2060807999964f56f87cffffffffff827b787a4d93"
+},
+{
+"t": 1593,
+"hex": "2020807999945056f87cffffffffff827b787a4dd3"
+},
+{
+"t": 1600,
+"hex": "4040807999945056f77cffffffffff827b787a4d97"
+},
+{
+"t": 1610,
+"hex": "4060807999925156f57dffffffffff827b787a4d97"
+},
+{
+"t": 1620,
+"hex": "6040807a99945156f57dffffffffff827b787a4d97"
+},
+{
+"t": 1631,
+"hex": "4040807a99935256f57effffffffff827b787a4da7"
+},
+{
+"t": 1645,
+"hex": "4040807a99935456f47effffffffff827b787a4da7"
+},
+{
+"t": 1655,
+"hex": "4000807a9a905556f47effffffffff827b787a4d57"
+},
+{
+"t": 1666,
+"hex": "402080799a905556f37fffffffffff827b787a4d97"
+},
+{
+"t": 1678,
+"hex": "2060807999905656f480ffffffffff827b787a4d97"
+},
+{
+"t": 1696,
+"hex": "202080799a925756f582ffffffffff827b787a4d6b"
+},
+{
+"t": 1710,
+"hex": "4040807a99915756f582ffffffffff827b787a4d6b"
+},
+{
+"t": 1717,
+"hex": "2060807999915756f582ffffffffff827b787a4d6b"
+},
+{
+"t": 1739,
+"hex": "4040807a99935956f684ffffffffff827b787a4d77"
+},
+{
+"t": 1754,
+"hex": "2000807a9a915c56f684ffffffffff827b787a4db7"
+},
+{
+"t": 1763,
+"hex": "0000807a9a905d56f585ffffffffff827b787a4db7"
+},
+{
+"t": 1775,
+"hex": "0000807a9a915e56f585ffffffffff827b787a4da7"
+},
+{
+"t": 1783,
+"hex": "002080799a925f56f686ffffffffff827b787a4da7"
+},
+{
+"t": 1793,
+"hex": "002080799a925f56f686ffffffffff827b787a4d63"
+},
+{
+"t": 1803,
+"hex": "60207f799a925f56f686ffffffffff827b787a4d77"
+},
+{
+"t": 1813,
+"hex": "60607f7999925e56f686ffffffffff827b787a4d77"
+},
+{
+"t": 1825,
+"hex": "60607f7999925e56f785ffffffffff827b787a4d7b"
+},
+{
+"t": 1833,
+"hex": "60407f7999925e56f785ffffffffff827b787a4d6b"
+},
+{
+"t": 1843,
+"hex": "60407f7999925e56f785ffffffffff827b787a4dab"
+},
+{
+"t": 1853,
+"hex": "0060807999925f56f585ffffffffff827b787a4dab"
+},
+{
+"t": 1866,
+"hex": "0060807999925f56f585ffffffffff827b787a4dab"
+},
+{
+"t": 1874,
+"hex": "002080799a915f56f586ffffffffff827b787a4d6b"
+},
+{
+"t": 1884,
+"hex": "2040807a99915f56f387ffffffffff827b787a4d67"
+},
+{
+"t": 1893,
+"hex": "2000807a9a915f56f488ffffffffff827b787a4d67"
+},
+{
+"t": 1904,
+"hex": "0000807a9a915f56f489ffffffffff827b787a4da3"
+},
+{
+"t": 1913,
+"hex": "2000807a9a936056f389ffffffffff827b787a4da3"
+},
+{
+"t": 1924,
+"hex": "2000807a9a936256f38affffffffff827b787a4d93"
+},
+{
+"t": 1934,
+"hex": "2000807a9a936256f38affffffffff827b787a4d93"
+},
+{
+"t": 1943,
+"hex": "0000807a9a936256f58affffffffff827b787a4d93"
+},
+{
+"t": 1955,
+"hex": "60207f799a936256f58affffffffff827b787a4d53"
+},
+{
+"t": 1974,
+"hex": "60607f7999936156f58affffffffff827b787a4da7"
+},
+{
+"t": 1974,
+"hex": "60607f7999936156f689ffffffffff827b787a4da7"
+},
+{
+"t": 1984,
+"hex": "40207f799a946156f789ffffffffff827b787a4d97"
+},
+{
+"t": 1993,
+"hex": "0060807999946156f889ffffffffff827b787a4d97"
+},
+{
+"t": 2003,
+"hex": "0060807999946156f789ffffffffff827b787a4d97"
+},
+{
+"t": 2013,
+"hex": "2060807999946156f789ffffffffff827b787a4d97"
+},
+{
+"t": 2023,
+"hex": "2060807999936156f689ffffffffff827b787a4d57"
+},
+{
+"t": 2033,
+"hex": "60607f7999936156f689ffffffffff827b787a4d67"
+},
+{
+"t": 2043,
+"hex": "60607f7999936156f689ffffffffff827b787a4d77"
+},
+{
+"t": 2053,
+"hex": "0060807999936156f689ffffffffff827b787a4d77"
+},
+{
+"t": 2063,
+"hex": "0060807999936156f689ffffffffff827b787a4d77"
+},
+{
+"t": 2075,
+"hex": "0020807999936356f689ffffffffff827b787a4d77"
+},
+{
+"t": 2085,
+"hex": "0060807999936456f58affffffffff827b787a4d7b"
+},
+{
+"t": 2104,
+"hex": "2020807999936456f58affffffffff827b787a4d7b"
+},
+{
+"t": 2105,
+"hex": "0060807999906556f68bffffffffff827b787a4d7b"
+},
+{
+"t": 2115,
+"hex": "002080799a906556f68bffffffffff827b787a4d7b"
+},
+{
+"t": 2126,
+"hex": "4020807a9a916656f58bffffffffff827b787b4d4b"
+},
+{
+"t": 2136,
+"hex": "6020807a9a906656f68cffffffffff827b787a4d7b"
+},
+{
+"t": 2146,
+"hex": "0060817a99906656f68cffffffffff827b787a4d77"
+},
+{
+"t": 2157,
+"hex": "6060807a99916756f68cffffffffff827b787a4d77"
+},
+{
+"t": 2166,
+"hex": "4060807a99916756f78cffffffffff827b787a4d77"
+},
+{
+"t": 2176,
+"hex": "4060807a99926756f78cffffffffff827b787a4d63"
+},
+{
+"t": 2186,
+"hex": "2040807a99926756f78cffffffffff827b787a4da7"
+},
+{
+"t": 2196,
+"hex": "2040807a99946856f78cffffffffff827b787a4da7"
+},
+{
+"t": 2211,
+"hex": "0060807999946856f78cffffffffff827b787a4d97"
+},
+{
+"t": 2213,
+"hex": "60607f7999946856f88dffffffffff827b787a4d97"
+},
+{
+"t": 2225,
+"hex": "0060807999966956f88dffffffffff827b787a4d97"
+},
+{
+"t": 2234,
+"hex": "60607f7999966a56f98effffffffff827b787a4d97"
+},
+{
+"t": 2245,
+"hex": "60607f7999986a56f98fffffffffff827b787a4d47"
+},
+{
+"t": 2256,
+"hex": "60207f799a976b56fa8fffffffffff827b787a4d57"
+},
+{
+"t": 2265,
+"hex": "40207f799a986c56fc90ffffffffff827b787a4d57"
+},
+{
+"t": 2275,
+"hex": "40207f799a986c56fc90ffffffffff827b787a4d57"
+},
+{
+"t": 2285,
+"hex": "40207f799a986d56fc90ffffffffff827b787a4d9b"
+},
+{
+"t": 2295,
+"hex": "40207f799a986d56fc90ffffffffff827b787a4d9b"
+},
+{
+"t": 2305,
+"hex": "60207f799a986d56fb91ffffffffff827b787a4dab"
+},
+{
+"t": 2315,
+"hex": "60207f799a986d56fb91ffffffffff827b787a4d9b"
+},
+{
+"t": 2332,
+"hex": "60607f7999986d56fc90ffffffffff827b787a4d57"
+},
+{
+"t": 2333,
+"hex": "0060807999986d56fc90ffffffffff827b787a4d67"
+},
+{
+"t": 2343,
+"hex": "40207f7999986d56fc90ffffffffff827b787a4d67"
+},
+{
+"t": 2354,
+"hex": "40607f7999986d56fc90ffffffffff827b787a4d67"
+},
+{
+"t": 2363,
+"hex": "40607f7999986d56fc90ffffffffff827b787a4da7"
+},
+{
+"t": 2373,
+"hex": "40407f7a99986d56fb91ffffffffff827b787a4db7"
+},
+{
+"t": 2383,
+"hex": "60007f7a9a966d56f991ffffffffff827b787a4db7"
+},
+{
+"t": 2393,
+"hex": "60007f7a9a976e56f991ffffffffff827b787a4db7"
+},
+{
+"t": 2403,
+"hex": "60207f799a966f56f991ffffffffff827b787a4d77"
+},
+{
+"t": 2413,
+"hex": "60607f7999966f56f991ffffffffff827b787a4d77"
+},
+{
+"t": 2424,
+"hex": "40607f7999966f56f991ffffffffff827b787a4d77"
+},
+{
+"t": 2433,
+"hex": "40607f7999966f56f991ffffffffff827b787a4d67"
+},
+{
+"t": 2448,
+"hex": "60607f7999966f56f992ffffffffff827b787a4db7"
+},
+{
+"t": 2463,
+"hex": "40607f7999966f56f992ffffffffff827b787a4db7"
+},
+{
+"t": 2468,
+"hex": "60607f7999966f56f992ffffffffff827b787a4db7"
+},
+{
+"t": 2479,
+"hex": "60407f7a99966f56f893ffffffffff827b787a4da7"
+},
+{
+"t": 2489,
+"hex": "60407f7a99956f56f893ffffffffff827b787a4d67"
+},
+{
+"t": 2498,
+"hex": "60407f7a99947056f894ffffffffff827b787a4da7"
+},
+{
+"t": 2508,
+"hex": "60407f7a99947056f894ffffffffff827b787a4d57"
+},
+{
+"t": 2518,
+"hex": "60007f7a9a947056f894ffffffffff827b787a4d57"
+},
+{
+"t": 2529,
+"hex": "60007f7a9a947056f894ffffffffff827b787a4d57"
+},
+{
+"t": 2540,
+"hex": "60007f7a9a967156f894ffffffffff827b787a4d57"
+},
+{
+"t": 2552,
+"hex": "60207f799a967156f894ffffffffff827b787a4d67"
+},
+{
+"t": 2553,
+"hex": "60207f799a957156f894ffffffffff827b787a4d5b"
+},
+{
+"t": 2565,
+"hex": "0020807a9a967256f895ffffffffff827b787a4d5b"
+},
+{
+"t": 2575,
+"hex": "2020807a9a967256f895ffffffffff827b787a4d9b"
+},
+{
+"t": 2585,
+"hex": "0060807a99967256f895ffffffffff827b787a4d9b"
+},
+{
+"t": 2595,
+"hex": "0000807a9a977356fa95ffffffffff827b787a4d97"
+},
+{
+"t": 2605,
+"hex": "60007f7a9a977356fb96ffffffffff827b787a4d97"
+},
+{
+"t": 2615,
+"hex": "60607f7a99997456fb96ffffffffff827b787a4d97"
+},
+{
+"t": 2625,
+"hex": "60407f7a99997456fc95ffffffffff827b787a4d97"
+},
+{
+"t": 2635,
+"hex": "60407f7a99997456fc95ffffffffff827b787a4da7"
+},
+{
+"t": 2645,
+"hex": "60207f7a9a987456fb96ffffffffff827b787a4da7"
+},
+{
+"t": 2665,
+"hex": "0020807a9a987556fb97ffffffffff827b787a4da7"
+},
+{
+"t": 2666,
+"hex": "60407f7a99987556fc98ffffffffff827b787a4d77"
+},
+{
+"t": 2676,
+"hex": "60007f7a9a977456fb98ffffffffff827b787a4d77"
+},
+{
+"t": 2686,
+"hex": "60007f7a9a977456fb98ffffffffff827b787a4d77"
+},
+{
+"t": 2696,
+"hex": "60007f7a9a977456fb98ffffffffff827b787a4d77"
+},
+{
+"t": 2708,
+"hex": "60607f7999987556fb98ffffffffff827b787a4d67"
+},
+{
+"t": 2716,
+"hex": "60007f7a9a987556fb98ffffffffff827b787a4d67"
+},
+{
+"t": 2726,
+"hex": "60007f7a9a987556fc98ffffffffff827b787a4da7"
+},
+{
+"t": 2736,
+"hex": "60407f7a99987556fc98ffffffffff827b787a4da7"
+},
+{
+"t": 2746,
+"hex": "60607f7999987556fc98ffffffffff827b787a4da7"
+},
+{
+"t": 2759,
+"hex": "60607f7999987556fc98ffffffffff827b787a4da7"
+},
+{
+"t": 2766,
+"hex": "60607f7999987556fc98ffffffffff827b787a4dab"
+},
+{
+"t": 2783,
+"hex": "60607f7999997456fc98ffffffffff827b787a4dab"
+},
+{
+"t": 2785,
+"hex": "60407f7a99997456fc98ffffffffff827b787a4dab"
+},
+{
+"t": 2795,
+"hex": "60407f7a99997456fe97ffffffffff827b787b4d8b"
+},
+{
+"t": 2806,
+"hex": "60407f7a999b74570098ffffffffff827b787a4d6b"
+},
+{
+"t": 2815,
+"hex": "60407f7a999b74570099ffffffffff827b787a4d17"
+},
+{
+"t": 2825,
+"hex": "40607f79999b75570099ffffffffff827b787a4d57"
+},
+{
+"t": 2835,
+"hex": "40407f7a999b75570099ffffffffff827b787a4d67"
+},
+{
+"t": 2845,
+"hex": "40207f799a9b7556ff9affffffffff827b787a4d77"
+},
+{
+"t": 2857,
+"hex": "60007f7a9a9c7656fe9bffffffffff827b787a4da7"
+},
+{
+"t": 2866,
+"hex": "0000807a9a9c7656ff9bffffffffff827b787a4da7"
+},
+{
+"t": 2876,
+"hex": "0000807a9a9c7657009cffffffffff827b787a4da7"
+},
+{
+"t": 2885,
+"hex": "60207f7a9a9c7657009cffffffffff827b787a4da7"
+},
+{
+"t": 2906,
+"hex": "60007f7a9a9e7757009cffffffffff827b787a4d97"
+},
+{
+"t": 2910,
+"hex": "60007f7a9a9e7757009cffffffffff827b787a4d57"
+},
+{
+"t": 2920,
+"hex": "60207f7a9a9d7657019bffffffffff827b787a4d57"
+},
+{
+"t": 2930,
+"hex": "60007f7a9a9d7657019bffffffffff827b787a4d97"
+},
+{
+"t": 2940,
+"hex": "60207f7a9a9e7557029bffffffffff827b787a4d97"
+},
+{
+"t": 2950,
+"hex": "60007f7a9a9e7557019affffffffff827b787a4d57"
+},
+{
+"t": 2960,
+"hex": "0020807a9a9e7557029bffffffffff827b787a4d67"
+},
+{
+"t": 2970,
+"hex": "60207f7a9a9e7557029bffffffffff827b787a4d67"
+},
+{
+"t": 2980,
+"hex": "60007f7a9a9d7657019bffffffffff827b787a4d77"
+},
+{
+"t": 2991,
+"hex": "60207f7a9a9e7757019bffffffffff827b787a4d77"
+},
+{
+"t": 3000,
+"hex": "40607f7a9a9e7757019bffffffffff827b787a4d7b"
+},
+{
+"t": 3010,
+"hex": "60607f7a9a9e7757009cffffffffff827b787a4d7b"
+}
+]
+}

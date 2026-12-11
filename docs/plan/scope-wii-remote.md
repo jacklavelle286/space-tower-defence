@@ -97,7 +97,7 @@ Wii Remote + Nunchuk --Bluetooth--> DolphinBar, mode 4 --USB--> the PC (Linux) -
 
 **While playing**:
 - A large cursor follows the remote when it points at the screen; it fades when the remote points away, and the
-  highlight takes over for the stick and the buttons.
+  highlight takes over for the stick and the buttons (built in WR2: §4.2).
 - The highlight moves to the nearest button in the direction pushed, on every screen, so nothing needs a mouse.
 - A small sign appears when the remote disconnects or its battery is low (the remote reports its battery).
 
@@ -115,7 +115,7 @@ the keyboard's while Wii Remote mode is on.
 | **1** / **2** | | Upgrade / send home the chosen astronaut |
 | **+** / **−** | | Speed 1x or 2x / pause or resume |
 | **Home** | | The keys card |
-| Point + **A** (WR2) | Press what the cursor is over | The same, on pads |
+| Point (WR2) | The highlight goes to what the cursor is on; then **A** presses it | The same, on pads; while a Comet Burst is aimed, the ring follows the cursor along the route and A drops it |
 
 The powers (Frost Pulse, Comet Burst, Colony Shield) are buttons above the board, reached by the stick and pressed
 with A; the Comet Burst's ring moves with the stick, and A drops it.
@@ -140,6 +140,38 @@ pressing a button), so the remote does both.
   seconds).
 - **TV sizing**: every screen but the battlefield is drawn a quarter bigger; the battlefield already fills the
   window, so its shop cards' words are made bigger instead. The highlight gets a thick ring.
+
+### 4.2 Pointing (WR2)
+
+Code: `web/player/src/wii/pointer.ts` (the maths) and `drive.ts` (the page).
+- **Where it points.** The camera sees the sensor bar's two lights. Their midpoint says where the remote points;
+  the line between them says how far it is turned in the hand, which is taken out, so the cursor still goes up when
+  the hand goes up. With one light out of view, the other is placed from the last pair seen.
+- **The screen in the camera's view.** The camera sees about 33 degrees across and 23 up and down. If the screen were
+  mapped to the angles it covers from the sofa, pointing at the edge furthest from the bar would lose the bar, so
+  (as the Wii does) the whole screen maps onto the middle of the camera's view, **600 camera pixels across**
+  **[ASSUMPTION; tuned on the television at the WR2 gate]**, the same scale up and down.
+- **Where the bar is.** Settings asks "Where is the sensor bar?", **below the screen** unless chosen
+  **[PROPOSAL]**; pointing at the bar puts the cursor just past that edge. This is a second setting in the section,
+  beside WD3's one switch.
+- **Steady.** A One Euro filter (Casiez, Roussel and Vogel, CHI 2012) smooths the cursor: a lot while the hand is
+  still, little while it moves fast. Its settings were chosen on the WR0 recording (a quick circle round the laptop
+  screen), which the cursor follows within 20 pixels for half the time and 80 for nine-tenths at 1920×1080. How
+  still it holds is measured on a recording of a still remote **[UNVERIFIED until the owner records one; WR2's exit
+  criterion]**.
+- **The cursor** is a large yellow ring drawn over everything. It goes a quarter of a second after the remote points
+  away (the highlight stays). It is outside the zoomed screens, so it keeps its size.
+- **Pointing moves the highlight.** When the cursor goes onto a control (a button, an answer, a pad, a mini game's
+  card or letter), the highlight goes there, so A presses what the cursor is on and the ring shows it first. The
+  highlight moves only when the cursor goes onto a different control, so the stick and the cursor never pull against
+  each other. Nothing behind an open dialog takes the highlight.
+- **The battlefield.** The pads are invisible buttons the mouse goes through (the board takes the mouse), so the
+  cursor finds them by their box. Over the board itself the cursor moves as a mouse would. **While a Comet Burst is
+  aimed, the ring follows the mouse or the cursor** along the route, and the pads stand aside (inert), so A presses
+  "Drop it here". Both are changes for the keyboard and mouse too: before, the ring moved only by the arrow keys or
+  a press on the route, and Tab reached the pads while aiming (which the board ignored).
+- **Scrolling.** Held in the top or bottom 7% of the window, the cursor scrolls the page, faster nearer the edge, so
+  what is below the fold (Settings at TV size) can be pointed at. The battlefield does not scroll.
 
 ## 5. One-off set-up on the PC (the owner runs it)
 
@@ -187,6 +219,10 @@ Each phase is one gate, as before (build, run every local check, commit, push, C
 
 **Order**: WR0's hardware check as soon as the remote and the bar were here; WR1 started 2026-12-11, before UX3
 [CONFIRMED by owner, 2026-12-11: "approved, start WR1 now"; was proposed after UX3].
+
+**WR2's twins.** Two pointing journeys (`e2e/local/pointing.spec.ts`): every control on Home, How hard?, the
+battlefield (every pad), the learning panel and Settings takes the highlight when pointed at, and a game is placed,
+started and answered by pointing and A; a Comet Burst is aimed where the remote points.
 
 **WR1's twins.** The two battlefield journeys (the two-wave game with an activity, and the boss wave with the
 powers) have remote twins. The five mini-game journeys (Mission Flashcards, Alien Match, Rocket Countdown, Word Lab

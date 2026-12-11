@@ -4006,10 +4006,23 @@ buttons (pointing is WR2), and nothing changes with the switch off.
 | Owner actions | Play on the television ([README §5](../tools/wii/README.md#5-play-on-the-television-wr1)) and fill [validation/wr1-wii-tv.md](validation/wr1-wii-tv.md); settle the button map (WD7); confirm the ADR-0064 change; dispatch a family release if approved (WD9) |
 | Exit criteria | Every keyboard journey has a remote twin that finishes the same (the battlefield's two in WR1; the five mini games' in WR3, flagged at the gate); axe clean with TV sizing; the switch off changes nothing (the existing journeys pass unchanged) |
 
+### Phase WR2 — Wii Remote: pointing
+
+**Goal.** The child points at the screen and presses A, on every screen and on the battlefield's pads, with a
+cursor that holds still when the hand does.
+
+| Field | Detail |
+|---|---|
+| In scope | The camera's spots to a steady cursor (midpoint, roll taken out, one light out of view, One Euro smoothing); where the sensor bar is (Settings); the highlight following the cursor; the pads found by their box; the Comet Burst's ring following the cursor; scrolling at the window's edge ([scope §4.2](plan/scope-wii-remote.md#42-pointing-wr2)) |
+| Files | `web/player/src/wii/` (`pointer`, `drive`, `service`, `remoteMode`, a WR0 recording in `fixtures/`), `settings/WiiSettingsPanel.tsx`, `hud/PadButtons.tsx` (inert while aiming), `game/BattleScene.ts` (the ring follows a move), `global.css`, `shell.css`, `copy/en-GB.ts`, `e2e/local/fakeWii.ts` (a camera) and `pointing.spec.ts`; the scope, `tools/wii/README.md` §5, `docs/validation/wr2-wii-pointing.md` |
+| Depends on | WR1 approved |
+| Owner actions | Record a still remote on the test page (for the smoothing); point on the laptop and the television and fill [validation/wr2-wii-pointing.md](validation/wr2-wii-pointing.md); say where the bar is; dispatch a family release if approved (WD9) |
+| Exit criteria | A pointed press reaches every button and pad in the journeys; the cursor holds still within a small distance when the remote is held still (measured from recorded reports) |
+
 ### Phases WR1–WR3
 
 Each is one gate, built on `family`; detail and exit criteria in [the scope §7](plan/scope-wii-remote.md#7-phases).
-Order: WR1 started 2026-12-11, before UX3 (owner: "approved, start WR1 now").
+Order: WR1 started 2026-12-11, before UX3 (owner: "approved, start WR1 now"). WR2 started 2026-12-11 after the WR1 gate, also before UX3 (owner: "start WR2 now").
 
 | Phase | In scope | Exit criteria |
 |---|---|---|

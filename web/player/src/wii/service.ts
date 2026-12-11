@@ -4,8 +4,11 @@
 // mode 4 (WR0) Chrome sees four slots, one per remote: the first that answers is used (WD5: one remote at a time).
 // The bar stays plugged in when the remote sleeps or is not synced, so Chrome's connect events do not say when a
 // remote arrives: while the switch is on, a check every second tries the allowed devices again when no remote
-// answers (every TRY_AGAIN_MS), and asks a sleeping remote for its status, which sets it up again when it wakes.
+// answers (every TRY_AGAIN_MS), and asks a sleeping remote for its status, which sets it up again when it wakes. Each
+// report's light spots also go to the pointer (WR2, pointer.ts), and where it points goes to the page (drive.ts); the
+// setting for where the sensor bar is is kept with the switch.
 import { RemoteControls, type RemoteCommand } from "./controls";
+import { type BarPlace, Pointer, type ScreenPoint, type ScreenSize } from "./pointer";
 import { NINTENDO_VENDOR_ID } from "./protocol";
 import { type RemoteOptions, type RemoteState, WiiRemote } from "./remote";
 import type { Hid, HidDevice } from "./webhid";
@@ -41,13 +44,20 @@ export interface ServiceOptions {
   readonly makeRemote?: (device: HidDevice, options: RemoteOptions) => RemoteLike;
   /** What a command does (default: nothing; main.tsx gives it the page driver). */
   readonly onCommand?: (command: RemoteCommand) => void;
+  /** Where the remote points (WR2), on every report, or null when it points away; the page draws the cursor. */
+  readonly onPointer?: (point: ScreenPoint | null) => void;
+  /** The screen the pointer maps to (default: the window). */
+  readonly screen?: () => ScreenSize;
   readonly now?: () => number;
   readonly every?: (run: () => void, ms: number) => () => void;
 }
 
 export class RemoteService {
   #enabled: boolean;
+  #bar: BarPlace;
   #status: RemoteStatus;
+  #pointing = false;
+  readonly #pointer = new Pointer();
   #remote: RemoteLike | null = null;
   #starting = false;
   #stopWatch: (() => void) | null = null;
@@ -62,7 +72,9 @@ export class RemoteService {
     this.#options = options;
     this.#hid = options.hid;
     this.#now = options.now ?? (() => performance.now());
-    this.#enabled = loadEnabled(options.storage);
+    const saved = load(options.storage);
+    this.#enabled = saved.enabled;
+    this.#bar = saved.bar;
     this.#status = this.#hid === null ? { kind: "unsupported" } : this.#enabled ? { kind: "waiting" } : { kind: "off" };
     this.#controls = new RemoteControls((command) => this.#options.onCommand?.(command));
     if (this.#hid !== null) {
@@ -77,6 +89,18 @@ export class RemoteService {
 
   get enabled(): boolean {
     return this.#enabled;
+  }
+
+  /** Where the sensor bar is: above or below the screen (WR2). */
+  get bar(): BarPlace {
+    return this.#bar;
+  }
+
+  setBar(bar: BarPlace): void {
+    this.#bar = bar;
+    this.#save();
+    this.#pointer.reset();
+    for (const l of this.#listeners) l();
   }
 
   get status(): RemoteStatus {
@@ -99,17 +123,21 @@ export class RemoteService {
 
   async setEnabled(on: boolean): Promise<void> {
     this.#enabled = on;
-    try {
-      this.#options.storage?.setItem(KEY, JSON.stringify({ enabled: on }));
-    } catch {
-      // private window or storage off: the setting lasts for this page
-    }
+    this.#save();
     if (on) {
       this.#set(this.#hid === null ? { kind: "unsupported" } : { kind: "waiting" });
       await this.resume();
     } else {
       await this.#drop(true);
       this.#set(this.#hid === null ? { kind: "unsupported" } : { kind: "off" });
+    }
+  }
+
+  #save(): void {
+    try {
+      this.#options.storage?.setItem(KEY, JSON.stringify({ enabled: this.#enabled, bar: this.#bar }));
+    } catch {
+      // private window or storage off: the setting lasts for this page
     }
   }
 
@@ -161,7 +189,9 @@ export class RemoteService {
     return make(device, {
       onState: (state) => {
         if (this.#remote?.device !== device) return;
-        this.#controls.feed(state, this.#now());
+        const now = this.#now();
+        this.#controls.feed(state, now);
+        this.#point(this.#pointer.feed(state.spots, now, this.#screen(), this.#bar));
         this.#update(state);
       },
     });
@@ -202,6 +232,7 @@ export class RemoteService {
       // sleep, and forgetting a held direction would move the highlight twice when the reports catch up. A remote that
       // wakes with nothing held just sends no press.
       this.#set({ kind: "asleep" });
+      this.#hidePointer();
       return;
     }
     const next: RemoteStatus = { kind: "connected", batteryLow: state.batteryLow, nunchuk: state.extension === "Nunchuk" };
@@ -217,8 +248,24 @@ export class RemoteService {
     const remote = this.#remote;
     this.#remote = null;
     this.#controls.reset();
+    this.#hidePointer();
     if (remote !== null) await remote.stop().catch(() => undefined);
     if (this.#enabled) this.#set({ kind: "waiting" });
+  }
+
+  #screen(): ScreenSize {
+    return this.#options.screen?.() ?? { width: window.innerWidth, height: window.innerHeight };
+  }
+
+  #point(point: ScreenPoint | null): void {
+    if (point === null && !this.#pointing) return;
+    this.#pointing = point !== null;
+    this.#options.onPointer?.(point);
+  }
+
+  #hidePointer(): void {
+    this.#pointer.reset();
+    this.#point(null);
   }
 
   #set(status: RemoteStatus): void {
@@ -232,11 +279,12 @@ function isNintendo(device: HidDevice): boolean {
   return device.vendorId === NINTENDO_VENDOR_ID;
 }
 
-function loadEnabled(storage: Pick<Storage, "getItem"> | null | undefined): boolean {
+function load(storage: Pick<Storage, "getItem"> | null | undefined): { enabled: boolean; bar: BarPlace } {
   try {
     const raw = storage?.getItem(KEY);
-    return raw != null && (JSON.parse(raw) as { enabled?: unknown }).enabled === true;
+    const saved = raw == null ? {} : (JSON.parse(raw) as { enabled?: unknown; bar?: unknown });
+    return { enabled: saved.enabled === true, bar: saved.bar === "above" ? "above" : "below" };
   } catch {
-    return false;
+    return { enabled: false, bar: "below" };
   }
 }

@@ -698,6 +698,22 @@ body {
   gap: 12px;
 }
 
+/* WR2: where the sensor bar is, two choices side by side. */
+.settings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-bar legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+
 /* Gate M, LD7: a preview level that only tester accounts see, and the tester code in Settings. */
 .preview-tag {
   display: inline-block;

@@ -90,6 +90,10 @@ export const COPY = {
     heading: "Wii Remote",
     switch: "Wii Remote mode",
     hint: "Play with a Wii Remote and Nunchuk on the television. Text and buttons get bigger too. Only on this computer.",
+    // WR2: where the sensor bar is, so pointing at the middle of the screen puts the cursor there.
+    barQuestion: "Where is the sensor bar?",
+    barBelow: "Below the screen",
+    barAbove: "Above the screen",
     unsupported: "The Wii Remote works in Google Chrome or Microsoft Edge on a computer.",
     connect: "Connect a Wii Remote",
     connectFailed: "That didn't connect. Check the remote is synced, then try again.",
@@ -104,6 +108,7 @@ export const COPY = {
     },
     keysHeading: "Wii Remote",
     keys: [
+      ["Point", "Move the highlight to what you point at"],
       ["Stick or + pad", "Move the highlight, between pads too"],
       ["A", "Press, place, or choose"],
       ["B", "Back, cancel, or put down"],

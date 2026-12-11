@@ -1,8 +1,9 @@
 // A fake Wii Remote with a Nunchuk for the journeys (WR1; scope §8): `navigator.hid` with one remote already allowed,
 // answering as WiiBrew describes and sending report 0x37 twenty times a second once asked, as the real one does a
-// hundred. Added to the page by Playwright before the app loads (addInitScript), so the app's own code runs unchanged
+// hundred; with a camera that sees the sensor bar where the test points (WR2). Added to the page by Playwright before the app loads (addInitScript), so the app's own code runs unchanged
 // and nothing of this is in the app. Test code only.
-import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
+import { spotsFor } from "../../src/wii/pointer";
 import { focused, missingRing } from "./a11y";
 
 export type FakeButton = "a" | "b" | "one" | "two" | "plus" | "minus" | "home" | "c" | "z" | "up" | "down" | "left" | "right";
@@ -16,6 +17,7 @@ function install(): void {
   };
   const core = [0, 0];
   let nunchukButtons = 0x03;
+  let ir = new Array<number>(10).fill(0xff); // the camera's basic IR bytes: no spots until the test points
   let timer: ReturnType<typeof setInterval> | null = null;
   let streamed = 0; // data reports sent since the app asked for them
   const listeners = new Set<(e: unknown) => void>();
@@ -69,7 +71,7 @@ function install(): void {
   function data(): Promise<void> {
     if (timer !== null) streamed += 1;
     // The Nunchuk rests at 130, 123, like the owner's (WR0).
-    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ff(10), 130, 123, 0x80, 0x80, 0x80, nunchukButtons]);
+    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ir, 130, 123, 0x80, 0x80, 0x80, nunchukButtons]);
   }
   function set(name: string, down: boolean): Promise<void> {
     if (name === "c" || name === "z") {
@@ -116,7 +118,21 @@ function install(): void {
     else active()?.blur();
   };
 
+  /** Up to two spots in the camera's picture as basic IR (WiiBrew): X1 Y1 HI X2 Y2, HI holding the top bits. A spot
+   *  outside the picture is one the camera cannot see. */
+  function irBytes(spots: readonly { x: number; y: number }[]): number[] {
+    const seen = spots.filter((p) => p.x >= 0 && p.x < 1024 && p.y >= 0 && p.y < 768);
+    const [a = { x: 0x3ff, y: 0x3ff }, b = { x: 0x3ff, y: 0x3ff }] = seen;
+    const hi = (((a.y >> 8) & 3) << 6) | (((a.x >> 8) & 3) << 4) | (((b.y >> 8) & 3) << 2) | ((b.x >> 8) & 3);
+    return [a.x & 0xff, a.y & 0xff, hi, b.x & 0xff, b.y & 0xff, ...ff(5)];
+  }
+
   (window as unknown as { fakeWii: unknown }).fakeWii = {
+    /** Where the camera sees the bar's lights from now on (none: the remote points away). */
+    async aim(spots: { x: number; y: number }[]) {
+      await ready();
+      ir = irBytes(spots);
+    },
     /** The shortest list of directions from the highlighted control to one whose name matches, or null. Leaves the
      *  highlight where it started. */
     async route(source: string, flags: string, most: number): Promise<string[] | null> {
@@ -271,5 +287,91 @@ export async function remoteWalk(page: Page, screen: string): Promise<string[]> 
   expect(unreached, `controls on ${screen} the remote cannot reach`).toEqual([]);
   expect(noRing, `controls on ${screen} with no visible highlight`).toEqual([]);
   expect(ids.length, `controls on ${screen}`).toBeGreaterThan(0);
+  return names;
+}
+
+// Pointing (WR2). The fake's camera sees the bar's lights where the app's own mapping (pointer.ts) says they would be
+// for the remote pointing at a place on the screen, with the bar where Settings says (below unless chosen).
+
+/** Points the remote at a place in the window, or away from the screen (null), with the bar where Settings says. */
+export async function aim(page: Page, point: { x: number; y: number } | null): Promise<void> {
+  const size = page.viewportSize() ?? { width: 1280, height: 800 };
+  const bar = await page.evaluate(() => ((JSON.parse(localStorage.getItem("scd-wii") ?? "{}") as { bar?: string }).bar === "above" ? "above" : "below"));
+  const spots = point === null ? [] : spotsFor(point, size, bar);
+  await page.evaluate((s) => (window as unknown as { fakeWii: { aim(s: unknown): Promise<void> } }).fakeWii.aim(s), spots);
+}
+
+/** Points at a control until it has the highlight, as a child would: first, if it is off the screen, scrolling it
+ *  into view by holding the cursor at the window's top or bottom edge (until it is in view or the page stops). */
+export async function pointAt(page: Page, target: Locator): Promise<void> {
+  const size = page.viewportSize() ?? { width: 1280, height: 800 };
+  let lastScroll = Number.NaN;
+  let still = 0;
+  for (let k = 0; k < 200; k += 1) {
+    const box = await target.boundingBox();
+    if (box === null) throw new Error("pointAt: the control is not on the page");
+    const above = box.y < 0;
+    const below = box.y + box.height > size.height;
+    if (!above && !below) break;
+    const scroll = await page.evaluate(() => window.scrollY);
+    still = scroll === lastScroll ? still + 1 : 0;
+    if (still >= 10) break; // a second and the page has gone no further (the cursor takes a moment to get there)
+    lastScroll = scroll;
+    await aim(page, { x: size.width / 2, y: above ? 2 : size.height - 2 });
+    await page.waitForTimeout(100);
+  }
+  // Then at the control, following it if the page moves under the cursor (near the edge, pointing scrolls it).
+  const name = await target.evaluate((el) => `${el.tagName} ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40) ?? ""}`);
+  await expect
+    .poll(
+      async () => {
+        const box = await target.boundingBox();
+        if (box === null) return false;
+        await aim(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+        await page.waitForTimeout(50);
+        return target.evaluate((el) => el === document.activeElement);
+      },
+      { timeout: 5_000, intervals: [0], message: `the highlight on ${name}, pointed at` },
+    )
+    .toBe(true);
+}
+
+/**
+ * Every control on the screen (inside the open dialog, if one is) takes the highlight when the cursor points at it,
+ * and shows it. The cursor then points away, and the highlight goes back where it was. Returns the names reached.
+ */
+export async function pointWalk(page: Page, screen: string): Promise<string[]> {
+  const count = await page.evaluate(() => {
+    const before = document.activeElement as HTMLElement | null;
+    if (before !== null && before !== document.body) before.dataset.walkBefore = "";
+    const dialogs = document.querySelectorAll('[aria-modal="true"]');
+    const root = dialogs[dialogs.length - 1] ?? document.body;
+    const all = [...root.querySelectorAll<HTMLElement>(
+      "button:not([disabled]),a[href],input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex='-1'])",
+    )].filter((el) => el.getClientRects().length > 0 && el.closest("[inert],[hidden],[aria-hidden='true']") === null);
+    all.forEach((el, i) => (el.dataset.point = String(i)));
+    return all.length;
+  });
+  const names: string[] = [];
+  const noRing: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    await pointAt(page, page.locator(`[data-point="${i}"]`));
+    names.push(await focused(page));
+    const missing = await missingRing(page);
+    if (missing !== null) noRing.push(missing);
+  }
+  await aim(page, null);
+  await page.waitForTimeout(400); // the cursor goes
+  await page.evaluate(() => {
+    document.querySelectorAll("[data-point]").forEach((el) => el.removeAttribute("data-point"));
+    const before = document.querySelector<HTMLElement>("[data-walk-before]");
+    if (before === null) (document.activeElement as HTMLElement | null)?.blur();
+    else {
+      before.focus({ focusVisible: true, preventScroll: true } as FocusOptions);
+      delete before.dataset.walkBefore;
+    }
+  });
+  expect(noRing, `controls on ${screen} with no visible highlight when pointed at`).toEqual([]);
+  expect(count, `controls on ${screen}`).toBeGreaterThan(0);
   return names;
 }

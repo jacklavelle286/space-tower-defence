@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REMOTE_BUTTON_EVENT } from "./controls";
-import { runCommand } from "./drive";
+import { runCommand, showPointer } from "./drive";
 
 // jsdom does no layout: each element's box comes from its data-box="left top" (100 x 40), and only elements with one
 // count as shown.
@@ -152,5 +152,103 @@ describe("runCommand (WR1)", () => {
     window.addEventListener(REMOTE_BUTTON_EVENT, (e) => heard((e as CustomEvent<string>).detail), { once: true });
     button("z");
     expect(heard).toHaveBeenCalledWith("z");
+  });
+});
+
+describe("pointing (WR2)", () => {
+  // The element under the cursor, as the page would say: the last shown element whose box holds the point and the
+  // mouse does not go through.
+  beforeEach(() => {
+    document.elementFromPoint = (x: number, y: number) => {
+      const hits = [...document.querySelectorAll<HTMLElement>("[data-box]")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && el.style.pointerEvents !== "none";
+      });
+      return hits[hits.length - 1] ?? document.body;
+    };
+  });
+  afterEach(() => showPointer(null));
+  const cursor = () => document.getElementById("wii-cursor");
+
+  it("draws the cursor where the remote points, and hides it when it points away", () => {
+    document.body.innerHTML = `<button id="go" data-box="0 0">Go</button>`;
+    showPointer({ x: 300, y: 200 });
+    expect(cursor()?.dataset.hidden).toBeUndefined();
+    expect(cursor()?.style.transform).toBe("translate(300px, 200px)");
+    expect(cursor()?.getAttribute("aria-hidden")).toBe("true");
+    showPointer(null);
+    expect(cursor()?.dataset.hidden).toBe("");
+  });
+
+  it("the highlight goes to what the cursor is on, so A presses it", () => {
+    document.body.innerHTML = `<button id="one" data-box="0 0">One</button><button id="two" data-box="200 0">Two</button>`;
+    const clicked = vi.fn();
+    document.getElementById("two")?.addEventListener("click", clicked);
+    showPointer({ x: 250, y: 20 });
+    expect(focusedId()).toBe("two");
+    button("a");
+    expect(clicked).toHaveBeenCalledOnce();
+    showPointer({ x: 400, y: 300 }); // off every control: the highlight stays
+    expect(focusedId()).toBe("two");
+  });
+
+  it("the stick can move the highlight from a control the cursor rests on; moving onto another takes it back", () => {
+    document.body.innerHTML = `<button id="one" data-box="0 0">One</button><button id="two" data-box="200 0">Two</button>`;
+    showPointer({ x: 50, y: 20 });
+    expect(focusedId()).toBe("one");
+    move("right");
+    expect(focusedId()).toBe("two");
+    showPointer({ x: 52, y: 21 }); // the cursor shakes a little on One
+    expect(focusedId()).toBe("two");
+    showPointer({ x: 250, y: 20 });
+    showPointer({ x: 50, y: 20 });
+    expect(focusedId()).toBe("one");
+  });
+
+  it("finds a control the mouse goes through (a pad over the board) by its box", () => {
+    document.body.innerHTML = `
+      <canvas id="board" data-box="0 0"></canvas>
+      <button id="pad" data-box="10 10" style="pointer-events: none">Pad</button>`;
+    showPointer({ x: 30, y: 25 });
+    expect(focusedId()).toBe("pad");
+  });
+
+  it("never highlights what is behind an open dialog", () => {
+    document.body.innerHTML = `
+      <button id="behind" data-box="0 0">Behind</button>
+      <div role="dialog" aria-modal="true"><button id="inside" data-box="0 200">Inside</button></div>`;
+    (document.getElementById("inside") as HTMLButtonElement).focus();
+    showPointer({ x: 50, y: 20 });
+    expect(focusedId()).toBe("inside");
+  });
+
+  it("held at the top or bottom of the window, scrolls the page, faster nearer the edge", () => {
+    document.body.innerHTML = `<button id="go" data-box="0 0">Go</button>`;
+    const scrolled = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const h = window.innerHeight;
+    showPointer({ x: 500, y: h / 2 });
+    expect(scrolled).not.toHaveBeenCalled();
+    showPointer({ x: 500, y: h - 1 });
+    showPointer({ x: 500, y: h - h * 0.05 });
+    showPointer({ x: 500, y: 1 });
+    showPointer({ x: 500, y: h + 50 }); // past the edge (pointing at the bar): no scroll
+    const by = scrolled.mock.calls.map((c) => c[1]);
+    expect(by).toHaveLength(3);
+    expect(by[0]).toBeGreaterThan(by[1] as number);
+    expect(by[1]).toBeGreaterThan(0);
+    expect(by[2]).toBeLessThan(0);
+  });
+
+  it("over the board, moves as a mouse would, but not while the cursor holds still", () => {
+    document.body.innerHTML = `<canvas id="board" data-box="0 0"></canvas>`;
+    const moves = vi.fn();
+    document.getElementById("board")?.addEventListener("mousemove", (e) => moves(e.clientX, e.clientY));
+    showPointer({ x: 20, y: 20 });
+    showPointer({ x: 21, y: 20 });
+    showPointer({ x: 40, y: 30 });
+    expect(moves.mock.calls).toEqual([
+      [20, 20],
+      [40, 30],
+    ]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RemoteCommand } from "./controls";
+import { type ScreenPoint, spotsFor } from "./pointer";
 import { WiiRemote } from "./remote";
 import { ASLEEP_AFTER_MS, RemoteService, TRY_AGAIN_MS } from "./service";
 import { FakeRemote } from "./testing";
@@ -40,6 +41,13 @@ const settle = async () => {
 const NONE = [0xff, 0xff, 0xff, 0xff, 0xff];
 /** Report 0x37 with these two core-button bytes and the Nunchuk at rest. */
 const report = (b0 = 0, b1 = 0) => [b0, b1, 0x80, 0x80, 0x80, ...NONE, ...NONE, 130, 123, 0, 0, 0, 0x03];
+const SCREEN = { width: 1920, height: 1080 };
+/** Report 0x37 with the camera seeing the bar's two lights where the remote points at `point` (bar below). */
+function pointing(point: ScreenPoint): number[] {
+  const [a, b] = spotsFor(point, SCREEN, "below");
+  const ir = [a!.x & 0xff, a!.y & 0xff, ((a!.y >> 8) << 6) | ((a!.x >> 8) << 4) | ((b!.y >> 8) << 2) | (b!.x >> 8), b!.x & 0xff, b!.y & 0xff];
+  return [0, 0, 0x80, 0x80, 0x80, ...ir, ...NONE, 130, 123, 0, 0, 0, 0x03];
+}
 
 function setUp(devices: HidDevice[], enabled = true) {
   let clock = 0;
@@ -48,6 +56,7 @@ function setUp(devices: HidDevice[], enabled = true) {
   if (enabled) storage.setItem("scd-wii", JSON.stringify({ enabled: true }));
   const hid = new FakeHid(devices);
   const commands: RemoteCommand[] = [];
+  const points: (ScreenPoint | null)[] = [];
   const service = new RemoteService({
     hid,
     storage,
@@ -58,12 +67,15 @@ function setUp(devices: HidDevice[], enabled = true) {
     },
     makeRemote: (d, o) => new WiiRemote(d, { ...o, now: () => clock, timeoutMs: 20, pause: async () => {} }),
     onCommand: (c) => commands.push(c),
+    onPointer: (p) => points.push(p),
+    screen: () => SCREEN,
   });
   return {
     service,
     hid,
     storage,
     commands,
+    points,
     advance: async (ms: number) => {
       clock += ms;
       tick?.();
@@ -178,10 +190,48 @@ describe("RemoteService (WR1)", () => {
     const remote = new FakeRemote(false);
     const { service, storage } = setUp([remote], false);
     await service.setEnabled(true);
-    expect(storage.getItem("scd-wii")).toBe('{"enabled":true}');
+    expect(storage.getItem("scd-wii")).toBe('{"enabled":true,"bar":"below"}');
     expect(remote.opened).toBe(true);
     await service.setEnabled(false);
     expect(service.status).toEqual({ kind: "off" });
     expect(remote.opened).toBe(false);
+  });
+});
+
+describe("RemoteService: pointing (WR2)", () => {
+  it("passes on where the remote points, and nothing more while it points away", async () => {
+    const remote = new FakeRemote(false);
+    const { service, points } = setUp([remote]);
+    await service.resume();
+    remote.emit(0x37, report()); // no lights in view
+    remote.emit(0x37, pointing({ x: 600, y: 400 }));
+    await settle();
+    expect(points).toHaveLength(1);
+    expect(points[0]?.x).toBeCloseTo(600, -1);
+    expect(points[0]?.y).toBeCloseTo(400, -1);
+  });
+
+  it("the cursor goes when the remote sleeps or the switch goes off", async () => {
+    const remote = new FakeRemote(false);
+    const { service, points, advance } = setUp([remote]);
+    await service.resume();
+    remote.emit(0x37, pointing({ x: 600, y: 400 }));
+    await settle();
+    await advance(ASLEEP_AFTER_MS + 1);
+    expect(points.at(-1)).toBeNull();
+    remote.emit(0x37, pointing({ x: 600, y: 400 }));
+    await settle();
+    expect(points.at(-1)).not.toBeNull();
+    await service.setEnabled(false);
+    expect(points.at(-1)).toBeNull();
+  });
+
+  it("where the sensor bar is: below unless chosen, and remembered", async () => {
+    const remote = new FakeRemote(false);
+    const { service, storage } = setUp([remote]);
+    expect(service.bar).toBe("below");
+    service.setBar("above");
+    expect(service.bar).toBe("above");
+    expect(JSON.parse(storage.getItem("scd-wii") ?? "{}")).toEqual({ enabled: true, bar: "above" });
   });
 });

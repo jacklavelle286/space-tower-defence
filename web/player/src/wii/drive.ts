@@ -7,6 +7,7 @@
 // (`role="radio"`) move by arrow keys round and round (the radio pattern), so a key sent to them never lets the
 // highlight leave for Play or Check; on a choice the remote moves by position, and A picks it.
 import { type Direction, REMOTE_BUTTON_EVENT, type RemoteCommand } from "./controls";
+import type { ScreenPoint } from "./pointer";
 import { type Box, nearestInDirection } from "./spatial";
 
 const ARROW: Readonly<Record<Direction, string>> = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
@@ -43,10 +44,12 @@ function focused(doc: Document): HTMLElement | null {
   return el instanceof HTMLElement && el !== doc.body ? el : null;
 }
 
-export function candidates(root: ParentNode): HTMLElement[] {
+/** What the stick can move the highlight to. With `pointing` (WR2), also the buttons a grid keeps out of the Tab order
+ *  (Alien Match's cards, Word Lab's letters): the cursor can go straight to any of them. */
+export function candidates(root: ParentNode, { pointing = false } = {}): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (el) =>
-      (el.getAttribute("tabindex") !== "-1" || isChoice(el)) &&
+      (pointing || el.getAttribute("tabindex") !== "-1" || isChoice(el)) &&
       el.getClientRects().length > 0 &&
       el.closest("[inert],[hidden],[aria-hidden='true']") === null,
   );
@@ -107,4 +110,105 @@ function highlight(el: HTMLElement | undefined): void {
   // focusVisible: show the ring though no key was pressed (Chrome may otherwise hide it after a mouse click).
   el.focus({ focusVisible: true } as FocusOptions);
   el.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+// Pointing (WR2; scope §4.2). The cursor is drawn over everything; when it goes onto a control, the highlight goes
+// there too, so A (which presses what is highlighted) presses what the cursor is on, and the ring shows it first. The
+// highlight moves only when the cursor goes onto a different control, so the stick and the cursor never pull against
+// each other: the stick moves the highlight away from a control the cursor rests on, and the cursor takes it back
+// only by moving onto another. The battlefield's pads are invisible buttons the mouse goes through (the board takes
+// the mouse), so a control is also found by its box; over the board itself the cursor moves as a mouse would, so the
+// board's hover (a pad's range, the Comet Burst's ring while aiming) follows it. Held at the top or bottom of the
+// window, the cursor scrolls the page.
+
+const CURSOR_ID = "wii-cursor";
+let pointed: HTMLElement | null = null;
+/** Where the board was last told the cursor is: a still cursor sends no moves, so the + pad can still move the
+ *  Comet Burst's ring under a resting cursor. */
+let moved: ScreenPoint | null = null;
+const MOVE_AT_LEAST = 3;
+/** Holding the cursor in the top or bottom strip of the window (this share of its height) scrolls the page, faster
+ *  nearer the edge, up to SCROLL_MOST pixels a frame: what the cursor cannot see, it cannot go to. */
+const SCROLL_EDGE = 0.07;
+const SCROLL_MOST = 14;
+let pending: ScreenPoint | null = null;
+let scheduled = false;
+
+/** Where the remote points, or null when it points away. Drawn at the next frame (reports come faster). */
+export function pointTo(point: ScreenPoint | null, doc: Document = document): void {
+  pending = point;
+  if (scheduled) return;
+  const win = doc.defaultView;
+  if (win === null) return;
+  scheduled = true;
+  win.requestAnimationFrame(() => {
+    scheduled = false;
+    showPointer(pending, doc);
+  });
+}
+
+/** Draws the cursor at `point` (null hides it) and gives the highlight to the control under it. */
+export function showPointer(point: ScreenPoint | null, doc: Document = document): void {
+  const cursor = cursorIn(doc);
+  if (point === null) {
+    cursor.dataset.hidden = "";
+    pointed = null;
+    moved = null;
+    return;
+  }
+  delete cursor.dataset.hidden;
+  cursor.style.transform = `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px)`;
+  scrollAtEdge(point, doc);
+  const hit = doc.elementFromPoint(point.x, point.y);
+  if (hit instanceof HTMLCanvasElement && (moved === null || Math.hypot(point.x - moved.x, point.y - moved.y) >= MOVE_AT_LEAST)) {
+    moved = point;
+    hit.dispatchEvent(new MouseEvent("mousemove", { clientX: point.x, clientY: point.y, bubbles: true, cancelable: true }));
+  }
+  const control = controlAt(point, hit, doc);
+  if (control === pointed) return;
+  pointed = control;
+  if (control !== null && control !== focused(doc)) control.focus({ focusVisible: true, preventScroll: true } as FocusOptions);
+}
+
+function scrollAtEdge(point: ScreenPoint, doc: Document): void {
+  const win = doc.defaultView;
+  if (win === null) return;
+  const band = win.innerHeight * SCROLL_EDGE;
+  let by = 0;
+  if (point.y >= 0 && point.y < band) by = -SCROLL_MOST * (1 - point.y / band);
+  else if (point.y <= win.innerHeight && point.y > win.innerHeight - band) by = SCROLL_MOST * (1 - (win.innerHeight - point.y) / band);
+  if (Math.round(by) !== 0) win.scrollBy(0, Math.round(by));
+}
+
+function cursorIn(doc: Document): HTMLElement {
+  const found = doc.getElementById(CURSOR_ID);
+  if (found !== null) return found;
+  const cursor = doc.createElement("div");
+  cursor.id = CURSOR_ID;
+  cursor.className = "wii-cursor";
+  cursor.setAttribute("aria-hidden", "true");
+  cursor.dataset.hidden = "";
+  doc.body.append(cursor);
+  return cursor;
+}
+
+/** The control the cursor is on: the one under it, else the smallest control the mouse goes through (a pad) whose box
+ *  holds the point. Only controls the highlight may go to (in the open dialog, shown, enabled). */
+function controlAt(point: ScreenPoint, hit: Element | null, doc: Document): HTMLElement | null {
+  const allowed = candidates(scope(doc), { pointing: true });
+  const label = hit?.closest("label") ?? null;
+  const under = (label?.control ?? hit?.closest<HTMLElement>(FOCUSABLE)) ?? null;
+  if (under instanceof HTMLElement && allowed.includes(under)) return under;
+  let best: HTMLElement | null = null;
+  let bestArea = Number.POSITIVE_INFINITY;
+  for (const el of allowed) {
+    const r = el.getBoundingClientRect();
+    const area = r.width * r.height;
+    const inside = point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom;
+    if (inside && area < bestArea && getComputedStyle(el).pointerEvents === "none") {
+      best = el;
+      bestArea = area;
+    }
+  }
+  return best;
 }

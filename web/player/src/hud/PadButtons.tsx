@@ -72,6 +72,9 @@ export function PadButtons({ bridge, hud }: { bridge: GameBridge; hud: HudState 
       ref={layer}
       className="bf-pads"
       style={box === null ? { display: "none" } : { left: box.left, top: box.top, width: box.width, height: box.height }}
+      // While a Comet Burst is aimed, the board drops it wherever it is pressed and ignores the pads (BattleScene), so
+      // the pads are out of the way too: Tab, a screen reader and the Wii Remote's cursor (WR2) pass them by.
+      inert={hud.aiming !== null}
     >
       {order.map((id) => {
         const pad = bridge.config.pads.find((p) => p.id === id);

@@ -127,5 +127,22 @@ Then try, and tell Claude what you see (the sheet is [docs/validation/wr1-wii-tv
    sound effects play. Chrome may hold sound back until a mouse click or key press on the page.
 6. **The sizes**: is the text readable from the sofa, and does anything not fit on the screen?
 
+### Pointing (WR2)
+
+With the remote pointed at the screen, a yellow ring follows it. Settings asks where the sensor bar is (above or
+below the screen): set it first. Then try, and tell Claude what you see (the sheet is
+[docs/validation/wr2-wii-pointing.md](../../docs/validation/wr2-wii-pointing.md)):
+1. **Point at buttons**: the highlight jumps to what the ring is on; A presses it. On the battlefield, point at a
+   shop card, then a pad, and press A for each.
+2. **Hold still**: does the ring stay still when you hold the remote still? Is it too slow or too fast to follow
+   your hand? Can you reach all four corners of the screen without the ring vanishing?
+3. **Comet Burst**: choose it, point along the path, and the dashed ring follows; A drops it.
+4. **Scrolling**: on Settings at the television's size, hold the ring at the bottom edge and the page scrolls.
+
+**Recordings for the smoothing** (Claude needs these to finish WR2). On <http://localhost:5173/wii-test.html>
+(the dev server), press Connect, then for each, press **Copy the last 300 reports** and paste the result to Claude:
+1. The remote resting on a table or cushion, pointed at the screen, untouched for 5 seconds.
+2. The remote held in your hand, pointed at the middle of the screen, as still as you can for 5 seconds.
+
 To go back to the mouse and keyboard, untick **Wii Remote mode**: the remote then does nothing and the sizes return
 to normal.

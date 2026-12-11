@@ -343,12 +343,17 @@ export class BattleScene extends Scene {
 
     this.#range = this.add.graphics().setDepth(5);
     this.#aimRing = this.add.image(0, 0, frameKey(this.#b(AFTER_M1_ART.cometTarget), 1)).setDepth(26).setVisible(false);
-    // While aiming a Comet Burst, a press anywhere on the canvas drops it on the nearest route point.
+    // While aiming a Comet Burst, a press anywhere on the canvas drops it on the nearest route point; a move over it
+    // (the mouse, or the Wii Remote's pointer, WR2) puts the ring there first, so the child sees where it will land.
+    const toUnits = (px: number) => ((px - TILE_PX / 2) * UNITS_PER_TILE) / TILE_PX;
     this.input.on("pointerdown", (pointer: Input.Pointer) => {
       if (this.#bridge.aim === null || !pressedOnCanvas(pointer, this.game.canvas)) return;
-      const toUnits = (px: number) => ((px - TILE_PX / 2) * UNITS_PER_TILE) / TILE_PX;
       this.#bridge.aimAt(nearestProgress(this.#bridge.config.route, toUnits(pointer.x), toUnits(pointer.y)));
       this.#bridge.dropAim();
+    });
+    this.input.on("pointermove", (pointer: Input.Pointer) => {
+      if (this.#bridge.aim === null || !pressedOnCanvas(pointer, this.game.canvas)) return;
+      this.#bridge.aimAt(nearestProgress(this.#bridge.config.route, toUnits(pointer.x), toUnits(pointer.y)));
     });
     this.#boost = this.add.graphics().setDepth(6);
     this.#boostFx = this.add.graphics().setDepth(30);
