@@ -1,5 +1,5 @@
 # 0064. Play the family edition with a Wii Remote and Nunchuk on the television, read in the browser
-Status: Proposed (WD1–WD9 confirmed by the owner 2026-12-10, "all as recommended"; Accepted when the WR0 gate is approved) · Date: 2026-12-10
+Status: Accepted (WD1–WD9 confirmed by the owner 2026-12-10, "all as recommended"; WR0 gate approved and WD6's change confirmed 2026-12-11, "approved, start WR1 now") · Date: 2026-12-10
 
 Context: The owner, 2026-12-10, for the family branch only: "i would like to be able to connect a wii remote and
 nunchuk and play the game through a connected wii remote and through the television (hdmi)", with the sensor bar,
@@ -17,7 +17,7 @@ Decision [CONFIRMED by owner, 2026-12-10, for WD1–WD9; the design details are 
   not fake key presses: it calls the app's own actions (move the highlight, press, back, the battlefield's
   `KeyAction`s), and the pointer presses what it is over. The remote connects through the DolphinBar in mode 4,
   which passes it to the PC over USB and is also the light; Bluetooth to the PC is the fallback (WD6 as changed after
-  WR0 found this works, 2026-12-11; to be confirmed at the WR0 gate).
+  WR0 found this works; confirmed by the owner at the WR0 gate, 2026-12-11).
 - **Switch**: one "Wii Remote mode" in Settings, off by default, remembered on this computer, which also turns on TV
   sizing (WD3); open to the child (WD8).
 - **The PC**: a udev rule and, if needed, a `hid-wiimote` blacklist, written by Claude in `tools/wii/` and installed
