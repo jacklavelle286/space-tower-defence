@@ -1,7 +1,8 @@
 # Scope: a one- or two-player platform game with the questions woven in (PG stage)
 
-Status: **draft for the owner's review, 2026-12-11.** Decisions PD1–PD12 are **[PROPOSAL]** until the owner answers
-them. Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
+Status: decisions PD1–PD12 **[CONFIRMED by owner, 2026-12-11]** ("all as recommended, start PG0 after WR2"), with
+PD12 changed: PG0 follows WR2's gate, before WR3. The design details stay **[PROPOSAL]** until each phase's gate;
+ADR-0065 records the decisions in PG0. Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
 game like mario with the same questions interweaved - this will need new backgrounds but can reuse the same aliens,
 astronauts bossess etc - again only on this laptop - lets scope it out".
 
@@ -169,14 +170,14 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 - **Saving part-way**: none. A level is a few minutes, and leaving it ends the play (its answered questions still
   count, as in the other games).
 
-## 7. Decisions for the owner (one recommendation each)
+## 7. Decisions (all as recommended: owner in chat, 2026-12-11)
 
 | # | Decision | Recommendation |
 |---|---|---|
 | PD1 | **Where it shows.** "Only on this laptop" read as: the family edition only, and the game's card appears on Home only on a computer where **Wii Remote mode is on** (this PC). The keyboard still works there | **Yes**: it keeps the game where it is meant to be played, and no touch controls are needed. The other way is a game card on every device, keyboard only away from the TV |
 | PD2 | **The name** | **Colony Run** (`colony-run`) as a working title; the children may well have a better one |
 | PD3 | **Never `dev`**: built on `family` only, never merged, as WD1 | **Yes** |
-| PD4 | **Two players at once** changes **WD5** ("one remote at a time") for this game only. The rest of the app stays with one remote | **Yes**: the change is recorded as confirmed by you if you agree |
+| PD4 | **Two players at once** changes **WD5** ("one remote at a time") for this game only. The rest of the app stays with one remote | **Yes** [the change to WD5 confirmed by the owner, 2026-12-11] |
 | PD5 | **Which two astronauts first** | **The children choose** two of Nova, Pip, Juno, Orion, Mira and Sol before PG1 is drawn. The other four come in a later phase |
 | PD6 | **Player 2's record**: a guest with a chosen school year, answers not recorded | **Yes for now.** The other way is a second sign-in on the same screen so both children's answers count. That is a large change (two sessions and leases at once) and could be a later phase if you want it |
 | PD7 | **The art in the catalogue**, not the picture library (§4) | **Yes**: animated frames and tile sets need atlases, and Draw with Claude makes single pictures |
@@ -184,7 +185,7 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD9 | **Levels written in the repo**, checked by a finishability test; no admin level designer in this stage | **Yes** |
 | PD10 | **No fail state**: no lives and no timer, a bump instead of damage, and craters return you to the last beacon | **Yes**, as D4 for the other games |
 | PD11 | **Questions per level**: 4 to 6 gates, optional crystals, about 3 at a boss; no typed answers | **Yes** |
-| PD12 | **When**: after WR2's gate and WR3, so the remote is finished on every screen before a second one is added; UX3 keeps its place | **After WR3.** If you would rather have this sooner, PG0 (a quick feel check) could follow WR2's gate directly |
+| PD12 | **When** | **PG0 straight after WR2's gate, before WR3** [CONFIRMED by owner, 2026-12-11: "start PG0 after WR2"; was proposed after WR3]. The order of WR3, UX3 and PG1 onwards is settled at PG0's gate |
 
 ## 8. Phases (stage PG)
 
