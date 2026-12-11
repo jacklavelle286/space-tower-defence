@@ -17,6 +17,7 @@ function install(): void {
   const core = [0, 0];
   let nunchukButtons = 0x03;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let streamed = 0; // data reports sent since the app asked for them
   const listeners = new Set<(e: unknown) => void>();
   const ff = (n: number) => new Array<number>(n).fill(0xff);
   const device = {
@@ -36,7 +37,10 @@ function install(): void {
       if (id === 0x16) emit(0x22, [core[0] ?? 0, core[1] ?? 0, 0x16, 0]);
       if (id === 0x15) emit(0x20, [core[0] ?? 0, core[1] ?? 0, 0x02 | 0x08 | 0x10, 0, 0, 0x6f]); // Nunchuk, camera on, light 1
       if (id === 0x17) emit(0x21, [core[0] ?? 0, core[1] ?? 0, 0x50, 0x00, 0xfa, 0x00, 0x00, 0xa4, 0x20, 0x00, 0x00, ...new Array<number>(10).fill(0)]);
-      if (id === 0x12 && timer === null) timer = setInterval(data, 50);
+      if (id === 0x12 && timer === null) {
+        streamed = 0;
+        timer = setInterval(data, 50);
+      }
     },
     addEventListener(_type: string, l: (e: unknown) => void) {
       listeners.add(l);
@@ -63,6 +67,7 @@ function install(): void {
     }
   }
   function data(): Promise<void> {
+    if (timer !== null) streamed += 1;
     // The Nunchuk rests at 130, 123, like the owner's (WR0).
     return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ff(10), 130, 123, 0x80, 0x80, 0x80, nunchukButtons]);
   }
@@ -88,6 +93,11 @@ function install(): void {
     /** How many readers are listening to the remote (one, unless something opened it twice). */
     listening: () => listeners.size,
     async tap(name: string) {
+      // A press before the app has finished setting the remote up would be lost (CI's slower machines showed it):
+      // with Wii Remote mode on, wait until the remote is sending, as a child waits for the "connected" line.
+      const on = () => (localStorage.getItem("scd-wii") ?? "").includes('"enabled":true');
+      const sending = () => streamed >= 3;
+      for (let k = 0; k < 200 && on() && !sending(); k += 1) await wait(50);
       await set(name, true);
       await wait(30);
       await set(name, false);
