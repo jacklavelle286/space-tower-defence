@@ -115,6 +115,7 @@ the keyboard's while Wii Remote mode is on.
 | **1** / **2** | | Upgrade / send home the chosen astronaut |
 | **+** / **−** | | Speed 1x or 2x / pause or resume |
 | **Home** | | The keys card |
+| Hold **Z**, stick up or down (WR2) | Scroll the page (or a list that scrolls by itself), faster the further it is pushed; a highlight scrolled out of sight goes to the first control in sight [owner, 2026-12-11] | The battlefield does not scroll; Z still chooses the next astronaut |
 | Point (WR2) | The highlight goes to what the cursor is on; then **A** presses it | The same, on pads; while a Comet Burst is aimed, the ring follows the cursor along the route and A drops it |
 
 The powers (Frost Pulse, Comet Burst, Colony Shield) are buttons above the board, reached by the stick and pressed
@@ -172,6 +173,12 @@ Code: `web/player/src/wii/pointer.ts` (the maths) and `drive.ts` (the page).
   a press on the route, and Tab reached the pads while aiming (which the board ignored).
 - **Scrolling.** Held in the top or bottom 7% of the window, the cursor scrolls the page, faster nearer the edge, so
   what is below the fold (Settings at TV size) can be pointed at. The battlefield does not scroll.
+- **Scrolling with Z** (owner, 2026-12-11: "holding Z and moving the nunchuck controller thing down should scroll up
+  and down the page"). While Z is held, the stick's up and down scroll instead of moving the highlight, up to 1,500
+  pixels a second pushed all the way **[ASSUMPTION; tuned on the television]**. What scrolls is the list round the
+  highlight if it scrolls by itself, else the page; with a dialog open, only something inside it. A highlight
+  scrolled out of sight goes to the first control in sight (or the last, scrolling up), so A never presses something
+  unseen. After Z is let go, the stick moves the highlight again only once it has come back to the middle.
 
 ## 5. One-off set-up on the PC (the owner runs it)
 

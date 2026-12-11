@@ -17,6 +17,7 @@ function install(): void {
   };
   const core = [0, 0];
   let nunchukButtons = 0x03;
+  let stickY = 123; // the Nunchuk's stick up and down (rests at 123, like the owner's)
   let ir = new Array<number>(10).fill(0xff); // the camera's basic IR bytes: no spots until the test points
   let timer: ReturnType<typeof setInterval> | null = null;
   let streamed = 0; // data reports sent since the app asked for them
@@ -71,7 +72,7 @@ function install(): void {
   function data(): Promise<void> {
     if (timer !== null) streamed += 1;
     // The Nunchuk rests at 130, 123, like the owner's (WR0).
-    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ir, 130, 123, 0x80, 0x80, 0x80, nunchukButtons]);
+    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ir, 130, stickY, 0x80, 0x80, 0x80, nunchukButtons]);
   }
   function set(name: string, down: boolean): Promise<void> {
     if (name === "c" || name === "z") {
@@ -179,6 +180,16 @@ function install(): void {
       focusOn(null);
       return reached.map((el) => el.dataset.walk as string);
     },
+    /** Holds Z with the stick all the way down (or up) for `ms`, then lets both go. */
+    async scroll(down: boolean, ms: number) {
+      await ready();
+      stickY = down ? 23 : 223;
+      await set("z", true);
+      await wait(ms);
+      stickY = 123;
+      await set("z", false);
+      await wait(30);
+    },
     /** How many readers are listening to the remote (one, unless something opened it twice). */
     listening: () => listeners.size,
     async tap(name: string) {
@@ -189,6 +200,14 @@ function install(): void {
       await wait(30); // and a moment for what the press started (a dialog opening)
     },
   };
+}
+
+/** Holds Z and pushes the stick down (or up) for `ms`: the page scrolls (WR2). */
+export async function scrollWithZ(page: Page, way: "down" | "up", ms = 600): Promise<void> {
+  await page.evaluate(
+    ([down, n]) => (window as unknown as { fakeWii: { scroll(d: boolean, n: number): Promise<void> } }).fakeWii.scroll(down, n),
+    [way === "down", ms] as const,
+  );
 }
 
 /** The fake remote, and Wii Remote mode already switched on on this computer (`on`). */

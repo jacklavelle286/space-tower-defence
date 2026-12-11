@@ -27,6 +27,7 @@ const FOCUSABLE = [
 
 export function runCommand(command: RemoteCommand, doc: Document = document): void {
   if (command.kind === "move") move(command.direction, doc);
+  else if (command.kind === "scroll") scroll(command.pixels, doc);
   else if (command.button === "a") press(doc);
   else if (command.button === "b") key("Escape", doc);
   else (doc.defaultView ?? window).dispatchEvent(new CustomEvent(REMOTE_BUTTON_EVENT, { detail: command.button }));
@@ -86,6 +87,46 @@ function move(direction: Direction, doc: Document): void {
   const others = all.filter((el) => el !== from);
   const index = nearestInDirection(boxOf(from), others.map(boxOf), direction);
   if (index >= 0) highlight(others[index]);
+}
+
+/** Z held and the stick up or down (WR2, owner 2026-12-11): scrolls what the highlight is in (a list that scrolls on
+ *  its own), else the page; in an open dialog, only something inside it. A highlight scrolled out of sight goes to the
+ *  first control in sight (scrolling down) or the last (scrolling up), so A never presses something unseen and the
+ *  stick's next move does not jump the page back. */
+function scroll(pixels: number, doc: Document): void {
+  const win = doc.defaultView;
+  const by = Math.round(pixels);
+  if (win === null || by === 0) return;
+  const within = scope(doc);
+  const box = scroller(focused(doc), within);
+  if (box !== null) box.scrollBy(0, by);
+  else if (within === doc.body) win.scrollBy(0, by);
+  else return;
+  const from = focused(doc);
+  if (from === null) return;
+  const view = box === null ? { top: 0, bottom: win.innerHeight } : box.getBoundingClientRect();
+  const seen = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= view.top && r.bottom <= view.bottom;
+  };
+  const r = from.getBoundingClientRect();
+  if (r.bottom > view.top && r.top < view.bottom) return;
+  const inSight = candidates(within).filter(seen);
+  const next = by > 0 ? inSight[0] : inSight[inSight.length - 1];
+  next?.focus({ focusVisible: true, preventScroll: true } as FocusOptions);
+}
+
+/** The nearest element round `el` (inside `within`) that scrolls up and down by itself, or null for the page. */
+function scroller(el: HTMLElement | null, within: ParentNode): HTMLElement | null {
+  for (let at = el?.parentElement ?? null; at !== null && at !== within && at !== at.ownerDocument.body; at = at.parentElement) {
+    const overflow = getComputedStyle(at).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && at.scrollHeight > at.clientHeight) return at;
+  }
+  if (within instanceof HTMLElement && within !== within.ownerDocument.body) {
+    const overflow = getComputedStyle(within).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && within.scrollHeight > within.clientHeight) return within;
+  }
+  return null;
 }
 
 function press(doc: Document): void {

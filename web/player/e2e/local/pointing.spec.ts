@@ -1,11 +1,11 @@
 // Pointing with the Wii Remote (WR2; scope §4.2, §7): the fake remote's camera sees the sensor bar where the test
 // points, and the app's own mapping (pointer.ts) turns that into the cursor. On each screen of the journey every
 // control takes the highlight when pointed at (pointWalk), and the game is played by pointing and A: Home, a game
-// placed and answered, Settings (scrolled by holding the cursor at the edge) with the sensor bar's place, and a Comet
-// Burst aimed where the remote points. Run: cd web/player && npx playwright test -c playwright.local.config.ts
+// placed and answered, Settings (scrolled by holding the cursor at the edge) with the sensor bar's place, then
+// scrolled by Z and the stick, and a Comet Burst aimed where the remote points. Run: cd web/player && npx playwright test -c playwright.local.config.ts
 import { expect, test, type Page } from "@playwright/test";
 import { axe, focused } from "./a11y";
-import { aim, fakeWii, pointAt, pointWalk, tap } from "./fakeWii";
+import { aim, fakeWii, pointAt, pointWalk, scrollWithZ, tap } from "./fakeWii";
 
 /** A new player set up by the grown-up with the keyboard (a name needs typing); then Home loaded again. */
 async function newPlayer(page: Page, name: string): Promise<void> {
@@ -80,6 +80,23 @@ test("by pointing: Home, a game placed and answered, then Settings and the senso
   await press(page, page.getByRole("radio", { name: "Below the screen" }));
   await expect(page.getByRole("radio", { name: "Below the screen" })).toBeChecked();
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem("scd-wii"))) ?? "{}")).toMatchObject({ bar: "below" });
+
+  // Holding Z, the stick scrolls the page (owner, 2026-12-11), and the highlight stays in sight.
+  await aim(page, null);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const scrolledTo = () => page.evaluate(() => window.scrollY);
+  const inSight = () =>
+    page.evaluate(() => {
+      const r = document.activeElement?.getBoundingClientRect();
+      return r !== undefined && r.bottom > 0 && r.top < window.innerHeight;
+    });
+  await scrollWithZ(page, "down");
+  const down = await scrolledTo();
+  expect(down).toBeGreaterThan(100);
+  expect(await inSight()).toBe(true);
+  await scrollWithZ(page, "up");
+  expect(await scrolledTo()).toBeLessThan(down);
+  expect(await inSight()).toBe(true);
 });
 
 test("by pointing: a Comet Burst aimed where the remote points; the pads stand aside while it is aimed", async ({ page }) => {

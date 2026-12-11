@@ -1,6 +1,8 @@
 // The remote's buttons and the Nunchuk's stick as commands (WR1): a button counts once when it goes down; the D-pad
 // and the stick move the highlight once at once, then again while held (after REPEAT_AFTER_MS, every REPEAT_EVERY_MS),
-// like a key held down. Pure apart from the clock it is given, so the tests drive it with recorded states.
+// like a key held down. Holding the Nunchuk's Z turns the stick's up and down into scrolling the page instead (WR2,
+// owner 2026-12-11): the further it is pushed, the faster. Pure apart from the clock it is given, so the tests drive
+// it with recorded states.
 import type { Buttons, Nunchuk } from "./protocol";
 
 export type Direction = "up" | "down" | "left" | "right";
@@ -8,7 +10,11 @@ export type Direction = "up" | "down" | "left" | "right";
 /** The buttons that are not directions. `c` and `z` are the Nunchuk's. */
 export type RemoteButton = "a" | "b" | "one" | "two" | "plus" | "minus" | "home" | "c" | "z";
 
-export type RemoteCommand = { readonly kind: "move"; readonly direction: Direction } | { readonly kind: "button"; readonly button: RemoteButton };
+/** `pixels`: how far to scroll the page, down when positive. */
+export type RemoteCommand =
+  | { readonly kind: "move"; readonly direction: Direction }
+  | { readonly kind: "button"; readonly button: RemoteButton }
+  | { readonly kind: "scroll"; readonly pixels: number };
 
 /** The window event a remote button that is not A, B or a direction is sent as, for the screen that uses it (the
  *  battlefield; WR3's mini games). Its detail is the RemoteButton. */
@@ -23,6 +29,12 @@ export const REPORT_GAP_MS = 200;
 /** The stick counts as pushed past this (of its reach, -1..1 from its centre), and let go below RELEASE. */
 export const STICK_PUSH = 0.5;
 export const STICK_RELEASE = 0.3;
+/** With Z held, the stick scrolls at up to this many pixels a second, pushed all the way [ASSUMPTION; tuned on the
+ *  television]; under SCROLL_DEAD of its reach it does not scroll. One report's step counts at most SCROLL_STEP_MOST_MS,
+ *  so reports that arrive late together do not jump the page. */
+export const SCROLL_FASTEST = 1500;
+const SCROLL_DEAD = 0.2;
+const SCROLL_STEP_MOST_MS = 50;
 /** A first reading this far from 128 is a stick being pushed, not its resting place, so 128 is kept as the centre. */
 const CENTRE_LIMIT = 25;
 /** The stick's raw reach either side of its centre (as `decodeNunchuk`'s scale). */
@@ -50,11 +62,15 @@ export class RemoteControls {
   private lastFeed = Number.NEGATIVE_INFINITY;
   /** The stick's resting raw values, taken from its first reading (the owner's rests at about 130, 123: WR0). */
   private centre: { readonly x: number; readonly y: number } | null = null;
+  /** After scrolling with Z, the stick moves the highlight again only once it has come back to the middle, so letting
+   *  go of Z with the stick still pushed does not move the highlight. */
+  private waitForCentre = false;
 
   constructor(private readonly emit: (command: RemoteCommand) => void) {}
 
   /** The latest state; call on every report. */
   feed(input: ControlInput, now: number): void {
+    const step = Math.min(Math.max(now - this.lastFeed, 0), SCROLL_STEP_MOST_MS);
     if (now - this.lastFeed > REPORT_GAP_MS) this.nextRepeat = Math.max(this.nextRepeat, now + REPEAT_EVERY_MS);
     this.lastFeed = now;
     const down = new Set<RemoteButton>();
@@ -64,7 +80,9 @@ export class RemoteControls {
     for (const name of down) if (!this.held.has(name)) this.emit({ kind: "button", button: name });
     this.held = down;
 
-    const direction = padDirection(input.buttons) ?? this.stickDirection(input.nunchuk);
+    const scrolling = down.has("z") && input.nunchuk !== null;
+    if (scrolling && input.nunchuk !== null) this.scroll(input.nunchuk, step);
+    const direction = padDirection(input.buttons) ?? (scrolling ? null : this.stickDirection(input.nunchuk));
     if (direction === null) {
       this.direction = null;
     } else if (direction !== this.direction) {
@@ -82,17 +100,35 @@ export class RemoteControls {
   reset(recentre = false): void {
     this.held.clear();
     this.direction = null;
+    this.waitForCentre = false;
     if (recentre) this.centre = null;
   }
 
-  private stickDirection(nunchuk: Nunchuk | null): Direction | null {
-    if (nunchuk === null) return null;
+  /** The stick's push from where it rests, -1..1 of its reach either way (up and right positive). */
+  private stick(nunchuk: Nunchuk): { readonly x: number; readonly y: number } {
     if (this.centre === null) {
       const rests = Math.abs(nunchuk.rawX - 128) <= CENTRE_LIMIT && Math.abs(nunchuk.rawY - 128) <= CENTRE_LIMIT;
       this.centre = rests ? { x: nunchuk.rawX, y: nunchuk.rawY } : { x: 128, y: 128 };
     }
-    const x = (nunchuk.rawX - this.centre.x) / STICK_REACH;
-    const y = (nunchuk.rawY - this.centre.y) / STICK_REACH;
+    return { x: (nunchuk.rawX - this.centre.x) / STICK_REACH, y: (nunchuk.rawY - this.centre.y) / STICK_REACH };
+  }
+
+  private scroll(nunchuk: Nunchuk, step: number): void {
+    const { x, y } = this.stick(nunchuk);
+    if (Math.max(Math.abs(x), Math.abs(y)) >= STICK_RELEASE) this.waitForCentre = true;
+    const push = Math.min((Math.abs(y) - SCROLL_DEAD) / (1 - SCROLL_DEAD), 1);
+    if (push <= 0 || step <= 0) return;
+    // Up the stick, up the page.
+    this.emit({ kind: "scroll", pixels: -Math.sign(y) * push * SCROLL_FASTEST * (step / 1000) });
+  }
+
+  private stickDirection(nunchuk: Nunchuk | null): Direction | null {
+    if (nunchuk === null) return null;
+    const { x, y } = this.stick(nunchuk);
+    if (this.waitForCentre) {
+      if (Math.max(Math.abs(x), Math.abs(y)) >= STICK_RELEASE) return null;
+      this.waitForCentre = false;
+    }
     // Held in one direction, the stick keeps it until it comes back under RELEASE (no flicker at the edge).
     if (this.direction !== null && along(this.direction, x, y) >= STICK_RELEASE) return this.direction;
     if (Math.max(Math.abs(x), Math.abs(y)) < STICK_PUSH) return null;

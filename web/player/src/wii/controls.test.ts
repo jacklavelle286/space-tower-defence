@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ControlInput, REPEAT_AFTER_MS, REPEAT_EVERY_MS, RemoteControls, type RemoteCommand } from "./controls";
+import { type ControlInput, REPEAT_AFTER_MS, REPEAT_EVERY_MS, RemoteControls, type RemoteCommand, SCROLL_FASTEST } from "./controls";
 import { decodeButtons, type Buttons, type Nunchuk } from "./protocol";
 
 const NO = decodeButtons(new Uint8Array(2));
@@ -117,5 +117,58 @@ describe("RemoteControls (WR1)", () => {
     controls.reset();
     feed({ buttons: buttons({ b: true }) }, 10);
     expect(out).toHaveLength(2); // a reset forgets what was held, so the press counts again
+  });
+});
+
+describe("Z and the stick scroll (WR2, owner 2026-12-11)", () => {
+  const scrolled = (out: RemoteCommand[]) => out.flatMap((c) => (c.kind === "scroll" ? [c.pixels] : []));
+
+  it("holding Z, the stick up or down scrolls the page instead of moving the highlight, faster when pushed further", () => {
+    const { out, feed } = setUp();
+    feed({ nunchuk: stick(128, 128) }, 0);
+    feed({ nunchuk: stick(128, 128, { z: true }) }, 10); // Z goes down: still its own button (the battlefield's)
+    feed({ nunchuk: stick(128, 28, { z: true }) }, 20); // all the way down, for 10 ms
+    feed({ nunchuk: stick(128, 88, { z: true }) }, 30); // 0.4 down: a quarter of the way past the dead zone
+    feed({ nunchuk: stick(128, 228, { z: true }) }, 40); // all the way up
+    expect(out.filter((c) => c.kind !== "scroll")).toEqual([{ kind: "button", button: "z" }]);
+    const [down, gently, up] = scrolled(out);
+    expect(down).toBeCloseTo(SCROLL_FASTEST / 100);
+    expect(gently).toBeCloseTo(SCROLL_FASTEST / 100 / 4);
+    expect(up).toBeCloseTo(-SCROLL_FASTEST / 100);
+  });
+
+  it("a little push, or the stick sideways, does not scroll", () => {
+    const { out, feed } = setUp();
+    feed({ nunchuk: stick(128, 128, { z: true }) }, 0);
+    feed({ nunchuk: stick(128, 145, { z: true }) }, 10);
+    feed({ nunchuk: stick(228, 128, { z: true }) }, 20);
+    expect(scrolled(out)).toEqual([]);
+    expect(out).toEqual([{ kind: "button", button: "z" }]);
+  });
+
+  it("reports that arrive late together do not jump the page", () => {
+    const { out, feed } = setUp();
+    feed({ nunchuk: stick(128, 128, { z: true }) }, 0);
+    feed({ nunchuk: stick(128, 28, { z: true }) }, 1000); // a second late: counts as 50 ms
+    feed({ nunchuk: stick(128, 28, { z: true }) }, 1000); // arrived with it
+    expect(scrolled(out)).toEqual([SCROLL_FASTEST / 20]);
+  });
+
+  it("letting go of Z with the stick still pushed does not move the highlight until the stick comes back", () => {
+    const { out, feed } = setUp();
+    feed({ nunchuk: stick(128, 128) }, 0);
+    feed({ nunchuk: stick(128, 28, { z: true }) }, 10);
+    feed({ nunchuk: stick(128, 28) }, 20); // Z let go, stick still down
+    feed({ nunchuk: stick(128, 28) }, 2000);
+    expect(out.filter((c) => c.kind === "move")).toEqual([]);
+    feed({ nunchuk: stick(128, 128) }, 2010);
+    feed({ nunchuk: stick(128, 28) }, 2020);
+    expect(out.filter((c) => c.kind === "move")).toEqual([{ kind: "move", direction: "down" }]);
+  });
+
+  it("the + pad still moves the highlight while Z is held", () => {
+    const { out, feed } = setUp();
+    feed({ buttons: buttons({ right: true }), nunchuk: stick(128, 128, { z: true }) }, 0);
+    expect(out).toContainEqual({ kind: "move", direction: "right" });
   });
 });

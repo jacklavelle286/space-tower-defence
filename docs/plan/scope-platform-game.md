@@ -21,6 +21,7 @@ What the owner has said **[CONFIRMED by owner, 2026-12-11]**:
 | Question | Answer |
 |---|---|
 | What | A platform game, one or two players, with the questions woven in |
+| Playing | "i want to control and move the astronaut and have them jump up and down and stuff": the child steers the astronaut, runs and jumps (§3.1) |
 | Art | New backgrounds; reuse the aliens, astronauts and bosses |
 | Where | "only on this laptop": the family edition, on the PC by the television (read as PD1) |
 | Wii extras (rumble, shake, lights) | "for now i would leave it" |

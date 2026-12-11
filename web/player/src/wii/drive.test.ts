@@ -252,3 +252,58 @@ describe("pointing (WR2)", () => {
     ]);
   });
 });
+
+describe("Z and the stick scroll (WR2)", () => {
+  // jsdom does not scroll: scrolling the page moves every box up by the amount, as the browser would.
+  beforeEach(() => {
+    vi.spyOn(window, "scrollBy").mockImplementation(((_x: number, y: number) => {
+      for (const el of document.querySelectorAll<HTMLElement>("[data-box]")) {
+        const [left = 0, top = 0] = (el.dataset.box ?? "0 0").split(" ").map(Number);
+        el.dataset.box = `${left} ${top - y}`;
+      }
+    }) as typeof window.scrollBy);
+  });
+  const scroll = (pixels: number) => runCommand({ kind: "scroll", pixels });
+
+  it("scrolls the page by the whole pixels, and keeps a highlight that is still in sight", () => {
+    document.body.innerHTML = `<button id="one" data-box="0 100">One</button><button id="two" data-box="0 900">Two</button>`;
+    document.getElementById("one")?.focus();
+    scroll(14.6);
+    scroll(0.3);
+    expect(window.scrollBy).toHaveBeenCalledTimes(1);
+    expect(window.scrollBy).toHaveBeenCalledWith(0, 15);
+    expect(focusedId()).toBe("one");
+  });
+
+  it("a highlight scrolled out of sight goes to the first control in sight (down) or the last (up)", () => {
+    document.body.innerHTML = `
+      <button id="top" data-box="0 10">Top</button><button id="mid" data-box="0 500">Mid</button>
+      <button id="low" data-box="0 700">Low</button><button id="far" data-box="0 1400">Far</button>`;
+    document.getElementById("top")?.focus();
+    scroll(100); // top goes to -90: out of sight
+    expect(focusedId()).toBe("mid");
+    scroll(600); // mid to -200, low to 0, far to 700
+    expect(focusedId()).toBe("low");
+    scroll(-800); // low to 800: below the window (768 high)
+    expect(focusedId()).toBe("mid");
+  });
+
+  it("a list that scrolls by itself scrolls instead of the page", () => {
+    document.body.innerHTML = `<div id="list" style="overflow-y: auto"><button id="in" data-box="0 0">In</button></div>`;
+    const list = document.getElementById("list") as HTMLElement;
+    Object.defineProperty(list, "scrollHeight", { value: 900 });
+    Object.defineProperty(list, "clientHeight", { value: 300 });
+    list.scrollBy = vi.fn() as unknown as typeof list.scrollBy;
+    document.getElementById("in")?.focus();
+    scroll(20);
+    expect(list.scrollBy).toHaveBeenCalledWith(0, 20);
+    expect(window.scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("with a dialog open, the page behind it does not scroll", () => {
+    document.body.innerHTML = `<div aria-modal="true"><button id="ok" data-box="0 0">OK</button></div>`;
+    document.getElementById("ok")?.focus();
+    scroll(20);
+    expect(window.scrollBy).not.toHaveBeenCalled();
+  });
+});

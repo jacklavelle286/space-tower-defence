@@ -137,7 +137,9 @@ below the screen): set it first. Then try, and tell Claude what you see (the she
 2. **Hold still**: does the ring stay still when you hold the remote still? Is it too slow or too fast to follow
    your hand? Can you reach all four corners of the screen without the ring vanishing?
 3. **Comet Burst**: choose it, point along the path, and the dashed ring follows; A drops it.
-4. **Scrolling**: on Settings at the television's size, hold the ring at the bottom edge and the page scrolls.
+4. **Scrolling**: on Settings at the television's size, hold the ring at the bottom edge and the page scrolls. Or
+   hold **Z** and push the Nunchuk's stick down or up: the further you push, the faster it goes. The highlight stays
+   on screen.
 
 **Recordings for the smoothing** (Claude needs these to finish WR2). On <http://localhost:5173/wii-test.html>
 (the dev server), press Connect, then for each, press **Copy the last 300 reports** and paste the result to Claude:

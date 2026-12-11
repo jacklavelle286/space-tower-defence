@@ -110,6 +110,7 @@ export const COPY = {
     keys: [
       ["Point", "Move the highlight to what you point at"],
       ["Stick or + pad", "Move the highlight, between pads too"],
+      ["Hold Z, stick up or down", "Scroll the page"],
       ["A", "Press, place, or choose"],
       ["B", "Back, cancel, or put down"],
       ["Z", "Choose the next astronaut you can buy"],
