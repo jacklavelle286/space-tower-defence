@@ -29,7 +29,7 @@ The boxes are placeholders: orange is player 1, teal player 2, purple an alien. 
 | 7 | Fall into a crater: you come back to where you last stood | |
 | 8 | Two players: both move at once, the camera keeps both in view | |
 | 9 | Two remotes at once through the DolphinBar | |
-| 10 | Frames a second shown on the panel at the television's size (60 is smooth) | |
+| 10 | Frames a second shown on the panel at the television's size (60 is smooth) | 61 in a 2880×1558 window (2026-12-11) |
 
 ## The numbers
 
@@ -38,4 +38,4 @@ the game's starting feel. **Back to the start** returns to Claude's first guess.
 
 | Numbers | When | Notes |
 |---|---|---|
-| | | |
+| Claude's first guess, unchanged: run 5.5, accel 40, air 0.65, jump 3.2, gravity 34, fall ×1.3, max fall 16, tap 0.45, coyote 110 ms, buffer 130 ms | 2026-12-11 | Owner: "felt great". `DEFAULT_FEEL` stays as it is. Rows 1-9 were not reported one by one |
