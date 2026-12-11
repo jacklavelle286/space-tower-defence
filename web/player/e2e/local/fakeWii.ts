@@ -89,15 +89,84 @@ function install(): void {
     removeEventListener() {},
   };
   Object.defineProperty(Navigator.prototype, "hid", { get: () => hid, configurable: true });
+
+  // The searches below run here, in the page, so a probe costs no round trip to Playwright: on CI's slower machines a
+  // battle moved on while the searches were still trying routes. A probe is a quick press (no pause after it), which
+  // the app handles while the report is delivered; a direction only moves the highlight.
+  const DIRS = ["down", "right", "up", "left"];
+  // A press before the app has finished setting the remote up would be lost (CI's slower machines showed it): with
+  // Wii Remote mode on, wait until the remote is sending, as a child waits for the "connected" line.
+  async function ready(): Promise<void> {
+    const on = () => (localStorage.getItem("scd-wii") ?? "").includes('"enabled":true');
+    const sending = () => streamed >= 3;
+    for (let k = 0; k < 200 && on() && !sending(); k += 1) await wait(50);
+  }
+  async function probe(name: string): Promise<void> {
+    await set(name, true);
+    await set(name, false);
+  }
+  const active = (): HTMLElement | null => {
+    const a = document.activeElement as HTMLElement | null;
+    return a === null || a === document.body ? null : a;
+  };
+  const nameOf = (a: HTMLElement | null): string =>
+    a === null ? "" : `${a.tagName} ${a.getAttribute("aria-label") ?? a.textContent?.trim().slice(0, 40) ?? ""}`;
+  const focusOn = (el: HTMLElement | null): void => {
+    if (el !== null) el.focus({ focusVisible: true } as FocusOptions);
+    else active()?.blur();
+  };
+
   (window as unknown as { fakeWii: unknown }).fakeWii = {
+    /** The shortest list of directions from the highlighted control to one whose name matches, or null. Leaves the
+     *  highlight where it started. */
+    async route(source: string, flags: string, most: number): Promise<string[] | null> {
+      await ready();
+      const label = new RegExp(source, flags);
+      const start = active();
+      const nodes: (HTMLElement | null)[] = [start];
+      const routes: string[][] = [[]];
+      for (let i = 0; i < nodes.length && i < most; i += 1) {
+        for (const direction of DIRS) {
+          focusOn(nodes[i] ?? null);
+          await probe(direction);
+          const here = active();
+          const route = [...(routes[i] ?? []), direction];
+          if (label.test(nameOf(here))) {
+            focusOn(start);
+            return route;
+          }
+          if (here === null || nodes.includes(here)) continue;
+          nodes.push(here);
+          routes.push(route);
+        }
+      }
+      focusOn(start);
+      return null;
+    },
+    /** From nothing highlighted, every control the directions reach (by their data-walk marks), in the order found. */
+    async walk(): Promise<string[]> {
+      await ready();
+      focusOn(null);
+      await probe("down"); // the first move puts the highlight on the first control
+      // Only the controls marked for the walk count; anything else reached is a dead end.
+      const marked = (el: HTMLElement | null): el is HTMLElement => el !== null && el.dataset.walk !== undefined;
+      const first = active();
+      const reached: HTMLElement[] = marked(first) ? [first] : [];
+      for (let i = 0; i < reached.length; i += 1) {
+        for (const direction of DIRS) {
+          focusOn(reached[i] ?? null);
+          await probe(direction);
+          const here = active();
+          if (marked(here) && !reached.includes(here)) reached.push(here);
+        }
+      }
+      focusOn(null);
+      return reached.map((el) => el.dataset.walk as string);
+    },
     /** How many readers are listening to the remote (one, unless something opened it twice). */
     listening: () => listeners.size,
     async tap(name: string) {
-      // A press before the app has finished setting the remote up would be lost (CI's slower machines showed it):
-      // with Wii Remote mode on, wait until the remote is sending, as a child waits for the "connected" line.
-      const on = () => (localStorage.getItem("scd-wii") ?? "").includes('"enabled":true');
-      const sending = () => streamed >= 3;
-      for (let k = 0; k < 200 && on() && !sending(); k += 1) await wait(50);
+      await ready();
       await set(name, true);
       await wait(30);
       await set(name, false);
@@ -116,26 +185,14 @@ export async function tap(page: Page, ...buttons: FakeButton[]): Promise<void> {
   for (const b of buttons) await page.evaluate((name) => (window as unknown as { fakeWii: { tap(n: string): Promise<void> } }).fakeWii.tap(name), b);
 }
 
-type Direction = "up" | "down" | "left" | "right";
 
 /** The highlighted control as "TAG name", or "" when nothing is (a11y.ts's `focused` gives the page's whole text then,
  *  which would match almost any label). */
 const highlighted = async (page: Page): Promise<string> =>
   (await page.evaluate(() => document.activeElement !== null && document.activeElement !== document.body)) ? focused(page) : "";
-const DIRECTIONS: readonly Direction[] = ["down", "right", "up", "left"];
 
-/** A mark on the focused element (or "" for none), so a search can come back to it. */
-const mark = (page: Page, id: string): Promise<void> =>
-  page.evaluate((walk) => {
-    const el = document.activeElement as HTMLElement | null;
-    if (el !== null && el !== document.body) el.dataset.reach = walk;
-  }, id);
-const backTo = (page: Page, id: string): Promise<void> =>
-  page.evaluate((walk) => {
-    const el = document.querySelector<HTMLElement>(`[data-reach="${walk}"]`);
-    if (el !== null) el.focus({ focusVisible: true } as FocusOptions);
-    else (document.activeElement as HTMLElement | null)?.blur();
-  }, id);
+
+
 
 /**
  * Moves the highlight to the control whose label matches, by the remote's directions only. It first finds the
@@ -143,36 +200,17 @@ const backTo = (page: Page, id: string): Promise<void> =>
  * that route, so the journey shows the moves a child would make. Fails if no route gets there.
  */
 export async function moveTo(page: Page, label: RegExp, most = 60): Promise<void> {
-  if (label.test(await highlighted(page))) return;
-  await mark(page, "start");
-  const routes = new Map<string, Direction[]>([["start", []]]);
-  const queue = ["start"];
-  let found: Direction[] | null = null;
-  let explored = 0;
-  while (queue.length > 0 && found === null && explored < most) {
-    const id = queue.shift() as string;
-    explored += 1;
-    for (const direction of DIRECTIONS) {
-      await backTo(page, id);
-      await tap(page, direction);
-      const name = await highlighted(page);
-      const route = [...(routes.get(id) ?? []), direction];
-      if (label.test(name)) {
-        found = route;
-        break;
-      }
-      const seen = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.reach ?? null);
-      if (seen !== null) continue;
-      const next = `r${routes.size}`;
-      await mark(page, next);
-      routes.set(next, route);
-      queue.push(next);
-    }
+  // A screen still loading (Home's game row arrives after its heading) can move the controls between the search and
+  // the taps; then the search runs again from where the highlight ended, as a child would carry on.
+  for (let attempt = 0; attempt < 3 && !label.test(await highlighted(page)); attempt += 1) {
+    const found = await page.evaluate(
+      ({ source, flags, n }) =>
+        (window as unknown as { fakeWii: { route(s: string, f: string, n: number): Promise<FakeButton[] | null> } }).fakeWii.route(source, flags, n),
+      { source: label.source, flags: label.flags, n: most },
+    );
+    expect(found, `a remote route to ${label}`).not.toBeNull();
+    for (const direction of found ?? []) await tap(page, direction);
   }
-  await backTo(page, "start");
-  await page.evaluate(() => document.querySelectorAll("[data-reach]").forEach((el) => el.removeAttribute("data-reach")));
-  expect(found, `a remote route to ${label}`).not.toBeNull();
-  for (const direction of found ?? []) await tap(page, direction);
   expect(await highlighted(page)).toMatch(label);
 }
 
@@ -198,28 +236,30 @@ export async function remoteWalk(page: Page, screen: string): Promise<string[]> 
       return String(i);
     });
   });
-  const here = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.walk ?? null);
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await tap(page, "down"); // the first move puts the highlight on the first control
-  const start = await here();
-  const reached = new Set<string>(start === null ? [] : [start]);
-  const queue = [...reached];
+  // The walk leaves the highlight where it was, so the journey goes on from there (B in a dialog still closes it).
+  await page.evaluate(() => {
+    const a = document.activeElement as HTMLElement | null;
+    if (a !== null && a !== document.body) a.dataset.walkBefore = "";
+  });
+  const order: string[] = await page.evaluate(() => (window as unknown as { fakeWii: { walk(): Promise<string[]> } }).fakeWii.walk());
+  const reached = new Set(order);
   const names: string[] = [];
   const noRing: string[] = [];
-  while (queue.length > 0) {
-    const id = queue.shift() as string;
-    for (const direction of ["up", "down", "left", "right"] as const) {
-      await page.evaluate((walk) => document.querySelector<HTMLElement>(`[data-walk="${walk}"]`)?.focus({ focusVisible: true } as FocusOptions), id);
-      await tap(page, direction);
-      const next = await here();
-      if (next === null || reached.has(next)) continue;
-      reached.add(next);
-      queue.push(next);
-      names.push(await focused(page));
-      const missing = await missingRing(page);
-      if (missing !== null) noRing.push(missing);
-    }
+  for (const id of order) {
+    // Each control reached, highlighted again to read its name and check its ring.
+    await page.evaluate((walk) => document.querySelector<HTMLElement>(`[data-walk="${walk}"]`)?.focus({ focusVisible: true } as FocusOptions), id);
+    names.push(await focused(page));
+    const missing = await missingRing(page);
+    if (missing !== null) noRing.push(missing);
   }
+  await page.evaluate(() => {
+    const before = document.querySelector<HTMLElement>("[data-walk-before]");
+    if (before === null) (document.activeElement as HTMLElement | null)?.blur();
+    else {
+      before.focus({ focusVisible: true } as FocusOptions);
+      delete before.dataset.walkBefore;
+    }
+  });
   const unreached = await page.evaluate(
     (got) =>
       [...document.querySelectorAll<HTMLElement>("[data-walk]")]

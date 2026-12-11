@@ -33,6 +33,7 @@ async function newPlayer(page: Page, name: string): Promise<void> {
 }
 
 test("by remote: Home, a two-wave game with an activity, then Saved games, My progress and Settings", async ({ page }) => {
+  test.setTimeout(6 * 60_000); // the remote's moves are slower than key presses, and CI slower still
   await fakeWii(page);
   await newPlayer(page, "Remote");
   expect(await page.evaluate(() => document.documentElement.classList.contains("tv"))).toBe(true);
@@ -154,6 +155,7 @@ async function dismissCards(page: Page): Promise<void> {
 }
 
 test("by remote: a boss wave, the powers, aiming a Comet Burst with the + pad, and pause", async ({ page }) => {
+  test.setTimeout(6 * 60_000); // the remote's moves are slower than key presses, and CI slower still
   await fakeWii(page);
   await page.goto("/play/local?boss=boss3&powers=all&roster=all&credits=2000");
   await page.getByText(/Wave 1 of/u).waitFor();
