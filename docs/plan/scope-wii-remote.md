@@ -101,7 +101,7 @@ Wii Remote + Nunchuk --Bluetooth--> DolphinBar, mode 4 --USB--> the PC (Linux) -
 - The highlight moves to the nearest button in the direction pushed, on every screen, so nothing needs a mouse.
 - A small sign appears when the remote disconnects or its battery is low (the remote reports its battery).
 
-**The button map built in WR1** **[PROPOSAL; the owner settles it with the remote in hand at the WR1 gate, WD7]**.
+**The button map built in WR1** **[CONFIRMED by owner at the WR1 gate, 2026-12-11 (WD7); changes after the TV run come as a follow-up]**.
 The pointer rows wait for WR2. The keys card (Home on the battlefield, or its **?** button) shows this table above
 the keyboard's while Wii Remote mode is on.
 
@@ -170,7 +170,7 @@ These change the PC, not the project, so the owner runs them; Claude writes them
 | WD4 | The player app only; the admin stays mouse and keyboard | **Yes**: writing questions with a remote would be slow |
 | WD5 | One remote at a time (one child plays) | **Yes** for this stage; a second remote is a later idea |
 | WD6 | The app reads the remote itself (buttons, Nunchuk, camera); the remote connects **through the DolphinBar in mode 4**, which is also the light; Bluetooth to the PC is the fallback | **Yes** [changed after WR0, 2026-12-11: confirmed as "the DolphinBar is a light; its pass-through mode is only tried"; WR0 found the pass-through works and the lights stay on only with a remote synced to the bar. Change confirmed by the owner at the WR0 gate, 2026-12-11] |
-| WD7 | The button map is settled with the remote in hand in WR1; §4's table is the starting point | **Yes** |
+| WD7 | The button map is settled with the remote in hand in WR1; §4's table is the starting point | **Yes** [the map as built in WR1 confirmed at the WR1 gate, 2026-12-11] |
 | WD8 | The Settings section is open to the child, not behind "For grown-ups" | **Yes**: the switch is harmless (it changes the sizing and the input, nothing saved); the resets stay behind the gate when UX5 builds it |
 | WD9 | Each phase that changes the player ships in a family release the owner dispatches, as before | **Yes** |
 

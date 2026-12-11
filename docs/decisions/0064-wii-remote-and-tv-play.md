@@ -18,7 +18,7 @@ Decision [CONFIRMED by owner, 2026-12-10, for WD1–WD9; the design details are 
   first sends the matching key (an arrow, Enter, Esc) to what has the highlight, so a screen's own key handling
   (the battlefield's pads, a slider, a dialog's Esc) works unchanged; its other buttons call the battlefield's
   `KeyAction`s ([scope §4.1](../plan/scope-wii-remote.md#41-how-the-remote-drives-the-screens-wr1)). [Changed in
-  WR1, 2026-12-11, to confirm at the WR1 gate: was "the remote does not fake key presses: it calls the app's own
+  WR1, 2026-12-11, confirmed by the owner at the WR1 gate the same day: was "the remote does not fake key presses: it calls the app's own
   actions". A sent key reaches the app's handlers only, never the browser's own actions, which the remote does.] The remote connects through the DolphinBar in mode 4,
   which passes it to the PC over USB and is also the light; Bluetooth to the PC is the fallback (WD6 as changed after
   WR0 found this works; confirmed by the owner at the WR0 gate, 2026-12-11).
