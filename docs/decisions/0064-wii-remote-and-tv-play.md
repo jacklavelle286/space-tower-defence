@@ -15,8 +15,9 @@ Decision [CONFIRMED by owner, 2026-12-10, for WD1–WD9; the design details are 
 - **How**: Chrome's WebHID reads the remote, the Nunchuk and the infrared camera directly, from the format documented
   by WiiBrew; no library, and no server, API, data, infrastructure or game-rule change (WD2, WD6). The remote does
   not fake key presses: it calls the app's own actions (move the highlight, press, back, the battlefield's
-  `KeyAction`s), and the pointer presses what it is over. The DolphinBar is used as a light; its pass-through mode
-  is only tried.
+  `KeyAction`s), and the pointer presses what it is over. The remote connects through the DolphinBar in mode 4,
+  which passes it to the PC over USB and is also the light; Bluetooth to the PC is the fallback (WD6 as changed after
+  WR0 found this works, 2026-12-11; to be confirmed at the WR0 gate).
 - **Switch**: one "Wii Remote mode" in Settings, off by default, remembered on this computer, which also turns on TV
   sizing (WD3); open to the child (WD8).
 - **The PC**: a udev rule and, if needed, a `hid-wiimote` blacklist, written by Claude in `tools/wii/` and installed

@@ -45,11 +45,10 @@ Nothing changes on the server: no API route, no data, no infrastructure, no chan
 keyboard and mouse already give.
 
 ```
-Wii Remote + Nunchuk --Bluetooth--> the PC (Linux) --hidraw--> Chrome (WebHID) --> the player app
-                                                                                     |
-                     pointer: an on-screen cursor; A presses what it is over  <------+
+Wii Remote + Nunchuk --Bluetooth--> DolphinBar, mode 4 --USB--> the PC (Linux) --hidraw--> Chrome (WebHID) --> the player app
+                                     (also the infrared lights the remote's camera sees)              |
+                     pointer: an on-screen cursor; A presses what it is over  <-----------------------+
                      stick and buttons: move the highlight, choose, go back, the battlefield's actions
-DolphinBar (USB) --> infrared lights only, seen by the remote's camera
 ```
 
 - **WebHID** lets a web page read a controller directly. It is in Chrome and Edge only, needs HTTPS (the family site
@@ -65,13 +64,14 @@ DolphinBar (USB) --> infrared lights only, seen by the remote's camera
   bright spots). The app reads this itself; no library is needed. [`browser-wii-remote`](https://www.npmjs.com/package/browser-wii-remote)
   exists on npm but nothing shows it reads the Nunchuk, so it is not used [PROPOSAL].
 - **Pointing** comes from the remote's own camera, which sees the two groups of infrared lights in the sensor bar and
-  reports where they are. The bar sends no data; anything that powers it works. The DolphinBar is used **as a light
-  only** [PROPOSAL]: its other modes are either a fixed mouse-and-keyboard (the bar decides which button does what,
-  and users report a jumpy pointer: [RetroArch #9732](https://github.com/libretro/RetroArch/issues/9732)) or a
-  pass-through that older reports say did not show the remote on Linux
-  ([Dolphin forum](https://forums.dolphin-emu.org/Thread-mayflash-dolphinbar-on-linux?pid=447503), 2016–2019; nothing
-  newer found). The pass-through is still tried in WR0 because, if it works, it needs no Bluetooth pairing and the
-  app's code is the same.
+  reports where they are. **The DolphinBar in mode 4** [VERIFIED, WR0 2026-12-11; changes WD6, see §6] is both the
+  lights and the remote's connection: the remote syncs to the bar, and the bar passes its reports through to the PC
+  over USB as a Nintendo device (`057e:0306`, four slots), so the app's code is the same as over Bluetooth and no
+  Bluetooth setting is needed. Older reports said this did not work on Linux
+  ([Dolphin forum](https://forums.dolphin-emu.org/Thread-mayflash-dolphinbar-on-linux?pid=447503), 2016–2019); on
+  this PC it did. The bar's lights also stay on only while a remote is synced to it, so with the remote on the PC's
+  Bluetooth they went out. Its other modes are a fixed mouse-and-keyboard (the bar decides which button does what:
+  [RetroArch #9732](https://github.com/libretro/RetroArch/issues/9732)), not used.
 - **The existing keyboard play is the base.** The battlefield already has a full keyboard map
   (`web/player/src/hud/battlefieldKeys.ts`: a tower by its letter, the arrow keys between pads, U upgrade, X send home,
   T aim, 1–3 powers, Space pause, F speed, R ready, Esc, ? for the keys), and every screen and mini game is
@@ -122,16 +122,17 @@ These change the PC, not the project, so the owner runs them; Claude writes them
 1. **A permission rule** (`tools/wii/60-wii-remote.rules`, copied to `/etc/udev/rules.d/` with `sudo`; steps in [tools/wii/README.md](../../tools/wii/README.md)) that lets the
    logged-in user open Nintendo controllers only (vendor `057e`, products `0306` the standard remote and `0330` the
    Plus) through `hidraw`, over Bluetooth and USB. The exact rule is tested in WR0.
-2. **Pairing** the remote over Bluetooth (Mint's Bluetooth settings, or `bluetoothctl`), pressing the red sync button
-   inside the battery cover. Not to the DolphinBar's own sync button, or the remote connects to the bar instead.
-3. **The Bluetooth setting `ClassicBondedOnly=false`** in `/etc/bluetooth/input.conf` [VERIFIED needed, WR0
-   2026-12-11]: without it Linux refuses the remote as a controller (`Rejected connection from !bonded device`). It
-   reopens CVE-2023-45866 (a nearby device posing as a keyboard) while the PC's Bluetooth is on; the owner chose it
-   for testing, to revisit before the children use it day to day. Steps and the undo in the README.
-4. **The DolphinBar in mode 1 with its sync button pressed once**: its lights were off until then [VERIFIED, WR0].
-5. **Only if WR0 shows a conflict**: stop the kernel's `hid-wiimote` driver claiming the remote (a one-line
-   `modprobe` blacklist). It is not known yet whether Chrome can read the remote while the driver holds it, or whether
-   the two fight over the remote's report mode [UNVERIFIED; checked in WR0].
+2. **The DolphinBar in mode 4**, centred above or below the television, and the remote **synced to the bar** (the
+   bar's sync button, then the red one inside the remote's battery cover) [VERIFIED, WR0 2026-12-11]. Its lights
+   stay on while the remote is synced, and the camera works best at sensitivity 1 with it. A remote connects to one
+   thing at a time, so it must not also be connected to the PC's Bluetooth.
+3. **The fallback, Bluetooth to the PC**, only for trying the buttons without the bar: it needs the Bluetooth setting
+   `ClassicBondedOnly=false` in `/etc/bluetooth/input.conf`, without which Linux refuses the remote
+   (`Rejected connection from !bonded device`). That setting reopens CVE-2023-45866 (a nearby device posing as a
+   keyboard) while the PC's Bluetooth is on, so with the bar it is put back. Steps and the undo in the README.
+4. **Only over Bluetooth, and only if needed**: stop the kernel's `hid-wiimote` driver claiming the remote (a
+   one-line `modprobe` blacklist). Not needed in WR0: Chrome read the remote with the driver loaded, and over the
+   bar Linux uses its plain HID driver [VERIFIED, WR0 2026-12-11].
 
 ## 6. Decisions for the owner (one recommendation each)
 
@@ -142,7 +143,7 @@ These change the PC, not the project, so the owner runs them; Claude writes them
 | WD3 | One switch, "Wii Remote mode", remembered on this computer, that also turns on TV sizing | **Yes**: from the sofa the two always go together; a second switch is one more thing to remember |
 | WD4 | The player app only; the admin stays mouse and keyboard | **Yes**: writing questions with a remote would be slow |
 | WD5 | One remote at a time (one child plays) | **Yes** for this stage; a second remote is a later idea |
-| WD6 | The app reads the remote itself (buttons, Nunchuk, camera); the DolphinBar is a light; its pass-through mode is only tried | **Yes** |
+| WD6 | The app reads the remote itself (buttons, Nunchuk, camera); the remote connects **through the DolphinBar in mode 4**, which is also the light; Bluetooth to the PC is the fallback | **Yes** [changed after WR0, 2026-12-11: confirmed as "the DolphinBar is a light; its pass-through mode is only tried"; WR0 found the pass-through works and the lights stay on only with a remote synced to the bar. To be confirmed at the WR0 gate] |
 | WD7 | The button map is settled with the remote in hand in WR1; §4's table is the starting point | **Yes** |
 | WD8 | The Settings section is open to the child, not behind "For grown-ups" | **Yes**: the switch is harmless (it changes the sizing and the input, nothing saved); the resets stay behind the gate when UX5 builds it |
 | WD9 | Each phase that changes the player ships in a family release the owner dispatches, as before | **Yes** |
@@ -173,7 +174,7 @@ needs only the test page; WR1 onwards after UX3, so the admin's UI work stays in
 
 | Risk | Answer |
 |---|---|
-| Chrome on Linux cannot open the remote over Bluetooth | Found in WR0 before any app code; the DolphinBar's pass-through over USB is the fallback to try |
+| Chrome on Linux cannot open the remote | Settled in WR0: it opens through the DolphinBar (mode 4) and over Bluetooth |
 | The kernel's driver and the app fight over the remote | Tried in WR0; a one-line blacklist (§5.3) if so |
 | The pointer shakes or drifts | Smoothing and a dead zone in WR2, tuned from recorded reports; the stick and buttons work without pointing |
 | A child swings the remote into the television | The wrist strap on, a line in the Settings steps |

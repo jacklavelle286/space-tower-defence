@@ -235,12 +235,32 @@ export const EXTENSION_INIT: readonly (readonly [number, readonly number[]])[] =
 ];
 export const EXTENSION_ID_ADDRESS = 0xa400fa;
 
+/** The camera's two sensitivity blocks (written to 0xb00000 and 0xb0001a), from WiiBrew's table: the Wii's own five
+ *  settings and one suggested by Marcan as the most sensitive. With the DolphinBar, level 1 worked best: two steady
+ *  spots through wide sweeps, where level 3 needed odd angles (owner, WR0, 2026-12-11: "seems to work bes on 1"). */
+export const IR_SENSITIVITY = {
+  1: { block1: [0x02, 0x00, 0x00, 0x71, 0x01, 0x00, 0x64, 0x00, 0xfe], block2: [0xfd, 0x05] },
+  2: { block1: [0x02, 0x00, 0x00, 0x71, 0x01, 0x00, 0x96, 0x00, 0xb4], block2: [0xb3, 0x04] },
+  3: { block1: [0x02, 0x00, 0x00, 0x71, 0x01, 0x00, 0xaa, 0x00, 0x64], block2: [0x63, 0x03] },
+  4: { block1: [0x02, 0x00, 0x00, 0x71, 0x01, 0x00, 0xc8, 0x00, 0x36], block2: [0x35, 0x03] },
+  5: { block1: [0x07, 0x00, 0x00, 0x71, 0x01, 0x00, 0x72, 0x00, 0x20], block2: [0x1f, 0x03] },
+  max: { block1: [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x90, 0x00, 0xc0], block2: [0x40, 0x00] },
+} as const satisfies Record<string, { block1: readonly number[]; block2: readonly number[] }>;
+
+export type IrSensitivity = keyof typeof IR_SENSITIVITY;
+
+/** The sensitivity used unless another is asked for (WR0's finding above). */
+export const DEFAULT_IR_SENSITIVITY: IrSensitivity = 1;
+
 /** The camera's set-up after its two switches, in order: start, sensitivity block 1, block 2, mode (1 = basic, the
- *  10-byte format report 0x37 carries), start again. Sensitivity is WiiBrew's "level 3", a middle setting. */
-export const IR_INIT: readonly (readonly [number, readonly number[]])[] = [
-  [0xb00030, [0x08]],
-  [0xb00000, [0x02, 0x00, 0x00, 0x71, 0x01, 0x00, 0xaa, 0x00, 0x64]],
-  [0xb0001a, [0x63, 0x03]],
-  [0xb00033, [0x01]],
-  [0xb00030, [0x08]],
-];
+ *  10-byte format report 0x37 carries), start again. */
+export function irInit(level: IrSensitivity = DEFAULT_IR_SENSITIVITY): readonly (readonly [number, readonly number[]])[] {
+  const { block1, block2 } = IR_SENSITIVITY[level];
+  return [
+    [0xb00030, [0x08]],
+    [0xb00000, block1],
+    [0xb0001a, block2],
+    [0xb00033, [0x01]],
+    [0xb00030, [0x08]],
+  ];
+}

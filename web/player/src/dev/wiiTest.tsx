@@ -5,7 +5,8 @@
 // and light positions only). The PC's one-off set-up is in tools/wii/README.md.
 import { type CSSProperties, StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BUTTON_NAMES, NINTENDO_VENDOR_ID, type IrSpot } from "../wii/protocol";
+import { BUTTON_NAMES, IR_SENSITIVITY, NINTENDO_VENDOR_ID, type IrSensitivity, type IrSpot } from "../wii/protocol";
+import { midpoint, pointAt } from "../wii/pointer";
 import { WiiRemote, type RemoteState } from "../wii/remote";
 import { webHid, type HidDevice } from "../wii/webhid";
 
@@ -195,14 +196,17 @@ function WiiTest() {
       <section style={panel} aria-label="Camera">
         <h2 style={{ marginTop: 0 }}>Camera and pointing</h2>
         <p>
-          Point the remote at the sensor bar. The camera should see two spots. Its picture moves the opposite way to the
-          remote; the second box turns that round into where on the screen the remote points (no smoothing yet).
+          Point the remote at the sensor bar. The camera should see two spots. Its picture is mirrored across (point right
+          and the spots move left); the second box turns that round into where on the screen the remote points (no
+          smoothing yet).
         </p>
         <p>
-          <button type="button" onClick={() => void remote.current?.setUpCamera()} disabled={device === null}>
-            Set up the camera again
-          </button>{" "}
-          (if the camera shows nothing: watch "What happened" below for "camera: done" or "camera: failed")
+          Camera sensitivity (set up again at that level; watch "What happened" for "done"):{" "}
+          {(Object.keys(IR_SENSITIVITY) as IrSensitivity[]).map((level) => (
+            <button key={level} type="button" onClick={() => void remote.current?.setUpCamera(level)} disabled={device === null} style={{ marginRight: 6 }}>
+              {level}
+            </button>
+          ))}
         </p>
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <Camera spots={state?.spots ?? []} />
@@ -253,13 +257,6 @@ function Stick({ x, y }: { x: number; y: number }) {
   );
 }
 
-function midpoint(spots: readonly IrSpot[]): IrSpot | null {
-  const [a, b] = spots;
-  if (a === undefined) return null;
-  if (b === undefined) return a;
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
-
 function Camera({ spots }: { spots: readonly IrSpot[] }) {
   const mid = midpoint(spots);
   return (
@@ -281,15 +278,15 @@ function Camera({ spots }: { spots: readonly IrSpot[] }) {
 }
 
 function Pointer({ spots }: { spots: readonly IrSpot[] }) {
-  const mid = midpoint(spots);
+  const at = pointAt(spots);
   const w = CAMERA_W * SCALE;
   const h = CAMERA_H * SCALE;
   return (
     <figure style={{ margin: 0 }}>
       <svg width={w} height={h} role="img" aria-label="Where the remote points" style={{ background: "#0b3d5c", borderRadius: 8 }}>
-        {mid !== null && <circle cx={w - mid.x * SCALE} cy={h - mid.y * SCALE} r={14} fill="#ffd166" stroke="#141633" strokeWidth={3} />}
+        {at !== null && <circle cx={at.x * w} cy={at.y * h} r={14} fill="#ffd166" stroke="#141633" strokeWidth={3} />}
       </svg>
-      <figcaption>Where it points {mid === null ? "(not at the bar)" : ""}</figcaption>
+      <figcaption>Where it points {at === null ? "(not at the bar)" : ""}</figcaption>
     </figure>
   );
 }

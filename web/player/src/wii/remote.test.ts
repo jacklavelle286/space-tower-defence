@@ -68,7 +68,7 @@ describe("WiiRemote", () => {
     expect(device.sent.at(-1)?.data).toEqual([0x04, 0x37]);
     expect(remote.current.extension).toBe("Nunchuk");
     expect(remote.current.battery).toBe(0xc0);
-    expect(log).toContain("camera: done");
+    expect(log).toContain("camera (sensitivity 1): done");
   });
 
   it("says there is no extension when none is plugged in", async () => {
@@ -122,7 +122,7 @@ describe("WiiRemote", () => {
     const device = new FakeRemote(true, false);
     const { remote, log } = started(device, 5);
     await remote.start();
-    expect(log.some((l) => l.startsWith("camera: failed: no answer"))).toBe(true);
+    expect(log.some((l) => l.startsWith("camera (sensitivity 1): failed: no answer"))).toBe(true);
     expect(log.some((l) => l.startsWith("status: failed"))).toBe(true);
     expect(device.sent.at(-1)).toEqual({ id: 0x12, data: [0x04, 0x37] });
   });
@@ -133,7 +133,7 @@ describe("WiiRemote", () => {
     const { remote, log } = started(device);
     await remote.start();
     expect(log).toContain("writing 0xb00030 gave error 7; trying again");
-    expect(log).toContain("camera: done");
+    expect(log).toContain("camera (sensitivity 1): done");
     expect(device.sent.filter((s) => s.id === 0x16 && s.data[1] === 0xb0 && s.data[3] === 0x30)).toHaveLength(3);
   });
 
@@ -142,7 +142,7 @@ describe("WiiRemote", () => {
     device.writeErrors = [7, 7, 7];
     const { remote, log } = started(device);
     await remote.start();
-    expect(log).toContain("camera: failed: writing 0xb00030 gave error 7 (3 tries)");
+    expect(log).toContain("camera (sensitivity 1): failed: writing 0xb00030 gave error 7 (3 tries)");
     expect(remote.current.extension).toBe("Nunchuk");
     expect(device.sent.at(-1)).toEqual({ id: 0x12, data: [0x04, 0x37] });
   });
@@ -155,7 +155,18 @@ describe("WiiRemote", () => {
     await remote.setUpCamera();
     await settle();
     expect(device.sent.map((s) => s.id)).toEqual([0x13, 0x1a, 0x16, 0x16, 0x16, 0x16, 0x16, 0x15, 0x12]);
-    expect(log.filter((l) => l === "camera: done")).toHaveLength(2);
+    expect(log.filter((l) => l === "camera (sensitivity 1): done")).toHaveLength(2);
+  });
+
+  it("writes the sensitivity asked for", async () => {
+    const device = new FakeRemote(false);
+    const { remote, log } = started(device);
+    await remote.start();
+    device.sent.length = 0;
+    await remote.setUpCamera("max");
+    const block1 = device.sent.find((s) => s.id === 0x16 && s.data[1] === 0xb0 && s.data[2] === 0x00 && s.data[3] === 0x00);
+    expect(block1?.data.slice(5, 14)).toEqual([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x90, 0x00, 0xc0]);
+    expect(log).toContain("camera (sensitivity max): done");
   });
 
   it("closes the remote and stops listening on stop", async () => {

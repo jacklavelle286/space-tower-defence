@@ -14,30 +14,51 @@ sudo udevadm control --reload-rules
 sudo udevadm trigger
 ```
 
-The rule applies when the remote connects, so connect it (step 2) after installing, or disconnect and reconnect it.
+The rule applies when the device appears, so plug in the bar or connect the remote (step 2) after installing, or
+unplug and replug it.
 
 To check: with the remote connected, `ls -l /dev/hidraw*` shows a `+` at the end of one line's permissions
 (`crw-------+`), and `getfacl` on that file names you. To undo: `sudo rm /etc/udev/rules.d/60-wii-remote.rules`.
 
-## 2. Connect the remote to the PC's Bluetooth
+## 2. Connect the remote through the DolphinBar (mode 4)
 
-What worked on 2026-12-11 (WR0, [results](../../docs/validation/wr0-wii-hardware.md)). Not with the DolphinBar's own
-sync button: a remote connects to one thing at a time.
+What worked on 2026-12-11 (WR0, [results](../../docs/validation/wr0-wii-hardware.md)): the bar passes the remote
+through to the PC over USB, so no Bluetooth set-up is needed, and its lights stay on for as long as a remote is
+synced to it.
 
-**Once, a Bluetooth setting.** Linux's Bluetooth refuses a controller that has not completed a full pairing
-("bonded"), and the Wii Remote does not complete one reliably. The log said
-`hidp_add_connection() Rejected connection from !bonded device`. This lets it connect:
+1. Plug the DolphinBar into a USB port and sit it centred just above or below the screen.
+2. Press its **MODE** button until **light 4** is on. Linux then sees it as a Nintendo device (`057e:0306`, "HJZ
+   Mayflash Wiimote PC Adapter") with four slots, one per remote; the udev rule (step 1) already covers it.
+3. Press the bar's **SYNC** button, then the red **SYNC** button inside the remote's battery cover. The remote's
+   light 1 stays on when it has joined the bar.
+
+A remote connects to one thing at a time. If it is still connected to the PC's Bluetooth, the bar's slot stays
+empty and Chrome says `NotAllowedError: Failed to write the report`: disconnect it from Bluetooth
+(`bluetoothctl disconnect <address>`, or Mint's Bluetooth window) and sync it to the bar again.
+
+In modes 1 to 3 the bar is a mouse and keyboard (modes 1 and 2) or something Chrome cannot use as a remote, and its
+lights go out a short time after its sync button is pressed unless a remote is synced to it. Use mode 4.
+
+**Undo the Bluetooth setting from the first try**, if it was changed (it is not needed with the bar in mode 4, and
+it reopens CVE-2023-45866, where someone in Bluetooth range pretends to be a keyboard and types into the PC):
+
+```sh
+sudo sed -i 's/^ClassicBondedOnly=false/#ClassicBondedOnly=true/' /etc/bluetooth/input.conf
+sudo systemctl restart bluetooth
+```
+
+### Fallback: the PC's own Bluetooth
+
+Only if the bar is not to hand. Linux's Bluetooth refuses a controller that has not completed a full pairing
+("bonded"), and the Wii Remote does not complete one reliably (the log says
+`hidp_add_connection() Rejected connection from !bonded device`), so it needs the setting the undo above restores:
 
 ```sh
 sudo sed -i 's/^#ClassicBondedOnly=true/ClassicBondedOnly=false/' /etc/bluetooth/input.conf
 sudo systemctl restart bluetooth
 ```
 
-The trade-off: the check was added in 2023 for CVE-2023-45866, where someone in Bluetooth range pretends to be a
-keyboard and types into the PC. With it off, that is possible again while the PC's Bluetooth is on. To undo:
-`sudo sed -i 's/^ClassicBondedOnly=false/#ClassicBondedOnly=true/' /etc/bluetooth/input.conf`, then restart bluetooth.
-
-**Each time** (one command at a time; pasting several at once garbles them):
+Then, one command at a time (pasting several at once garbles them):
 
 ```sh
 bluetoothctl
@@ -48,9 +69,9 @@ bluetoothctl
   quit
 ```
 
-Light 1 stays on when it has connected (Linux's own Wii driver turns it on). If a PIN box appears from Mint's
-Bluetooth icon, cancel it: the PIN is not something you can type. `pair` is not needed, and pairing then pressing
-a button to reconnect asked for that PIN.
+Light 1 stays on when it has connected. If a PIN box appears from Mint's Bluetooth icon, cancel it: `pair` is not
+needed. The bar still has to be lit for pointing, which in modes 1 to 3 needs a remote synced to it, so this is
+for trying the buttons only.
 
 ## 3. Run the test page
 
@@ -58,12 +79,10 @@ a button to reconnect asked for that PIN.
 cd web && npm run dev -w player
 ```
 
-Open <http://localhost:5173/wii-test.html> in **Google Chrome**, press **Connect a Wii Remote** and choose the Nintendo
-remote. Plug in the Nunchuk, plug the DolphinBar into a USB port and sit it centred above or below the screen.
-
-**The DolphinBar's lights** were off until it was put in **mode 1** (MODE button until light 1) and its own sync
-button was pressed once; then the camera saw two spots. The remote stays connected to the PC, so the bar's mouse
-feature does not move the cursor. (A phone camera did not show the bar's infrared on this occasion.)
+Open <http://localhost:5173/wii-test.html> in **Google Chrome**, press **Connect a Wii Remote** and choose the
+Nintendo device. With the bar in mode 4, Chrome may list it once per slot: choose the first, which is slot 1, where
+the first remote synced to the bar sits (on 2026-12-11 the remote was in slot 1). Plug in the Nunchuk. The page sets the camera to sensitivity 1, which worked best with this bar; its
+sensitivity buttons try the others. Sit 1.5-3 m back.
 
 What to try, and tell Claude what you see:
 1. Every button on the remote, and C, Z and the stick on the Nunchuk.
@@ -72,13 +91,10 @@ What to try, and tell Claude what you see:
 4. Leave the remote untouched until it switches itself off, then press a button: does it come back by itself?
 5. Press **Copy the last 300 reports** while pressing a few buttons and pointing, and paste the result to Claude
    (button presses and light positions only; nothing personal).
-6. Optional: the DolphinBar's pass-through. Press its MODE button until light 4 is on, sync the remote to the bar
-   (the bar's sync button, then the remote's red button), and press Connect again: does Chrome offer a Nintendo
-   device over USB? Afterwards, pair the remote with the PC again (step 2).
 
 ## 4. Only if the page shows "No data reports from the remote"
 
-Linux's own Wii Remote driver (`hid-wiimote`) may be holding the remote. Stop it loading, then reconnect the remote:
+Over Bluetooth only (over the bar, Linux uses its plain HID driver). Linux's own Wii Remote driver (`hid-wiimote`) may be holding the remote. Stop it loading, then reconnect the remote:
 
 ```sh
 echo "blacklist hid_wiimote" | sudo tee /etc/modprobe.d/blacklist-wiimote.conf

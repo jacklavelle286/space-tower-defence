@@ -113,4 +113,28 @@ describe("the Wii Remote's reports (WiiBrew layouts)", () => {
       expect((r[0] ?? 0) & 0x01).toBe(0);
     }
   });
+
+  // Reports recorded from the owner's remote on 2026-12-11 (WR0, docs/validation/wr0-wii-hardware.md): the bytes after
+  // the report ID, as the test page copied them. Button presses, motion and light positions only.
+  const hex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+
+  it("reads a real report: two DolphinBar spots, no button, the Nunchuk at rest", () => {
+    const r = decodeReport37(hex("60207f7a9a9e7757019bffffffffff827b787a4d77"));
+    expect(Object.values(r.buttons).some(Boolean)).toBe(false);
+    expect(r.spots).toEqual([
+      { x: 414, y: 375 },
+      { x: 769, y: 411 },
+    ]);
+    expect(decodeNunchuk(r.extension)).toMatchObject({ rawX: 0x82, rawY: 0x7b, c: false, z: false });
+  });
+
+  it("reads a real report with one spot out of view, and one with none", () => {
+    expect(decodeReport37(hex("4040787196fffff22106ffffffffff827b8971ac3f")).spots).toHaveLength(1);
+    expect(decodeReport37(hex("4020867698ffffffffffffffffffff827b9786b14f")).spots).toEqual([]);
+  });
+
+  it("reads a real status report: light 1, camera on, a Nunchuk, battery 111", () => {
+    const s = decodeStatus(hex("00001a00006f"));
+    expect(s).toMatchObject({ extension: true, irOn: true, batteryLow: false, battery: 111 });
+  });
 });

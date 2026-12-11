@@ -3990,7 +3990,7 @@ Chrome on the PC before any app code is written.
 | In scope | [plan/scope-wii-remote.md](plan/scope-wii-remote.md) (decisions WD1–WD9, phases WR0–WR3); [ADR-0064](decisions/0064-wii-remote-and-tv-play.md) Proposed; the udev rule in `tools/wii/`; a dev-only test page `web/player/wii-test.html` |
 | Files | the scope, the ADR, this file, `tools/wii/`, `web/player/wii-test.html` and its module, `docs/validation/wr0-wii-hardware.md` |
 | Depends on | Nothing in the app; the remote and the DolphinBar on hand |
-| Owner actions | Answer WD1–WD9; install the udev rule (sudo); pair the remote; run the test page with the DolphinBar |
+| Owner actions | Answer WD1–WD9; install the udev rule (sudo); connect the remote (in the end: synced to the DolphinBar in mode 4); run the test page with the DolphinBar |
 | Exit criteria | Every decision answered; on the PC the remote connects in Chrome and all buttons, the Nunchuk and the camera read; the `hid-wiimote` question and the DolphinBar's pass-through answered; results recorded; ADR-0064 Accepted at the gate |
 
 ### Phases WR1–WR3

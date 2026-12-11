@@ -20,7 +20,9 @@ import {
   IN_BUTTONS_ACCEL_IR10_EXT6,
   IN_READ_DATA,
   IN_STATUS,
-  IR_INIT,
+  DEFAULT_IR_SENSITIVITY,
+  irInit,
+  type IrSensitivity,
   type IrSpot,
   ledsReport,
   type Nunchuk,
@@ -147,13 +149,13 @@ export class WiiRemote {
 
   /** The camera's set-up (WiiBrew, "IR Camera": its two switches, then five register writes). Safe to run again;
    *  the test page has a button for it. */
-  async setUpCamera(): Promise<void> {
-    await this.step("camera", async () => {
+  async setUpCamera(level: IrSensitivity = DEFAULT_IR_SENSITIVITY): Promise<void> {
+    await this.step(`camera (sensitivity ${level})`, async () => {
       await this.send(OUT_IR_CLOCK, enableReport());
       await this.pause(SETTLE_MS);
       await this.send(OUT_IR_LOGIC, enableReport());
       await this.pause(SETTLE_MS);
-      for (const [address, bytes] of IR_INIT) {
+      for (const [address, bytes] of irInit(level)) {
         await this.write(address, bytes);
         await this.pause(SETTLE_MS);
       }
