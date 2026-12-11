@@ -198,6 +198,12 @@ function WiiTest() {
           Point the remote at the sensor bar. The camera should see two spots. Its picture moves the opposite way to the
           remote; the second box turns that round into where on the screen the remote points (no smoothing yet).
         </p>
+        <p>
+          <button type="button" onClick={() => void remote.current?.setUpCamera()} disabled={device === null}>
+            Set up the camera again
+          </button>{" "}
+          (if the camera shows nothing: watch "What happened" below for "camera: done" or "camera: failed")
+        </p>
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <Camera spots={state?.spots ?? []} />
           <Pointer spots={state?.spots ?? []} />

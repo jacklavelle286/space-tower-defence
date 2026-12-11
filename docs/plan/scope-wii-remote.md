@@ -124,7 +124,12 @@ These change the PC, not the project, so the owner runs them; Claude writes them
    Plus) through `hidraw`, over Bluetooth and USB. The exact rule is tested in WR0.
 2. **Pairing** the remote over Bluetooth (Mint's Bluetooth settings, or `bluetoothctl`), pressing the red sync button
    inside the battery cover. Not to the DolphinBar's own sync button, or the remote connects to the bar instead.
-3. **Only if WR0 shows a conflict**: stop the kernel's `hid-wiimote` driver claiming the remote (a one-line
+3. **The Bluetooth setting `ClassicBondedOnly=false`** in `/etc/bluetooth/input.conf` [VERIFIED needed, WR0
+   2026-12-11]: without it Linux refuses the remote as a controller (`Rejected connection from !bonded device`). It
+   reopens CVE-2023-45866 (a nearby device posing as a keyboard) while the PC's Bluetooth is on; the owner chose it
+   for testing, to revisit before the children use it day to day. Steps and the undo in the README.
+4. **The DolphinBar in mode 1 with its sync button pressed once**: its lights were off until then [VERIFIED, WR0].
+5. **Only if WR0 shows a conflict**: stop the kernel's `hid-wiimote` driver claiming the remote (a one-line
    `modprobe` blacklist). It is not known yet whether Chrome can read the remote while the driver holds it, or whether
    the two fight over the remote's report mode [UNVERIFIED; checked in WR0].
 

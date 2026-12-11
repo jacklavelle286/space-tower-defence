@@ -75,7 +75,16 @@ export interface RemoteOptions {
   readonly timeoutMs?: number;
   /** How many raw reports to keep for a recording (default 300). */
   readonly keep?: number;
+  /** Waits between set-up steps and before a retry (default: a real timer; tests pass one that returns at once). */
+  readonly pause?: (ms: number) => Promise<void>;
 }
+
+/** A refused register write is tried this many times in all. The remote refuses a write now and then, for example
+ *  error 7 while the camera is still starting (seen on the owner's remote, WR0, 2026-12-11), and Linux's own
+ *  `hid-wiimote` driver writes to the same remote, which can collide with ours. */
+const WRITE_TRIES = 3;
+/** Time for the camera to start after each of its two switches, and between retries. */
+const SETTLE_MS = 50;
 
 const NO_BUTTONS = decodeButtons(new Uint8Array(2));
 
@@ -98,6 +107,7 @@ export class WiiRemote {
   private ready = false;
   private settingUpExtension = false;
   private readonly now: () => number;
+  private readonly pause: (ms: number) => Promise<void>;
   private readonly listener = (event: HidInputReportEvent) => this.onInput(event.reportId, bytesOf(event.data));
 
   constructor(
@@ -105,6 +115,7 @@ export class WiiRemote {
     private readonly options: RemoteOptions,
   ) {
     this.now = options.now ?? (() => performance.now());
+    this.pause = options.pause ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   }
 
   get current(): RemoteState {
@@ -121,11 +132,7 @@ export class WiiRemote {
     if (!this.device.opened) await this.device.open();
     this.device.addEventListener("inputreport", this.listener);
     await this.send(OUT_LEDS, ledsReport(1));
-    await this.step("camera", async () => {
-      await this.send(OUT_IR_CLOCK, enableReport());
-      await this.send(OUT_IR_LOGIC, enableReport());
-      for (const [address, bytes] of IR_INIT) await this.write(address, bytes);
-    });
+    await this.setUpCamera();
     const status = this.waitFor((id) => id === IN_STATUS);
     await this.send(OUT_STATUS_REQUEST, statusRequestReport());
     await this.step("status", async () => {
@@ -136,6 +143,22 @@ export class WiiRemote {
     await this.send(OUT_REPORT_MODE, reportModeReport(IN_BUTTONS_ACCEL_IR10_EXT6));
     this.ready = true;
     this.log("started: report 0x37 asked for");
+  }
+
+  /** The camera's set-up (WiiBrew, "IR Camera": its two switches, then five register writes). Safe to run again;
+   *  the test page has a button for it. */
+  async setUpCamera(): Promise<void> {
+    await this.step("camera", async () => {
+      await this.send(OUT_IR_CLOCK, enableReport());
+      await this.pause(SETTLE_MS);
+      await this.send(OUT_IR_LOGIC, enableReport());
+      await this.pause(SETTLE_MS);
+      for (const [address, bytes] of IR_INIT) {
+        await this.write(address, bytes);
+        await this.pause(SETTLE_MS);
+      }
+    });
+    if (this.ready) await this.send(OUT_STATUS_REQUEST, statusRequestReport());
   }
 
   async stop(): Promise<void> {
@@ -175,10 +198,16 @@ export class WiiRemote {
   }
 
   private async write(address: number, bytes: readonly number[]): Promise<void> {
-    const ack = this.waitFor((id, data) => id === IN_ACK && decodeAck(data).report === OUT_WRITE_MEMORY);
-    await this.send(OUT_WRITE_MEMORY, writeReport(address, bytes));
-    const { error } = decodeAck(await ack);
-    if (error !== 0) throw new Error(`writing 0x${address.toString(16)} gave error ${error}`);
+    for (let attempt = 1; ; attempt++) {
+      const ack = this.waitFor((id, data) => id === IN_ACK && decodeAck(data).report === OUT_WRITE_MEMORY);
+      await this.send(OUT_WRITE_MEMORY, writeReport(address, bytes));
+      const { error } = decodeAck(await ack);
+      if (error === 0) return;
+      const where = `writing 0x${address.toString(16)} gave error ${error}`;
+      if (attempt >= WRITE_TRIES) throw new Error(`${where} (${attempt} tries)`);
+      this.log(`${where}; trying again`);
+      await this.pause(SETTLE_MS);
+    }
   }
 
   private send(reportId: number, data: Uint8Array): Promise<void> {

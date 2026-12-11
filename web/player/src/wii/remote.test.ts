@@ -10,6 +10,8 @@ class FakeRemote implements HidDevice {
   readonly productId = 0x0306;
   readonly productName = "Nintendo RVL-CNT-01";
   readonly sent: { id: number; data: number[] }[] = [];
+  /** Errors to answer the next register writes with, in order (then 0). */
+  writeErrors: number[] = [];
   private listeners: ((e: HidInputReportEvent) => void)[] = [];
   constructor(
     public nunchuk: boolean,
@@ -25,7 +27,7 @@ class FakeRemote implements HidDevice {
     const bytes = Array.from(new Uint8Array(data as ArrayBuffer));
     this.sent.push({ id, data: bytes });
     if (!this.answer) return;
-    if (id === 0x16) this.emit(0x22, [0, 0, 0x16, 0]);
+    if (id === 0x16) this.emit(0x22, [0, 0, 0x16, this.writeErrors.shift() ?? 0]);
     if (id === 0x15) this.emit(0x20, [0, 0, this.nunchuk ? 0x0a : 0x08, 0, 0, 0xc0]);
     if (id === 0x17) this.emit(0x21, [0, 0, 0x50, 0x00, 0xfa, 0x00, 0x00, 0xa4, 0x20, 0x00, 0x00, ...new Array(10).fill(0)]);
   }
@@ -49,7 +51,7 @@ const NONE = [0xff, 0xff, 0xff, 0xff, 0xff];
 function started(device: FakeRemote, timeoutMs = 50) {
   const states: RemoteState[] = [];
   const log: string[] = [];
-  const remote = new WiiRemote(device, { onState: (s) => states.push(s), onLog: (l) => log.push(l), timeoutMs });
+  const remote = new WiiRemote(device, { onState: (s) => states.push(s), onLog: (l) => log.push(l), timeoutMs, pause: async () => {} });
   return { remote, states, log };
 }
 
@@ -123,6 +125,37 @@ describe("WiiRemote", () => {
     expect(log.some((l) => l.startsWith("camera: failed: no answer"))).toBe(true);
     expect(log.some((l) => l.startsWith("status: failed"))).toBe(true);
     expect(device.sent.at(-1)).toEqual({ id: 0x12, data: [0x04, 0x37] });
+  });
+
+  it("tries a refused register write again, as the owner's remote needed (error 7)", async () => {
+    const device = new FakeRemote(true);
+    device.writeErrors = [7];
+    const { remote, log } = started(device);
+    await remote.start();
+    expect(log).toContain("writing 0xb00030 gave error 7; trying again");
+    expect(log).toContain("camera: done");
+    expect(device.sent.filter((s) => s.id === 0x16 && s.data[1] === 0xb0 && s.data[3] === 0x30)).toHaveLength(3);
+  });
+
+  it("gives up on the camera after three refusals of one write, and the rest still starts", async () => {
+    const device = new FakeRemote(true);
+    device.writeErrors = [7, 7, 7];
+    const { remote, log } = started(device);
+    await remote.start();
+    expect(log).toContain("camera: failed: writing 0xb00030 gave error 7 (3 tries)");
+    expect(remote.current.extension).toBe("Nunchuk");
+    expect(device.sent.at(-1)).toEqual({ id: 0x12, data: [0x04, 0x37] });
+  });
+
+  it("sets the camera up again on request, then asks for the status (which asks for report 0x37 again)", async () => {
+    const device = new FakeRemote(false);
+    const { remote, log } = started(device);
+    await remote.start();
+    device.sent.length = 0;
+    await remote.setUpCamera();
+    await settle();
+    expect(device.sent.map((s) => s.id)).toEqual([0x13, 0x1a, 0x16, 0x16, 0x16, 0x16, 0x16, 0x15, 0x12]);
+    expect(log.filter((l) => l === "camera: done")).toHaveLength(2);
   });
 
   it("closes the remote and stops listening on stop", async () => {

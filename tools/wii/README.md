@@ -19,25 +19,38 @@ The rule applies when the remote connects, so connect it (step 2) after installi
 To check: with the remote connected, `ls -l /dev/hidraw*` shows a `+` at the end of one line's permissions
 (`crw-------+`), and `getfacl` on that file names you. To undo: `sudo rm /etc/udev/rules.d/60-wii-remote.rules`.
 
-## 2. Pair the remote with the PC's Bluetooth (once)
+## 2. Connect the remote to the PC's Bluetooth
 
-Not with the DolphinBar's own sync button: a remote connects to one thing at a time.
+What worked on 2026-12-11 (WR0, [results](../../docs/validation/wr0-wii-hardware.md)). Not with the DolphinBar's own
+sync button: a remote connects to one thing at a time.
+
+**Once, a Bluetooth setting.** Linux's Bluetooth refuses a controller that has not completed a full pairing
+("bonded"), and the Wii Remote does not complete one reliably. The log said
+`hidp_add_connection() Rejected connection from !bonded device`. This lets it connect:
+
+```sh
+sudo sed -i 's/^#ClassicBondedOnly=true/ClassicBondedOnly=false/' /etc/bluetooth/input.conf
+sudo systemctl restart bluetooth
+```
+
+The trade-off: the check was added in 2023 for CVE-2023-45866, where someone in Bluetooth range pretends to be a
+keyboard and types into the PC. With it off, that is possible again while the PC's Bluetooth is on. To undo:
+`sudo sed -i 's/^ClassicBondedOnly=false/#ClassicBondedOnly=true/' /etc/bluetooth/input.conf`, then restart bluetooth.
+
+**Each time** (one command at a time; pasting several at once garbles them):
 
 ```sh
 bluetoothctl
-  power on
   scan on
-  # Open the battery cover and press the red SYNC button; the lights blink.
-  # Wait for "Nintendo RVL-CNT-01" and its address (six pairs of letters and numbers), then:
-  pair <address>
-  trust <address>
-  connect <address>
+  # Press the red SYNC button inside the battery cover; the lights blink for about 20 seconds.
+  connect <address>      # the remote's address, shown by scan as "Nintendo RVL-CNT-01"
   scan off
   quit
 ```
 
-Mint's Bluetooth window can do the same. Once trusted, pressing a button on the remote may be enough to reconnect it
-later [UNVERIFIED: the test records whether it is, or whether the red button is needed each time].
+Light 1 stays on when it has connected (Linux's own Wii driver turns it on). If a PIN box appears from Mint's
+Bluetooth icon, cancel it: the PIN is not something you can type. `pair` is not needed, and pairing then pressing
+a button to reconnect asked for that PIN.
 
 ## 3. Run the test page
 
@@ -47,6 +60,10 @@ cd web && npm run dev -w player
 
 Open <http://localhost:5173/wii-test.html> in **Google Chrome**, press **Connect a Wii Remote** and choose the Nintendo
 remote. Plug in the Nunchuk, plug the DolphinBar into a USB port and sit it centred above or below the screen.
+
+**The DolphinBar's lights** were off until it was put in **mode 1** (MODE button until light 1) and its own sync
+button was pressed once; then the camera saw two spots. The remote stays connected to the PC, so the bar's mouse
+feature does not move the cursor. (A phone camera did not show the bar's infrared on this occasion.)
 
 What to try, and tell Claude what you see:
 1. Every button on the remote, and C, Z and the stick on the Nunchuk.
