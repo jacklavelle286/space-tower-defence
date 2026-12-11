@@ -171,6 +171,18 @@ test("by remote: a boss wave, the powers, aiming a Comet Burst with the + pad, a
   await expect(bar).toBeVisible();
   await dismissCards(page);
 
+  // Frost Pulse first: it goes at once, and while the aliens are frozen the boss wave cannot end before the Comet
+  // Burst (on CI's slower machines it once ended while the remote was still on its way to the second power: CI
+  // 48870194285). Powers share a 3-second lockout (ruleset `sharedLockoutSeconds`), so the Comet Burst waits it out.
+  const frost = page.getByRole("button", { name: /^Frost Pulse, key 1/u });
+  const frostLeft = async () => Number(/· (\d+) left/u.exec((await frost.getAttribute("aria-label")) ?? "")?.[1]);
+  const frostBefore = await frostLeft();
+  await moveTo(page, /Frost Pulse/u);
+  await tap(page, "a");
+  await expect.poll(frostLeft).toBe(frostBefore - 1);
+  await page.waitForTimeout(3_300);
+  await dismissCards(page);
+
   // Comet Burst: highlighted and pressed; "Drop it here" has the highlight; the + pad moves the ring, A drops it.
   const comet = page.getByRole("button", { name: /^Comet Burst, key 2/u });
   const left = async () => Number(/· (\d+) left/u.exec((await comet.getAttribute("aria-label")) ?? "")?.[1]);
@@ -183,12 +195,7 @@ test("by remote: a boss wave, the powers, aiming a Comet Burst with the + pad, a
   expect(await missingRing(page)).toBeNull();
   await tap(page, "right", "left", "a");
   await expect(drop).toBeHidden();
-  expect(await left()).toBe(before - 1);
-
-  // Frost Pulse goes at once.
-  await dismissCards(page);
-  await moveTo(page, /Frost Pulse/u);
-  await tap(page, "a");
+  await expect.poll(left).toBe(before - 1);
   await dismissCards(page);
 
   // − pauses whatever has the highlight (a power button has it now); − again goes on.
