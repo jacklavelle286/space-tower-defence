@@ -1,0 +1,234 @@
+# Scope: a one- or two-player platform game with the questions woven in (PG stage)
+
+Status: **draft for the owner's review, 2026-12-11.** Decisions PD1–PD12 are **[PROPOSAL]** until the owner answers
+them. Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
+game like mario with the same questions interweaved - this will need new backgrounds but can reuse the same aliens,
+astronauts bossess etc - again only on this laptop - lets scope it out".
+
+## 1. Goal
+
+One child, or two side by side on the sofa, run and jump an astronaut through short side-scrolling levels on the
+television. Aliens patrol the platforms, a closed gate across the path opens when the child answers a question, and
+a boss waits at the end of each world. The questions are the ones the other games use, chosen for each child's school
+year, and the signed-in child's answers count in My progress.
+
+It is **an original game in the platform genre**. It has the colony's own astronauts, aliens and bosses, its own
+worlds and its own level designs. No characters, items, level layouts, sounds or look are borrowed from any existing
+platform game.
+
+What the owner has said **[CONFIRMED by owner, 2026-12-11]**:
+
+| Question | Answer |
+|---|---|
+| What | A platform game, one or two players, with the questions woven in |
+| Art | New backgrounds; reuse the aliens, astronauts and bosses |
+| Where | "only on this laptop": the family edition, on the PC by the television (read as PD1) |
+| Wii extras (rumble, shake, lights) | "for now i would leave it" |
+
+## 2. What exists and what is missing
+
+From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/art/asset-catalogue.json`]**.
+
+**Reused as it is:**
+- **The games foundation (stage MG)**: the registry (`game-data/games/`, a new `gameId`), plays (R77 start, R79
+  answers in batches and finish, the server judging again), decks from the bank, Make it for me, Home's game row, My
+  progress per game, speech for plays (R15) and the SESSION lease. A platform play is a play like any other.
+- **`LearningPanel`** shows and judges the question at a gate, as `ItemPanel` does in the other games.
+- **Phaser 4.2.1**, already the battlefield's engine, includes Arcade Physics (gravity, bodies, collisions) and tile
+  maps **[VERIFIED `web/node_modules/phaser/src/physics/arcade`, `src/tilemaps`]**, so no new engine or library is
+  needed. The battlefield does not use physics today.
+- **Aliens** (`aliens` family): Blob, Mite, Shell, Guard, Patch and Slime walk in 6 frames, the Flutter flies, the
+  slimelets hop, and the Guard has a pop. They become the platform enemies. Whether their walk frames are drawn
+  side-on, or only look right on the battlefield's route, is **[UNVERIFIED]**; it is checked in PG1 against the
+  sheets, and any that are not get a side-on walk.
+- **Bosses** (`bosses` family): Wobble, Clank (full, cracked, plates off), Bubbla (bubble full, thin, none), the
+  Mothership and Glorp, each walking in 6 frames at 384×384. Their damage states suit a boss fight driven by right
+  answers.
+- **The Wii Remote layer (stage WR)**: connecting, sleep and wake, the highlight and pointing for the question panel.
+- **Sound**: the existing cues and recipes (`web/player/src/sound/`).
+
+**Missing:**
+1. **The astronauts cannot run or jump.** They have idle and attack (or emit or pulse) frames only, drawn for a tower
+   on a pad. A platform hero needs side-on **idle, run (6 frames), jump, fall and a bump** (knocked back, not hurt).
+2. **Side-on worlds.** The battlefield backdrops are top-down. Each world needs parallax layers (far sky, middle
+   hills, near ground), a tile set (ground, platform, edges), and props: the question gate, a beacon (checkpoint),
+   collectable stars or crystals, and the level's end.
+3. **A level format and levels.** Nothing describes a side-on level.
+4. **A second player.** WD5 settled one remote at a time; two players need two remotes, or a remote and the keyboard,
+   read at once and told apart.
+5. **Guest questions.** One profile belongs to one sign-in (`U#<sub>`, `PROFILE`) **[VERIFIED
+   `api/shared/profile.py`]**, so a second child on the same screen is not signed in. Their questions, for their own
+   school year, have to come from somewhere (PD6).
+
+## 3. How it plays
+
+### 3.1 Moving
+
+- **Left, right, jump.** That is the whole move set. There is no running button and no attack button: an alien is
+  dealt with by jumping on it, which sends it whooshing back to its portal (the alien never dies).
+- **Kind to small hands** **[PROPOSAL; tuned with the owner in PG0]**:
+  - a short grace period to jump just after running off an edge;
+  - a jump pressed just before landing still counts;
+  - holding jump goes a little higher, a tap goes low;
+  - no jump needs pixel-perfect timing.
+- **No fail state** (as D4 in the games scope). There are no lives and no timer.
+  - Touching an alien bumps the astronaut back and makes them flash for a moment. It costs nothing.
+  - Falling into a crater floats the astronaut back up to the last beacon.
+  - A level always ends; the stars collected are the score.
+
+### 3.2 The questions, woven in
+
+- **Gates.** A shimmering force field closes the path, about every 30 to 45 seconds of play, so a level of 3 to 4
+  minutes asks **4 to 6 questions** **[PROPOSAL]**. Walking into it pauses the game and opens the question panel
+  over the level. A right answer opens the gate with a cheer. A wrong one gets the panel's usual help and another go,
+  as in the other games **[ASSUMPTION: the same tries and help as `ItemPanel`]**.
+- **Star crystals.** Some floating crystals, off the main path, ask a bonus question for extra stars. They are
+  optional: a child who does not want one jumps past.
+- **The boss.** Each world ends with a boss fight. The boss walks and bounces about the arena behind a shield, and
+  each right answer weakens the shield, using the boss's own states: Bubbla's bubble goes full, then thin, then
+  none; Clank goes full, then cracked, then plates off. With the shield down, three jumps on the boss win. About 3
+  questions per boss **[PROPOSAL]**.
+- **Which questions.** A deck from the registry, as in the other games, with any type the panel draws **except
+  typed answers** (`TY`): this game is played from the sofa with remotes, and typing needs a keyboard (WR1 §4.1). That
+  leaves multiple choice, picture select, number select, arrange and punctuate (`MC`, `PS`, `NS`, `AR`, `PU`; `OM`
+  if the panel draws it) **[VERIFIED the type codes in `contracts/topics.json`]**.
+- **Read aloud.** The question's speech clip plays as it opens, as in the other games (R15's play form).
+
+### 3.3 Two players
+
+- **One shared screen.** Both astronauts are on the same level at once. The camera follows the point between them
+  and zooms out a little when they spread apart. A child left behind at the screen's edge is carried along, and one
+  who falls floats back beside the other.
+- **Taking turns at gates.** Each gate is marked with one player's colour and alternates between them. The panel
+  says whose turn it is ("Pip's question") and shows that child's questions, for their school year. A boss's
+  questions alternate the same way.
+- **Joining and leaving.** Player 2 joins at any time by pressing a button on a second controller, and leaves from
+  the pause menu. Player 1's game carries on alone.
+- **Whose record** (PD6): player 1 is the signed-in child, and their answers count. Player 2 plays as a **guest
+  with a school year** chosen when they join, and their answers are not recorded.
+
+### 3.4 Controls
+
+**[PROPOSAL; settled with the remote in hand in PG0, as WD7 was]**
+
+| Control | Remote held sideways (no Nunchuk) | Remote and Nunchuk | Keyboard, player 1 | Keyboard, player 2 |
+|---|---|---|---|---|
+| Move | + pad left and right | Stick | ← → | A D |
+| Jump | **2** (hold for higher) | **A** | Space or ↑ | W |
+| Pause | **+** | **+** | Esc or P | |
+| Question panel | + pad and **2** move and press, or point and A | The stick and A, or point and A | As in the other games | |
+
+- **The question panel** answers to the controller of the player whose turn it is, so the other child cannot answer
+  for them.
+- **The sideways hold** is the natural way to hold a remote without a Nunchuk for a side-on game, and it needs only
+  the + pad and the 1 and 2 buttons. It is a separate button map from WR1's, used only inside this game.
+
+## 4. The art
+
+All drawn by hand in SVG in the style of [art/STYLE.md](../../art/STYLE.md), added to the catalogue and rendered by
+`tools/art/render.py`, as the battlefield's art is. The owner reviews each batch in the gallery
+(`docs/art/gallery.html`).
+
+| What | How many | Notes |
+|---|---|---|
+| Astronauts, side-on | 2 to start (PD5): idle 4, run 6, jump 1, fall 1, bump 1 frames each, 128×128 | The suit level 1 look only; the other four astronauts in a later phase |
+| World backgrounds | 3 parallax layers per world, wide enough to tile across | 3 worlds proposed (PD8). World 1 is the Moon, matching the colony's Luna; Worlds 2 and 3 are new places the owner chooses |
+| Tile set | 1 per world: ground top, ground fill, floating platform, edges, crater edge | 64×64 tiles |
+| Props | Gate (closed, opening, open), beacon (off, on), star crystal (and its sparkle), level end (the colony's airlock), boss arena edge | Shared across worlds, recoloured per world if needed |
+| Aliens and bosses | Reused | A side-on walk only where the check in §2 finds one missing |
+
+**Where the art lives.** The games scope's rule B-6.1 says "assets by category, never tied to one game", and the
+other games draw library pictures (kinds) chosen in the admin. This game's art is animated frames and tile sets
+packed into atlases, as the battlefield's is, so it lives in the catalogue, not the picture library
+(PD7). The aliens and bosses are already shared with the battlefield, which keeps to the rule's spirit.
+
+## 5. Levels
+
+- **Made in the repo, not the admin, for now** (PD9). Each level is a small JSON file in
+  `web/player/src/games/colony-run/levels/`: a grid of tiles, where the aliens patrol, the gates, crystals, beacons
+  and the end. A level is drawn as rows of characters (a picture in text) so it reads easily in review.
+- **Checked by a test.** Every level must be finishable with the real jump: a unit test walks the grid with the
+  jump's real reach and fails if the end, a gate or a beacon cannot be reached, if a gate can be skipped, or if a
+  crater has no beacon before it.
+- **How many**: World 1 has 3 levels and a boss; Worlds 2 and 3 the same (PD8), so 12 levels in all.
+- **A level designer** in the admin, as the battlefield's (stage LD), is a later idea, not in this stage.
+
+## 6. Data, API and infrastructure
+
+- **Registry**: a new `gameId`, `colony-run` (the name is PD2), in `games.schema.json`, `contracts/limits.json`'s
+  `gameIds`, `api/shared/games.py` (`ASSET_KINDS`: none from the library; `GAME_SUBJECTS`: any subject) and the admin's
+  Games page, with options such as questions per level, inside new limits.
+- **Plays**: a play is one level. R77 starts it with the level's number of questions plus a few spare (for crystals
+  and the boss), and R79 sends the answers in batches and finishes with the stars as the score.
+- **Guest questions** (PD6): R77 gains an optional `guest: {schoolYear}`. The server then also draws the guest's
+  questions for that year and stores them on the PLAY item marked as the guest's. They are judged in the browser
+  only and **never counted** in `SUM#`, GAME or anything else. No guest name or other detail is asked for or stored.
+- **No new route, table, bucket or infrastructure.** `play-start.schema.json` gains the optional field, and the API
+  tests cover it.
+- **Saving part-way**: none. A level is a few minutes, and leaving it ends the play (its answered questions still
+  count, as in the other games).
+
+## 7. Decisions for the owner (one recommendation each)
+
+| # | Decision | Recommendation |
+|---|---|---|
+| PD1 | **Where it shows.** "Only on this laptop" read as: the family edition only, and the game's card appears on Home only on a computer where **Wii Remote mode is on** (this PC). The keyboard still works there | **Yes**: it keeps the game where it is meant to be played, and no touch controls are needed. The other way is a game card on every device, keyboard only away from the TV |
+| PD2 | **The name** | **Colony Run** (`colony-run`) as a working title; the children may well have a better one |
+| PD3 | **Never `dev`**: built on `family` only, never merged, as WD1 | **Yes** |
+| PD4 | **Two players at once** changes **WD5** ("one remote at a time") for this game only. The rest of the app stays with one remote | **Yes**: the change is recorded as confirmed by you if you agree |
+| PD5 | **Which two astronauts first** | **The children choose** two of Nova, Pip, Juno, Orion, Mira and Sol before PG1 is drawn. The other four come in a later phase |
+| PD6 | **Player 2's record**: a guest with a chosen school year, answers not recorded | **Yes for now.** The other way is a second sign-in on the same screen so both children's answers count. That is a large change (two sessions and leases at once) and could be a later phase if you want it |
+| PD7 | **The art in the catalogue**, not the picture library (§4) | **Yes**: animated frames and tile sets need atlases, and Draw with Claude makes single pictures |
+| PD8 | **How big**: 3 worlds of 3 levels and a boss | **Yes, but built one world at a time.** World 1 first and played with the children before Worlds 2 and 3 are drawn |
+| PD9 | **Levels written in the repo**, checked by a finishability test; no admin level designer in this stage | **Yes** |
+| PD10 | **No fail state**: no lives and no timer, a bump instead of damage, and craters return you to the last beacon | **Yes**, as D4 for the other games |
+| PD11 | **Questions per level**: 4 to 6 gates, optional crystals, about 3 at a boss; no typed answers | **Yes** |
+| PD12 | **When**: after WR2's gate and WR3, so the remote is finished on every screen before a second one is added; UX3 keeps its place | **After WR3.** If you would rather have this sooner, PG0 (a quick feel check) could follow WR2's gate directly |
+
+## 8. Phases (stage PG)
+
+Each phase is one gate, as before (build, run every local check, commit, push, CI green, gate summary, stop). Each
+phase that changes the player ships in a family release the owner dispatches (as WD9).
+
+| Phase | What | Exit criteria | Size |
+|---|---|---|---|
+| **PG0** | The decisions, ADR-0065, the phase entries. A **feel check** on a dev-only page (`platform-test.html`, never in the build): a grey-box level with a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways | The owner answers §7 and, on the TV, says the run and jump feel right; the numbers are kept | S |
+| **PG1** | **The art for World 1**: two astronauts side-on, the Moon's parallax layers and tiles, the gate, beacon, crystal and level end; the side-on check of the aliens' walks | The owner approves the gallery | M |
+| **PG2** | **The game, one player, World 1's three levels**: the registry entry, the level format and its finishability test, moving, aliens, beacons, gates and crystals with the question panel, plays and the score, Home's card (PD1), My progress, pause, sound, reduced motion | A level played to the end by keyboard and by the fake remote in Playwright; the answers reach `SUM#` (API tests); axe clean | L |
+| **PG3** | **World 1's boss**: the arena and the boss fight with the shield taken down by right answers | The boss beaten by keyboard and by the fake remote | M |
+| **PG4** | **Two players**: two remotes at once (or a remote and the keyboard), told apart; join and leave; the shared camera; gates in turn; the panel answering only its player's controller; R77's guest questions | A two-player level finished in Playwright with two fake remotes; the guest's answers recorded nowhere (API tests) | L |
+| **PG5** | **Playtest of World 1 on the TV with the children**, one and two players, then fixes | The playtest notes answered | S |
+| **PG6–PG7** | **Worlds 2 and 3**, one phase each: their art, three levels and a boss | As PG2 and PG3 for each world | M each |
+| **PG8** | **The other four astronauts** side-on, chosen on the start screen | The gallery approved; each one played | M |
+
+About nine phases, two of them large: roughly the size of the games stage (MG).
+
+## 9. How it is tested
+
+- **The physics and the rules are plain functions where they can be** (a jump's reach, a gate's turn, the camera's
+  framing, the score), unit tested without a browser.
+- **The finishability test** keeps every level winnable with the jump as tuned (§5).
+- **Playwright** plays levels by keyboard, by one fake remote and by two fake remotes (the WR fake, with a second
+  device). A test hook moves the astronaut to the next gate, as the other games' journeys answer quickly, so a
+  journey does not depend on frame timing.
+- **The owner and the children test on the television** at PG0, PG5 and each world's gate: the tests cannot show
+  whether a jump feels fair.
+
+## 10. Risks
+
+| Risk | Answer |
+|---|---|
+| A jump feels unfair to a 5-year-old | The grace period, the early jump and no fail state; tuned on the TV in PG0 and the playtest |
+| Two remotes through the DolphinBar have not been tried | **[UNVERIFIED]**: the bar has four slots and passes each remote through as its own device (WR0); the owner syncs a second remote in PG0, and the test page shows both |
+| Two children argue over whose turn it is | The gate's colour and the panel's name say whose turn; only that child's controller answers |
+| The art is the biggest cost | One world at a time (PD8), two astronauts first (PD5) |
+| The aliens' walks are not side-on | Checked in PG1; a side-on walk drawn only where needed |
+| Phaser's physics and the battlefield's scene clash | The game is its own Phaser game on its own screen, as the battlefield is; nothing is shared but the atlases |
+| Frame rate on the PC at 1920×1080 | Measured in PG0's feel check **[UNVERIFIED]** |
+| Player 2's progress is not kept | PD6; a second sign-in is a later phase if wanted |
+
+## 11. Out of scope
+
+Touch controls; online or two-device play; a level designer in the admin; saving part-way through a level; the Wii
+Remote's rumble, shake, lights and speaker (owner, 2026-12-11: "for now i would leave it"); badges for this game;
+anything on `dev`.
