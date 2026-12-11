@@ -4044,6 +4044,19 @@ recommended, start PG0 after WR2"); PD4 changes WD5 for this game only.
 Order: **PG0 follows WR2's gate, before WR3** (owner: "start PG0 after WR2"; PD12 had proposed after WR3). The order
 of WR3, UX3 and PG1 onwards is settled at PG0's gate.
 
+### Phase PG0 — Colony Run: the decisions and the feel check
+
+**Goal.** The astronaut's run and jump feel right to the owner on the television, with one and two players, before
+any art is drawn or the game is built.
+
+| Field | Detail |
+|---|---|
+| In scope | [ADR-0065](decisions/0065-colony-run-platform-game.md) Proposed; the movement as plain functions in tiles and seconds (`web/player/src/games/colony-run/`: the feel's numbers, the level as text, the astronaut's run, jump, grace period, early press, short hop, platforms, falls back to safety and bumps, the aliens' patrol and jump-on, the controls for the keyboard and a remote held sideways or with a Nunchuk); a dev-only feel check `web/player/platform-test.html` (never in the build) with a grey-box level, placeholder astronauts, sliders for the numbers and **Copy the numbers**; a remote lights its player's number |
+| Files | `web/player/src/games/colony-run/{feel,level,hero,aliens,input}.ts` and tests; `web/player/src/dev/platformTest.tsx`, `web/player/platform-test.html`; `web/player/src/wii/remote.ts` (the player's light); the scope, ADR-0065, [validation/pg0-feel.md](validation/pg0-feel.md) |
+| Depends on | WR2 approved |
+| Owner actions | Sync a second remote to the DolphinBar; play the feel check on the television (one and two players, keyboard and remotes), tune the numbers and paste them to Claude; fill [validation/pg0-feel.md](validation/pg0-feel.md) |
+| Exit criteria | The owner says the run and jump feel right, and the numbers are kept as the game's starting feel; two remotes read at once, or the answer recorded |
+
 | Phase | In scope | Exit criteria |
 |---|---|---|
 | PG0 | ADR-0065; these entries in detail; a dev-only feel check (`platform-test.html`, never in the build): a grey-box level and a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways; a second remote synced to the DolphinBar and shown on the test page | The owner, on the TV, says the run and jump feel right (the numbers kept); two remotes read at once, or the answer recorded |

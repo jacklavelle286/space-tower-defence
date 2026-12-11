@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Colony Run feel check (development)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #141633;
+        color: #f4f4ff;
+        font: 18px/1.4 system-ui, sans-serif;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- DEVELOPMENT ONLY (PG0): `npm run dev -w player`, then /platform-test.html in Chrome. Not a build input, so never published. -->
+    <div id="root"></div>
+    <script type="module" src="/src/dev/platformTest.tsx"></script>
+  </body>
+</html>

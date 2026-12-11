@@ -79,6 +79,8 @@ export interface RemoteOptions {
   readonly keep?: number;
   /** Waits between set-up steps and before a retry (default: a real timer; tests pass one that returns at once). */
   readonly pause?: (ms: number) => Promise<void>;
+  /** Which of the remote's four lights to turn on: its player's number (default 1; Colony Run's second player, PG0). */
+  readonly player?: 1 | 2 | 3 | 4;
 }
 
 /** A refused register write is tried this many times in all. The remote refuses a write now and then, for example
@@ -151,7 +153,7 @@ export class WiiRemote {
   private async setUp(): Promise<void> {
     this.ready = false;
     this.lastSetUp = this.now();
-    await this.send(OUT_LEDS, ledsReport(1));
+    await this.send(OUT_LEDS, ledsReport(this.options.player ?? 1));
     await this.setUpCamera();
     const status = this.waitFor((id) => id === IN_STATUS);
     await this.send(OUT_STATUS_REQUEST, statusRequestReport());

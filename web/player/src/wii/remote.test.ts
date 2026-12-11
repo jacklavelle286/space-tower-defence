@@ -28,6 +28,15 @@ describe("WiiRemote", () => {
     expect(log).toContain("camera (sensitivity 1): done");
   });
 
+  it("lights its player's number: light 1 unless told (Colony Run's second player has light 2)", async () => {
+    const one = new FakeRemote(true);
+    await started(one).remote.start();
+    expect(one.sent[0]).toEqual({ id: 0x11, data: [0x10] });
+    const two = new FakeRemote(true);
+    await new WiiRemote(two, { onState: () => {}, timeoutMs: 50, pause: async () => {}, player: 2 }).start();
+    expect(two.sent[0]).toEqual({ id: 0x11, data: [0x20] });
+  });
+
   it("says there is no extension when none is plugged in", async () => {
     const device = new FakeRemote(false);
     const { remote } = started(device);

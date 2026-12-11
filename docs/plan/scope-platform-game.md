@@ -36,9 +36,10 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
   answers in batches and finish, the server judging again), decks from the bank, Make it for me, Home's game row, My
   progress per game, speech for plays (R15) and the SESSION lease. A platform play is a play like any other.
 - **`LearningPanel`** shows and judges the question at a gate, as `ItemPanel` does in the other games.
-- **Phaser 4.2.1**, already the battlefield's engine, includes Arcade Physics (gravity, bodies, collisions) and tile
-  maps **[VERIFIED `web/node_modules/phaser/src/physics/arcade`, `src/tilemaps`]**, so no new engine or library is
-  needed. The battlefield does not use physics today.
+- **Phaser 4.2.1**, already the battlefield's engine, draws the game, so no new engine or library is needed. It
+  includes Arcade Physics **[VERIFIED `web/node_modules/phaser/src/physics/arcade`]**, but the movement is the game's
+  own tile physics instead (PG0, 2026-12-11): plain functions in tiles and seconds (`web/player/src/games/colony-run/`),
+  unit tested, the same rules the finishability test uses (§5), and the same at any frame rate.
 - **Aliens** (`aliens` family): Blob, Mite, Shell, Guard, Patch and Slime walk in 6 frames, the Flutter flies, the
   slimelets hop, and the Guard has a pop. They become the platform enemies. Whether their walk frames are drawn
   side-on, or only look right on the battlefield's route, is **[UNVERIFIED]**; it is checked in PG1 against the

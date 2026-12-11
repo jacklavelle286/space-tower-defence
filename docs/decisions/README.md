@@ -69,6 +69,7 @@ The rules are in [J §J.6](../plan/J-execution-backlog.md#j6-decision-log-practi
 | [0062](0062-publish-anyway-past-red-balance-results.md) | Publish anyway: the operator may publish a level past the two red balance results, never past a design problem; the findings passed are recorded on the version; the competent player's check retired (2026-12-09); amends 0032 | Proposed (asked for by owner 2026-12-08) |
 | [0063](0063-intuitive-admin-and-player-ui.md) | An intuitive admin and player UI: an admin Home, 9 sidebar links, plain words, reasons on disabled buttons; a player top bar, picture tiles, resets behind a grown-ups hold; no data or API changes | Accepted (UD1-UD11 confirmed 2026-12-09; UX0 gate approved 2026-12-09) |
 | [0064](0064-wii-remote-and-tv-play.md) | Family edition only: play the player app with a Wii Remote and Nunchuk on the television, read by Chrome (WebHID) in the browser; a Settings switch with TV sizing; the remote through the DolphinBar (mode 4); no server, API or data change | Accepted (WR0 gate, 2026-12-11) |
+| [0065](0065-colony-run-platform-game.md) | Family edition only: Colony Run, a one- or two-player platform game with the questions woven in, on the games foundation; its own tile physics; two remotes for this game only; player 2 a guest | Proposed (PG0) |
 
 ## Next in line
 
