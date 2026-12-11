@@ -1,49 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WiiRemote, type RemoteState } from "./remote";
-import type { HidDevice, HidInputReportEvent } from "./webhid";
-
-/** A fake remote that answers as WiiBrew describes: an acknowledgement for every register write, a status report on
- *  request (with or without a Nunchuk), and the extension's ID when it is read. */
-class FakeRemote implements HidDevice {
-  opened = false;
-  readonly vendorId = 0x057e;
-  readonly productId = 0x0306;
-  readonly productName = "Nintendo RVL-CNT-01";
-  readonly sent: { id: number; data: number[] }[] = [];
-  /** Errors to answer the next register writes with, in order (then 0). */
-  writeErrors: number[] = [];
-  private listeners: ((e: HidInputReportEvent) => void)[] = [];
-  constructor(
-    public nunchuk: boolean,
-    private readonly answer = true,
-  ) {}
-  async open() {
-    this.opened = true;
-  }
-  async close() {
-    this.opened = false;
-  }
-  async sendReport(id: number, data: BufferSource) {
-    const bytes = Array.from(new Uint8Array(data as ArrayBuffer));
-    this.sent.push({ id, data: bytes });
-    if (!this.answer) return;
-    if (id === 0x16) this.emit(0x22, [0, 0, 0x16, this.writeErrors.shift() ?? 0]);
-    if (id === 0x15) this.emit(0x20, [0, 0, this.nunchuk ? 0x0a : 0x08, 0, 0, 0xc0]);
-    if (id === 0x17) this.emit(0x21, [0, 0, 0x50, 0x00, 0xfa, 0x00, 0x00, 0xa4, 0x20, 0x00, 0x00, ...new Array(10).fill(0)]);
-  }
-  addEventListener(_type: "inputreport", l: (e: HidInputReportEvent) => void) {
-    this.listeners.push(l);
-  }
-  removeEventListener(_type: "inputreport", l: (e: HidInputReportEvent) => void) {
-    this.listeners = this.listeners.filter((x) => x !== l);
-  }
-  emit(reportId: number, bytes: number[]) {
-    const data = new DataView(Uint8Array.from(bytes).buffer);
-    queueMicrotask(() => {
-      for (const l of this.listeners) l({ device: this, reportId, data });
-    });
-  }
-}
+import { FakeRemote } from "./testing";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const NONE = [0xff, 0xff, 0xff, 0xff, 0xff];
@@ -179,5 +136,41 @@ describe("WiiRemote", () => {
     await settle();
     expect(device.opened).toBe(false);
     expect(states.length).toBe(before);
+  });
+});
+
+describe("WiiRemote, after it sleeps (WR1)", () => {
+  function clocked(device: FakeRemote) {
+    let clock = 0;
+    const log: string[] = [];
+    const remote = new WiiRemote(device, { onState: () => {}, onLog: (l) => log.push(l), now: () => clock, timeoutMs: 20, pause: async () => {} });
+    return { remote, log, later: (ms: number) => (clock += ms) };
+  }
+
+  it("a data report in its first mode (0x30, buttons only) means it started afresh: all of the set-up again", async () => {
+    const device = new FakeRemote(false);
+    const { remote, log, later } = clocked(device);
+    await remote.start();
+    later(10_000);
+    const before = device.sent.length;
+    device.emit(0x30, [0x00, 0x08]);
+    await settle();
+    await settle();
+    const again = device.sent.slice(before).map((s) => s.id);
+    expect(again[0]).toBe(0x11);
+    expect(again.at(-1)).toBe(0x12);
+    expect(log).toContain("setting up again: report 0x30");
+  });
+
+  it("not more than once in five seconds, so a camera that will not start is not set up over and over", async () => {
+    const device = new FakeRemote(false);
+    device.irOn = false;
+    const { remote, later } = clocked(device);
+    await remote.start();
+    later(1000);
+    const before = device.sent.length;
+    await remote.poke();
+    await settle();
+    expect(device.sent.slice(before).map((s) => s.id)).toEqual([0x15, 0x12]); // asked, then only the mode again
   });
 });

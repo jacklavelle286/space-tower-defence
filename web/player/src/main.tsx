@@ -4,6 +4,7 @@ import "./global.css";
 import { App } from "./App";
 import { registerAssetUrls } from "./assetUrls";
 import { sounds } from "./sound/board";
+import { startRemoteMode } from "./wii/remoteMode";
 import { loadConfig } from "./config";
 import { COPY } from "./copy/en-GB";
 import type { Services } from "./shell/services";
@@ -14,6 +15,7 @@ if (!root) throw new Error("index.html is missing #root");
 const reactRoot = createRoot(root);
 // The combat sounds may start only after a key or a tap (browser autoplay rules; Phase 66).
 for (const type of ["pointerdown", "keydown"] as const) window.addEventListener(type, () => sounds.unlock(), { capture: true, passive: true });
+startRemoteMode(); // Wii Remote mode and TV sizing, if switched on on this computer (WR1)
 
 async function services(): Promise<Services> {
   // `npm run dev` has no config.json and its origin is not a registered callback URL, so development uses a fake

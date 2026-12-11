@@ -13,9 +13,13 @@ the sensor bar. The player is already playable by keys alone (Phases 31, 68, MG8
 Decision [CONFIRMED by owner, 2026-12-10, for WD1–WD9; the design details are PROPOSAL until each phase's gate]:
 - **Where**: `family` only, never `dev` (WD1); the player app only, not the admin (WD4); one remote at a time (WD5).
 - **How**: Chrome's WebHID reads the remote, the Nunchuk and the infrared camera directly, from the format documented
-  by WiiBrew; no library, and no server, API, data, infrastructure or game-rule change (WD2, WD6). The remote does
-  not fake key presses: it calls the app's own actions (move the highlight, press, back, the battlefield's
-  `KeyAction`s), and the pointer presses what it is over. The remote connects through the DolphinBar in mode 4,
+  by WiiBrew; no library, and no server, API, data, infrastructure or game-rule change (WD2, WD6). The remote moves
+  the highlight and presses buttons itself, and the pointer presses what it is over. For the stick, A and B it
+  first sends the matching key (an arrow, Enter, Esc) to what has the highlight, so a screen's own key handling
+  (the battlefield's pads, a slider, a dialog's Esc) works unchanged; its other buttons call the battlefield's
+  `KeyAction`s ([scope §4.1](../plan/scope-wii-remote.md#41-how-the-remote-drives-the-screens-wr1)). [Changed in
+  WR1, 2026-12-11, to confirm at the WR1 gate: was "the remote does not fake key presses: it calls the app's own
+  actions". A sent key reaches the app's handlers only, never the browser's own actions, which the remote does.] The remote connects through the DolphinBar in mode 4,
   which passes it to the PC over USB and is also the light; Bluetooth to the PC is the fallback (WD6 as changed after
   WR0 found this works; confirmed by the owner at the WR0 gate, 2026-12-11).
 - **Switch**: one "Wii Remote mode" in Settings, off by default, remembered on this computer, which also turns on TV

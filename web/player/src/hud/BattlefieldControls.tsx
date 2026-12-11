@@ -7,7 +7,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canStartWave, type GameBridge, type HudState } from "../game/GameBridge";
 import { PadPanel } from "../battlefield/PadPanel";
-import { keyAction } from "./battlefieldKeys";
+import { REMOTE_BUTTON_EVENT } from "../wii/controls";
+import { keyAction, type KeyAction, REMOTE_BATTLE_MAP, remoteAction, type RemoteBattleButton } from "./battlefieldKeys";
 import { KeysDialog, SendHomeDialog } from "./Dialogs";
 import { FOCUS_FIRST_PAD, PadButtons } from "./PadButtons";
 import { aimChoices } from "./padNav";
@@ -18,6 +19,10 @@ interface SendHome {
   readonly padId: string;
   readonly name: string;
   readonly refund: number;
+}
+
+function isBattleButton(button: string): button is RemoteBattleButton {
+  return Object.hasOwn(REMOTE_BATTLE_MAP, button);
 }
 
 /** A dialog or the learning panel is open: battlefield shortcuts stand down (D5.1). */
@@ -65,19 +70,33 @@ export function BattlefieldControls({
       const name = bridge.config.classes[id]?.name;
       if (name !== undefined) initials[name.charAt(0).toLowerCase()] = id;
     }
-    const onKey = (e: KeyboardEvent) => {
+    const battleNow = () => {
       const { hud: now, active: playing } = latest.current;
+      return !playing ? "OTHER" : now.battle === "IN_WAVE" ? "IN_WAVE" : now.battle === "PREP" ? "PREP" : "OTHER";
+    };
+    const onKey = (e: KeyboardEvent) => {
       const focus = document.activeElement as HTMLElement | null;
       const action = keyAction(e, {
         focusTag: focus?.tagName ?? null,
         focusEditable: focus?.isContentEditable === true,
         modalOpen: modalOpen(),
         initials,
-        aiming: now.aiming !== null,
-        battle: !playing ? "OTHER" : now.battle === "IN_WAVE" ? "IN_WAVE" : now.battle === "PREP" ? "PREP" : "OTHER",
+        aiming: latest.current.hud.aiming !== null,
+        battle: battleNow(),
       });
       if (action === null) return;
       e.preventDefault();
+      run(action);
+    };
+    // The Wii Remote's own buttons (WR1): the same actions, by the same rules (battlefieldKeys.ts).
+    const onRemote = (e: Event) => {
+      const button = (e as CustomEvent<string>).detail;
+      if (!isBattleButton(button)) return;
+      const action = remoteAction(button, { modalOpen: modalOpen(), aiming: latest.current.hud.aiming !== null, battle: battleNow() });
+      if (action !== null) run(action);
+    };
+    const run = (action: KeyAction) => {
+      const now = latest.current.hud;
       const selection = bridge.selection();
       switch (action.kind) {
         case "arm": {
@@ -131,10 +150,24 @@ export function BattlefieldControls({
         case "keys":
           actions.current.openKeys();
           return;
+        case "nextTower": {
+          const ready = now.shop.filter((c) => c.state === "ok");
+          if (ready.length === 0) return;
+          const at = ready.findIndex((c) => c.classId === bridge.armed);
+          const next = ready[(at + 1) % ready.length];
+          if (next === undefined) return;
+          bridge.arm(next.classId);
+          window.dispatchEvent(new Event(FOCUS_FIRST_PAD));
+          return;
+        }
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener(REMOTE_BUTTON_EVENT, onRemote);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener(REMOTE_BUTTON_EVENT, onRemote);
+    };
   }, [bridge]);
 
   return (

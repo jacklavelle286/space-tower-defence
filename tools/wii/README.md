@@ -102,3 +102,30 @@ sudo modprobe -r hid_wiimote
 ```
 
 To undo: `sudo rm /etc/modprobe.d/blacklist-wiimote.conf`, then `sudo modprobe hid_wiimote`.
+
+## 5. Play on the television (WR1)
+
+The test page is no longer needed. With the bar in mode 4 and the remote synced to it, as in step 2:
+
+1. Open the game in **Google Chrome** on the PC, full screen on the television (F11), and sign in as usual.
+2. **Settings**, then tick **Wii Remote mode**. Everything gets a quarter bigger and the highlight a thick blue ring.
+3. Press **Connect a Wii Remote** and choose the Nintendo device (the first, slot 1). Chrome remembers it: after
+   this, the game finds the remote by itself each time it opens, with no button to press.
+4. The line under the switch says what the remote is doing: waiting for it, connecting, connected (with or without
+   the Nunchuk), asleep, or batteries low.
+
+Then try, and tell Claude what you see (the sheet is [docs/validation/wr1-wii-tv.md](../../docs/validation/wr1-wii-tv.md)):
+1. **Every screen by the remote**: the stick or the + pad moves the highlight, A presses, B goes back. The keys
+   card (**Home** on the battlefield, or **?**) lists every button.
+2. **A game**: Z chooses the next astronaut you can buy, A places it on the highlighted pad, C starts the wave,
+   1 upgrades, 2 sends home, + changes the speed, − pauses. An activity's answers by the stick and A.
+3. **Pull the Nunchuk out and plug it back in**: the line in Settings changes, and the stick works again.
+4. **Leave the remote until it switches itself off** (how long that takes through the bar is not known; if it is
+   still on after 10 minutes, switch it off with its power button), then press a button. The game tries to wake
+   it every second; say whether it came back by itself or needed 1 and 2 (or the red button).
+5. **Sound with the remote only**: open the game, use only the remote (no mouse or keyboard), and say whether the
+   sound effects play. Chrome may hold sound back until a mouse click or key press on the page.
+6. **The sizes**: is the text readable from the sofa, and does anything not fit on the screen?
+
+To go back to the mouse and keyboard, untick **Wii Remote mode**: the remote then does nothing and the sizes return
+to normal.

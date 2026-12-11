@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyAction, type KeyContext, type KeyPress } from "./battlefieldKeys";
+import { keyAction, remoteAction, type KeyContext, type KeyPress } from "./battlefieldKeys";
 
 const press = (key: string, extra: Partial<KeyPress> = {}): KeyPress => ({
   key,
@@ -64,5 +64,34 @@ describe("the battlefield key map (Phase 31, D5.1-D5.2)", () => {
     expect(keyAction(press("f", { metaKey: true }), ctx({ battle: "IN_WAVE" }))).toBeNull();
     expect(keyAction(press("j"), ctx({ modalOpen: true }))).toBeNull();
     expect(keyAction(press("j"), ctx({ battle: "OTHER" }))).toBeNull();
+  });
+});
+
+describe("the remote's battlefield buttons (WR1)", () => {
+  const prep = { modalOpen: false, aiming: false, battle: "PREP" } as const;
+  const wave = { ...prep, battle: "IN_WAVE" } as const;
+
+  it("each button gives the same action as its key, only when the key would count", () => {
+    expect(remoteAction("z", prep)).toEqual({ kind: "nextTower" });
+    expect(remoteAction("c", prep)).toEqual({ kind: "ready" });
+    expect(remoteAction("c", wave)).toBeNull();
+    expect(remoteAction("one", prep)).toEqual({ kind: "upgrade" });
+    expect(remoteAction("two", prep)).toEqual({ kind: "sendHome" });
+    expect(remoteAction("plus", wave)).toEqual({ kind: "speed" });
+    expect(remoteAction("plus", prep)).toBeNull();
+    expect(remoteAction("home", prep)).toEqual({ kind: "keys" });
+  });
+
+  it("Minus pauses in a wave whatever has the highlight (Space leaves a focused button alone)", () => {
+    expect(remoteAction("minus", wave)).toEqual({ kind: "pause" });
+    expect(remoteAction("minus", prep)).toBeNull();
+  });
+
+  it("nothing while a dialog is open, while aiming, or off the battlefield", () => {
+    for (const button of ["z", "c", "one", "two", "plus", "minus", "home"] as const) {
+      expect(remoteAction(button, { ...wave, modalOpen: true })).toBeNull();
+      expect(remoteAction(button, { ...wave, aiming: true })).toBeNull();
+      expect(remoteAction(button, { ...wave, battle: "OTHER" })).toBeNull();
+    }
   });
 });

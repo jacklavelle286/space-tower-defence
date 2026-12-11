@@ -4,6 +4,7 @@
 // discard unsent progress after saying so; afterwards the device's local database goes and Profile setup opens.
 // "Give up current game" is on Saved games (an ABANDON op, not a reset).
 import { sounds } from "../sound/board";
+import { WiiSettingsPanel } from "./WiiSettingsPanel";
 import { escapeOrTrap, ReturnFocus } from "@scd/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PlayerApi, ResetType } from "../api/playerApi";
@@ -64,6 +65,7 @@ export function Settings({
         </button>
       </header>
       <SoundSettingsPanel />
+      <WiiSettingsPanel />
       <section className="panel" aria-labelledby="resets-heading">
         <h2 id="resets-heading">{COPY.settings.resetsHeading}</h2>
         <div className="settings-resets">

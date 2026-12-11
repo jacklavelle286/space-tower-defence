@@ -2,7 +2,7 @@
 // keeps the latest state. The steps follow WiiBrew (https://wiibrew.org/wiki/Wiimote): a register write is answered
 // by an acknowledgement (0x22) before the next is sent; a status report (0x20) that arrives on its own (an extension
 // plugged in or pulled out) stops the data reports until the reporting mode is sent again. WR1 builds the game's
-// controls on this; in WR0 only the dev test page uses it.
+// controls on this (service.ts), and it sets itself up again when a sleeping remote comes back.
 import {
   type Buttons,
   decodeAck,
@@ -87,6 +87,8 @@ export interface RemoteOptions {
 const WRITE_TRIES = 3;
 /** Time for the camera to start after each of its two switches, and between retries. */
 const SETTLE_MS = 50;
+/** The shortest time between two set-ups after the first. */
+const SET_UP_AGAIN_MS = 5000;
 
 const NO_BUTTONS = decodeButtons(new Uint8Array(2));
 
@@ -107,6 +109,7 @@ export class WiiRemote {
   private raw: RawReport[] = [];
   private started = 0;
   private ready = false;
+  private lastSetUp = Number.NEGATIVE_INFINITY;
   private settingUpExtension = false;
   private readonly now: () => number;
   private readonly pause: (ms: number) => Promise<void>;
@@ -133,6 +136,21 @@ export class WiiRemote {
     this.started = this.now();
     if (!this.device.opened) await this.device.open();
     this.device.addEventListener("inputreport", this.listener);
+    await this.setUp();
+  }
+
+  /** Asks for a status report, to wake the set-up when a sleeping remote comes back (WR1). Errors are ignored: a
+   *  remote out of reach cannot answer. */
+  async poke(): Promise<void> {
+    if (!this.ready) return;
+    await this.send(OUT_STATUS_REQUEST, statusRequestReport()).catch(() => undefined);
+  }
+
+  /** The lights, the camera, the extension, then report 0x37. The first message fails at once on an empty slot of the
+   *  DolphinBar (WR0: "Failed to write the report"), which tells the caller there is no remote there. */
+  private async setUp(): Promise<void> {
+    this.ready = false;
+    this.lastSetUp = this.now();
     await this.send(OUT_LEDS, ledsReport(1));
     await this.setUpCamera();
     const status = this.waitFor((id) => id === IN_STATUS);
@@ -145,6 +163,23 @@ export class WiiRemote {
     await this.send(OUT_REPORT_MODE, reportModeReport(IN_BUTTONS_ACCEL_IR10_EXT6));
     this.ready = true;
     this.log("started: report 0x37 asked for");
+  }
+
+  /** The remote came back after sleeping, or lost its settings: the whole set-up again, at most once in
+   *  SET_UP_AGAIN_MS, so a camera that will not start does not set up over and over. */
+  private maySetUpAgain(): boolean {
+    return this.ready && this.now() - this.lastSetUp >= SET_UP_AGAIN_MS;
+  }
+
+  private async setUpAgain(why: string): Promise<void> {
+    if (!this.maySetUpAgain()) return;
+    this.log(`setting up again: ${why}`);
+    try {
+      await this.setUp();
+    } catch (error) {
+      this.ready = true;
+      this.log(`setting up again failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /** The camera's set-up (WiiBrew, "IR Camera": its two switches, then five register writes). Safe to run again;
@@ -256,9 +291,15 @@ export class WiiRemote {
     } else if (id === IN_STATUS) {
       const status = decodeStatus(data);
       this.update({ buttons: status.buttons, battery: status.battery, batteryLow: status.batteryLow, irOn: status.irOn });
-      if (this.ready) void this.afterStatus(status.extension);
+      // The camera off means the remote has started afresh (it woke up, or joined the bar again): all of it again.
+      if (this.ready && !status.irOn && this.maySetUpAgain()) void this.setUpAgain("the camera is off");
+      else if (this.ready) void this.afterStatus(status.extension);
     } else if (id === IN_ACK || id === IN_READ_DATA) {
       this.update({ buttons: decodeButtons(data) });
+    } else if (id >= 0x30 && id <= 0x3f) {
+      // Another data report: the remote is back in its first mode (buttons only), so it was reset.
+      this.update({ buttons: decodeButtons(data), lastDataAt: at });
+      if (this.ready) void this.setUpAgain(`report 0x${id.toString(16)}`);
     }
   }
 

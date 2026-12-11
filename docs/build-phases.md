@@ -3993,6 +3993,19 @@ Chrome on the PC before any app code is written.
 | Owner actions | Answer WD1–WD9; install the udev rule (sudo); connect the remote (in the end: synced to the DolphinBar in mode 4); run the test page with the DolphinBar |
 | Exit criteria | Every decision answered; on the PC the remote connects in Chrome and all buttons, the Nunchuk and the camera read; the `hid-wiimote` question and the DolphinBar's pass-through answered; results recorded; ADR-0064 Accepted at the gate |
 
+### Phase WR1 — Wii Remote mode: the switch, TV sizing, the stick and the buttons
+
+**Goal.** A child can play the family edition from the sofa with the remote and Nunchuk, by the highlight and the
+buttons (pointing is WR2), and nothing changes with the switch off.
+
+| Field | Detail |
+|---|---|
+| In scope | Settings' Wii Remote section; TV sizing; connecting, reconnecting and waking the remote through the DolphinBar; the highlight by the stick and the + pad on every player screen; A, B and Home; the battlefield's actions from the buttons; the keys card's remote table; the button map proposed for WD7 ([scope §4](plan/scope-wii-remote.md#4-what-the-child-and-the-grown-up-see)) |
+| Files | `web/player/src/wii/` (`controls`, `spatial`, `drive`, `service`, `remoteMode`, `testing`; `remote` wakes), `settings/WiiSettingsPanel.tsx`, `hud/` (battlefield keys, controls, pads, keys card), `global.css`, `battlefield.css`, `copy/en-GB.ts`, `e2e/local/fakeWii.ts` and `remote.spec.ts`; the scope, ADR-0064, `tools/wii/README.md` §5, `docs/validation/wr1-wii-tv.md` |
+| Depends on | WR0 approved |
+| Owner actions | Play on the television ([README §5](../tools/wii/README.md#5-play-on-the-television-wr1)) and fill [validation/wr1-wii-tv.md](validation/wr1-wii-tv.md); settle the button map (WD7); confirm the ADR-0064 change; dispatch a family release if approved (WD9) |
+| Exit criteria | Every keyboard journey has a remote twin that finishes the same (the battlefield's two in WR1; the five mini games' in WR3, flagged at the gate); axe clean with TV sizing; the switch off changes nothing (the existing journeys pass unchanged) |
+
 ### Phases WR1–WR3
 
 Each is one gate, built on `family`; detail and exit criteria in [the scope §7](plan/scope-wii-remote.md#7-phases).

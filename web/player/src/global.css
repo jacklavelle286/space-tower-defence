@@ -22,3 +22,18 @@ select,
 textarea {
   font: inherit;
 }
+
+/* TV sizing (WR1; ADR-0064, WD3): on with Wii Remote mode, for playing from the sofa. Every screen is drawn a quarter
+   bigger (zoom scales the px sizes the screens use), and whatever has the highlight gets a thick ring even when the
+   browser would hide it (the remote moves the focus by script, which Chrome may not count as a key press). The
+   battlefield already fills the width it is given, so it is left as it is. */
+html.tv .screen {
+  zoom: 1.25;
+  min-height: calc(100vh / 1.25);
+}
+
+/* :where keeps it weak, so a screen's own focus look (the battlefield's pads) still wins where it applies. */
+:where(html.tv) :where(button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus {
+  outline: 6px solid #00e5ff;
+  outline-offset: 4px;
+}

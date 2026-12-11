@@ -14,7 +14,9 @@ export type KeyAction =
   | { readonly kind: "pause" }
   | { readonly kind: "speed" }
   | { readonly kind: "ready" }
-  | { readonly kind: "keys" };
+  | { readonly kind: "keys" }
+  /** The next tower in the shop that can be bought (the remote's Z; WR1). The keys choose one by its letter. */
+  | { readonly kind: "nextTower" };
 
 export interface KeyPress {
   readonly key: string;
@@ -64,4 +66,43 @@ export function keyAction(press: KeyPress, ctx: KeyContext): KeyAction | null {
   if (lower === "r") return ctx.battle === "PREP" ? { kind: "ready" } : null;
   const classId = ctx.initials[lower];
   return classId !== undefined ? { kind: "arm", classId } : null;
+}
+
+/** The battlefield's own buttons on the Wii Remote and Nunchuk (WR1; the starting map in the scope §4, to be settled
+ *  with the owner, WD7). A, B and the directions are not here: they press, go back and move the highlight as on
+ *  every screen (A and B reach this file's keys as Enter and Escape). The same rules as the keys: nothing while a
+ *  dialog or the learning panel is open, while aiming, or off the battlefield; Pause works whatever has the highlight
+ *  (unlike Space, which a focused button keeps for itself). */
+export type RemoteBattleButton = "one" | "two" | "plus" | "minus" | "home" | "c" | "z";
+
+export const REMOTE_BATTLE_MAP: Readonly<Record<RemoteBattleButton, KeyAction["kind"]>> = {
+  z: "nextTower",
+  c: "ready",
+  one: "upgrade",
+  two: "sendHome",
+  plus: "speed",
+  minus: "pause",
+  home: "keys",
+};
+
+export function remoteAction(button: RemoteBattleButton, ctx: Pick<KeyContext, "modalOpen" | "aiming" | "battle">): KeyAction | null {
+  if (ctx.modalOpen || ctx.aiming || ctx.battle === "OTHER") return null;
+  switch (REMOTE_BATTLE_MAP[button]) {
+    case "nextTower":
+      return { kind: "nextTower" };
+    case "ready":
+      return ctx.battle === "PREP" ? { kind: "ready" } : null;
+    case "upgrade":
+      return { kind: "upgrade" };
+    case "sendHome":
+      return { kind: "sendHome" };
+    case "speed":
+      return ctx.battle === "IN_WAVE" ? { kind: "speed" } : null;
+    case "pause":
+      return ctx.battle === "IN_WAVE" ? { kind: "pause" } : null;
+    case "keys":
+      return { kind: "keys" };
+    default:
+      return null;
+  }
 }

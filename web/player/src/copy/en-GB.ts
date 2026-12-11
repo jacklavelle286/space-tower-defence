@@ -84,6 +84,38 @@ export const COPY = {
     myProgress: "My progress", // D4 P12
     settings: "Settings", // D4 P13
   },
+  // WR1 (ADR-0064): Wii Remote mode, in Settings, and the remote's buttons on the battlefield's Keys card. The button
+  // map is the starting one, to be settled with the owner (WD7).
+  wii: {
+    heading: "Wii Remote",
+    switch: "Wii Remote mode",
+    hint: "Play with a Wii Remote and Nunchuk on the television. Text and buttons get bigger too. Only on this computer.",
+    unsupported: "The Wii Remote works in Google Chrome or Microsoft Edge on a computer.",
+    connect: "Connect a Wii Remote",
+    connectFailed: "That didn't connect. Check the remote is synced, then try again.",
+    status: {
+      waiting:
+        "No remote yet. Put the DolphinBar in mode 4, press its SYNC button, then the red button inside the remote's battery cover. The first time, press Connect a Wii Remote and choose it.",
+      connecting: "Connecting…",
+      connected: "Wii Remote connected.",
+      connectedNunchuk: "Wii Remote and Nunchuk connected.",
+      asleep: "The remote is asleep. Press a button on it. If it doesn't wake, sync it to the DolphinBar again.",
+      batteryLow: "Its batteries are nearly empty.",
+    },
+    keysHeading: "Wii Remote",
+    keys: [
+      ["Stick or + pad", "Move the highlight, between pads too"],
+      ["A", "Press, place, or choose"],
+      ["B", "Back, cancel, or put down"],
+      ["Z", "Choose the next astronaut you can buy"],
+      ["C", "Ready: start the wave"],
+      ["1", "Upgrade the chosen astronaut"],
+      ["2", "Send the chosen astronaut home"],
+      ["+", "Speed 1x or 2x"],
+      ["−", "Pause or resume"],
+      ["Home", "This list"],
+    ] as readonly (readonly [string, string])[],
+  },
   settings: {
     // Phase 66 (D10.10 [PROPOSAL]): the combat sounds' volume and mute, kept on this computer.
     soundHeading: "Sound",

@@ -895,3 +895,20 @@
   color: #fff4d6;
   font-size: 24px;
 }
+
+/* TV sizing (WR1, ADR-0064): the battlefield is not zoomed (it already fills the window), so on the TV the shop card
+   words are made bigger instead, while the row is wide enough to hold them. */
+@container shop (width >= 1100px) {
+  :where(html.tv) .bf-shop-name {
+    font-size: 21px;
+  }
+
+  :where(html.tv) .bf-shop-role,
+  :where(html.tv) .bf-shop-note {
+    font-size: 15px;
+  }
+
+  :where(html.tv) .bf-shop-card > img {
+    width: 60px;
+  }
+}

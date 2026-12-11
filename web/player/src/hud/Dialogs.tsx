@@ -4,6 +4,8 @@
 // focus back to what had it (Phase 68).
 import { ReturnFocus } from "@scd/shared";
 import { useEffect, useRef, type ReactNode } from "react";
+import { COPY } from "../copy/en-GB";
+import { remoteMode } from "../wii/remoteMode";
 
 function Modal({ label, onEscape, children }: { label: string; onEscape: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -81,24 +83,38 @@ const KEYS: readonly (readonly [string, string])[] = [
 ];
 
 /** The Keys reference card (D5.1 "Keys", key ?): every shortcut, not a tutorial. */
-export function KeysDialog({ onClose }: { onClose: () => void }) {
+function KeyTable({ rows }: { rows: readonly (readonly [string, string])[] }) {
+  return (
+    <table className="bf-keys">
+      <tbody>
+        {rows.map(([keys, what]) => (
+          <tr key={keys}>
+            <th scope="row">
+              <kbd>{keys}</kbd>
+            </th>
+            <td>{what}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** With Wii Remote mode on (WR1), the remote's buttons come first: its Home button opens this card. */
+export function KeysDialog({ onClose, remote = remoteMode.enabled }: { onClose: () => void; remote?: boolean }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => close.current?.focus(), []);
   return (
     <Modal label="Keys" onEscape={onClose}>
       <h2>Keys</h2>
-      <table className="bf-keys">
-        <tbody>
-          {KEYS.map(([keys, what]) => (
-            <tr key={keys}>
-              <th scope="row">
-                <kbd>{keys}</kbd>
-              </th>
-              <td>{what}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {remote ? (
+        <>
+          <h3>{COPY.wii.keysHeading}</h3>
+          <KeyTable rows={COPY.wii.keys} />
+          <h3>Keyboard</h3>
+        </>
+      ) : null}
+      <KeyTable rows={KEYS} />
       <button ref={close} type="button" className="bf-big" onClick={onClose}>
         Close
       </button>

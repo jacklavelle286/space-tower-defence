@@ -101,19 +101,45 @@ Wii Remote + Nunchuk --Bluetooth--> DolphinBar, mode 4 --USB--> the PC (Linux) -
 - The highlight moves to the nearest button in the direction pushed, on every screen, so nothing needs a mouse.
 - A small sign appears when the remote disconnects or its battery is low (the remote reports its battery).
 
-**A starting button map**, to be settled with the remote in hand in WR1 (the owner: "we can come up with all the
-button mapping later") **[PROPOSAL]**:
+**The button map built in WR1** **[PROPOSAL; the owner settles it with the remote in hand at the WR1 gate, WD7]**.
+The pointer rows wait for WR2. The keys card (Home on the battlefield, or its **?** button) shows this table above
+the keyboard's while Wii Remote mode is on.
 
-| Control | Starting idea |
-|---|---|
-| Point + **A** | Press what the cursor is over (a button, a pad, an answer, a letter alien, a card) |
-| **A** (not pointing) | Press what is highlighted |
-| **B** (the trigger underneath) | Back, or cancel, as Esc does |
-| Nunchuk stick, or the D-pad | Move the highlight; on the battlefield, between pads as the arrow keys do |
-| Nunchuk **C** / **Z** | The battlefield's shop: next tower / place it (to be settled) |
-| **1** / **2** | Powers, or upgrade and send home (to be settled) |
-| **+** / **−** | Speed up / pause (to be settled) |
-| **Home** | Pause and show the game's menu |
+| Control | Everywhere | On the battlefield |
+|---|---|---|
+| Nunchuk stick, or the + pad | Move the highlight to the nearest button that way | Between pads, as the arrow keys do; off the edge of the pads to the buttons around the board |
+| **A** | Press what is highlighted | Place, or choose the astronaut on the pad |
+| **B** (the trigger) | Back, or cancel, as Esc does | Put down a card, cancel aiming |
+| Nunchuk **Z** | | The next astronaut you can buy |
+| Nunchuk **C** | | Ready: start the wave |
+| **1** / **2** | | Upgrade / send home the chosen astronaut |
+| **+** / **−** | | Speed 1x or 2x / pause or resume |
+| **Home** | | The keys card |
+| Point + **A** (WR2) | Press what the cursor is over | The same, on pads |
+
+The powers (Frost Pulse, Comet Burst, Colony Shield) are buttons above the board, reached by the stick and pressed
+with A; the Comet Burst's ring moves with the stick, and A drops it.
+
+### 4.1 How the remote drives the screens (WR1)
+
+[ADR-0064](../decisions/0064-wii-remote-and-tv-play.md) says the remote does not fake key presses. WR1 refines how:
+a fake key press reaches the page's own key handlers but gets none of the browser's own actions (moving the focus,
+pressing a button), so the remote does both.
+- **The stick, the + pad and B** first send the matching key (an arrow, or Esc) to what has the highlight, so a
+  screen with its own arrow keys (the battlefield's pads, a slider, a dialog that closes on Esc) behaves as it does
+  for the keyboard. If nothing used the key, the remote moves the highlight itself, to the nearest button in that
+  direction on the screen (or inside the open dialog).
+- **Answer choices** (an activity's options) move by position on the screen, never by their own arrow keys, so the
+  stick can leave them for Check or Continue.
+- **A** sends Enter, then presses the button if nothing used the key. A text box is never pressed: **setting up a
+  profile (typing the name) still needs a keyboard**; the remote starts at Home.
+- **The other buttons** go to the battlefield as its own commands; elsewhere they do nothing.
+- **Sleep**: through the bar, the USB device stays plugged in when the remote switches off, so the game notices
+  that the reports stopped (2 seconds), shows "asleep", and asks the remote for its status every second until it
+  answers, then sets it up again. A remote that comes back with its camera off is set up again (at most every 5
+  seconds).
+- **TV sizing**: every screen but the battlefield is drawn a quarter bigger; the battlefield already fills the
+  window, so its shop cards' words are made bigger instead. The highlight gets a thick ring.
 
 ## 5. One-off set-up on the PC (the owner runs it)
 
@@ -159,8 +185,13 @@ Each phase is one gate, as before (build, run every local check, commit, push, C
 | **WR2** | Pointing: the camera's spots to a cursor (the two lights' midpoint, the remote's roll corrected, smoothed so it does not shake), point and A on every screen and on the battlefield's pads | A pointed press reaches every button and pad in the journeys; the cursor holds still within a small distance when the remote is held still (measured from recorded reports) |
 | **WR3** | The mini games and the learning panel's remote details (Alien Match's grid, Word Lab's letters, PUNCTUATE's gaps, put in order), the low-battery and disconnect signs; a playtest on the television with the children | The playtest notes answered |
 
-**Order** [PROPOSAL; the owner chooses]: WR0's hardware check as soon as the remote and the bar are here, since it
-needs only the test page; WR1 onwards after UX3, so the admin's UI work stays in one piece.
+**Order**: WR0's hardware check as soon as the remote and the bar were here; WR1 started 2026-12-11, before UX3
+[CONFIRMED by owner, 2026-12-11: "approved, start WR1 now"; was proposed after UX3].
+
+**WR1's twins.** The two battlefield journeys (the two-wave game with an activity, and the boss wave with the
+powers) have remote twins. The five mini-game journeys (Mission Flashcards, Alien Match, Rocket Countdown, Word Lab
+spell, punctuate and fix) get theirs in WR3, which builds the mini games' remote details; until then the stick and A
+work on their buttons but not on every game's own controls.
 
 ## 8. How it is tested
 
@@ -180,7 +211,9 @@ needs only the test page; WR1 onwards after UX3, so the admin's UI work stays in
 | A child swings the remote into the television | The wrist strap on, a line in the Settings steps |
 | The remote sleeps or its batteries run out mid-game | The game pauses on a disconnect (the existing pause), and a sign says to press 1 and 2 |
 | Chrome or the browser's WebHID support changes | The switch off brings back the mouse and keyboard; nothing else depends on the remote |
-| The TV sizing breaks a layout | Axe and the journeys run with TV sizing at 1920×1080; screenshots in each gate |
+| The TV sizing breaks a layout | Axe runs with TV sizing in the remote journeys (1280×800); screenshots at 1920×1080 in each gate |
+| Chrome holds sound back until a mouse click or key press, and the remote's presses may not count [UNVERIFIED: the owner tries it on the TV at the WR1 gate; Playwright cannot tell, since its own clicks count as the user's] | If so, a Chrome policy for the PC (`AutoplayAllowlist` for the game's address) is the likely answer [UNVERIFIED]; the owner would apply it, as with §5 |
+| The remote switches off through the bar and nothing notices | WR1: the reports stopping is noticed, and the game asks every second until the remote answers (§4.1) |
 
 ## 10. Out of scope
 

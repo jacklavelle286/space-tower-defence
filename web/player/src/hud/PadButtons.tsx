@@ -25,23 +25,34 @@ export function PadButtons({ bridge, hud }: { bridge: GameBridge; hud: HudState 
   const [box, setBox] = useState<Box | null>(null);
   const order = useMemo(() => padOrder(bridge.config), [bridge]);
 
-  // Sit exactly over the canvas Phaser scaled into the stage (Scale.FIT), and follow it when the window resizes.
+  // Sit exactly over the canvas Phaser scaled into the stage (Scale.FIT), and follow it when the window resizes. The
+  // canvas may arrive after this layer (while the game loads) and be scaled down after that, so its arrival is watched
+  // for, then its size (WR1: before, the layer could keep the stage's full width, and a pad's ring was drawn off the pad).
   useLayoutEffect(() => {
     const stage = layer.current?.parentElement;
     if (!stage) return;
+    let watched: HTMLCanvasElement | null = null;
     const measure = () => {
       const canvas = stage.querySelector("canvas");
       if (canvas === null) return;
+      if (canvas !== watched) {
+        watched = canvas;
+        observer.observe(canvas);
+      }
       const s = stage.getBoundingClientRect();
       const c = canvas.getBoundingClientRect();
-      setBox({ left: c.left - s.left, top: c.top - s.top, width: c.width, height: c.height });
+      const next = { left: c.left - s.left, top: c.top - s.top, width: c.width, height: c.height };
+      setBox((now) => (now !== null && now.left === next.left && now.top === next.top && now.width === next.width && now.height === next.height ? now : next));
     };
-    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
-    const canvas = stage.querySelector("canvas");
-    if (canvas !== null) observer.observe(canvas);
-    return () => observer.disconnect();
+    const arrivals = new MutationObserver(measure);
+    arrivals.observe(stage, { childList: true, subtree: true });
+    measure();
+    return () => {
+      observer.disconnect();
+      arrivals.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -88,13 +99,18 @@ export function PadButtons({ bridge, hud }: { bridge: GameBridge; hud: HudState 
             }}
             onFocus={() => bridge.focusPad(id)}
             onBlur={() => bridge.focusPad(null)}
-            onClick={() => bridge.selectPad(selected && bridge.armed === null ? null : id)}
+            // The bridge's selection now, not this render's: a press just after another (a remote's B then A) comes
+            // before the next render (WR1).
+            onClick={() => bridge.selectPad(bridge.selectedPad === id && bridge.armed === null ? null : id)}
             onKeyDown={(e) => {
               const direction = ARROWS[e.key];
               if (direction === undefined) return;
-              e.preventDefault();
               const next = padInDirection(bridge.config, id, direction);
-              if (next !== null) buttons.current.get(next)?.focus();
+              // At the edge the key is left alone, so the Wii Remote's highlight can go on to the shop, Ready! or the
+              // powers (WR1, drive.ts).
+              if (next === null) return;
+              e.preventDefault();
+              buttons.current.get(next)?.focus();
             }}
           />
         );
