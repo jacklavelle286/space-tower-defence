@@ -157,9 +157,9 @@ Code: `web/player/src/wii/pointer.ts` (the maths) and `drive.ts` (the page).
   beside WD3's one switch.
 - **Steady.** A One Euro filter (Casiez, Roussel and Vogel, CHI 2012) smooths the cursor: a lot while the hand is
   still, little while it moves fast. Its settings were chosen on the WR0 recording (a quick circle round the laptop
-  screen), which the cursor follows within 20 pixels for half the time and 80 for nine-tenths at 1920×1080. How
-  still it holds is measured on a recording of a still remote **[UNVERIFIED until the owner records one; WR2's exit
-  criterion]**.
+  screen), which the cursor follows within 20 pixels for half the time and 80 for nine-tenths at 1920×1080. It holds
+  still when the remote is held still **[CONFIRMED by owner at the WR2 gate, 2026-12-11, by eye: "it does hold still
+  when the remote is held still"]**; no still recording was measured.
 - **The cursor** is a large yellow ring drawn over everything. It goes a quarter of a second after the remote points
   away (the highlight stays). It is outside the zoomed screens, so it keeps its size.
 - **Pointing moves the highlight.** When the cursor goes onto a control (a button, an answer, a pad, a mini game's

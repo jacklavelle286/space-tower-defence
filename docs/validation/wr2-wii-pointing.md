@@ -7,7 +7,7 @@ the laptop and on the television. How it works: [scope §4.2](../plan/scope-wii-
 |---|---|---|
 | 1 | Where the bar is (above or below the screen), on the laptop and at the television | Below the screen on both (owner, 2026-12-11): the default |
 | 2 | Pointing at a button moves the highlight there; A presses it; shop cards and pads on the battlefield | On the laptop, after the release: "it works great" (owner, 2026-12-11) |
-| 3 | The ring holds still when the remote is held still | |
+| 3 | The ring holds still when the remote is held still | Yes: "it does hold still when the remote is held still" (owner, 2026-12-11) |
 | 4 | The ring keeps up with the hand; neither too slow nor too fast to cross the screen (REACH, 600 camera pixels) | |
 | 5 | All four corners of the screen reached without the ring vanishing | |
 | 6 | The Comet Burst's ring follows the pointer along the path; A drops it | |

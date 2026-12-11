@@ -141,7 +141,8 @@ below the screen): set it first. Then try, and tell Claude what you see (the she
    hold **Z** and push the Nunchuk's stick down or up: the further you push, the faster it goes. The highlight stays
    on screen.
 
-**Recordings for the smoothing** (Claude needs these to finish WR2). On <http://localhost:5173/wii-test.html>
+**Recordings for the smoothing** (optional since the WR2 gate: the owner checked the stillness by eye; useful if
+the ring ever shakes). On <http://localhost:5173/wii-test.html>
 (the dev server), press Connect, then for each, press **Copy the last 300 reports** and paste the result to Claude:
 1. The remote resting on a table or cushion, pointed at the screen, untouched for 5 seconds.
 2. The remote held in your hand, pointed at the middle of the screen, as still as you can for 5 seconds.
