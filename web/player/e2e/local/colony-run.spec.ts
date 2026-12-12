@@ -78,15 +78,15 @@ for (const motion of MOTIONS) {
     // The level: the astronaut runs right and jumps.
     await levelRunning(page);
     await axe(page, "a Colony Run level", { exclude: "canvas" });
+    // Held until it has run 3 tiles, not for a set time: CI's browsers draw few frames a second, and the level then
+    // runs slower than the clock (scene.ts takes at most 100 ms a frame).
     const x0 = await heroX(page);
     await page.keyboard.down("ArrowRight");
-    await page.waitForTimeout(700);
     await page.keyboard.down("Space");
     await page.waitForTimeout(300);
     await page.keyboard.up("Space");
-    await page.waitForTimeout(500);
+    await expect.poll(() => heroX(page), { timeout: 20_000 }).toBeGreaterThan(x0 + 3);
     await page.keyboard.up("ArrowRight");
-    expect(await heroX(page)).toBeGreaterThan(x0 + 3);
 
     // Esc pauses; Carry on goes back.
     await page.keyboard.press("Escape");
@@ -137,8 +137,9 @@ test("a Year 1 player runs a Colony Run level to the airlock with a fake remote 
   // The stick runs, A jumps (with a Nunchuk), + pauses.
   await levelRunning(page);
   const x0 = await heroX(page);
-  await hold(page, [], 1, 700);
   await hold(page, ["a"], 1, 400);
+  // On until it has run 3 tiles (see the keyboard journey: CI's browsers draw few frames a second).
+  for (let k = 0; k < 40 && (await heroX(page)) <= x0 + 3; k += 1) await hold(page, [], 1, 500);
   expect(await heroX(page)).toBeGreaterThan(x0 + 3);
   await tap(page, "plus");
   await page.getByRole("heading", { name: "Paused" }).waitFor();
