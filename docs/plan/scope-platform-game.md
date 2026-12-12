@@ -96,6 +96,16 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
   leaves multiple choice, picture select, number select, arrange and punctuate (`MC`, `PS`, `NS`, `AR`, `PU`; `OM`
   if the panel draws it) **[VERIFIED the type codes in `contracts/topics.json`]**.
 - **Read aloud.** The question's speech clip plays as it opens, as in the other games (R15's play form).
+- **As built in PG2** **[PROPOSAL until the PG2 gate]**:
+  - **The stars are the right answers**, at gates and crystals alike: the server's count of right answers in the
+    play, kept as the game's best (no new field). A crystal is one more chance at a star.
+  - **A gate opens whatever the answer.** A wrong answer gets the panel's usual tries and help (`ItemPanel`); when the
+    tries are used up the panel shows the answer, and Continue opens the gate (no fail state, PD10). A gate is 4 tiles
+    tall and solid until its question ends, so it cannot be jumped.
+  - **A play draws 12 questions** (World 1's levels have 4 to 6 gates and 2 crystals). If the deck runs out, a gate
+    or crystal opens by itself.
+  - **Falls** return the astronaut to the last beacon passed, or to the start.
+  - **Home's card** shows only where Wii Remote mode is on (PD1); the keyboard works there too.
 
 ### 3.3 Two players
 
@@ -153,6 +163,10 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 - **Checked by a test.** Every level must be finishable with the real jump: a unit test walks the grid with the
   jump's real reach and fails if the end, a gate or a beacon cannot be reached, if a gate can be skipped, or if a
   crater has no beacon before it.
+  **[PG2]** The test (`reach.ts`) runs the real movement code, standing and running jumps, tapped or held, from every
+  place the astronaut can stand, one gate at a time. "A beacon before it" means within 16 columns before the crater
+  (`BEACON_BEFORE_CRATER`). The characters are `#` ground, `-` walkway (jumped up through), `.` space, `S` start,
+  `a` alien, `E` the airlock, `G` a gate (its foot), `*` a crystal and `B` a beacon.
 - **How many**: World 1 has 3 levels and a boss; Worlds 2 and 3 the same (PD8), so 12 levels in all.
 - **A level designer** in the admin, as the battlefield's (stage LD), is a later idea, not in this stage.
 

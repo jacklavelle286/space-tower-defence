@@ -4071,6 +4071,19 @@ in PG2.
 | Owner actions | Look at the review pictures and the gallery and fill [validation/pg1-art.md](validation/pg1-art.md); approve the art or say what to change |
 | Exit criteria | The owner approves the gallery |
 
+### Phase PG2 — Colony Run: the game for one player, World 1
+
+**Goal.** A child picks an astronaut and plays World 1's three levels on the television, by remote or keyboard,
+answering a question at each gate, and the answers count as any play's do.
+
+| Field | Detail |
+|---|---|
+| In scope | The registry entry `colony-run` (contracts, `api/shared/games.py`, the admin's Games page): every type the panel draws but typed answers, 12 questions a play, any subject, no options. The start screen: the six astronauts and three levels, the choice remembered on the device. The level format (`# - . S a E G * B`) and its finishability test (`reach.ts`: the real jump's reach, every gate in turn, no gate got past while closed, every beacon and crystal reached, a beacon within 16 columns before every crater). World 1's three levels. The world (`world.ts`: gates, crystals, beacons, falls back to the last beacon, the end) at a fixed 120 steps a second; Phaser draws it (`scene.ts`) with the PG1 art. Gates and crystals ask the next question in the learning panel; the stars are the right answers. Pause (Esc, P, the remote's +); Save and exit. Sounds from the board's set; the question read aloud as in the other games. Reduced motion: still backgrounds and props. Home's card only where Wii Remote mode is on (PD1); My progress. The remote held sideways or with a Nunchuk (`RemoteService.onState`, `setCommandMap`). A test hook (development server only) takes the astronaut to the next gate. Not in scope: the boss (PG3), two players (PG4) |
+| Files | `contracts/{limits.json,schemas/games.schema.json}` and the generated files; `api/shared/games.py`, `api/tests/unit/test_colony_run.py`; `web/admin/src/{api.ts,games/gamesForm.ts,testing/fakeApi.ts}`; `web/player/src/games/colony-run/{ColonyRun.tsx,colony-run.css,art.ts,tiles.ts,level.ts,levels.ts,levels/*.json,reach.ts,world.ts,scene.ts}` and tests; `web/player/src/games/{registry.ts,GameRow.tsx,GameScreen.tsx}`; `web/player/src/wii/service.ts`; `web/player/src/copy/en-GB.ts`; `web/player/src/dev/fakePlays.ts`; `web/player/e2e/local/{colony-run.spec.ts,fakeWii.ts}`; the scope §3 and §5; [validation/pg2-game.md](validation/pg2-game.md) |
+| Depends on | PG1 approved |
+| Owner actions | Dispatch the family release; on the PC by the television, with Wii Remote mode on, play the three levels by remote (and the keyboard if wanted) and fill [validation/pg2-game.md](validation/pg2-game.md); approve, or say what to change |
+| Exit criteria | A level played to the end by keyboard and by the fake remote in Playwright; the answers reach `SUM#` (API tests); axe clean. The owner plays it on the television |
+
 | Phase | In scope | Exit criteria |
 |---|---|---|
 | PG0 | ADR-0065; these entries in detail; a dev-only feel check (`platform-test.html`, never in the build): a grey-box level and a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways; a second remote synced to the DolphinBar and shown on the test page | The owner, on the TV, says the run and jump feel right (the numbers kept); two remotes read at once, or the answer recorded |
