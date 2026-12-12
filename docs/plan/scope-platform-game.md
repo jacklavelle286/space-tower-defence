@@ -41,9 +41,9 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
   own tile physics instead (PG0, 2026-12-11): plain functions in tiles and seconds (`web/player/src/games/colony-run/`),
   unit tested, the same rules the finishability test uses (§5), and the same at any frame rate.
 - **Aliens** (`aliens` family): Blob, Mite, Shell, Guard, Patch and Slime walk in 6 frames, the Flutter flies, the
-  slimelets hop, and the Guard has a pop. They become the platform enemies. Whether their walk frames are drawn
-  side-on, or only look right on the battlefield's route, is **[UNVERIFIED]**; it is checked in PG1 against the
-  sheets, and any that are not get a side-on walk.
+  slimelets hop, and the Guard has a pop. They become the platform enemies. **[VERIFIED in PG1, 2026-12-12]** their walks
+  are drawn three-quarter on, facing right, as the astronauts are, and read as side-on on a ground line beside the
+  astronauts' platform frames ([validation/pg1-art.md](../validation/pg1-art.md)), so none needs a new walk.
 - **Bosses** (`bosses` family): Wobble, Clank (full, cracked, plates off), Bubbla (bubble full, thin, none), the
   Mothership and Glorp, each walking in 6 frames at 384×384. Their damage states suit a boss fight driven by right
   answers.
@@ -134,10 +134,10 @@ All drawn by hand in SVG in the style of [art/STYLE.md](../../art/STYLE.md), add
 
 | What | How many | Notes |
 |---|---|---|
-| Astronauts, side-on | All six (PD5, changed 2026-12-12): idle 4, run 6, jump 1, fall 1, bump 1 frames each, 128×128; 78 frames | The suit level 1 look only; suit levels 2 and 3 in a later phase if the children want them |
-| World backgrounds | 3 parallax layers per world, wide enough to tile across | 3 worlds proposed (PD8). World 1 is the Moon, matching the colony's Luna; Worlds 2 and 3 are new places the owner chooses |
-| Tile set | 1 per world: ground top, ground fill, floating platform, edges, crater edge | 64×64 tiles |
-| Props | Gate (closed, opening, open), beacon (off, on), star crystal (and its sparkle), level end (the colony's airlock), boss arena edge | Shared across worlds, recoloured per world if needed |
+| Astronauts, side-on | All six (PD5, changed 2026-12-12): run 6, jump 1, fall 1, bump 1 frames each, 128×128 (Sol 128×192); 54 frames. **[PG1]** The idle is the battle idle itself (4 frames), and the platform frames are made from its frame 01, so each astronaut looks the same in both games | The suit level 1 look only; suit levels 2 and 3 in a later phase if the children want them |
+| World backgrounds | 3 parallax layers per world, each repeating across one screen's width (1920 wide; the sky 1056 tall, the hills 560, the near layer 360) | 3 worlds proposed (PD8). World 1 is the Moon, matching the colony's Luna; Worlds 2 and 3 are new places the owner chooses |
+| Tile set | 1 per world: ground top, ground fill, floating platform, edges, crater edge | 64×64 tiles. **[PG1]** World 1 has 11: the ground's top and inside (two variants of each, mixed so no grid shows), its left and right ends and walls, and a floating walkway's two ends and middle (the colony's metal, so it is told from the ground) |
+| Props | Gate (closed, opening, open), beacon (off, on), star crystal (and its sparkle), level end (the colony's airlock), boss arena edge. **[PG1]** The gate is four tiles tall (64×256), higher than a jump; the arena edge comes with the boss in PG3 | Shared across worlds, recoloured per world if needed |
 | Aliens and bosses | Reused | A side-on walk only where the check in §2 finds one missing |
 
 **Where the art lives.** The games scope's rule B-6.1 says "assets by category, never tied to one game", and the

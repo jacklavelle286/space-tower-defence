@@ -4058,6 +4058,19 @@ any art is drawn or the game is built.
 | Owner actions | Sync a second remote to the DolphinBar; play the feel check on the television (one and two players, keyboard and remotes), tune the numbers and paste them to Claude; fill [validation/pg0-feel.md](validation/pg0-feel.md) |
 | Exit criteria | The owner says the run and jump feel right, and the numbers are kept as the game's starting feel; two remotes read at once, or the answer recorded |
 
+### Phase PG1 — Colony Run: World 1's art
+
+**Goal.** Every picture World 1 needs, drawn in the house style and approved by the owner, before the game is built
+in PG2.
+
+| Field | Detail |
+|---|---|
+| In scope | All six astronauts side-on at suit level 1 (PD5, changed 2026-12-12): run (6 frames), jump, fall and bump, made from each astronaut's idle frame 01 by `tools/art/side_on.py`; the battle idle is the platform idle. World 1, the Moon, by `tools/art/moon_world.py`: three parallax layers that repeat across their width, 11 tiles, the question gate (closed, opening, open), the beacon (off, on), the star crystal and its pop, the airlock (closed, open). Catalogue entries (`atlas-platform`, `atlas-platform-moon`), PNGs rendered into `web/player/public/assets/platform{,-moon}/`; the gallery; review pictures by `tools/art/platform_scene.py`; the aliens' walks checked side-on. Not in scope: the boss arena's edge (PG3), any game code |
+| Files | `tools/art/{side_on,moon_world,platform_scene}.py`; `art/svg/astronauts/*-l1-{run-0n,jump,fall,bump}.svg`, `art/svg/worlds/`; `docs/art/asset-catalogue.json`, `docs/art/gallery.html`; `web/player/public/assets/platform/`, `web/player/public/assets/platform-moon/`; `scripts/tests/test_colony_run_art.py`; `art/STYLE.md` (side-on worlds); the scope §2 and §4; [validation/pg1-art.md](validation/pg1-art.md) and `docs/validation/pg1/` |
+| Depends on | PG0 approved |
+| Owner actions | Look at the review pictures and the gallery and fill [validation/pg1-art.md](validation/pg1-art.md); approve the art or say what to change |
+| Exit criteria | The owner approves the gallery |
+
 | Phase | In scope | Exit criteria |
 |---|---|---|
 | PG0 | ADR-0065; these entries in detail; a dev-only feel check (`platform-test.html`, never in the build): a grey-box level and a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways; a second remote synced to the DolphinBar and shown on the test page | The owner, on the TV, says the run and jump feel right (the numbers kept); two remotes read at once, or the answer recorded |
