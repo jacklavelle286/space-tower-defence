@@ -45,4 +45,4 @@ they read as side-on on a ground line beside the astronauts (cast.png's bottom r
 
 | When | Answer |
 |---|---|
-| | |
+| 2026-12-12 | Approved, every row as drawn: "i love the art keep going" |
