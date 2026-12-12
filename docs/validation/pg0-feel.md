@@ -28,7 +28,7 @@ The boxes are placeholders: orange is player 1, teal player 2, purple an alien. 
 | 6 | Land on an alien (it whooshes away and comes back); walk into one (a bump back, no harm) | |
 | 7 | Fall into a crater: you come back to where you last stood | |
 | 8 | Two players: both move at once, the camera keeps both in view | |
-| 9 | Two remotes at once through the DolphinBar | |
+| 9 | Two remotes at once through the DolphinBar | Not tried; moved to PG4 at the gate (2026-12-12) |
 | 10 | Frames a second shown on the panel at the television's size (60 is smooth) | 61 in a 2880×1558 window (2026-12-11) |
 
 ## The numbers

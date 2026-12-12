@@ -69,7 +69,7 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
 
 - **Left, right, jump.** That is the whole move set. There is no running button and no attack button: an alien is
   dealt with by jumping on it, which sends it whooshing back to its portal (the alien never dies).
-- **Kind to small hands** **[PROPOSAL; tuned with the owner in PG0]**:
+- **Kind to small hands** **[CONFIRMED at PG0's gate, 2026-12-12: the first numbers kept, "felt great"]**:
   - a short grace period to jump just after running off an edge;
   - a jump pressed just before landing still counts;
   - holding jump goes a little higher, a tap goes low;
@@ -134,7 +134,7 @@ All drawn by hand in SVG in the style of [art/STYLE.md](../../art/STYLE.md), add
 
 | What | How many | Notes |
 |---|---|---|
-| Astronauts, side-on | 2 to start (PD5): idle 4, run 6, jump 1, fall 1, bump 1 frames each, 128×128 | The suit level 1 look only; the other four astronauts in a later phase |
+| Astronauts, side-on | All six (PD5, changed 2026-12-12): idle 4, run 6, jump 1, fall 1, bump 1 frames each, 128×128; 78 frames | The suit level 1 look only; suit levels 2 and 3 in a later phase if the children want them |
 | World backgrounds | 3 parallax layers per world, wide enough to tile across | 3 worlds proposed (PD8). World 1 is the Moon, matching the colony's Luna; Worlds 2 and 3 are new places the owner chooses |
 | Tile set | 1 per world: ground top, ground fill, floating platform, edges, crater edge | 64×64 tiles |
 | Props | Gate (closed, opening, open), beacon (off, on), star crystal (and its sparkle), level end (the colony's airlock), boss arena edge | Shared across worlds, recoloured per world if needed |
@@ -179,7 +179,7 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD2 | **The name** | **Colony Run** (`colony-run`) as a working title; the children may well have a better one |
 | PD3 | **Never `dev`**: built on `family` only, never merged, as WD1 | **Yes** |
 | PD4 | **Two players at once** changes **WD5** ("one remote at a time") for this game only. The rest of the app stays with one remote | **Yes** [the change to WD5 confirmed by the owner, 2026-12-11] |
-| PD5 | **Which two astronauts first** | **The children choose** two of Nova, Pip, Juno, Orion, Mira and Sol before PG1 is drawn. The other four come in a later phase |
+| PD5 | **Which astronauts first** | **All six** (Nova, Pip, Juno, Orion, Mira and Sol) at suit level 1, drawn in PG1; each child picks any of them on the start screen. **[CHANGED by owner, 2026-12-12: all six at suit level 1 in PG1, so the children can pick any of them]** (was: the children choose two; the other four in PG8) |
 | PD6 | **Player 2's record**: a guest with a chosen school year, answers not recorded | **Yes for now.** The other way is a second sign-in on the same screen so both children's answers count. That is a large change (two sessions and leases at once) and could be a later phase if you want it |
 | PD7 | **The art in the catalogue**, not the picture library (§4) | **Yes**: animated frames and tile sets need atlases, and Draw with Claude makes single pictures |
 | PD8 | **How big**: 3 worlds of 3 levels and a boss | **Yes, but built one world at a time.** World 1 first and played with the children before Worlds 2 and 3 are drawn |
@@ -196,13 +196,13 @@ phase that changes the player ships in a family release the owner dispatches (as
 | Phase | What | Exit criteria | Size |
 |---|---|---|---|
 | **PG0** | The decisions, ADR-0065, the phase entries. A **feel check** on a dev-only page (`platform-test.html`, never in the build): a grey-box level with a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways | The owner answers §7 and, on the TV, says the run and jump feel right; the numbers are kept | S |
-| **PG1** | **The art for World 1**: two astronauts side-on, the Moon's parallax layers and tiles, the gate, beacon, crystal and level end; the side-on check of the aliens' walks | The owner approves the gallery | M |
-| **PG2** | **The game, one player, World 1's three levels**: the registry entry, the level format and its finishability test, moving, aliens, beacons, gates and crystals with the question panel, plays and the score, Home's card (PD1), My progress, pause, sound, reduced motion | A level played to the end by keyboard and by the fake remote in Playwright; the answers reach `SUM#` (API tests); axe clean | L |
+| **PG1** | **The art for World 1**: all six astronauts side-on at suit level 1 (PD5), the Moon's parallax layers and tiles, the gate, beacon, crystal and level end; the side-on check of the aliens' walks | The owner approves the gallery | M |
+| **PG2** | **The game, one player, World 1's three levels**: the registry entry, the astronaut picked on the start screen (any of the six, PD5), the level format and its finishability test, moving, aliens, beacons, gates and crystals with the question panel, plays and the score, Home's card (PD1), My progress, pause, sound, reduced motion | A level played to the end by keyboard and by the fake remote in Playwright; the answers reach `SUM#` (API tests); axe clean | L |
 | **PG3** | **World 1's boss**: the arena and the boss fight with the shield taken down by right answers | The boss beaten by keyboard and by the fake remote | M |
 | **PG4** | **Two players**: two remotes at once (or a remote and the keyboard), told apart; join and leave; the shared camera; gates in turn; the panel answering only its player's controller; R77's guest questions | A two-player level finished in Playwright with two fake remotes; the guest's answers recorded nowhere (API tests) | L |
 | **PG5** | **Playtest of World 1 on the TV with the children**, one and two players, then fixes | The playtest notes answered | S |
 | **PG6–PG7** | **Worlds 2 and 3**, one phase each: their art, three levels and a boss | As PG2 and PG3 for each world | M each |
-| **PG8** | **The other four astronauts** side-on, chosen on the start screen | The gallery approved; each one played | M |
+| **PG8** | **Suit levels 2 and 3** side-on, if the children want them **[PROPOSAL]** (PD5 changed 2026-12-12: all six astronauts now come in PG1) | The gallery approved; each one played | M–L |
 
 About nine phases, two of them large: roughly the size of the games stage (MG).
 
@@ -224,7 +224,7 @@ About nine phases, two of them large: roughly the size of the games stage (MG).
 | A jump feels unfair to a 5-year-old | The grace period, the early jump and no fail state; tuned on the TV in PG0 and the playtest |
 | Two remotes through the DolphinBar have not been tried | **[UNVERIFIED]**: the bar has four slots and passes each remote through as its own device (WR0); the owner syncs a second remote in PG0, and the test page shows both |
 | Two children argue over whose turn it is | The gate's colour and the panel's name say whose turn; only that child's controller answers |
-| The art is the biggest cost | One world at a time (PD8), two astronauts first (PD5) |
+| The art is the biggest cost | One world at a time (PD8), suit level 1 only at first (PD5; all six astronauts, 78 frames, in PG1) |
 | The aliens' walks are not side-on | Checked in PG1; a side-on walk drawn only where needed |
 | Phaser's physics and the battlefield's scene clash | The game is its own Phaser game on its own screen, as the battlefield is; nothing is shared but the atlases |
 | Frame rate on the PC at 1920×1080 | Measured in PG0's feel check **[UNVERIFIED]** |

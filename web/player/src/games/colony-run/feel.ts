@@ -29,7 +29,7 @@ export interface Feel {
   readonly bufferMs: number;
 }
 
-/** The starting point for the feel check [PROPOSAL; tuned with the owner in PG0]. */
+/** The game's starting feel [CONFIRMED at PG0's gate, 2026-12-12: the owner kept these numbers, "felt great"]. */
 export const DEFAULT_FEEL: Feel = {
   runSpeed: 5.5,
   runAccel: 40,

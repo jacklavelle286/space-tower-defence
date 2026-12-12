@@ -1,5 +1,5 @@
 # 0065. Colony Run: a one- or two-player platform game with the questions woven in, on the games foundation
-Status: Proposed (PD1–PD12 confirmed by the owner 2026-12-11, "all as recommended, start PG0 after WR2"; Accepted at the PG0 gate) · Date: 2026-12-11
+Status: Accepted (PD1–PD12 confirmed by the owner 2026-12-11, "all as recommended, start PG0 after WR2"; PG0 gate approved 2026-12-12, the two-remote check moved to PG4) · Date: 2026-12-11
 
 Context: The owner, 2026-12-11, for the family edition: "it would be good to have a 1/2 player platform style game
 like mario with the same questions interweaved - this will need new backgrounds but can reuse the same aliens,
@@ -21,14 +21,14 @@ Decision [CONFIRMED by owner, 2026-12-11, for PD1–PD12; the design details are
 - **Two players** on one screen (PD4, which changes WD5 for this game only): gates take turns, each child gets
   questions for their own year, and only that child's controller answers. Player 2 is a guest whose answers are
   never recorded; R77 gains an optional `guest: {schoolYear}` (PD6).
-- **Art** hand-drawn SVG in the catalogue and atlases, not the picture library (PD7); two astronauts first (PD5);
+- **Art** hand-drawn SVG in the catalogue and atlases, not the picture library (PD7); all six astronauts at suit level 1 first (PD5; changed by the owner 2026-12-12, was two first);
   World 1 first, then Worlds 2 and 3 (PD8). **Levels** are text files in the repo, each checked by a finishability
   test; no admin level designer in this stage (PD9).
 - **Movement** is the game's own tile physics, plain functions in tiles and seconds
   (`web/player/src/games/colony-run/`), not Phaser's Arcade Physics; Phaser only draws. [PG0, 2026-12-11: chosen so
   the same rules are unit tested and drive the finishability test, and so play is the same at any frame rate.]
 - **Phases** PG0 (this ADR and a dev-only feel check), PG1 (World 1's art), PG2 (one player, World 1), PG3 (its
-  boss), PG4 (two players), PG5 (playtest), PG6–PG7 (Worlds 2 and 3), PG8 (the other astronauts). PG0 follows WR2's
+  boss), PG4 (two players), PG5 (playtest), PG6–PG7 (Worlds 2 and 3), PG8 (suit levels 2 and 3, if wanted). PG0 follows WR2's
   gate, before WR3 (PD12 as changed by the owner).
 
 Consequences: A second remote through the DolphinBar must work (tried in PG0). The art is the largest cost, so it
