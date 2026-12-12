@@ -634,7 +634,7 @@ export class FakeAdminApi {
         schoolYears: ["Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"],
         topics: clone([...GAME_TOPICS]),
         pictures: { background: pictures("background"), alien: pictures("alien"), card: [], rocket: [] },
-        madeForMe: { flashcards: null, "alien-match": null, "rocket-countdown": null, "word-lab": null },
+        madeForMe: { flashcards: null, "alien-match": null, "rocket-countdown": null, "word-lab": null, "colony-run": null },
       };
       const backgrounds = view.pictures.background.map((p) => p.id);
       view.madeForMe.flashcards = {
@@ -836,6 +836,8 @@ export const GAME_RULES: readonly GameRuleView[] = [
   { gameId: "word-lab", types: ["ARRANGE", "TYPED", "MULTIPLE_CHOICE", "PUNCTUATE"], minimum: 6, wantedOption: null, wanted: 10, options: {},
     assetKinds: ["background", "alien"],
     modeTypes: { spell: ["ARRANGE", "TYPED"], fix: ["MULTIPLE_CHOICE", "ARRANGE", "PUNCTUATE"], punctuate: ["PUNCTUATE"] } },
+  { gameId: "colony-run", types: ["MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "ARRANGE", "PUNCTUATE", "OBJECT_MOVE"], minimum: 6, wantedOption: null, wanted: 12,
+    options: {}, assetKinds: [] },
 ]; // prettier-ignore
 
 export const GAME_TOPICS: readonly GameTopic[] = [

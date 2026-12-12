@@ -2,8 +2,9 @@
 // school year (the live registry, /game-data/games/), each with Play and the child's best (R2 `games`). Play opens
 // the game's only deck, or asks which deck when there are several.
 import { escapeOrTrap, ReturnFocus, type Progress, type ApiResult } from "@scd/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { COPY } from "../copy/en-GB";
+import { remoteMode } from "../wii/remoteMode";
 import { homeGames, type GamesRegistry, type HomeGame } from "./registry";
 
 export interface GameRowProps {
@@ -12,9 +13,12 @@ export interface GameRowProps {
   getProgress: () => Promise<ApiResult<Progress>>;
   onPlay(gameId: string, deckId: string): void;
   disabled: boolean;
+  /** Wii Remote mode's switch (default: this computer's), for the television's games (PD1). */
+  remote?: { readonly enabled: boolean; subscribe(listener: () => void): () => void };
 }
 
-export function GameRow({ schoolYear, loadGames, getProgress, onPlay, disabled }: GameRowProps) {
+export function GameRow({ schoolYear, loadGames, getProgress, onPlay, disabled, remote = remoteMode }: GameRowProps) {
+  const remoteOn = useSyncExternalStore(remote.subscribe, () => remote.enabled);
   const [registry, setRegistry] = useState<GamesRegistry | null>(null);
   const [bests, setBests] = useState<ReadonlyMap<string, number>>(new Map());
   const [choosing, setChoosing] = useState<HomeGame | null>(null);
@@ -27,7 +31,7 @@ export function GameRow({ schoolYear, loadGames, getProgress, onPlay, disabled }
       async (r) => {
         if (!live) return;
         setRegistry(r);
-        if (homeGames(r, schoolYear).length === 0) return;
+        if (homeGames(r, schoolYear, remoteOn).length === 0) return;
         const result = await getProgress();
         if (live && result.kind === "ok") setBests(new Map((result.body.games ?? []).map((g) => [g.gameId, g.bestScore])));
       },
@@ -36,9 +40,9 @@ export function GameRow({ schoolYear, loadGames, getProgress, onPlay, disabled }
     return () => {
       live = false;
     };
-  }, [loadGames, getProgress, schoolYear]);
+  }, [loadGames, getProgress, schoolYear, remoteOn]);
 
-  const games = homeGames(registry, schoolYear);
+  const games = homeGames(registry, schoolYear, remoteOn);
   if (games.length === 0) return null;
 
   function press(game: HomeGame) {

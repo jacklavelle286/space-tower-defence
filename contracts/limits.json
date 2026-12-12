@@ -189,7 +189,7 @@
   },
   "games": {
     "$comment": "More games (docs/plan/scope-more-games.md, MG0) [PROPOSAL until the MG1 gate]. A registry's options lie inside these, and games.schema.json carries the same bounds. youngCountdownSeconds: Reception to Year 2 (decision D4: no fail state, a longer countdown). flashcardBoxDays: when a card in box 1, 2, 3 is next due (D5). minItemsPerDeck: Make it for me offers a deck only when its topics hold this many published questions for the year.",
-    "gameIds": ["flashcards", "alien-match", "rocket-countdown", "word-lab"],
+    "gameIds": ["flashcards", "alien-match", "rocket-countdown", "word-lab", "colony-run"],
     "deckSize": { "min": 6, "max": 12, "default": 10 },
     "pairs": { "min": 6, "max": 8, "default": 6 },
     "countdownSeconds": { "min": 30, "max": 120, "default": 60 },

@@ -18,6 +18,7 @@ function install(): void {
   const core = [0, 0];
   let nunchukButtons = 0x03;
   let stickY = 123; // the Nunchuk's stick up and down (rests at 123, like the owner's)
+  let stickX = 130; // and across (rests at 130)
   let ir = new Array<number>(10).fill(0xff); // the camera's basic IR bytes: no spots until the test points
   let timer: ReturnType<typeof setInterval> | null = null;
   let streamed = 0; // data reports sent since the app asked for them
@@ -72,7 +73,7 @@ function install(): void {
   function data(): Promise<void> {
     if (timer !== null) streamed += 1;
     // The Nunchuk rests at 130, 123, like the owner's (WR0).
-    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ir, 130, stickY, 0x80, 0x80, 0x80, nunchukButtons]);
+    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ir, stickX, stickY, 0x80, 0x80, 0x80, nunchukButtons]);
   }
   function set(name: string, down: boolean): Promise<void> {
     if (name === "c" || name === "z") {
@@ -190,6 +191,17 @@ function install(): void {
       await set("z", false);
       await wait(30);
     },
+    /** Holds these buttons, and the stick across (-1 left to 1 right), for `ms`, then lets them all go (Colony Run's
+     *  running and jumping, PG2). */
+    async hold(names: string[], across: number, ms: number) {
+      await ready();
+      stickX = Math.round(130 + across * 100);
+      for (const name of names) await set(name, true);
+      await wait(ms);
+      stickX = 130;
+      for (const name of names) await set(name, false);
+      await wait(30);
+    },
     /** How many readers are listening to the remote (one, unless something opened it twice). */
     listening: () => listeners.size,
     async tap(name: string) {
@@ -214,6 +226,14 @@ export async function scrollWithZ(page: Page, way: "down" | "up", ms = 600): Pro
 export async function fakeWii(page: Page | BrowserContext, { on = true }: { on?: boolean } = {}): Promise<void> {
   await page.addInitScript(install);
   if (on) await page.addInitScript(() => localStorage.setItem("scd-wii", JSON.stringify({ enabled: true })));
+}
+
+/** Holds buttons, and the Nunchuk's stick across (-1 left to 1 right), for `ms` (Colony Run, PG2). */
+export async function hold(page: Page, buttons: FakeButton[], across: number, ms: number): Promise<void> {
+  await page.evaluate(
+    ([names, x, time]) => (window as unknown as { fakeWii: { hold(n: string[], x: number, ms: number): Promise<void> } }).fakeWii.hold(names, x, time),
+    [buttons, across, ms] as const,
+  );
 }
 
 export async function tap(page: Page, ...buttons: FakeButton[]): Promise<void> {

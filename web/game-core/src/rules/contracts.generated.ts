@@ -449,7 +449,8 @@ export const LIMITS = {
       "flashcards",
       "alien-match",
       "rocket-countdown",
-      "word-lab"
+      "word-lab",
+      "colony-run"
     ],
     "deckSize": {
       "min": 6,
@@ -709,7 +710,8 @@ export const SCHEMAS: Readonly<Record<string, unknown>> = {
           "flashcards",
           "alien-match",
           "rocket-countdown",
-          "word-lab"
+          "word-lab",
+          "colony-run"
         ]
       },
       "game": {
@@ -1750,7 +1752,7 @@ export type GamesRegistry = {
 };
 
 /** Fixed in code; the registry turns a game on or off and narrows it, never adds one. */
-export type GameId = "flashcards" | "alien-match" | "rocket-countdown" | "word-lab";
+export type GameId = "flashcards" | "alien-match" | "rocket-countdown" | "word-lab" | "colony-run";
 
 export type Game = {
   readonly gameId: GameId;

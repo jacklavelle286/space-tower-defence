@@ -126,6 +126,38 @@ describe("RemoteService (WR1)", () => {
     ]);
   });
 
+  it("a game can read every report and drop or turn the commands while it is open (Colony Run, PG2)", async () => {
+    const remote = new FakeRemote(false);
+    const { service, commands } = setUp([remote]);
+    await service.resume();
+    const states: boolean[] = [];
+    const off = service.onState((state) => states.push(state.buttons.two));
+    service.setCommandMap(() => null); // running and jumping: the game reads the buttons itself
+    remote.emit(0x37, report(0, 0x01)); // 2 held
+    remote.emit(0x37, report(0, 0));
+    await settle();
+    expect(states).toEqual([true, false]);
+    expect(commands).toEqual([]);
+    // At a question, held sideways: the pad's up is the child's left, and 2 presses.
+    service.setCommandMap((c) => (c.kind === "move" && c.direction === "up" ? { kind: "move", direction: "left" } : c.kind === "button" && c.button === "two" ? { kind: "button", button: "a" } : c));
+    remote.emit(0x37, report(0x08, 0)); // up
+    remote.emit(0x37, report(0, 0));
+    remote.emit(0x37, report(0, 0x01)); // 2
+    await settle();
+    expect(commands).toEqual([
+      { kind: "move", direction: "left" },
+      { kind: "button", button: "a" },
+    ]);
+    service.setCommandMap(null);
+    off();
+    const heard = states.length;
+    remote.emit(0x37, report(0, 0));
+    remote.emit(0x37, report(0, 0x08)); // A
+    await settle();
+    expect(commands.at(-1)).toEqual({ kind: "button", button: "a" });
+    expect(states).toHaveLength(heard); // no longer listening
+  });
+
   it("with no remote yet, tries the allowed devices again until one answers", async () => {
     const remote = new FakeRemote(false);
     remote.present = false;

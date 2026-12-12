@@ -1062,7 +1062,7 @@ export type AdminApi = ReturnType<typeof adminApi>;
 
 // --- The game registry (R80-R82; Stage MG, MG2, ADR-0061) ------------------------------------------------------------
 
-export type GameId = "flashcards" | "alien-match" | "rocket-countdown" | "word-lab";
+export type GameId = "flashcards" | "alien-match" | "rocket-countdown" | "word-lab" | "colony-run";
 export type GameAssetKind = "background" | "card" | "rocket" | "alien";
 export type WordLabMode = "spell" | "punctuate" | "fix";
 /** A named list of topics for some school years (0 Reception ... 5 Year 5); `mode` on Word Lab decks only. */

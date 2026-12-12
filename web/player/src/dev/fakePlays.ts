@@ -6,7 +6,7 @@
 // one Rocket Countdown deck of typed sums (MG5: the play pins its countdown by the child's school year, as R77 does),
 // and one Word Lab spell deck of letter-building words (MG6), one of them with a sound tile ("sh") and one with two
 // of the same letter ("moon"), and Word Lab punctuate and fix decks (MG7): sentences to put marks in, and for fix
-// those sentences between grammar multiple-choice questions.
+// those sentences between grammar multiple-choice questions. And one Colony Run deck of sums (PG2).
 import { LIMITS } from "@scd/shared";
 import { dueAt, nextBox, rightFirstTime } from "../games/flashcards/boxes";
 import type { FakeActivity } from "./fakeRunServer";
@@ -112,6 +112,32 @@ export const FIX_ACTIVITIES: readonly FakeActivity[] = [
   }),
 ];
 
+/** Made-up sums for the dev Colony Run deck (PG2): the six Flashcards questions and six more, enough for a level's
+ * gates and crystals. Not content: never seeded or published. */
+export const COLONY_ACTIVITIES: readonly FakeActivity[] = [
+  ...FLASHCARD_ACTIVITIES,
+  ...[
+    ["7 + 2", "9", ["7", "8", "9", "10"]],
+    ["3 + 3", "6", ["5", "6", "7", "8"]],
+    ["8 + 2", "10", ["8", "9", "10", "11"]],
+    ["4 + 1", "5", ["3", "4", "5", "6"]],
+    ["2 + 6", "8", ["6", "7", "8", "9"]],
+    ["5 + 2", "7", ["5", "6", "7", "8"]],
+  ].map(([sum, right, options], index) => {
+    const choices = options as string[];
+    const ids = ["a", "b", "c", "d"];
+    return {
+      activityId: `dev-colony-${index + 1}`,
+      activityVersion: "20261212T120000Z",
+      interactionType: "MULTIPLE_CHOICE",
+      prompt: { text: `What is ${sum as string}?` },
+      activityPayload: { optionStyle: "NUMERAL", options: choices.map((text, i) => ({ id: ids[i] ?? "x", text })) },
+      answerSpecification: { accepted: [ids[choices.indexOf(right as string)] ?? "a"] },
+      presentation: { optionOrder: ids },
+    };
+  }),
+];
+
 /** The registry the development backend serves at /game-data/games/ (games.schema.json). */
 export const DEV_REGISTRY = {
   kind: "games",
@@ -149,6 +175,13 @@ export const DEV_REGISTRY = {
         { deckId: "marks", title: "Full stops and commas", schoolYears: [3, 4, 5], topics: ["grammar-sentence-punctuation"], mode: "punctuate" },
         { deckId: "fix-it", title: "Fix the sentence", schoolYears: [3, 4, 5], topics: ["grammar-sentence-punctuation"], mode: "fix" },
       ],
+      options: {},
+      assets: {},
+    },
+    {
+      gameId: "colony-run",
+      enabled: true,
+      decks: [{ deckId: "moon-sums", title: "Sums to 10", schoolYears: [0, 1, 2, 3, 4, 5], topics: ["maths-add-within10"] }],
       options: {},
       assets: {},
     },
@@ -214,7 +247,9 @@ export function newPlay(body: Record<string, unknown>, state: FakePlayState, now
     ? ROCKET_ACTIVITIES
     : body.gameId === "word-lab"
       ? wordLabActivities(String(body.deckId))
-      : [...FLASHCARD_ACTIVITIES.filter(due), ...FLASHCARD_ACTIVITIES.filter((a) => !due(a))];
+      : body.gameId === "colony-run"
+        ? COLONY_ACTIVITIES
+        : [...FLASHCARD_ACTIVITIES.filter(due), ...FLASHCARD_ACTIVITIES.filter((a) => !due(a))];
   return {
     ...(rocket ? { countdownSeconds: countdownFor(schoolYear) } : {}),
     playId: String(body.playId),

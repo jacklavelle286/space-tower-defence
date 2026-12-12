@@ -1,4 +1,5 @@
-"""The four games beside tower defence, and their registry (scope-more-games.md section 3.1; ADR-0061; MG1).
+"""The games beside tower defence, and their registry (scope-more-games.md section 3.1; ADR-0061; MG1), with Colony Run
+(scope-platform-game.md; ADR-0065; PG2).
 
 What is fixed in code, per game (never in the registry, so data cannot ask a game to draw a type it cannot):
 the interaction types it can show, how many questions one play asks for, and the fewest it will start with.
@@ -71,6 +72,12 @@ RULES: Mapping[str, GameRule] = {
     "rocket-countdown": GameRule(("NUMBER_SELECT", "TYPED"), 6, None, ITEMS_PER_PLAY_MAX),
     # [ASSUMPTION] 10 words a play
     "word-lab": GameRule(("ARRANGE", "TYPED", "MULTIPLE_CHOICE", "PUNCTUATE"), 6, None, 10),
+    # Colony Run (PG2; scope-platform-game.md section 3.2, PD11): every type the panel draws except typed answers
+    # (played from the sofa with remotes). A play is one level: up to 6 gates and 3 crystals, so 12 a play leaves spares
+    # [PROPOSAL until the PG2 gate].
+    "colony-run": GameRule(
+        ("MULTIPLE_CHOICE", "PICTURE_SELECT", "NUMBER_SELECT", "ARRANGE", "PUNCTUATE", "OBJECT_MOVE"), 6, None, 12
+    ),
 }
 # Word Lab by deck mode (D6): spell it with letters or typing (MG6); punctuate it with the PUNCTUATE type (MG7); fix it
 # with the grammar questions the bank already has, multiple choice and put in order, and PUNCTUATE where a topic
@@ -87,6 +94,7 @@ ASSET_KINDS: Mapping[str, tuple[str, ...]] = {
     "alien-match": ("background", "card", "alien"),
     "rocket-countdown": ("background", "rocket"),
     "word-lab": ("background", "alien"),
+    "colony-run": (),  # its art is the catalogue's, not the picture library's (PD7)
 }
 # The subjects Make it for me takes decks from (scope section 4) [PROPOSAL until the MG2 gate]: Rocket Countdown is
 # times tables, bonds and spelling words; Word Lab's spelling decks are the spelling questions. The owner may still
@@ -96,6 +104,7 @@ GAME_SUBJECTS: Mapping[str, tuple[str, ...]] = {
     "alien-match": ("maths", "phonics", "spelling", "grammar"),
     "rocket-countdown": ("maths", "spelling"),
     "word-lab": ("spelling",),
+    "colony-run": ("maths", "phonics", "spelling", "grammar"),
 }
 MIX_TOPICS_MAX = 12  # games.schema.json: topics per deck
 # The options each game may set (games.schema.json allows any of them on any game; the registry keeps a game's own).
@@ -104,6 +113,7 @@ OPTIONS: Mapping[str, tuple[str, ...]] = {
     "alien-match": ("pairs",),
     "rocket-countdown": ("countdownSeconds", "youngCountdownSeconds"),
     "word-lab": (),
+    "colony-run": (),
 }
 
 

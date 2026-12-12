@@ -19,7 +19,7 @@
   "$defs": {
     "gameId": {
       "description": "Fixed in code; the registry turns a game on or off and narrows it, never adds one.",
-      "enum": ["flashcards", "alien-match", "rocket-countdown", "word-lab"]
+      "enum": ["flashcards", "alien-match", "rocket-countdown", "word-lab", "colony-run"]
     },
     "game": {
       "type": "object",

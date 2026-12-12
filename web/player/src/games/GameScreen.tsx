@@ -1,6 +1,6 @@
 // The games' shell (Stage MG, MG3): /game/:gameId/:deckId starts a play of that deck (R77), holds the account's lease
 // while it is open (renewed on input as on a run, released when the screen is left) and shows the game: Mission
-// Flashcards (MG3), Alien Match (MG4), Rocket Countdown (MG5) and Word Lab (MG6: spell it). A game this player does not
+// Flashcards (MG3), Alien Match (MG4), Rocket Countdown (MG5), Word Lab (MG6: spell it) and Colony Run (PG2). A game this player does not
 // know says it is coming.
 import { escapeOrTrap, ReturnFocus } from "@scd/shared";
 import type { ClipPlayer } from "@scd/shared/audio";
@@ -15,6 +15,8 @@ import { Flashcards } from "./flashcards/Flashcards";
 import { PlayAnswers, startPlay, type StartOutcome } from "./playSession";
 import { RocketCountdown } from "./rocket-countdown/RocketCountdown";
 import { WordLab } from "./word-lab/WordLab";
+import { ColonyRun, type GameRemote } from "./colony-run/ColonyRun";
+import { remoteMode } from "../wii/remoteMode";
 import { findDeck, gamePicture, gamePictures, type GamesRegistry } from "./registry";
 import type { PlayView } from "./types";
 
@@ -26,10 +28,13 @@ export interface GameServices {
   loadGames: () => Promise<GamesRegistry | null>;
   onHome(): void;
   onSignIn(): void;
+  /** The Wii Remote, for Colony Run (default: this computer's). */
+  remote?: GameRemote;
 }
 
-/** The games this player can play (MG3: Mission Flashcards; MG4: Alien Match; MG5: Rocket Countdown; MG6: Word Lab). */
-export const PLAYABLE: readonly string[] = ["flashcards", "alien-match", "rocket-countdown", "word-lab"];
+/** The games this player can play (MG3: Mission Flashcards; MG4: Alien Match; MG5: Rocket Countdown; MG6: Word Lab;
+ *  PG2: Colony Run). */
+export const PLAYABLE: readonly string[] = ["flashcards", "alien-match", "rocket-countdown", "word-lab", "colony-run"];
 
 type State =
   | { kind: "starting" }
@@ -52,7 +57,7 @@ function problemText(outcome: StartOutcome): string {
 }
 
 export function GameScreen({ gameId, deckId, services }: { gameId: string; deckId: string; services: GameServices }) {
-  const { api, queue, lease, clips, loadGames, onHome, onSignIn } = services;
+  const { api, queue, lease, clips, loadGames, onHome, onSignIn, remote = remoteMode } = services;
   const [state, setState] = useState<State>({ kind: "starting" });
   // G R77: a playId whose start got no definite answer is sent again on Try again.
   const retryId = useRef<string | undefined>(undefined);
@@ -137,6 +142,22 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
         </main>
       );
     case "playing":
+      if (gameId === "colony-run") {
+        return (
+          <ColonyRun
+            key={state.play.playId}
+            play={state.play}
+            deckTitle={state.deckTitle}
+            answers={state.answers}
+            clips={clips}
+            remote={remote}
+            onInput={() => lease.noteInput()}
+            onHome={onHome}
+            onPlayAgain={() => again()}
+            onStale={() => setState({ kind: "stale" })}
+          />
+        );
+      }
       if (gameId === "word-lab") {
         return (
           <WordLab

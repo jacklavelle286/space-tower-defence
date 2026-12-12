@@ -3,13 +3,14 @@
 // picture checks on publish): these are here so the owner sees a problem before pressing a button.
 import { ApiError, type GameAssetKind, type GameDeck, type GameEntry, type GameId, type GameRuleView, type GameTopic } from "../api";
 
-export const GAME_IDS: readonly GameId[] = ["flashcards", "alien-match", "rocket-countdown", "word-lab"];
+export const GAME_IDS: readonly GameId[] = ["flashcards", "alien-match", "rocket-countdown", "word-lab", "colony-run"];
 
 export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   flashcards: "Mission Flashcards",
   "alien-match": "Alien Match",
   "rocket-countdown": "Rocket Countdown",
   "word-lab": "Word Lab",
+  "colony-run": "Colony Run",
 };
 
 /** The phase that builds each game's screen, for the games not built yet (docs/build-phases.md, Stage MG): none now

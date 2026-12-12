@@ -237,12 +237,14 @@ export const COPY = {
       "alien-match": "Alien Match",
       "rocket-countdown": "Rocket Countdown",
       "word-lab": "Word Lab",
+      "colony-run": "Colony Run",
     } as Record<string, string>,
     blurbs: {
       flashcards: "Answer the cards. The ones you miss come back.",
       "alien-match": "Find the pairs.",
       "rocket-countdown": "Fuel the rocket before it launches.",
       "word-lab": "Build and fix words.",
+      "colony-run": "Run and jump across the Moon.",
     } as Record<string, string>,
     // A play's best: questions right; Alien Match's is the pairs found (every made pair is a right answer); Rocket
     // Countdown's is how high the rocket flew (the right answers are its fuel); Word Lab's the words right.
@@ -253,7 +255,9 @@ export const COPY = {
           ? `Best: ${ROCKET_PLACES[placeOf(n)]}`
           : gameId === "word-lab"
             ? `Best: ${n} ${n === 1 ? "word" : "words"}`
-            : `Best: ${n} right`,
+            : gameId === "colony-run"
+              ? `Best: ${n} ${n === 1 ? "star" : "stars"}`
+              : `Best: ${n} right`,
     notPlayed: "Not played yet",
     play: "Play",
     playGame: (game: string) => `Play ${game}`,
@@ -345,6 +349,36 @@ export const COPY = {
     playAgain: "Play again",
     saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
     homeAnyway: "Home without saving",
+  },
+  // Colony Run (PG2, scope-platform-game.md §3) [PROPOSAL until the PG2 gate]: a star for every right answer.
+  colonyRun: {
+    chooseAstronaut: "Choose your astronaut",
+    astronauts: { nova: "Nova", pip: "Pip", juno: "Juno", orion: "Orion", mira: "Mira", sol: "Sol" } as Record<string, string>,
+    chooseLevel: "Choose a level",
+    levelName: (n: number, title: string) => `Level ${n}: ${title}`,
+    start: "Start",
+    keys: "← → to run, Space to jump (hold it to jump higher), Esc to pause. A remote on its own is held sideways: the + pad runs and 2 jumps. With a Nunchuk: the stick runs and A jumps.",
+    stage: (level: string) => `${level}. Run with the arrow keys and jump with Space. Walk into a gate to answer its question.`,
+    stars: (n: number) => `${n} ${n === 1 ? "star" : "stars"}`,
+    gatesLeft: (n: number) => (n === 0 ? "Every gate open: find the airlock!" : `${n} ${n === 1 ? "gate" : "gates"} to open`),
+    pause: "Pause",
+    paused: "Paused",
+    carryOn: "Carry on",
+    saveAndExit: "Save and exit",
+    gate: "Open the gate",
+    crystal: "Star crystal: a bonus question",
+    gateOpens: "The gate opens!",
+    starEarned: "A star!",
+    beacon: "Beacon lit.",
+    backAtBeacon: "Floated back to the beacon.",
+    saving: "Saving…",
+    finished: "You reached the airlock!",
+    earned: (n: number) => `You earned ${n} ${n === 1 ? "star" : "stars"}.`,
+    nextLevel: "Next level",
+    playAgain: "Play again",
+    saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
+    homeAnyway: "Home without saving",
+    loading: "Getting the Moon ready…",
   },
   signOut: {
     // J9 / E.7.4 [CONFIRMED] warning; online-only variant per F §7 (no local database yet, Phase 57) [PROPOSAL]

@@ -52,6 +52,9 @@ export interface ServiceOptions {
   readonly every?: (run: () => void, ms: number) => () => void;
 }
 
+/** What a screen does to the remote's commands while it is open (RemoteService.setCommandMap). */
+export type CommandMap = (command: RemoteCommand) => RemoteCommand | null;
+
 export class RemoteService {
   #enabled: boolean;
   #bar: BarPlace;
@@ -63,6 +66,8 @@ export class RemoteService {
   #stopWatch: (() => void) | null = null;
   #lastTry = Number.NEGATIVE_INFINITY;
   readonly #listeners = new Set<() => void>();
+  readonly #states = new Set<(state: RemoteState) => void>();
+  #commandMap: CommandMap | null = null;
   readonly #controls: RemoteControls;
   readonly #hid: Hid | null;
   readonly #options: ServiceOptions;
@@ -76,7 +81,10 @@ export class RemoteService {
     this.#enabled = saved.enabled;
     this.#bar = saved.bar;
     this.#status = this.#hid === null ? { kind: "unsupported" } : this.#enabled ? { kind: "waiting" } : { kind: "off" };
-    this.#controls = new RemoteControls((command) => this.#options.onCommand?.(command));
+    this.#controls = new RemoteControls((command) => {
+      const mapped = this.#commandMap === null ? command : this.#commandMap(command);
+      if (mapped !== null) this.#options.onCommand?.(mapped);
+    });
     if (this.#hid !== null) {
       this.#hid.addEventListener("connect", ({ device }) => {
         if (this.#enabled && this.#remote === null && isNintendo(device)) void this.#open([device]);
@@ -112,6 +120,18 @@ export class RemoteService {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
   };
+
+  /** Every report's state, for a screen that reads the buttons itself (Colony Run, PG2: holding a direction runs). */
+  onState(listener: (state: RemoteState) => void): () => void {
+    this.#states.add(listener);
+    return () => this.#states.delete(listener);
+  }
+
+  /** While set, each command goes through this first: null drops it (the game is reading the buttons itself), or it
+   *  becomes another (the sideways hold's turned + pad at a question). Null puts the usual commands back. */
+  setCommandMap(map: CommandMap | null): void {
+    this.#commandMap = map;
+  }
 
   /** Opens a remote allowed before, if the switch is on. Call once when the page starts. */
   async resume(): Promise<void> {
@@ -190,6 +210,7 @@ export class RemoteService {
       onState: (state) => {
         if (this.#remote?.device !== device) return;
         const now = this.#now();
+        for (const listener of this.#states) listener(state);
         this.#controls.feed(state, now);
         this.#point(this.#pointer.feed(state.spots, now, this.#screen(), this.#bar));
         this.#update(state);

@@ -450,7 +450,8 @@ export const LIMITS = {
       "flashcards",
       "alien-match",
       "rocket-countdown",
-      "word-lab"
+      "word-lab",
+      "colony-run"
     ],
     "deckSize": {
       "min": 6,

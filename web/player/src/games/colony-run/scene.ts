@@ -1,0 +1,288 @@
+// Colony Run's drawing (PG2): Phaser draws a level being played (world.ts) with PG1's art and nothing else; the
+// rules are the world's. Two scenes: the Moon's three layers behind (they repeat across and move slower than the
+// level, the far ones slowest), and the level in front: its tiles, beacons, gates, crystals, the airlock, the aliens and
+// the astronaut. The level steps at 120 a second whatever the frame rate. With reduced motion asked for, the layers
+// stay still and the props do not shimmer, glow or bob; the astronaut and aliens still walk, as that is the game.
+import { AUTO, Game, type GameObjects, Scale, Scene } from "phaser";
+import { assetUrl } from "@scd/shared/assets";
+import { type ArtAsset, frameKey, frameUrl } from "@scd/shared/map";
+import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, isHere } from "./aliens";
+import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, levelArt, MOON, PROPS } from "./art";
+import { TILE } from "./feel";
+import { HERO_H, HERO_W, type Moves } from "./hero";
+import { tileFor } from "./tiles";
+import { STEP, type World, type WorldEvent } from "./world";
+
+/** How many tiles tall the view is, whatever the window's size (as the feel check). */
+export const VIEW_ROWS = 11;
+/** How fast the hills and the near layer move, against the level. */
+const HILLS = 0.25;
+const NEAR = 0.55;
+
+export interface StageDeps {
+  readonly world: World;
+  readonly astronaut: AstronautId;
+  readonly moves: () => Moves;
+  /** False while paused: nothing steps (a question stops the world by itself). */
+  readonly running: () => boolean;
+  readonly onEvents: (events: readonly WorldEvent[]) => void;
+  readonly reducedMotion: boolean;
+  /** Every picture is loaded and the level drawn. */
+  readonly onReady?: () => void;
+}
+
+function loadAll(scene: Scene, assets: readonly ArtAsset[]): void {
+  for (const asset of assets) {
+    for (let n = 1; n <= asset.frames; n += 1) {
+      const key = frameKey(asset, n);
+      if (!scene.textures.exists(key)) scene.load.image(key, assetUrl(frameUrl(asset, n)));
+    }
+  }
+}
+
+/** Frame `n` of an animation, round and round every `ms` per frame; frame 1 when still. */
+const looped = (asset: ArtAsset, clock: number, ms: number, still = false) => frameKey(asset, still ? 1 : (Math.floor(clock / ms) % asset.frames) + 1);
+
+/** The Moon's three layers behind the level (its own camera, never zoomed). The hills and the near layer are each a
+ *  row of copies of their picture side by side, moved along and round as the level scrolls (a tiled sprite would wrap
+ *  the picture's bottom edge onto its top, a faint line). */
+class BackdropScene extends Scene {
+  #sky: GameObjects.Image | null = null;
+  readonly #rows: { asset: ArtAsset; factor: number; lift: number; copies: GameObjects.Image[] }[] = [];
+
+  constructor(
+    private readonly deps: StageDeps,
+    private readonly scrollOf: () => number,
+    private readonly groundOf: () => number | null,
+  ) {
+    super({ key: "backdrop", active: false });
+  }
+
+  create(): void {
+    this.#sky = this.add.image(0, 0, MOON.sky.id).setOrigin(0, 0);
+    this.#rows.push({ asset: MOON.hills, factor: HILLS, lift: 0.08, copies: [] }, { asset: MOON.near, factor: NEAR, lift: 0.12, copies: [] });
+    this.#layout();
+    this.scale.on("resize", this.#layout, this);
+  }
+
+  #layout(): void {
+    const { width, height } = this.scale;
+    const sky = this.#sky;
+    if (sky === null) return;
+    // The sky covers the screen; the hills and near layer keep their share of its height and repeat across.
+    const cover = Math.max(width / MOON.sky.displaySize[0], height / MOON.sky.displaySize[1]);
+    sky.setDisplaySize(MOON.sky.displaySize[0] * cover, MOON.sky.displaySize[1] * cover);
+    for (const row of this.#rows) {
+      const h = (height * row.asset.displaySize[1]) / MOON.sky.displaySize[1];
+      const w = (row.asset.displaySize[0] * h) / row.asset.displaySize[1];
+      const needed = Math.ceil(width / w) + 1;
+      while (row.copies.length < needed) row.copies.push(this.add.image(0, 0, row.asset.id).setOrigin(0, 1));
+      for (const copy of row.copies) copy.setDisplaySize(w + 1, h);
+    }
+  }
+
+  override update(): void {
+    // The hills stand on the level's ground line, and the near dust and rocks just in front of them.
+    const ground = this.groundOf() ?? this.scale.height;
+    const scroll = this.deps.reducedMotion ? 0 : this.scrollOf();
+    for (const row of this.#rows) {
+      const first = row.copies[0];
+      if (first === undefined) continue;
+      const w = first.displayWidth - 1;
+      // A positive remainder: the camera's scroll can be below 0 at the level's start, and % keeps the sign.
+      const shift = -((((scroll * row.factor) % w) + w) % w);
+      row.copies.forEach((copy, i) => copy.setPosition(shift + i * w, ground + first.displayHeight * row.lift));
+    }
+  }
+}
+
+class LevelScene extends Scene {
+  readonly #art: AstronautArt;
+  #hero: GameObjects.Image | null = null;
+  readonly #aliens: GameObjects.Image[] = [];
+  readonly #gates: GameObjects.Image[] = [];
+  readonly #beacons: GameObjects.Image[] = [];
+  readonly #crystals: GameObjects.Image[] = [];
+  #airlock: GameObjects.Image | null = null;
+  /** When each gate began opening and each crystal popped (scene time), for their animations. */
+  readonly #openedAt = new Map<number, number>();
+  readonly #poppedAt = new Map<number, number>();
+  #carry = 0;
+
+  constructor(private readonly deps: StageDeps) {
+    super({ key: "level" });
+    this.#art = astronautArt(deps.astronaut);
+  }
+
+  /** The camera's left edge, in screen pixels, for the layers behind. */
+  scroll = (): number => (this.cameras?.main ? this.cameras.main.scrollX * this.cameras.main.zoom : 0);
+
+  /** Where the level's main ground line is on the screen (the start's row's floor), for the layers behind. */
+  ground = (): number | null => {
+    const cam = this.cameras?.main;
+    if (!cam) return null;
+    const row = this.deps.world.level.start.row + 1;
+    return (row * TILE - cam.worldView.y) * cam.zoom;
+  };
+
+  preload(): void {
+    loadAll(this, levelArt(this.deps.astronaut));
+  }
+
+  create(): void {
+    const { world } = this.deps;
+    const level = world.level;
+    this.scene.launch("backdrop");
+    this.scene.sendToBack("backdrop");
+    for (let row = 0; row < level.height; row += 1) {
+      for (let col = 0; col < level.width; col += 1) {
+        const tile = tileFor(level, col, row);
+        // A pixel over each side, so no seam shows between tiles at any zoom.
+        if (tile !== null) this.add.image(col * TILE - 0.5, row * TILE - 0.5, tile.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1);
+      }
+    }
+    const end = level.end;
+    if (end !== null) this.#airlock = this.#place(PROPS.airlockClosed, end.col + 0.5, end.row + 1);
+    for (const b of level.beacons) this.#beacons.push(this.#place(PROPS.beaconOff, b.col + 0.5, b.row + 1));
+    for (const g of level.gates) this.#gates.push(this.#place(PROPS.gateClosed, g.col + 0.5, g.row + 1));
+    for (const c of level.crystals) this.#crystals.push(this.#place(PROPS.crystal, c.col + 0.5, c.row + 0.5));
+    world.aliens.forEach((_, i) => this.#aliens.push(this.#place(ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset, 0, 0)));
+    this.#hero = this.#place(this.#art.idle, 0, 0);
+
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, level.width * TILE, level.height * TILE);
+    this.#zoom();
+    this.scale.on("resize", this.#zoom, this);
+    const hero = world.hero;
+    cam.centerOn((hero.x + HERO_W / 2) * TILE, (hero.y + HERO_H / 2) * TILE - TILE);
+    this.#draw();
+    this.deps.onReady?.();
+  }
+
+  #zoom(): void {
+    this.cameras.main.setZoom(this.scale.height / (VIEW_ROWS * TILE));
+  }
+
+  /** An image of `asset` at its display size, its anchor at (col, row) in tiles. */
+  #place(asset: ArtAsset, col: number, row: number): GameObjects.Image {
+    return this.add
+      .image(col * TILE, row * TILE, frameKey(asset, 1))
+      .setOrigin(asset.anchor[0], asset.anchor[1])
+      .setDisplaySize(asset.displaySize[0], asset.displaySize[1]);
+  }
+
+  override update(_time: number, delta: number): void {
+    const { world, running, moves, onEvents } = this.deps;
+    if (running() && !world.still) {
+      this.#carry += Math.min(delta, 100) / 1000;
+      const events: WorldEvent[] = [];
+      while (this.#carry >= STEP && !world.still) {
+        this.#carry -= STEP;
+        events.push(...world.step(moves()));
+      }
+      if (events.length > 0) onEvents(events);
+    } else {
+      this.#carry = 0;
+    }
+    this.#draw();
+  }
+
+  #draw(): void {
+    const { world, reducedMotion: still } = this.deps;
+    const now = this.time.now;
+    const clock = world.clock;
+    const hero = world.hero;
+    const sprite = this.#hero;
+    if (sprite === null) return;
+
+    // The astronaut: knocked back, in the air (up or down), running, or standing.
+    const art = this.#art;
+    const bumped = clock < hero.bumpedUntil;
+    const key = bumped
+      ? frameKey(art.bump, 1)
+      : !hero.onGround
+        ? frameKey(hero.vy < 0 ? art.jump : art.fall, 1)
+        : Math.abs(hero.vx) > 0.4
+          ? looped(art.run, clock, 1000 / 12)
+          : looped(art.idle, clock, 250);
+    const back = clock - world.returnedAt;
+    const flash = bumped ? (still ? 0.6 : Math.floor(clock / 90) % 2 === 0 ? 0.4 : 1) : 1;
+    sprite
+      .setTexture(key)
+      .setDisplaySize(art.idle.displaySize[0], art.idle.displaySize[1])
+      .setPosition((hero.x + HERO_W / 2) * TILE, (hero.y + HERO_H) * TILE)
+      .setFlipX(hero.facing < 0)
+      .setAlpha(back < 600 ? (back / 600) * flash : flash);
+
+    // The aliens walk; one jumped on shoots up and away to its portal, and is back later.
+    world.aliens.forEach((alien, i) => {
+      const image = this.#aliens[i];
+      const walk = ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset;
+      if (image === undefined) return;
+      const away = !isHere(alien, clock);
+      const gone = clock - (alien.awayUntil - ALIEN_AWAY_MS);
+      image.setVisible(!away || (!still && gone < 350));
+      const lift = away ? (gone / 350) * TILE * 2 : 0;
+      const shrink = away ? Math.max(0.1, 1 - gone / 350) : 1;
+      image
+        .setTexture(looped(walk, clock, 1000 / 10))
+        .setDisplaySize(walk.displaySize[0] * shrink, walk.displaySize[1] * shrink)
+        .setPosition((alien.x + ALIEN_W / 2) * TILE, (alien.y + ALIEN_H) * TILE - lift)
+        .setFlipX(alien.dir < 0);
+    });
+
+    world.gatesOpen.forEach((open, i) => {
+      const image = this.#gates[i];
+      if (image === undefined) return;
+      if (!open) {
+        image.setTexture(looped(PROPS.gateClosed, now, 140, still));
+        return;
+      }
+      if (!this.#openedAt.has(i)) this.#openedAt.set(i, now);
+      const frame = Math.floor((now - (this.#openedAt.get(i) ?? now)) / 110);
+      image.setTexture(still || frame >= PROPS.gateOpening.frames ? frameKey(PROPS.gateOpen, 1) : frameKey(PROPS.gateOpening, frame + 1));
+    });
+
+    world.beaconsLit.forEach((lit, i) => this.#beacons[i]?.setTexture(lit ? looped(PROPS.beaconOn, now, 220, still) : frameKey(PROPS.beaconOff, 1)));
+
+    world.crystalsTaken.forEach((taken, i) => {
+      const image = this.#crystals[i];
+      const cell = world.level.crystals[i];
+      if (image === undefined || cell === undefined) return;
+      if (!taken) {
+        const bob = still ? 0 : Math.sin(now / 300 + i) * 4;
+        image.setTexture(looped(PROPS.crystal, now, 180, still)).setY((cell.row + 0.5) * TILE + bob);
+        return;
+      }
+      if (!this.#poppedAt.has(i)) this.#poppedAt.set(i, now);
+      const frame = Math.floor((now - (this.#poppedAt.get(i) ?? now)) / 60);
+      if (still || frame >= PROPS.crystalPop.frames) image.setVisible(false);
+      else image.setTexture(frameKey(PROPS.crystalPop, frame + 1)).setDisplaySize(PROPS.crystalPop.displaySize[0], PROPS.crystalPop.displaySize[1]);
+    });
+
+    this.#airlock?.setTexture(frameKey(world.ended ? PROPS.airlockOpen : PROPS.airlockClosed, 1));
+
+    // The camera follows the astronaut, a little ahead of where it faces, eased so it does not jolt.
+    const cam = this.cameras.main;
+    const tx = (hero.x + HERO_W / 2 + hero.facing * 1.5) * TILE;
+    const ty = (hero.y + HERO_H / 2) * TILE - TILE;
+    const mid = cam.midPoint;
+    cam.centerOn(mid.x + (tx - mid.x) * 0.1, mid.y + (ty - mid.y) * 0.1);
+  }
+}
+
+/** Starts the level's drawing in `parent`; returns what stops it. */
+export function startStage(parent: HTMLElement, deps: StageDeps): () => void {
+  const level = new LevelScene(deps);
+  const backdrop = new BackdropScene(deps, level.scroll, level.ground);
+  const game = new Game({
+    type: AUTO,
+    parent,
+    backgroundColor: "#141633",
+    scale: { mode: Scale.RESIZE, width: parent.clientWidth || window.innerWidth, height: parent.clientHeight || window.innerHeight },
+    scene: [level, backdrop],
+    // The keys are read by the screen (ColonyRun.tsx), so a question's panel keeps its own.
+    input: { keyboard: false },
+  });
+  return () => game.destroy(true);
+}

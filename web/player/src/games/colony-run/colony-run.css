@@ -1,0 +1,148 @@
+/* Colony Run (PG2): the start screen (the six astronauts and the three levels), then the level filling the screen under
+   a thin bar (its name, the stars, the gates left, Pause), with the question panel over it. Colours from the shell's
+   tokens (shell.css, art/STYLE.md). */
+.colony-run {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The level uses the whole screen: less of the usual screen padding, and the drawing takes what the bar leaves. */
+.screen.colony-run {
+  padding: 8px 12px;
+}
+
+.screen.colony-run-playing {
+  box-sizing: border-box;
+  height: 100vh;
+  min-height: 0;
+}
+
+/* TV sizing (WR1, ADR-0064) zooms the screens; the level's drawing must not be (as the battlefield is not), so only
+   its bar and its dialogs are drawn a quarter bigger. */
+html.tv .screen.colony-run-playing {
+  zoom: 1;
+  min-height: 0;
+}
+
+html.tv .colony-run-playing .colony-run-top,
+html.tv .colony-run-playing .dialog-backdrop > *,
+html.tv .colony-run-playing .lp-backdrop > * {
+  zoom: 1.25;
+}
+
+.colony-run-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  width: 100%;
+  padding: 0.25rem 1rem;
+}
+
+.colony-run-top h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.colony-run-top p {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.colony-run-stars {
+  color: var(--yellow);
+  font-weight: bold;
+}
+
+/* The drawing takes its parent's size, so the stage's size comes from the screen, never from the drawing. */
+.colony-run-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--night);
+}
+
+.colony-run-stage:focus {
+  outline: none;
+}
+
+.colony-run-stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.colony-run-choose,
+.colony-run-end {
+  width: min(60rem, 96vw);
+  text-align: center;
+}
+
+.colony-run-astronauts,
+.colony-run-levels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.colony-run-astronaut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 7.5rem;
+  min-height: 11rem;
+  padding: 0.5rem;
+  border: 4px solid transparent;
+  border-radius: 14px;
+  background: var(--night-blue);
+  color: var(--cream);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.colony-run-astronaut img {
+  object-fit: contain;
+}
+
+.colony-run-astronaut[aria-checked="true"] {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+
+/* The levels not chosen are plain; the chosen one is the yellow of a button to press, with a tick. */
+.colony-run-level-choice[aria-checked="false"] {
+  background: #fff;
+}
+
+.colony-run-level-choice[aria-checked="true"]::before {
+  content: "✓ ";
+}
+
+.colony-run-keys {
+  max-width: 44rem;
+  margin: 0 auto 1rem;
+}
+
+.colony-run-top .colony-run-asks {
+  color: var(--yellow);
+  font-weight: bold;
+}
+
+.colony-run-saving {
+  font-size: 1.25rem;
+}
+
+.colony-run-earned {
+  font-size: 1.5rem;
+  font-weight: bold;
+}

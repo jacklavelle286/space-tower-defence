@@ -84,11 +84,15 @@ export interface HomeGame {
   readonly decks: readonly RegistryDeck[];
 }
 
-/** The games Home offers: turned on, with their decks for the child's school year (a game with none is left out). */
-export function homeGames(registry: GamesRegistry | null, schoolYear: number | null | undefined): HomeGame[] {
+/** Games played on the television only: their card shows only where Wii Remote mode is on (Colony Run, PD1). */
+export const TV_ONLY: readonly string[] = ["colony-run"];
+
+/** The games Home offers: turned on, with their decks for the child's school year (a game with none is left out), and
+ *  the television's games only where Wii Remote mode is on. */
+export function homeGames(registry: GamesRegistry | null, schoolYear: number | null | undefined, remoteOn = false): HomeGame[] {
   if (registry === null || schoolYear === null || schoolYear === undefined) return [];
   return registry.games
-    .filter((game) => game.enabled)
+    .filter((game) => game.enabled && (remoteOn || !TV_ONLY.includes(game.gameId)))
     .map((game) => ({ gameId: game.gameId, decks: game.decks.filter((deck) => deck.schoolYears.includes(schoolYear)) }))
     .filter((game) => game.decks.length > 0);
 }
