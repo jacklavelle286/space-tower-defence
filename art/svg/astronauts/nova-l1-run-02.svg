@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Nova L1 side-on run, frame 02 of 6: legs 13° / -13°. Made by tools/art/side_on.py from nova-l1-idle-01.svg; do not edit by hand. Anchor bottom-centre: boot soles about y=245 (5 px up, so a swung heel stays on the canvas). -->
+  <defs>
+    <clipPath id="torso-clip">
+      <path d="M86 150 Q86 132 106 132 H148 Q166 132 166 150 V196 Q166 205 156 205 H96 Q86 205 86 196 Z" />
+    </clipPath>
+    <clipPath id="face-clip">
+      <circle cx="128" cy="98" r="29" />
+    </clipPath>
+  </defs>
+  <g id="nova-pose" transform="translate(0 -8.5) rotate(6.0 128 250)">
+    <g id="nova" stroke="#2A1E3D" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <g id="body-back">
+        <g id="backpack">
+          <rect x="68" y="138" width="36" height="60" rx="13" fill="#A7B0C8" />
+          <path d="M74 184 Q74 192 84 192 H98" fill="none" stroke="#7F89A6" stroke-width="5" />
+        </g>
+        <g id="leg-back" transform="translate(0 -0.0) rotate(13.0 109.5 196)">
+          <rect x="97" y="190" width="25" height="42" rx="10" fill="#F4F1EA" />
+          <rect x="101" y="210" width="17" height="10" rx="4" fill="#FF8A2A" stroke-width="4" />
+          <path d="M93 250 V236 Q93 226 103 226 H114 Q124 226 125 234 Q133 237 133 244 V250 Z" fill="#FF8A2A" />
+          <rect x="97" y="242" width="33" height="5" rx="2" fill="#D9661A" stroke="none" />
+          <path d="M99 236 Q99 231 104 231" fill="none" stroke="#FFC08A" stroke-width="3.5" />
+        </g>
+        <g id="leg-front" transform="translate(0 -6.1) rotate(-13.0 142.5 196)">
+          <rect x="130" y="190" width="25" height="42" rx="10" fill="#F4F1EA" />
+          <rect x="134" y="210" width="17" height="10" rx="4" fill="#FF8A2A" stroke-width="4" />
+          <path d="M126 250 V236 Q126 226 136 226 H147 Q157 226 158 234 Q166 237 166 244 V250 Z" fill="#FF8A2A" />
+          <rect x="130" y="242" width="33" height="5" rx="2" fill="#D9661A" stroke="none" />
+          <path d="M132 236 Q132 231 137 231" fill="none" stroke="#FFC08A" stroke-width="3.5" />
+        </g>
+      </g>
+      <g id="body">
+        <g id="arm-back" transform="rotate(-16.9 92 146)">
+          <path d="M92 146 Q74 164 80 190" fill="none" stroke-width="26" />
+          <path d="M92 146 Q74 164 80 190" fill="none" stroke="#F4F1EA" stroke-width="12" />
+          <g id="mitten-back" fill="#FF8A2A">
+            <circle cx="80" cy="194" r="10.5" />
+            <ellipse cx="90" cy="190" rx="5" ry="4" stroke-width="4" />
+          </g>
+        </g>
+        <g id="torso">
+          <path d="M86 150 Q86 132 106 132 H148 Q166 132 166 150 V196 Q166 205 156 205 H96 Q86 205 86 196 Z" fill="#F4F1EA" />
+          <g clip-path="url(#torso-clip)">
+            <path id="chevron" d="M78 176 L174 136 L174 156 L78 196 Z" fill="#FF8A2A" stroke-width="4.5" />
+            <path id="torso-shade" d="M156 132 H170 V214 H140 Q158 186 156 132 Z" fill="#2A1E3D" opacity="0.13" stroke="none" />
+          </g>
+          <path d="M86 150 Q86 132 106 132 H148 Q166 132 166 150 V196 Q166 205 156 205 H96 Q86 205 86 196 Z" fill="none" />
+          <path id="torso-highlight" d="M95 168 V152 Q95 143 103 141" fill="none" stroke="#FFFFFF" stroke-width="4.5" />
+        </g>
+        <ellipse id="collar" cx="127" cy="141" rx="33" ry="9" fill="#A7B0C8" stroke-width="6" />
+        <g id="arm-front" transform="rotate(3.5 158 148)">
+          <path d="M158 148 Q180 156 188 174" fill="none" stroke-width="26" />
+          <path d="M158 148 Q180 156 188 174" fill="none" stroke="#F4F1EA" stroke-width="12" />
+          <g id="gadget" transform="rotate(-20 192 176)">
+            <circle id="lens-glow" cx="228" cy="176" r="12" fill="#FFE79A" opacity="0.6" stroke="none" />
+            <rect x="186" y="165" width="36" height="22" rx="10" fill="#F4F1EA" stroke-width="6" />
+            <path d="M204 166 V186" fill="none" stroke="#FF8A2A" stroke-width="7" stroke-linecap="butt" />
+            <rect x="186" y="165" width="36" height="22" rx="10" fill="none" stroke-width="6" />
+            <circle id="lens" cx="225" cy="176" r="8" fill="#FFF4D6" stroke-width="5" />
+            <circle cx="223" cy="174" r="2.5" fill="#FFFFFF" stroke="none" />
+          </g>
+          <g id="mitten-front" fill="#FF8A2A">
+            <circle cx="190" cy="179" r="10.5" />
+            <ellipse cx="194" cy="169" rx="4" ry="5" stroke-width="4" />
+          </g>
+        </g>
+        <g id="helmet">
+          <circle id="glass" cx="126" cy="94" r="50" fill="#CFE9FF" fill-opacity="0.6" stroke="none" />
+          <g id="head" stroke-width="4">
+            <path id="hair-back" d="M100.9 111.3 A5.7 5.7 0 0 1 97.3 101.9 A5.7 5.7 0 0 1 96.9 91.7 A5.7 5.7 0 0 1 99.8 82 A5.7 5.7 0 0 1 105.7 73.7 A5.7 5.7 0 0 1 113.9 67.7 A5.7 5.7 0 0 1 123.5 64.7 A5.7 5.7 0 0 1 133.7 64.9 A5.7 5.7 0 0 1 143.2 68.3 A5.7 5.7 0 0 1 151.2 74.6 A5.7 5.7 0 0 1 156.7 83.1 A5.7 5.7 0 0 1 159.2 93 L128 103.8 Z" fill="#1E1A24" />
+            <circle id="face" cx="128" cy="98" r="29" fill="#FCE0CF" />
+            <path id="face-shade" clip-path="url(#face-clip)" d="M155 89 Q152 121 120 127 L160 129 Z" fill="#F2C3AA" stroke="none" />
+            <path id="fringe" d="M98.5 90.6 Q97.9 70.5 128 67.5 Q157.9 70.5 157.3 89.6 A4.5 4.5 0 0 1 149.7 89.7 A4.9 4.9 0 0 1 142 87.2 A4.9 4.9 0 0 1 134 86 A5 5 0 0 1 125.6 86 A5.3 5.3 0 0 1 116.8 87.2 A5.7 5.7 0 0 1 107.7 89.7 A5.6 5.6 0 0 1 98.5 90.6 Z" fill="#1E1A24" />
+            <path d="M113 75.5 Q113.5 71 117 71.5" fill="none" stroke="#4A4458" stroke-width="2.5" />
+            <path d="M129 72.5 Q129.5 68 133 68.5" fill="none" stroke="#4A4458" stroke-width="2.5" />
+            <path d="M143 77.5 Q143.5 73 147 73.5" fill="none" stroke="#4A4458" stroke-width="2.5" />
+            <g id="face-features" stroke="none">
+              <ellipse cx="120" cy="101" rx="4.6" ry="6" fill="#2A1E3D" />
+              <ellipse cx="142" cy="100" rx="4.6" ry="6" fill="#2A1E3D" />
+              <circle cx="121.6" cy="98.3" r="1.9" fill="#FFFFFF" />
+              <circle cx="143.6" cy="97.3" r="1.9" fill="#FFFFFF" />
+              <ellipse cx="111" cy="110" rx="6.5" ry="4.2" fill="#F48A9A" opacity="0.75" />
+              <ellipse cx="152" cy="109" rx="5" ry="3.8" fill="#F48A9A" opacity="0.75" />
+            </g>
+            <path id="mouth" d="M122 109 H146 Q144 122 134 122 Q124 122 122 109 Z" fill="#FFFFFF" stroke-width="3.5" />
+            <path d="M127 118 Q134 114 141 118 Q138 121.5 134 121.5 Q130 121.5 127 118 Z" fill="#F27C8C" stroke="none" />
+          </g>
+          <g id="visor-rim">
+            <path d="M83 121 Q126 152 169 121" fill="none" stroke-width="16" />
+            <path d="M83 121 Q126 152 169 121" fill="none" stroke="#FF8A2A" stroke-width="9" />
+          </g>
+          <g id="helmet-highlight" stroke="#FFFFFF" fill="none">
+            <path d="M88 70 Q98 54 116 49" stroke-width="7" opacity="0.9" />
+            <circle cx="83" cy="84" r="1.5" stroke-width="5" opacity="0.9" />
+          </g>
+          <circle id="helmet-outline" cx="126" cy="94" r="50" fill="none" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

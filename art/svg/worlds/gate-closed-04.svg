@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 512" width="128" height="512">
+  <!-- Question gate, closed, frame 04 of 4: the field shimmers. Anchor bottom-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M18 64 V450" fill="none" stroke-width="16"/><path d="M18 64 V450" fill="none" stroke="#A7B0C8" stroke-width="6"/>
+  <path d="M110 64 V450" fill="none" stroke-width="16"/><path d="M110 64 V450" fill="none" stroke="#A7B0C8" stroke-width="6"/>
+  <rect x="26" y="64" width="76" height="386" fill="#5BE0F0" opacity="0.4" stroke="none"/>
+  <clipPath id="field"><rect x="26" y="64" width="76" height="386"/></clipPath><g clip-path="url(#field)" stroke="none">
+  <path d="M26 80 Q45 70 64 80 T102 80" fill="none" stroke="#CFF6FF" stroke-width="4" opacity="0.85"/>
+  <path d="M26 142.4 Q45 132.4 64 142.4 T102 142.4" fill="none" stroke="#CFF6FF" stroke-width="4" opacity="0.85"/>
+  <path d="M26 211.8 Q45 201.8 64 211.8 T102 211.8" fill="none" stroke="#CFF6FF" stroke-width="4" opacity="0.85"/>
+  <path d="M26 275.9 Q45 265.9 64 275.9 T102 275.9" fill="none" stroke="#CFF6FF" stroke-width="4" opacity="0.85"/>
+  <path d="M26 327.2 Q45 317.2 64 327.2 T102 327.2" fill="none" stroke="#CFF6FF" stroke-width="4" opacity="0.85"/>
+  <path d="M26 370 Q45 360 64 370 T102 370" fill="none" stroke="#CFF6FF" stroke-width="4" opacity="0.85"/>
+  <path d="M26 416.6 Q45 406.6 64 416.6 T102 416.6" fill="none" stroke="#CFF6FF" stroke-width="4" opacity="0.85"/>
+  <path d="M44 231.6 Q46 236.7 51 238.6 Q46 240.6 44 245.6 Q42 240.6 37 238.6 Q42 236.7 44 231.6 Z" fill="#FFFFFF" opacity="0.9" stroke="none"/>
+  <path d="M82 99.6 Q84.5 106.1 91 108.6 Q84.5 111.1 82 117.6 Q79.5 111.1 73 108.6 Q79.5 106.1 82 99.6 Z" fill="#FFFFFF" opacity="0.9" stroke="none"/>
+  <path d="M56 387.6 Q58 392.7 63 394.6 Q58 396.6 56 401.6 Q54 396.6 49 394.6 Q54 392.7 56 387.6 Z" fill="#FFFFFF" opacity="0.9" stroke="none"/>
+  <path d="M78 269.6 Q80.5 276.1 87 278.6 Q80.5 281.1 78 287.6 Q75.5 281.1 69 278.6 Q75.5 276.1 78 269.6 Z" fill="#FFFFFF" opacity="0.9" stroke="none"/>
+  </g>
+  <path d="M26 64 V450 M102 64 V450" fill="none" stroke="#5BE0F0" stroke-width="5" opacity="0.95"/>
+  <rect x="6" y="450" width="116" height="54" rx="16" fill="#A7B0C8"/>
+  <rect x="12" y="484" width="104" height="12" rx="6" fill="#7F89A6" stroke="none"/>
+  <rect x="24" y="456" width="80" height="12" rx="6" fill="#5BE0F0" stroke-width="3"/>
+  <path d="M18 470 Q18 462 26 461" fill="none" stroke="#FFFFFF" stroke-width="3.5" opacity="0.9"/>
+  <rect x="6" y="10" width="116" height="54" rx="16" fill="#A7B0C8"/>
+  <rect x="12" y="16" width="104" height="12" rx="6" fill="#7F89A6" stroke="none"/>
+  <rect x="24" y="46" width="80" height="12" rx="6" fill="#5BE0F0" stroke-width="3"/>
+  <path d="M18 30 Q18 22 26 21" fill="none" stroke="#FFFFFF" stroke-width="3.5" opacity="0.9"/>
+  </g>
+</svg>

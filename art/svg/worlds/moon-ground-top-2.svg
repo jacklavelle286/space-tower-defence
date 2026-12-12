@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Moon tile, ground, top (crust), second variant to mix in. 128 x 128 (64 on screen). Anchor top-left. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <clipPath id="g"><path d="M-5 133 V2.5 H133 V133 Z"/></clipPath>
+  <path d="M-5 133 V2.5 H133 V133 Z" fill="#9C8FD6" stroke="none"/>
+  <g clip-path="url(#g)" stroke="none">
+  <path d="M-2 0 L130 0 L130 30.8 L122 27.8 L114 26.1 L106 26.7 L98 29.2 L90 32.2 L82 33.9 L74 33.3 L66 30.8 L58 27.8 L50 26.1 L42 26.7 L34 29.2 L26 32.2 L18 33.9 L10 33.3 L2 30.8 Z" fill="#B3A8E3"/>
+  <circle cx="22" cy="14" r="3" fill="#C9C0F0"/>
+  <circle cx="58" cy="10" r="2.5" fill="#C9C0F0"/>
+  <circle cx="90" cy="16" r="3" fill="#C9C0F0"/>
+  <circle cx="112" cy="9" r="2.5" fill="#C9C0F0"/>
+  <ellipse cx="88" cy="70" rx="6" ry="3.6" fill="#8577C4" opacity="0.7"/>
+  <ellipse cx="26" cy="110" rx="4" ry="2.4" fill="#8577C4" opacity="0.7"/>
+  <ellipse cx="60" cy="96" rx="3" ry="1.8" fill="#8577C4" opacity="0.7"/>
+  </g>
+  <path d="M-5 2.5 H133" fill="none" stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M8 9 H30" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+</svg>

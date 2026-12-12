@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Moon tile, ground, inside; repeats every way. 128 x 128 (64 on screen). Anchor top-left. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <clipPath id="g"><path d="M-5 -5 H133 V133 H-5 Z"/></clipPath>
+  <path d="M-5 -5 H133 V133 H-5 Z" fill="#9C8FD6" stroke="none"/>
+  <g clip-path="url(#g)" stroke="none">
+  <ellipse cx="34" cy="80" rx="7" ry="4.2" fill="#8577C4" opacity="0.7"/>
+  <ellipse cx="96" cy="106" rx="5" ry="3" fill="#8577C4" opacity="0.7"/>
+  <ellipse cx="74" cy="40" rx="12" ry="4.5" fill="#6B5CA5" opacity="0.6"/>
+  <path d="M63 38 Q74 33 85 38" fill="none" stroke="#B3A8E3" stroke-width="3" opacity="0.8"/>
+  </g>
+</svg>

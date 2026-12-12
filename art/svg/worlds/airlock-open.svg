@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" width="384" height="384">
+  <!-- Level end: the colony's airlock, open and lit. Anchor bottom-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <clipPath id="dome"><path d="M24 378 V250 Q24 92 192 92 Q360 92 360 250 V378 Z"/></clipPath>
+  <g stroke="#2A1E3D" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M300 130 V54" fill="none" stroke-width="9"/>
+  <circle cx="300" cy="46" r="14" fill="#FFC94A" stroke-width="6"/><circle cx="296" cy="42" r="4" fill="#FFFFFF" stroke="none"/>
+  <path d="M24 378 V250 Q24 92 192 92 Q360 92 360 250 V378 Z" fill="#F4F1EA" stroke="none"/>
+  <g clip-path="url(#dome)" stroke="none"><path d="M330 100 Q372 220 340 390 H400 V80 Z" fill="#D8D2C4"/><rect x="0" y="352" width="400" height="30" fill="#A7B0C8"/></g>
+  <path d="M24 352 H360" fill="none" stroke-width="5"/>
+  <circle cx="78" cy="220" r="24" fill="#CFE9FF" stroke-width="6"/><path d="M66 212 Q70 202 79 200" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+  <circle cx="306" cy="220" r="24" fill="#CFE9FF" stroke-width="6"/><path d="M294 212 Q298 202 307 200" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M122 352 V214 Q122 150 192 150 Q262 150 262 214 V352 Z" fill="#7F89A6" stroke-width="7"/>
+  <path d="M136 352 V218 Q136 166 192 166 Q248 166 248 218 V352 Z" fill="#FFE79A" stroke-width="5"/>
+  <path d="M150 352 V230 Q150 186 192 184" fill="none" stroke="#FFF4D6" stroke-width="10" opacity="0.9"/>
+  <path d="M136 182 Q192 140 248 182" fill="none" stroke="#A7B0C8" stroke-width="12"/>
+  <circle cx="192" cy="126" r="11" fill="#FFE79A" stroke-width="5"/>
+  <path d="M24 378 V250 Q24 92 192 92 Q360 92 360 250 V378" fill="none"/>
+  <path d="M52 200 Q60 130 120 106" fill="none" stroke="#FFFFFF" stroke-width="9" opacity="0.9"/>
+  </g>
+</svg>

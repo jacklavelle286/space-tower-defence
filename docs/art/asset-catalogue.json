@@ -10426,6 +10426,1333 @@
       "appPath": "web/player/public/assets/activity/tray.svg",
       "required": "core",
       "notes": "SVG / CSS; card gives 128-256, size uses the top of the range (derived); labels are DOM text"
+    },
+    {
+      "id": "nova-l1-run",
+      "file": "nova-l1-run-01.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.run — Nova L1 run (side-on, faces right; the game mirrors)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 6,
+      "framePattern": "nova-l1-run-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/nova-l1-run-{nn}.png",
+      "appPath": "web/player/public/assets/platform/nova-l1-run-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from nova-l1-idle-01.svg (PG1); the platform idle is nova-l1-idle"
+    },
+    {
+      "id": "nova-l1-jump",
+      "file": "nova-l1-jump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.jump — Nova L1 jump (rising)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/nova-l1-jump.png",
+      "appPath": "web/player/public/assets/platform/nova-l1-jump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from nova-l1-idle-01.svg (PG1); the platform idle is nova-l1-idle"
+    },
+    {
+      "id": "nova-l1-fall",
+      "file": "nova-l1-fall.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.fall — Nova L1 fall (falling)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/nova-l1-fall.png",
+      "appPath": "web/player/public/assets/platform/nova-l1-fall.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from nova-l1-idle-01.svg (PG1); the platform idle is nova-l1-idle"
+    },
+    {
+      "id": "nova-l1-bump",
+      "file": "nova-l1-bump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.bump — Nova L1 bump (knocked back, not hurt)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/nova-l1-bump.png",
+      "appPath": "web/player/public/assets/platform/nova-l1-bump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from nova-l1-idle-01.svg (PG1); the platform idle is nova-l1-idle"
+    },
+    {
+      "id": "pip-l1-run",
+      "file": "pip-l1-run-01.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.run — Pip L1 run (side-on, faces right; the game mirrors)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 6,
+      "framePattern": "pip-l1-run-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/pip-l1-run-{nn}.png",
+      "appPath": "web/player/public/assets/platform/pip-l1-run-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from pip-l1-idle-01.svg (PG1); the platform idle is pip-l1-idle"
+    },
+    {
+      "id": "pip-l1-jump",
+      "file": "pip-l1-jump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.jump — Pip L1 jump (rising)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/pip-l1-jump.png",
+      "appPath": "web/player/public/assets/platform/pip-l1-jump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from pip-l1-idle-01.svg (PG1); the platform idle is pip-l1-idle"
+    },
+    {
+      "id": "pip-l1-fall",
+      "file": "pip-l1-fall.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.fall — Pip L1 fall (falling)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/pip-l1-fall.png",
+      "appPath": "web/player/public/assets/platform/pip-l1-fall.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from pip-l1-idle-01.svg (PG1); the platform idle is pip-l1-idle"
+    },
+    {
+      "id": "pip-l1-bump",
+      "file": "pip-l1-bump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.bump — Pip L1 bump (knocked back, not hurt)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/pip-l1-bump.png",
+      "appPath": "web/player/public/assets/platform/pip-l1-bump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from pip-l1-idle-01.svg (PG1); the platform idle is pip-l1-idle"
+    },
+    {
+      "id": "juno-l1-run",
+      "file": "juno-l1-run-01.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.run — Juno L1 run (side-on, faces right; the game mirrors)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 6,
+      "framePattern": "juno-l1-run-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/juno-l1-run-{nn}.png",
+      "appPath": "web/player/public/assets/platform/juno-l1-run-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from juno-l1-idle-01.svg (PG1); the platform idle is juno-l1-idle"
+    },
+    {
+      "id": "juno-l1-jump",
+      "file": "juno-l1-jump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.jump — Juno L1 jump (rising)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/juno-l1-jump.png",
+      "appPath": "web/player/public/assets/platform/juno-l1-jump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from juno-l1-idle-01.svg (PG1); the platform idle is juno-l1-idle"
+    },
+    {
+      "id": "juno-l1-fall",
+      "file": "juno-l1-fall.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.fall — Juno L1 fall (falling)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/juno-l1-fall.png",
+      "appPath": "web/player/public/assets/platform/juno-l1-fall.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from juno-l1-idle-01.svg (PG1); the platform idle is juno-l1-idle"
+    },
+    {
+      "id": "juno-l1-bump",
+      "file": "juno-l1-bump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.bump — Juno L1 bump (knocked back, not hurt)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/juno-l1-bump.png",
+      "appPath": "web/player/public/assets/platform/juno-l1-bump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from juno-l1-idle-01.svg (PG1); the platform idle is juno-l1-idle"
+    },
+    {
+      "id": "orion-l1-run",
+      "file": "orion-l1-run-01.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.run — Orion L1 run (side-on, faces right; the game mirrors)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 6,
+      "framePattern": "orion-l1-run-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/orion-l1-run-{nn}.png",
+      "appPath": "web/player/public/assets/platform/orion-l1-run-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from orion-l1-idle-01.svg (PG1); the platform idle is orion-l1-idle"
+    },
+    {
+      "id": "orion-l1-jump",
+      "file": "orion-l1-jump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.jump — Orion L1 jump (rising)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/orion-l1-jump.png",
+      "appPath": "web/player/public/assets/platform/orion-l1-jump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from orion-l1-idle-01.svg (PG1); the platform idle is orion-l1-idle"
+    },
+    {
+      "id": "orion-l1-fall",
+      "file": "orion-l1-fall.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.fall — Orion L1 fall (falling)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/orion-l1-fall.png",
+      "appPath": "web/player/public/assets/platform/orion-l1-fall.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from orion-l1-idle-01.svg (PG1); the platform idle is orion-l1-idle"
+    },
+    {
+      "id": "orion-l1-bump",
+      "file": "orion-l1-bump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.bump — Orion L1 bump (knocked back, not hurt)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/orion-l1-bump.png",
+      "appPath": "web/player/public/assets/platform/orion-l1-bump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from orion-l1-idle-01.svg (PG1); the platform idle is orion-l1-idle"
+    },
+    {
+      "id": "mira-l1-run",
+      "file": "mira-l1-run-01.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.run — Mira L1 run (side-on, faces right; the game mirrors)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 6,
+      "framePattern": "mira-l1-run-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/mira-l1-run-{nn}.png",
+      "appPath": "web/player/public/assets/platform/mira-l1-run-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from mira-l1-idle-01.svg (PG1); the platform idle is mira-l1-idle"
+    },
+    {
+      "id": "mira-l1-jump",
+      "file": "mira-l1-jump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.jump — Mira L1 jump (rising)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/mira-l1-jump.png",
+      "appPath": "web/player/public/assets/platform/mira-l1-jump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from mira-l1-idle-01.svg (PG1); the platform idle is mira-l1-idle"
+    },
+    {
+      "id": "mira-l1-fall",
+      "file": "mira-l1-fall.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.fall — Mira L1 fall (falling)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/mira-l1-fall.png",
+      "appPath": "web/player/public/assets/platform/mira-l1-fall.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from mira-l1-idle-01.svg (PG1); the platform idle is mira-l1-idle"
+    },
+    {
+      "id": "mira-l1-bump",
+      "file": "mira-l1-bump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.bump — Mira L1 bump (knocked back, not hurt)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/mira-l1-bump.png",
+      "appPath": "web/player/public/assets/platform/mira-l1-bump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from mira-l1-idle-01.svg (PG1); the platform idle is mira-l1-idle"
+    },
+    {
+      "id": "sol-l1-run",
+      "file": "sol-l1-run-01.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.run — Sol L1 run (side-on, faces right; the game mirrors)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        384
+      ],
+      "displaySize": [
+        128,
+        192
+      ],
+      "frames": 6,
+      "framePattern": "sol-l1-run-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/sol-l1-run-{nn}.png",
+      "appPath": "web/player/public/assets/platform/sol-l1-run-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from sol-l1-idle-01.svg (PG1); the platform idle is sol-l1-idle"
+    },
+    {
+      "id": "sol-l1-jump",
+      "file": "sol-l1-jump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.jump — Sol L1 jump (rising)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        384
+      ],
+      "displaySize": [
+        128,
+        192
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/sol-l1-jump.png",
+      "appPath": "web/player/public/assets/platform/sol-l1-jump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from sol-l1-idle-01.svg (PG1); the platform idle is sol-l1-idle"
+    },
+    {
+      "id": "sol-l1-fall",
+      "file": "sol-l1-fall.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.fall — Sol L1 fall (falling)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        384
+      ],
+      "displaySize": [
+        128,
+        192
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/sol-l1-fall.png",
+      "appPath": "web/player/public/assets/platform/sol-l1-fall.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from sol-l1-idle-01.svg (PG1); the platform idle is sol-l1-idle"
+    },
+    {
+      "id": "sol-l1-bump",
+      "file": "sol-l1-bump.png",
+      "family": "astronauts",
+      "conversation": null,
+      "card": "colony-run.astronaut.bump — Sol L1 bump (knocked back, not hurt)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        384
+      ],
+      "displaySize": [
+        128,
+        192
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/astronauts/sol-l1-bump.png",
+      "appPath": "web/player/public/assets/platform/sol-l1-bump.png",
+      "required": "core",
+      "notes": "made by tools/art/side_on.py from sol-l1-idle-01.svg (PG1); the platform idle is sol-l1-idle"
+    },
+    {
+      "id": "moon-sky",
+      "file": "moon-sky.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.layer.far — Moon, far layer: the sky and the home planet",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        2112
+      ],
+      "displaySize": [
+        1920,
+        1056
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "none",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-sky.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-sky.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); opaque; repeats across its width; scrolls slowest"
+    },
+    {
+      "id": "moon-hills",
+      "file": "moon-hills.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.layer.middle — Moon, middle layer: ridges and the far-off colony",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        1120
+      ],
+      "displaySize": [
+        1920,
+        560
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-hills.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-hills.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); repeats across its width"
+    },
+    {
+      "id": "moon-near",
+      "file": "moon-near.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.layer.near — Moon, near layer: dust, craters and rocks",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        720
+      ],
+      "displaySize": [
+        1920,
+        360
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-near.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-near.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); repeats across its width; scrolls fastest of the three"
+    },
+    {
+      "id": "moon-ground-top",
+      "file": "moon-ground-top.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, top",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-top.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-top.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-ground-top-2",
+      "file": "moon-ground-top-2.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, top, second variant",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-top-2.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-top-2.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-ground-top-left",
+      "file": "moon-ground-top-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, top, left end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-top-left.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-top-left.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-ground-top-right",
+      "file": "moon-ground-top-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, top, right end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-top-right.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-top-right.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-ground-fill",
+      "file": "moon-ground-fill.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, inside",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-fill.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-fill.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-ground-fill-2",
+      "file": "moon-ground-fill-2.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, inside, second variant",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-fill-2.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-fill-2.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-ground-fill-left",
+      "file": "moon-ground-fill-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, inside, left edge (crater wall)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-fill-left.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-fill-left.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-ground-fill-right",
+      "file": "moon-ground-fill-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: ground, inside, right edge (crater wall)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-ground-fill-right.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-ground-fill-right.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-platform-left",
+      "file": "moon-platform-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: walkway, left end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-platform-left.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-platform-left.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-platform-mid",
+      "file": "moon-platform-mid.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: walkway, middle",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-platform-mid.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-platform-mid.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-platform-right",
+      "file": "moon-platform-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: walkway, right end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-platform-right.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-platform-right.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "gate-closed",
+      "file": "gate-closed-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.gate.closed — Question gate, closed (the field shimmers)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        512
+      ],
+      "displaySize": [
+        64,
+        256
+      ],
+      "frames": 4,
+      "framePattern": "gate-closed-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/gate-closed-{nn}.png",
+      "appPath": "web/player/public/assets/platform/gate-closed-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed; four tiles tall, higher than a jump"
+    },
+    {
+      "id": "gate-opening",
+      "file": "gate-opening-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.gate.opening — Question gate, opening (the field sinks)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        512
+      ],
+      "displaySize": [
+        64,
+        256
+      ],
+      "frames": 4,
+      "framePattern": "gate-opening-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/gate-opening-{nn}.png",
+      "appPath": "web/player/public/assets/platform/gate-opening-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed; plays once"
+    },
+    {
+      "id": "gate-open",
+      "file": "gate-open.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.gate.open — Question gate, open",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        512
+      ],
+      "displaySize": [
+        64,
+        256
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/gate-open.png",
+      "appPath": "web/player/public/assets/platform/gate-open.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed"
+    },
+    {
+      "id": "beacon-off",
+      "file": "beacon-off.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.beacon.off — Beacon (checkpoint), off",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        256
+      ],
+      "displaySize": [
+        64,
+        128
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/beacon-off.png",
+      "appPath": "web/player/public/assets/platform/beacon-off.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed"
+    },
+    {
+      "id": "beacon-on",
+      "file": "beacon-on-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.beacon.on — Beacon (checkpoint), on (the glow breathes)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        256
+      ],
+      "displaySize": [
+        64,
+        128
+      ],
+      "frames": 4,
+      "framePattern": "beacon-on-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/beacon-on-{nn}.png",
+      "appPath": "web/player/public/assets/platform/beacon-on-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed"
+    },
+    {
+      "id": "star-crystal",
+      "file": "star-crystal-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.crystal — Star crystal (bobs and glints)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 4,
+      "framePattern": "star-crystal-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/star-crystal-{nn}.png",
+      "appPath": "web/player/public/assets/platform/star-crystal-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed"
+    },
+    {
+      "id": "fx-crystal-collect",
+      "file": "fx-crystal-collect-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.crystal.collect — Star crystal collected (the pop)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 6,
+      "framePattern": "fx-crystal-collect-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/fx-crystal-collect-{nn}.png",
+      "appPath": "web/player/public/assets/platform/fx-crystal-collect-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed; plays once"
+    },
+    {
+      "id": "airlock-closed",
+      "file": "airlock-closed.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.end.closed — Level end: the colony's airlock, closed",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        384,
+        384
+      ],
+      "displaySize": [
+        192,
+        192
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/airlock-closed.png",
+      "appPath": "web/player/public/assets/platform/airlock-closed.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed"
+    },
+    {
+      "id": "airlock-open",
+      "file": "airlock-open.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.end.open — Level end: the colony's airlock, open",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        384,
+        384
+      ],
+      "displaySize": [
+        192,
+        192
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/airlock-open.png",
+      "appPath": "web/player/public/assets/platform/airlock-open.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed"
     }
   ]
 }

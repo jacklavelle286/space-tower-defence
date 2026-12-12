@@ -121,6 +121,14 @@ at `W − 2×outline`:
 <ellipse cx="5" cy="5" rx="58" ry="43.5" fill="none" stroke="#2A1E3D" stroke-width="5"/>
 ```
 
+**Side-on worlds (Colony Run, PG1).** The platform game's worlds are seen from the side: a far sky, middle hills and
+a near layer that scroll at different speeds, then 64-pixel tiles (128 drawn). The characters keep their
+three-quarter turn to the viewer's right, so they are the same drawings as on the battlefield. Ground seen side-on
+is a band with a pale crust on top, not a 4:3 ellipse; craters on a hillside are flat ellipses (about 3:1). A tile's
+outline is drawn only where the ground meets the air and runs past the tile's edge, so neighbours join; every layer
+repeats across its width. These pieces are made by `tools/art/moon_world.py` and the astronauts' run, jump, fall and
+bump by `tools/art/side_on.py`, from each astronaut's idle frame 01.
+
 ## 6. Building an astronaut (256 x 256)
 
 About 2.5 heads tall when you count the helmet as the head; chunky toy proportions.

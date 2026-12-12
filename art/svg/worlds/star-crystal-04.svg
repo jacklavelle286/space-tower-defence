@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Star crystal, frame 04 of 4: it bobs and glints. Anchor centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <clipPath id="c"><path d="M64 13 L78.7 42.8 L111.6 47.5 L87.8 70.7 L93.4 103.5 L64 88 L34.6 103.5 L40.2 70.7 L16.4 47.5 L49.3 42.8 Z"/></clipPath>
+  <g stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M64 13 L78.7 42.8 L111.6 47.5 L87.8 70.7 L93.4 103.5 L64 88 L34.6 103.5 L40.2 70.7 L16.4 47.5 L49.3 42.8 Z" fill="#9FF3FF" stroke="none"/>
+  <g clip-path="url(#c)" stroke="none"><path d="M64 63 L130 53 L130 140 L40 140 Z" fill="#5BE0F0"/><path d="M64 63 L64 3 L0 3 L0 57 Z" fill="#CFF6FF"/></g>
+  <path d="M64 63 L64 13" fill="none" stroke-width="3" opacity="0.55"/>
+  <path d="M64 63 L111.6 47.5" fill="none" stroke-width="3" opacity="0.55"/>
+  <path d="M64 63 L93.4 103.5" fill="none" stroke-width="3" opacity="0.55"/>
+  <path d="M64 63 L34.6 103.5" fill="none" stroke-width="3" opacity="0.55"/>
+  <path d="M64 63 L16.4 47.5" fill="none" stroke-width="3" opacity="0.55"/>
+  <path d="M64 13 L78.7 42.8 L111.6 47.5 L87.8 70.7 L93.4 103.5 L64 88 L34.6 103.5 L40.2 70.7 L16.4 47.5 L49.3 42.8 Z" fill="none"/>
+  <path d="M44 49 L54 35" fill="none" stroke="#FFFFFF" stroke-width="4.5" opacity="0.95"/>
+  </g>
+  <path d="M92 24 Q94.5 30.5 101 33 Q94.5 35.5 92 42 Q89.5 35.5 83 33 Q89.5 30.5 92 24 Z" fill="#FFFFFF" opacity="0.7" stroke="none"/>
+</svg>

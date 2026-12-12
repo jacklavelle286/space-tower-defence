@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 256" width="128" height="256">
+  <!-- Beacon (checkpoint), off. Anchor bottom-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M64 108 V222" fill="none" stroke-width="20"/><path d="M64 108 V222" fill="none" stroke="#A7B0C8" stroke-width="10"/>
+  <rect x="56" y="150" width="16" height="12" rx="4" fill="#3FB8AF" stroke-width="3"/>
+  <path d="M26 250 Q30 218 52 216 H76 Q98 218 102 250 Z" fill="#A7B0C8"/>
+  <path d="M34 244 H94" stroke="#7F89A6" stroke-width="6" fill="none"/>
+  <path d="M40 112 H88 Q92 112 90 104 L84 94 H44 L38 104 Q36 112 40 112 Z" fill="#A7B0C8"/>
+  <circle cx="64" cy="74" r="26" fill="#CFE9FF" fill-opacity="0.6" stroke="none"/><circle cx="64" cy="78" r="13" fill="#4A3F7A" stroke-width="3"/>
+  <path d="M48 64 Q52 54 62 52" fill="none" stroke="#FFFFFF" stroke-width="4.5" opacity="0.9"/>
+  <circle cx="64" cy="74" r="26" fill="none"/>
+  <path d="M64 48 V40" fill="none" stroke-width="5"/><circle cx="64" cy="36" r="6" fill="#A7B0C8" stroke-width="4"/>
+  </g>
+</svg>
