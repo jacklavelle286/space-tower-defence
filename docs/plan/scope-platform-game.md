@@ -4,7 +4,8 @@ Status: decisions PD1–PD12 **[CONFIRMED by owner, 2026-12-11]** ("all as recom
 PD12 changed: PG0 follows WR2's gate, before WR3. The design details stay **[PROPOSAL]** until each phase's gate;
 ADR-0065 records the decisions in PG0. PD13–PD19 (new moves, hearts, level pieces, and two players before the boss)
 **[CONFIRMED by owner, 2026-12-12]** after playing PG2 ("i want all the features - then we need to create this for
-two astronauts at once"). Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
+two astronauts at once"). PD20–PD25 (power-ups, PG4A, after two players) asked for by the owner at PG2B's gate,
+2026-12-13; which power-ups and how they work are **[PROPOSAL]** until PG4A starts. Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
 game like mario with the same questions interweaved - this will need new backgrounds but can reuse the same aliens,
 astronauts bossess etc - again only on this laptop - lets scope it out".
 
@@ -125,6 +126,28 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
 - **Whose record** (PD6): player 1 is the signed-in child, and their answers count. Player 2 plays as a **guest
   with a school year** chosen when they join, and their answers are not recorded.
 
+**[PG4 as built; PROPOSAL until PG4's gate]**
+- **Joining is on the start screen** [CHANGED from "joins at any time"]: the start screen now comes before the play
+  starts and asks how many play, player 2's astronaut (any but player 1's) and player 2's school year, because the
+  guest's questions are drawn when the play starts (R77 `guest`, §6, no new route). Within that level player 2 can
+  leave from the pause and come back by pressing on their controller (or **Player 2 joins** in the pause). A level
+  started for one player stays one player's.
+- **Controllers**: player 1 is the first remote and the arrow keys; player 2 a second remote, opened from the
+  DolphinBar's other slots only while two play and lit as player 2 (PD4: WD5 changed for this game only), or the
+  keyboard's W A S D (Q sprints, E spins). The second remote never works the page except at player 2's own question,
+  when the first does not (`RemoteService.setDriver`); its pointing pulls in crystals for player 2.
+- **Gates** alternate, the first player 1's (the gate's index even: player 1); with player 2 gone, every gate is player
+  1's. A closed gate shows the number of whoever's turn it is in their colour (amber 1, pink 2); the panel says
+  "Pip's question" and is ringed in that colour. A **crystal** is asked of whoever reached it or pulled it in.
+- **Each their own**: hearts, moves, combos, the crystal pulled in, a heart back for a right answer; each remote
+  rumbles for its own astronaut. Whoever reaches the airlock ends the level.
+- **Staying together** [ASSUMPTION: to tune on the TV]: the camera frames both, zooming out from 11 tiles tall up to
+  15 as they spread (`camera.ts`). One who falls, or runs out of hearts, comes back beside the other where the other
+  last stood (alone: the last beacon, as before). One more than 18 tiles behind the other floats up beside it
+  (`SPREAD`), so both always fit on the screen.
+- **The score**: player 1's stars are the server's count, as before; player 2's right answers are counted in the
+  browser, shown in the bar and on the finish, and kept nowhere.
+
 ### 3.4 Controls
 
 **[PROPOSAL; settled with the remote in hand in PG0, as WD7 was]**
@@ -138,6 +161,7 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
 | Spin (PG2A) | shake the remote | shake the remote or the Nunchuk | X | |
 | Zoom down (PG2A) | the + pad's down (as held sideways), in the air | **Z** in the air | ↓ in the air | S in the air |
 | Grab a crystal (PG2B) | point and **B** | point and **B** | | |
+| Sprint, spin (PG4: player 2's keys) | | | | hold **Q**; **E** |
 | Pause | **+** | **+** | Esc or P | |
 | Question panel | + pad and **2** move and press, or point and A | The stick and A, or point and A | As in the other games | |
 
@@ -201,6 +225,42 @@ low gravity at the finish.
 Every level stays finishable with the plain run and jump alone; the new moves make it quicker and more fun, never
 required.
 
+### 3.6 Power-ups (PG4A)
+
+Asked for by the owner at PG2B's gate (2026-12-13): "a series of powerups - just like how they work in mario (i.e.
+they get a powerup and either shoot fireballs / ice etc but they all need to be space themed". Original power-ups in
+the genre's way of working, drawn in this game's own style. Everything here is a **[PROPOSAL]** until PG4A starts, and
+the numbers are **[ASSUMPTION]**s to tune on the television.
+
+- **Supply pods** (PD21): a metal crate with a glowing panel, a new level character. Bumped from below with the head,
+  or hit by a zoom down from above, it pops out a power-up capsule that floats just above it until touched, and goes
+  dark. Each pod's power-up is set in the level file.
+- **The power-ups** (PD20), one held at a time; a new one replaces the old:
+  - **Plasma blaster** (as a fire flower): the suit glows orange. Each tap of the sprint button fires a plasma ball
+    that bounces along the ground. An alien it touches takes one hit; it breaks a cracked rock. At most two of an
+    astronaut's balls are out at once.
+  - **Frost blaster** (as an ice flower): the suit turns icy blue. A tap fires a frost ball that freezes the alien
+    it touches into a block of ice for 5 s, which can be stood on as a step. A zoom down on a frozen alien sends it
+    back to its portal, however many hits it had left.
+  - **Rocket pack** (as a propeller or a cape): a pack on the back. A shake of the remote (or X) blasts the astronaut
+    5 tiles straight up, spinning, so aliens on the way are hit; then holding jump floats down slowly. Once until
+    landing.
+  - **Star shield** (as a super star): a glowing shield for 8 s. Every alien touched is sent back to its portal,
+    nothing hurts, and the run is a little faster. Then it is gone.
+- **Getting hit** (PD22): with a power-up, a bump takes the power-up instead of a heart (then the usual flash). Kept
+  through a fall into a crater; lost when the hearts run out; every level starts without one.
+- **Answers give power-ups** (PD23): a right answer at a crystal also drops a power-up beside the astronaut, chosen
+  in turn from the four, so the bonus questions are worth more.
+- **Two players** (PD25): each astronaut holds their own; whoever touches a capsule first gets it. A plasma or frost
+  ball never hurts the other astronaut.
+- **Controls** (PD24): fire is a tap of the sprint button (**1** sideways, **C** with a Nunchuk, Shift on the
+  keyboard), and holding it still sprints, as in the genre's classics. The rocket's blast is the spin's shake (X).
+- **The art** (PD24): the pod (full and empty), the four capsules, the plasma and frost balls and their pops, the ice
+  block, the rocket pack and its flame, and the shield's glow. The suits are recoloured in the game (orange, icy blue)
+  rather than drawn again for all six astronauts.
+- **No level needs one**: every level stays finishable with the plain run and jump (the finishability test is
+  unchanged), and the power-ups make it quicker and more fun.
+
 ## 4. The art
 
 All drawn by hand in SVG in the style of [art/STYLE.md](../../art/STYLE.md), added to the catalogue and rendered by
@@ -253,10 +313,16 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
   only and **never counted** in `SUM#`, GAME or anything else. No guest name or other detail is asked for or stored.
 - **No new route, table, bucket or infrastructure.** `play-start.schema.json` gains the optional field, and the API
   tests cover it.
+  **[PG4 as built]** `guest: {schoolYear}` (0 to 5; nothing else allowed), Colony Run only (another game is 400
+  `guest` `not-allowed`). The guest's questions are drawn from the deck's topics for their year's band with a seed of
+  their own, as many as the child's, and kept on the PLAY item as `guest: {schoolYear, items}` with itemIds `g-01` …;
+  fewer (even none) is fine, as a gate with no question left opens by itself. R77 and R78 send them as `play.guest`.
+  R79's schema takes only `i-NN`, so a guest answer is refused whole and nothing of the guest reaches `SUM#`, GAME or
+  My progress.
 - **Saving part-way**: none. A level is a few minutes, and leaving it ends the play (its answered questions still
   count, as in the other games).
 
-## 7. Decisions (PD1–PD12 all as recommended: owner in chat, 2026-12-11; PD13–PD19 the owner's asks, 2026-12-12)
+## 7. Decisions (PD1–PD12 all as recommended: owner in chat, 2026-12-11; PD13–PD19 the owner's asks, 2026-12-12; PD20–PD25 the owner's ask, 2026-12-13, details proposed)
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -279,6 +345,12 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD17 | **Level pieces**: bounce pads, low gravity, crumbly floors, moving platforms, combos, oxygen bubbles, point to grab | **Yes** ("i want all the features"); combos give a heart, not a star [PROPOSAL] |
 | PD18 | **Gates reach the sky**, so the new moves cannot skip one | **Yes** [PROPOSAL: Claude's, needed by PD13] |
 | PD19 | **Order**: PG2A, PG2B, then two players (PG4) before the boss (PG3) | **Yes** (owner: "then we need to create this for two astronauts at once") |
+| PD20 | **Power-ups** (owner, 2026-12-13: "just like how they work in mario ... space themed"): which ones | **[PROPOSAL]** four: plasma blaster, frost blaster, rocket pack, star shield (§3.6) |
+| PD21 | **Where they come from**: supply pods bumped from below or zoomed onto | **[PROPOSAL]** |
+| PD22 | **A bump takes the power-up before a heart**; lost when the hearts run out and at each level's end | **[PROPOSAL]**, as the genre does |
+| PD23 | **A right answer at a crystal drops a power-up** | **[PROPOSAL]**, so the bonus questions are worth more |
+| PD24 | **Fire on a tap of the sprint button**; the rocket on the shake; suits recoloured, not redrawn | **[PROPOSAL]** |
+| PD25 | **Order**: PG4 (two players), then PG4A (power-ups, each astronaut holding their own), then PG3 (the boss) | **Yes** (owner: "now we need two players and a series of powerups") |
 
 ## 8. Phases (stage PG)
 
@@ -294,12 +366,14 @@ phase that changes the player ships in a family release the owner dispatches (as
 | **PG2B** | **Level pieces** (§3.5, PD17): bounce pads, low gravity, crumbly floors and cracked rocks, moving and falling platforms, stomp combos, oxygen bubbles, point to grab; World 1's levels redrawn to use them, with the art they need | Each piece unit tested; the levels finishable; a crystal grabbed by pointing in Playwright | M–L |
 | **PG3** | **World 1's boss**: the arena and the boss fight with the shield taken down by right answers | The boss beaten by keyboard and by the fake remote | M |
 | **PG4** | **Two players**: two remotes at once (or a remote and the keyboard), told apart; join and leave; the shared camera; gates in turn; the panel answering only its player's controller; R77's guest questions | A two-player level finished in Playwright with two fake remotes; the guest's answers recorded nowhere (API tests) | L |
+| **PG4A** | **Power-ups** (§3.6, PD20–PD24): supply pods, the plasma blaster, the frost blaster, the rocket pack and the star shield; a bump takes the power-up before a heart; a right answer at a crystal drops one; their art; World 1's levels given pods | Each power-up unit tested and used by keyboard and by the fake remote in Playwright; the levels finishable without any | M–L |
 | **PG5** | **Playtest of World 1 on the TV with the children**, one and two players, then fixes | The playtest notes answered | S |
 | **PG6–PG7** | **Worlds 2 and 3**, one phase each: their art, three levels and a boss | As PG2 and PG3 for each world | M each |
 | **PG8** | **Suit levels 2 and 3** side-on, if the children want them **[PROPOSAL]** (PD5 changed 2026-12-12: all six astronauts now come in PG1) | The gallery approved; each one played | M–L |
 
 About eleven phases, two of them large. **Order** (PD19, owner 2026-12-12): PG2A, PG2B, then **PG4 (two players)
-before PG3 (the boss)**, so the boss is built for one and two players and with the new moves; then PG5 onwards.
+before PG3 (the boss)**, so the boss is built for one and two players and with the new moves. PD25 (owner
+2026-12-13): **PG4, then PG4A (power-ups), then PG3**; then PG5 onwards.
 
 ## 9. How it is tested
 
