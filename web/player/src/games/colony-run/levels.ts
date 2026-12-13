@@ -4,16 +4,23 @@ import moon1 from "./levels/moon-1.json";
 import moon2 from "./levels/moon-2.json";
 import moon3 from "./levels/moon-3.json";
 import { type Level, parseLevel } from "./level";
+import { isPower, type PowerKind } from "./powers";
 
 export interface LevelInfo {
   readonly id: string;
   readonly world: number;
   readonly title: string;
   readonly level: Level;
+  /** What its supply pods hold, left to right (PG4A). */
+  readonly pods: readonly PowerKind[];
 }
 
-function load(file: { id: string; world: number; title: string; rows: string[] }): LevelInfo {
-  return { id: file.id, world: file.world, title: file.title, level: parseLevel(file.rows) };
+function load(file: { id: string; world: number; title: string; rows: string[]; pods?: string[] }): LevelInfo {
+  const pods = (file.pods ?? []).map((kind) => {
+    if (!isPower(kind)) throw new Error(`level ${file.id}: no power-up called ${kind}`);
+    return kind;
+  });
+  return { id: file.id, world: file.world, title: file.title, level: parseLevel(file.rows), pods };
 }
 
 /** World 1, the Moon, in order. */

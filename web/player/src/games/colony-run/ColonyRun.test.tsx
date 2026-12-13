@@ -281,6 +281,58 @@ describe("Colony Run's hearts (PG2A)", () => {
   });
 });
 
+describe("Colony Run's power-ups (PG4A)", () => {
+  it("a power-up taken shows in the bar and is said, buzzing the remote; lost to a bump, it is said and goes", async () => {
+    const remote = new FakeRemote();
+    setup(remote);
+    await start();
+    const stage = stages[0]!;
+    await act(async () => {
+      stage.world.give("frost");
+      stage.onEvents([{ kind: "powerUp", power: "frost" }]);
+    });
+    expect(screen.getByText(COPY.colonyRun.holding(COPY.colonyRun.powers.frost!))).toBeTruthy();
+    expect(screen.getByText(COPY.colonyRun.powerUp(COPY.colonyRun.powers.frost!))).toBeTruthy();
+    expect(remote.rumbles).toContain(90);
+    await act(async () => {
+      stage.world.give(null);
+      stage.onEvents([{ kind: "powerLost", power: "frost" }]);
+    });
+    expect(screen.queryByText(COPY.colonyRun.holding(COPY.colonyRun.powers.frost!))).toBeNull();
+    expect(screen.getByText(COPY.colonyRun.powerLost(COPY.colonyRun.powers.frost!))).toBeTruthy();
+    expect(screen.getByText(COPY.colonyRun.hearts(3))).toBeTruthy();
+  });
+
+  it("a right answer at a crystal drops a power-up over the astronaut; one at a gate does not", async () => {
+    setup();
+    await start();
+    const stage = stages[0]!;
+    const crystal = stage.world.level.crystals[0]!;
+    await act(async () => {
+      stage.world.hero.x = crystal.col + 0.15;
+      stage.world.hero.y = crystal.row;
+      stage.onEvents(stage.world.step(NO_MOVES));
+    });
+    await answer(true);
+    fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+    expect(stage.world.capsules.map((c) => c.kind)).toEqual(["plasma"]);
+    expect(screen.getByText(new RegExp(COPY.colonyRun.powerDrop, "u"))).toBeTruthy();
+    // A gate's right answer gives no power-up.
+    await skipAhead();
+    await answer(true);
+    fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+    expect(stage.world.capsules).toHaveLength(1);
+  });
+
+  it("the level's pods hold its list; the tests' hook stands the astronaut under one", async () => {
+    setup();
+    await start();
+    const world = stages[0]!.world;
+    expect(world.pods.map((p) => p.kind)).toEqual(["plasma", "frost", "bubble", "tractor"]);
+    expect(world.underPod()).toBe(0);
+  });
+});
+
 describe("Home's card (PD1)", () => {
   it("shows Colony Run only where Wii Remote mode is on", () => {
     const registry = parseRegistry(DEV_REGISTRY, "g1");

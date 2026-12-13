@@ -151,7 +151,7 @@ describe("combos and oxygen bubbles", () => {
       world.hero.vy = 2;
       world.hero.onGround = false;
       world.hero.y = 3;
-      world.aliens.push({ x: world.hero.x - 0.05, y: world.hero.y + HERO_H - 0.1, dir: 1, awayUntil: 0, home: { x: 0, y: 0 }, hits: 1, hitsLeft: 1, hurtUntil: 0 });
+      world.aliens.push({ x: world.hero.x - 0.05, y: world.hero.y + HERO_H - 0.1, dir: 1, awayUntil: 0, home: { x: 0, y: 0 }, hits: 1, hitsLeft: 1, hurtUntil: 0, frozenUntil: 0, caughtFrom: null, heldBy: null });
       events.push(...world.step(NO_MOVES));
       world.aliens.pop();
     }

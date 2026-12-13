@@ -23,6 +23,12 @@ type Hook = {
     crystalOnScreen(index: number): { x: number; y: number } | null;
     players(): number;
     hero2X(): number | null;
+    underPod(): number | null;
+    power(who?: number): string | null;
+    give(power: string | null, who?: number): void;
+    lifting(): number | null;
+    alienOnScreen(index: number): { x: number; y: number } | null;
+    alienToLift(): number | null;
   };
 };
 
@@ -59,6 +65,8 @@ const topSpeed = (page: Page) => page.evaluate(() => (window as unknown as Hook)
 const hearts = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.hearts());
 const besideAlien = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.besideAlien());
 const flashing = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.flashing());
+const power = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.power());
+const give = (page: Page, kind: string | null) => page.evaluate((k) => (window as unknown as Hook).colonyRunTest!.give(k), kind);
 
 /** What the level has done in this test (PG2A's moves are told apart by it): `saw(kind)` is true once the level has
  *  done `kind` since the last time `saw` found one, and uses that one up, so waiting twice needs it twice. */
@@ -465,4 +473,107 @@ test("Colony Run for two: two fake remotes, gates in turn, each answered by its 
   const play = (await stored())!;
   expect(play.items.filter((i) => i.status === "SUCCEEDED")).toHaveLength(total - theirs);
   expect(play.guest!.items.every((i) => i.status === "UNRESOLVED" && i.attempts.length === 0)).toBe(true);
+});
+
+// PG4A (scope §3.6): power-ups by the keyboard. A supply pod bumped from below with a jump; its capsule slides off ahead
+// and is run into; the plasma blaster shows in the bar and fires on a tap of Shift, hitting an alien; then a bump
+// takes the power-up and not a heart.
+test("Colony Run's power-ups by keyboard: a pod bumped, its capsule taken, Shift fires the plasma blaster; a bump takes it, not a heart", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await page.addInitScript(() => localStorage.setItem("scd-wii", JSON.stringify({ enabled: true })));
+  await newPlayer(page, "Blaster");
+  await tabTo(page, /Play Colony Run/u, 40);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.keyboard.press("Enter");
+  await levelRunning(page);
+  const saw = eventLog(page);
+
+  // Under the first pod (Level 1's holds the plasma blaster): a jump bumps it, and → runs into the capsule.
+  expect(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.underPod())).toBe(0);
+  await keyUntil(page, "Space", saw, "pod");
+  await keyUntil(page, "ArrowRight", saw, "powerUp");
+  expect(await power(page)).toBe("plasma");
+  await expect(page.locator(".colony-run-power")).toContainText("Plasma blaster");
+  await axe(page, "a Colony Run level with a power-up held", { exclude: "canvas" });
+
+  // Beside an alien, facing it: Shift fires, and the ball hits it.
+  await expect.poll(() => besideAlien(page), { timeout: 20_000 }).not.toBeNull();
+  await keyUntil(page, "ShiftLeft", saw, "fired");
+  await expect.poll(() => saw("zapped"), { timeout: 20_000 }).toBe(true);
+
+  // Run into an alien: the power-up goes, the hearts stay.
+  let lost = false;
+  for (let tries = 0; tries < 20 && !(lost ||= await saw("powerLost")); tries += 1) {
+    await expect.poll(() => flashing(page), { timeout: 20_000 }).toBe(false);
+    let way: "left" | "right" | null = null;
+    await expect.poll(async () => (way = await besideAlien(page)), { timeout: 20_000 }).not.toBeNull();
+    const key = way === "left" ? "ArrowLeft" : "ArrowRight";
+    await page.keyboard.down(key);
+    await page.waitForTimeout(400);
+    await page.keyboard.up(key);
+  }
+  expect(lost).toBe(true);
+  expect(await power(page)).toBeNull();
+  expect(await hearts(page)).toBe(3);
+  await expect(page.locator(".colony-run-power")).toHaveCount(0);
+});
+
+// PG4A: power-ups by a fake remote with a Nunchuk. A pod bumped with A, its capsule taken with the stick, C fires the
+// plasma blaster (and the remote buzzes for the power-up); then, given the tractor beam by the hook, an alien pointed at
+// with the remote is lifted with B and thrown with C; the frost blaster fired with C freezes an alien.
+test("Colony Run's power-ups by a fake remote: a pod bumped with A, C fires; the tractor beam lifts an alien pointed at with B and throws it", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await fakeWii(page);
+  await newPlayer(page, "Beamer");
+  await moveTo(page, /Play Colony Run/u);
+  await tap(page, "a");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await tap(page, "a");
+  await levelRunning(page);
+  const saw = eventLog(page);
+
+  expect(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.underPod())).toBe(0);
+  const before = await rumbles(page);
+  for (let k = 0; k < 20 && !(await saw("pod")); k += 1) await hold(page, ["a"], 0, 200);
+  for (let k = 0; k < 20 && (await power(page)) === null; k += 1) await hold(page, [], 1, 150);
+  expect(await power(page)).toBe("plasma");
+  expect(await rumbles(page)).toBeGreaterThan(before);
+  await expect.poll(() => besideAlien(page), { timeout: 20_000 }).not.toBeNull();
+  for (let k = 0; k < 20 && !(await saw("fired")); k += 1) await hold(page, ["c"], 0, 120);
+  await expect.poll(() => saw("zapped"), { timeout: 20_000 }).toBe(true);
+
+  // The tractor beam: the nearest alien pointed at (aimed again each time, as it walks and the camera eases), B held a
+  // moment, until it is lifted; then C throws it. (An alien that walks into the astronaut meanwhile takes the power-up,
+  // as it should: given again.)
+  await expect.poll(() => besideAlien(page), { timeout: 20_000 }).not.toBeNull();
+  await expect
+    .poll(
+      async () => {
+        if ((await power(page)) !== "tractor") await give(page, "tractor");
+        const index = await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.alienToLift());
+        const at = index === null ? null : await page.evaluate((i) => (window as unknown as Hook).colonyRunTest!.alienOnScreen(i), index);
+        if (at === null) return saw("lifted");
+        await aim(page, at);
+        await page.waitForTimeout(150);
+        await hold(page, ["b"], 0, 250);
+        return saw("lifted");
+      },
+      { timeout: 30_000, intervals: [0] },
+    )
+    .toBe(true);
+  await aim(page, null);
+  expect(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.lifting())).not.toBeNull();
+  for (let k = 0; k < 20 && !(await saw("fired")); k += 1) await hold(page, ["c"], 0, 120);
+  expect(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.lifting())).toBeNull();
+
+  // The frost blaster freezes an alien: beside one, facing it, C.
+  let frozen = false;
+  for (let k = 0; k < 10 && !frozen; k += 1) {
+    await give(page, "frost");
+    await expect.poll(() => besideAlien(page), { timeout: 20_000 }).not.toBeNull();
+    await hold(page, ["c"], 0, 120);
+    for (let t = 0; t < 20 && !(frozen ||= await saw("zapped")); t += 1) await page.waitForTimeout(150);
+  }
+  expect(frozen).toBe(true);
 });

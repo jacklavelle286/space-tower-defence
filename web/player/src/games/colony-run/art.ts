@@ -4,6 +4,7 @@
 // are the battlefield's own walks (scope-platform-game.md §2: they read side-on).
 import { anim, CENTRE, COMMON_DIR, FEET, still, type ArtAsset } from "@scd/shared/map";
 import { ART } from "../../game/assets";
+import { BLASTERS, type PowerKind } from "./powers";
 
 const P = "/assets/platform";
 const M = "/assets/platform-moon";
@@ -78,10 +79,29 @@ export const PROPS = {
   rubble: anim("fx-rubble", P, 5, CENTRE, [128, 128]),
 } as const;
 
+/** PG4A's power-ups: the supply pod (full and empty, one tile), a capsule for each, the shots, the burst a shot makes
+ *  (pale, tinted by the scene), and what a frozen or caught alien wears. */
+export const POWER_ART = {
+  pod: anim("supply-pod", P, 2, CORNER, TILE),
+  podEmpty: still("supply-pod-empty", P, CORNER, TILE),
+  plasma: anim("shot-plasma", P, 2, CENTRE, [48, 48]),
+  frost: anim("shot-frost", P, 2, CENTRE, [48, 48]),
+  bubble: still("shot-bubble", P, CENTRE, [64, 64]),
+  orbit: anim("shot-orbit", P, 4, CENTRE, [48, 48]),
+  comet: anim("shot-comet", P, 2, CENTRE, [64, 64]),
+  zap: anim("fx-zap", P, 4, CENTRE, [128, 128]),
+  ice: still("ice-block", P, FEET, [64, 64]),
+  trap: still("trap-bubble", P, CENTRE, [64, 64]),
+} as const;
+
+export const CAPSULES: Readonly<Record<PowerKind, ArtAsset>> = Object.fromEntries(
+  BLASTERS.map((kind) => [kind, still(`capsule-${kind}`, P, CENTRE, [64, 64])]),
+) as Record<PowerKind, ArtAsset>;
+
 /** The aliens that patrol, taken in turn along a level (the battlefield's walks). */
 export const ALIEN_WALKS: readonly ArtAsset[] = [ART.blobWalk, ART.shellWalk, ART.guardWalk, ART.patchWalk, ART.slimeWalk];
 
 /** Every picture a level with this astronaut loads. */
 export function levelArt(id: AstronautId): ArtAsset[] {
-  return [...Object.values(astronautArt(id)), ...Object.values(MOON), ...Object.values(PROPS), ...ALIEN_WALKS];
+  return [...Object.values(astronautArt(id)), ...Object.values(MOON), ...Object.values(PROPS), ...ALIEN_WALKS, ...Object.values(POWER_ART), ...Object.values(CAPSULES)];
 }

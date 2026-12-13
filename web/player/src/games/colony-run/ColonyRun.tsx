@@ -24,6 +24,7 @@ import { frameUrl } from "@scd/shared/map";
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COPY } from "../../copy/en-GB";
 import { sounds } from "../../sound/board";
+import type { SoundId } from "../../sound/recipes";
 import type { RemoteCommand } from "../../wii/controls";
 import type { RemoteState } from "../../wii/remote";
 import type { CommandMap } from "../../wii/service";
@@ -35,6 +36,7 @@ import { ASTRONAUTS, astronautArt, type AstronautId } from "./art";
 import { type Moves, NO_MOVES } from "./hero";
 import { anyMove, eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
 import { LEVELS } from "./levels";
+import { isPower, POWER_COLOURS, type PowerKind } from "./powers";
 import type { StageDeps, StageView } from "./scene";
 import { HEARTS, type PlayerIndex, World, type WorldEvent } from "./world";
 import "./colony-run.css";
@@ -79,10 +81,29 @@ interface ColonyRunTest {
   /** PG4: how many astronauts play, and player 2's place. */
   players(): number;
   hero2X(): number | null;
+  /** PG4A: stands player 1 under the next full supply pod (its index); the power-up a player holds; gives one; the
+   *  alien held up by player 1's tractor beam; where an alien is on the page. */
+  underPod(): number | null;
+  power(who?: PlayerIndex): PowerKind | null;
+  give(power: string | null, who?: PlayerIndex): void;
+  lifting(): number | null;
+  alienOnScreen(index: number): { x: number; y: number } | null;
+  /** The nearest alien player 1's tractor beam could lift now, or null. */
+  alienToLift(): number | null;
 }
 
 /** How long the remote buzzes, ms (PG2A) [ASSUMPTION: to tune on the TV]. */
-const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120 } as const;
+const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120, powerUp: 90, powerLost: 260, shattered: 120 } as const;
+
+/** PG4A: the sound each blaster makes when fired (the board's own sounds). */
+const FIRED_SOUND: Readonly<Record<PowerKind, SoundId>> = {
+  plasma: "sfx-nova",
+  frost: "sfx-frost-pulse",
+  bubble: "sfx-pip",
+  orbit: "sfx-sol",
+  comet: "sfx-comet-burst",
+  tractor: "sfx-orion",
+};
 
 export interface ColonyRunProps {
   play: PlayView;
@@ -195,7 +216,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
   // The level being played: a World changes as it steps (the scene steps it), and a redraw shows what it says now.
   const info = LEVELS[choice.level] ?? LEVELS[0]!;
   const [world] = useState(() => {
-    const w = new World(info.level);
+    const w = new World(info.level, undefined, info.pods);
     if (choice.players === 2) w.join();
     return w;
   });
@@ -265,6 +286,24 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         sounds.play(e.healed ? "sfx-upgrade" : "sfx-bubble-pop");
         if (e.healed) setSaid(named(COPY.colonyRun.bubble(hearts)));
       } else if (e.kind === "grab") sounds.play("sfx-orion");
+      // PG4A: power-ups.
+      else if (e.kind === "pod") sounds.play("sfx-pop-stars");
+      else if (e.kind === "powerUp") {
+        sounds.play("sfx-upgrade");
+        buzz(RUMBLE.powerUp, who);
+        const name = COPY.colonyRun.powers[e.power] ?? e.power;
+        setSaid(named(e.power === "tractor" ? COPY.colonyRun.powerUpTractor : COPY.colonyRun.powerUp(name)));
+      } else if (e.kind === "powerLost") {
+        sounds.play("sfx-leak");
+        buzz(RUMBLE.powerLost, who);
+        setSaid(named(COPY.colonyRun.powerLost(COPY.colonyRun.powers[e.power] ?? e.power)));
+      } else if (e.kind === "fired") sounds.play(FIRED_SOUND[e.power]);
+      else if (e.kind === "lifted") sounds.play("sfx-mira");
+      else if (e.kind === "zapped") sounds.play(e.gone || e.power === "bubble" ? "sfx-bubble-pop" : e.power === "frost" ? "sfx-frost-pulse" : "sfx-hit-clonk");
+      else if (e.kind === "shattered") {
+        sounds.play("sfx-juno");
+        buzz(RUMBLE.shattered, who);
+      }
       else if (e.kind === "beacon") {
         sounds.play("sfx-place");
         setSaid(COPY.colonyRun.beacon);
@@ -443,6 +482,22 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
       },
       players: () => world.players.length,
       hero2X: () => world.players[1]?.hero.x ?? null,
+      underPod: () => world.underPod(),
+      power: (who = 0) => world.players[who]?.power ?? null,
+      give: (power, who = 0) => world.give(power !== null && isPower(power) ? power : null, who),
+      lifting: () => world.players[0]?.lifting ?? null,
+      alienOnScreen: (index) => {
+        const a = world.aliens[index];
+        return a === undefined || view.current === null ? null : view.current.toScreen(a.x + 0.4, a.y + 0.4);
+      },
+      alienToLift: () => {
+        const hero = world.hero;
+        const near = world.aliens
+          .map((a, i) => ({ i, d: Math.abs(a.x - hero.x) + Math.abs(a.y - hero.y) }))
+          .filter(({ i }) => world.canLift(i))
+          .sort((a, b) => a.d - b.d);
+        return near[0]?.i ?? null;
+      },
     };
     return () => {
       delete hooks.colonyRunTest;
@@ -463,8 +518,10 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
     }
     sounds.play(correct ? "sfx-correct" : "sfx-not-quite");
     const status: PanelStatus = correct ? "SUCCEEDED" : attempts.length >= TRIES ? "FAILED" : "UNRESOLVED";
-    // A right answer gives a heart back to whoever answered (PG2A), said when the level goes on.
+    // A right answer gives a heart back to whoever answered (PG2A), said when the level goes on; at a crystal, a
+    // power-up drops too (PG4A).
     if (correct && world.heal(phase.player)) sounds.play("sfx-upgrade");
+    if (correct && phase.at === "crystal") world.dropPower(phase.player);
     setTried((t) => ({ ...t, [item.itemId]: { attempts, status } }));
     return { kind: "recorded" };
   }
@@ -482,7 +539,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
     } else {
       world.takeCrystal(phase.index);
       sounds.play("sfx-pop-stars");
-      if (right) setSaid(`${COPY.colonyRun.starEarned} ${hearts}`);
+      if (right) setSaid(`${COPY.colonyRun.starEarned} ${hearts} ${COPY.colonyRun.powerDrop}`);
     }
     setPhase({ kind: "playing" });
   }
@@ -501,9 +558,11 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
               <span className="colony-run-player-tag" aria-hidden="true">
                 {who + 1}
               </span>
-              <span className="visually-hidden">{COPY.colonyRun.hud(names[who === 0 ? 0 : 1], COPY.colonyRun.stars(starsOf(who === 1)), COPY.colonyRun.hearts(p.hearts))}</span>
+              <span className="visually-hidden">
+                {COPY.colonyRun.hud(names[who === 0 ? 0 : 1], COPY.colonyRun.stars(starsOf(who === 1)), COPY.colonyRun.hearts(p.hearts), p.power === null ? "" : COPY.colonyRun.holding(COPY.colonyRun.powers[p.power] ?? p.power))}
+              </span>
               <span aria-hidden="true">
-                {names[who === 0 ? 0 : 1]} <span className="colony-run-stars">★ {starsOf(who === 1)}</span> <HeartRow n={p.hearts} />
+                {names[who === 0 ? 0 : 1]} <span className="colony-run-stars">★ {starsOf(who === 1)}</span> <HeartRow n={p.hearts} /> <PowerTag power={p.power} />
               </span>
             </p>
           ))
@@ -514,6 +573,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
               {COPY.colonyRun.stars(stars)}
             </p>
             <Hearts n={world.hearts} />
+            <PowerHeld power={world.players[0]?.power ?? null} />
           </>
         )}
         {phase.kind === "question" ? (
@@ -803,6 +863,28 @@ function FinishScreen({ score, astronaut, guest, hasNext, onNext, onPlayAgain, o
 }
 
 /** The hearts (PG2A): full ones and empty ones, and the count in words for a screen reader. */
+/** PG4A: the power-up held, as a chip in its colour (the bar, one player); read out as "Holding the …". */
+function PowerHeld({ power }: { power: PowerKind | null }) {
+  if (power === null) return null;
+  const name = COPY.colonyRun.powers[power] ?? power;
+  return (
+    <p className="colony-run-power">
+      <span className="visually-hidden">{COPY.colonyRun.holding(name)}</span>
+      <PowerTag power={power} />
+    </p>
+  );
+}
+
+/** The chip itself (the bar's text is read by the line it is in). */
+function PowerTag({ power }: { power: PowerKind | null }) {
+  if (power === null) return null;
+  return (
+    <span className="colony-run-power-tag" aria-hidden="true" style={{ backgroundColor: `#${POWER_COLOURS[power].toString(16).padStart(6, "0")}` }}>
+      {COPY.colonyRun.powers[power] ?? power}
+    </span>
+  );
+}
+
 function Hearts({ n }: { n: number }) {
   return (
     <p className="colony-run-hearts">

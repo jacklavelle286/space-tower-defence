@@ -357,7 +357,7 @@ export const COPY = {
     chooseLevel: "Choose a level",
     levelName: (n: number, title: string) => `Level ${n}: ${title}`,
     start: "Start",
-    keys: "← → to run, Space to jump (hold it to jump higher, press it again in the air to jump again), Shift to sprint, X to spin, ↓ in the air to zoom down, Esc to pause. A remote on its own is held sideways: the + pad runs, 2 jumps, 1 sprints, shake it to spin, and the pad's down zooms down. With a Nunchuk: the stick runs, A jumps, C sprints, Z zooms down, and a shake spins. Point the remote at a star crystal and press B (or click it) to pull it in.",
+    keys: "← → to run, Space to jump (hold it to jump higher, press it again in the air to jump again), Shift to sprint, X to spin, ↓ in the air to zoom down, Esc to pause. A remote on its own is held sideways: the + pad runs, 2 jumps, 1 sprints, shake it to spin, and the pad's down zooms down. With a Nunchuk: the stick runs, A jumps, C sprints, Z zooms down, and a shake spins. Point the remote at a star crystal and press B (or click it) to pull it in. Bump a supply pod from below for a power-up, then tap sprint to fire it.",
     stage: (level: string) => `${level}. Run with the arrow keys and jump with Space. Shift sprints, X spins and ↓ in the air zooms down. Walk into a gate to answer its question.`,
     stars: (n: number) => `${n} ${n === 1 ? "star" : "stars"}`,
     gatesLeft: (n: number) => (n === 0 ? "Every gate open: find the airlock!" : `${n} ${n === 1 ? "gate" : "gates"} to open`),
@@ -400,7 +400,21 @@ export const COPY = {
     left: (name: string) => `${name} left. Player 1 carries on.`,
     carried: (name: string) => `${name} floated up to catch up.`,
     guestEarned: (name: string, n: number) => `${name} got ${n} ${n === 1 ? "answer" : "answers"} right.`,
-    hud: (name: string, stars: string, hearts: string) => `${name}: ${stars}, ${hearts}`,
+    hud: (name: string, stars: string, hearts: string, power = "") => `${name}: ${stars}, ${hearts}${power === "" ? "" : `, ${power}`}`,
+    // PG4A: power-ups.
+    powers: {
+      plasma: "Plasma blaster",
+      frost: "Frost blaster",
+      bubble: "Bubble blaster",
+      orbit: "Orbit disc",
+      comet: "Comet lobber",
+      tractor: "Tractor beam",
+    } as Record<string, string>,
+    powerUp: (power: string) => `${power}! Tap sprint to fire.`,
+    powerUpTractor: "Tractor beam! Tap sprint to lift an alien, and again to throw it. With the remote, point at an alien and press B.",
+    powerLost: (power: string) => `The ${power.toLowerCase()} is gone. Your hearts are safe.`,
+    powerDrop: "A power-up drops!",
+    holding: (power: string) => `Holding the ${power.toLowerCase()}`,
   },
   signOut: {
     // J9 / E.7.4 [CONFIRMED] warning; online-only variant per F §7 (no local database yet, Phase 57) [PROPOSAL]

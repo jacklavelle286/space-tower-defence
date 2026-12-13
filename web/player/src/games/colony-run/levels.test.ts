@@ -5,7 +5,8 @@ import { LIMITS } from "@scd/shared";
 import { describe, expect, it } from "vitest";
 import { parseLevel } from "./level";
 import { LEVELS } from "./levels";
-import { levelProblems } from "./reach";
+import { BLASTERS } from "./powers";
+import { levelProblems, standsAt } from "./reach";
 
 describe("World 1's levels", () => {
   it.each(LEVELS.map((l) => [l.id, l] as const))("%s can be finished", (_id, info) => {
@@ -18,6 +19,20 @@ describe("World 1's levels", () => {
     expect(level.crystals.length).toBeLessThanOrEqual(3);
     expect(level.gates.length + level.crystals.length).toBeLessThanOrEqual(12); // a play draws 12 (api/shared/games.py)
     expect(LIMITS.games.gameIds).toContain("colony-run");
+  });
+
+  it.each(LEVELS.map((l) => [l.id, l] as const))("%s has a supply pod for each power-up it lists, each bumped from the ground below (PG4A)", (_id, info) => {
+    const { level, pods } = info;
+    expect(level.pods.length).toBe(pods.length);
+    for (const pod of level.pods) {
+      // Open air under it, and somewhere to stand under that: a jump bumps it with the head.
+      expect(level.rows[pod.row + 1]?.[pod.col]).toBe(".");
+      expect(standsAt(level, pod.col, pod.row + 2)).toBe(true);
+    }
+  });
+
+  it("World 1's pods hold every blaster at least once (PG4A)", () => {
+    expect(new Set(LEVELS.flatMap((l) => l.pods))).toEqual(new Set(BLASTERS));
   });
 });
 

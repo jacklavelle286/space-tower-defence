@@ -18,16 +18,23 @@
 // PG4: two astronauts, each with its number in its player's colour above it; the camera frames both (camera.ts),
 // zooming out as they spread. Each closed gate wears the colour and number of whoever's turn it is. Player 2 points at
 // crystals with its own remote (`pointOf`), and the beam comes from whoever pulled the crystal in.
+//
+// PG4A: the supply pods (lit, then dark once emptied, with a burst), the capsules bobbing where they rest, the shots
+// (a comet turned the way it flies, a thrown alien turning over), a burst in the shot's colour where one ends, the ice
+// over a frozen alien and the bubble round a caught one, the tractor beam's cone up to the alien it holds, and a ring
+// on the alien a player with the tractor beam points at. The suit is tinted in the power-up's colour. Under reduced
+// motion nothing bobs, turns or bursts.
 import { AUTO, Game, type GameObjects, Scale, Scene } from "phaser";
 import { assetUrl } from "@scd/shared/assets";
 import { type ArtAsset, frameKey, frameUrl } from "@scd/shared/map";
-import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, isHere, SPIN_REACH } from "./aliens";
-import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, levelArt, MOON, PROPS } from "./art";
+import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, frozen, isHere, SPIN_REACH } from "./aliens";
+import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, CAPSULES, levelArt, MOON, POWER_ART, PROPS } from "./art";
 import { framing, VIEW_ROWS } from "./camera";
 import { TILE } from "./feel";
 import { type Hero, HERO_H, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
 import { GATE_HEIGHT, key as cellKey } from "./level";
 import { bubbleHere, shaking } from "./pieces";
+import { POWER_COLOURS, type PowerKind } from "./powers";
 import { tileFor, walkwayTiles } from "./tiles";
 import { type PlayerIndex, STEP, type World, type WorldEvent } from "./world";
 
@@ -50,6 +57,13 @@ const PAD_SPRING_MS = 380;
 const POP_MS = 70;
 /** The pointer counts as on a crystal within this many tiles of its middle. */
 const POINT_REACH = 0.9;
+
+/** A colour this share of the way to white (PG4A: a suit's tint, so the suit is the power-up's colour and its outline
+ *  and face still read). */
+function towardWhite(colour: number, share: number): number {
+  const mix = (c: number) => Math.round(c + (255 - c) * share);
+  return (mix((colour >> 16) & 0xff) << 16) | (mix((colour >> 8) & 0xff) << 8) | mix(colour & 0xff);
+}
 
 /** What the stage offers the journeys' hook: where a place in the level (tiles) is on the page. */
 export interface StageView {
@@ -176,6 +190,14 @@ class LevelScene extends Scene {
   #bubbleWas: boolean[] = [];
   #pops: { asset: ArtAsset; at: number; image: GameObjects.Image }[] = [];
   #rows = VIEW_ROWS;
+  // PG4A: the pods (and whether each was still full), the capsules and shots by their ids (with where each shot last
+  // was, for its burst), and the ice and bubbles over aliens.
+  readonly #pods: GameObjects.Image[] = [];
+  #podWas: boolean[] = [];
+  readonly #capsules = new Map<number, GameObjects.Image>();
+  readonly #shots = new Map<number, { image: GameObjects.Image; x: number; y: number; kind: PowerKind }>();
+  readonly #ice: GameObjects.Image[] = [];
+  readonly #traps: GameObjects.Image[] = [];
 
   constructor(private readonly deps: StageDeps) {
     super({ key: "level" });
@@ -232,10 +254,16 @@ class LevelScene extends Scene {
       );
       this.#platforms.push(this.add.container(p.x * TILE, p.y * TILE, pieces));
     }
+    for (const p of world.pods) this.#pods.push(this.#place(POWER_ART.pod, p.cell.col, p.cell.row));
+    this.#podWas = world.pods.map((p) => p.full);
     for (const c of level.crystals) this.#crystals.push(this.#place(PROPS.crystal, c.col + 0.5, c.row + 0.5));
     for (const b of level.bubbles) this.#bubbles.push(this.#place(PROPS.bubble, b.col + 0.5, b.row + 0.5));
     this.#bubbleWas = world.bubbles.map(() => true);
-    world.aliens.forEach((_, i) => this.#aliens.push(this.#place(ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset, 0, 0)));
+    world.aliens.forEach((_, i) => {
+      this.#aliens.push(this.#place(ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset, 0, 0));
+      this.#ice.push(this.#place(POWER_ART.ice, 0, 0).setVisible(false).setAlpha(0.85));
+      this.#traps.push(this.#place(POWER_ART.trap, 0, 0).setVisible(false));
+    });
     this.#fx = this.add.graphics();
 
     const cam = this.cameras.main;
@@ -283,18 +311,8 @@ class LevelScene extends Scene {
 
   /** The crystal a player points at (not taken), or null: player 1 with the page's pointer, player 2 with its remote. */
   #pointed(who: PlayerIndex): number | null {
-    let at: { x: number; y: number };
-    if (who === 0) {
-      const pointer = this.input.activePointer;
-      at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    } else {
-      const page = this.deps.pointOf?.(who) ?? null;
-      if (page === null) return null;
-      const rect = this.game.canvas.getBoundingClientRect();
-      const x = ((page.x - rect.left) * this.scale.width) / Math.max(1, rect.width);
-      const y = ((page.y - rect.top) * this.scale.height) / Math.max(1, rect.height);
-      at = this.cameras.main.getWorldPoint(x, y);
-    }
+    const at = this.#pointAt(who);
+    if (at === null) return null;
     const { world } = this.deps;
     let best: number | null = null;
     let nearest = POINT_REACH;
@@ -310,19 +328,60 @@ class LevelScene extends Scene {
     return best;
   }
 
-  /** B or a click: the crystal a player points at is pulled in, if it is near enough. */
-  #grabPointed(who: PlayerIndex): void {
-    const { world, running, onEvents } = this.deps;
-    if (who >= world.players.length) return;
-    const index = this.#pointed(who);
-    if (!running() || index === null || !world.grab(index, who)) return;
-    onEvents([who === 0 ? { kind: "grab", index } : { kind: "grab", index, player: who }]);
+  /** Where a player points, in the level's pixels: player 1 with the page's pointer, player 2 with its remote. */
+  #pointAt(who: PlayerIndex): { x: number; y: number } | null {
+    if (who === 0) {
+      const pointer = this.input.activePointer;
+      return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    }
+    const page = this.deps.pointOf?.(who) ?? null;
+    if (page === null) return null;
+    const rect = this.game.canvas.getBoundingClientRect();
+    const x = ((page.x - rect.left) * this.scale.width) / Math.max(1, rect.width);
+    const y = ((page.y - rect.top) * this.scale.height) / Math.max(1, rect.height);
+    return this.cameras.main.getWorldPoint(x, y);
   }
 
-  /** A pop or puff of rubble at (x, y) in pixels, played once. */
-  #pop(asset: ArtAsset, x: number, y: number): void {
+  /** PG4A: the alien a player with the tractor beam points at, that it could lift; or null. */
+  #pointedAlien(who: PlayerIndex): number | null {
+    const { world } = this.deps;
+    if (world.players[who]?.power !== "tractor") return null;
+    const at = this.#pointAt(who);
+    if (at === null) return null;
+    let best: number | null = null;
+    let nearest = POINT_REACH;
+    world.aliens.forEach((a, i) => {
+      if (!world.canLift(i, who)) return;
+      const d = Math.hypot(at.x / TILE - (a.x + ALIEN_W / 2), at.y / TILE - (a.y + ALIEN_H / 2));
+      if (d <= nearest) {
+        nearest = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  /** B or a click: the crystal a player points at is pulled in, if it is near enough; else, with the tractor beam, the
+   *  alien it points at is lifted (PG4A). */
+  #grabPointed(who: PlayerIndex): void {
+    const { world, running, onEvents } = this.deps;
+    if (who >= world.players.length || !running()) return;
+    const index = this.#pointed(who);
+    if (index !== null && world.grab(index, who)) {
+      onEvents([who === 0 ? { kind: "grab", index } : { kind: "grab", index, player: who }]);
+      return;
+    }
+    const alien = this.#pointedAlien(who);
+    if (alien === null) return;
+    const events = world.lift(alien, who);
+    if (events.length > 0) onEvents(events);
+  }
+
+  /** A pop or puff of rubble at (x, y) in pixels, played once; tinted (PG4A's burst) if a colour is given. */
+  #pop(asset: ArtAsset, x: number, y: number, tint?: number): void {
     if (this.deps.reducedMotion) return;
     const image = this.add.image(x, y, frameKey(asset, 1)).setOrigin(0.5, 0.5).setDisplaySize(asset.displaySize[0], asset.displaySize[1]);
+    if (tint !== undefined) image.setTint(tint);
     this.#pops.push({ asset, at: this.time.now, image });
   }
 
@@ -390,6 +449,10 @@ class LevelScene extends Scene {
       .setPosition(midX, feetY)
       .setFlipX(spin < 0 ? hero.facing > 0 : hero.facing < 0)
       .setAlpha(alpha);
+    // PG4A: the suit in the power-up's colour.
+    const power = world.players[who]?.power ?? null;
+    if (power === null) d.image.clearTint();
+    else d.image.setTint(towardWhite(POWER_COLOURS[power], 0.4));
     const colour = PLAYER_COLOURS[who === 0 ? 0 : 1];
     d.tag
       .setVisible(world.twoPlayers)
@@ -411,6 +474,88 @@ class LevelScene extends Scene {
     if (hero.doubled && !d.was.doubled) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 0.5 });
     if (d.was.pounding && !pounding(hero) && hero.onGround) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 1.4 });
     d.was = { doubled: hero.doubled, pounding: pounding(hero) };
+  }
+
+  /** An image for a capsule or shot, made when first needed. */
+  #imageFor(asset: ArtAsset): GameObjects.Image {
+    return this.add.image(0, 0, frameKey(asset, 1)).setOrigin(asset.anchor[0], asset.anchor[1]).setDisplaySize(asset.displaySize[0], asset.displaySize[1]);
+  }
+
+  /** PG4A: the pods, capsules and shots; the tractor beam and the ring on an alien pointed at. */
+  #drawPowers(): void {
+    const { world, reducedMotion: still } = this.deps;
+    const now = this.time.now;
+    const clock = world.clock;
+    const fx = this.#fx;
+    world.pods.forEach((pod, i) => {
+      const image = this.#pods[i];
+      if (image === undefined) return;
+      image.setTexture(pod.full ? looped(POWER_ART.pod, now, 400, still) : frameKey(POWER_ART.podEmpty, 1));
+      if (this.#podWas[i] === true && !pod.full) this.#pop(POWER_ART.zap, (pod.cell.col + 0.5) * TILE, pod.cell.row * TILE, POWER_COLOURS[pod.kind]);
+      this.#podWas[i] = pod.full;
+    });
+
+    const capsules = new Set<number>();
+    for (const c of world.capsules) {
+      capsules.add(c.id);
+      let image = this.#capsules.get(c.id);
+      if (image === undefined) {
+        image = this.#imageFor(CAPSULES[c.kind]);
+        this.#capsules.set(c.id, image);
+      }
+      const bob = still || c.vy !== 0 ? 0 : Math.sin(now / 250 + c.id) * 4;
+      image.setPosition(c.x * TILE, c.y * TILE + bob);
+    }
+    for (const [id, image] of this.#capsules) {
+      if (capsules.has(id)) continue;
+      this.#pop(POWER_ART.zap, image.x, image.y, 0xffffff);
+      image.destroy();
+      this.#capsules.delete(id);
+    }
+
+    const shots = new Set<number>();
+    for (const s of world.shots) {
+      shots.add(s.id);
+      let drawn = this.#shots.get(s.id);
+      if (drawn === undefined) {
+        const asset = s.kind === "tractor" ? ((ALIEN_WALKS[(s.alien ?? 0) % ALIEN_WALKS.length] as ArtAsset) ?? POWER_ART.plasma) : POWER_ART[s.kind];
+        const image = this.#imageFor(asset).setOrigin(0.5, 0.5);
+        drawn = { image, x: 0, y: 0, kind: s.kind };
+        this.#shots.set(s.id, drawn);
+      }
+      drawn.x = s.x * TILE;
+      drawn.y = s.y * TILE;
+      const turning = !still && (s.kind === "tractor" || s.kind === "orbit");
+      drawn.image
+        .setPosition(drawn.x, drawn.y)
+        .setFlipX(s.vx < 0)
+        .setRotation(s.kind === "tractor" && turning ? (clock - s.from) / 80 : 0);
+      if (s.kind !== "tractor") drawn.image.setTexture(looped(POWER_ART[s.kind], clock, 90, still));
+    }
+    for (const [id, drawn] of this.#shots) {
+      if (shots.has(id)) continue;
+      this.#pop(POWER_ART.zap, drawn.x, drawn.y, POWER_COLOURS[drawn.kind]);
+      drawn.image.destroy();
+      this.#shots.delete(id);
+    }
+
+    if (fx === null) return;
+    // The tractor beam: a cone from the astronaut's head up to the alien it holds.
+    for (const p of world.players) {
+      const alien = p.lifting === null ? undefined : world.aliens[p.lifting];
+      if (alien === undefined) continue;
+      const hx = (p.hero.x + HERO_W / 2) * TILE;
+      const hy = p.hero.y * TILE;
+      const ax = (alien.x + ALIEN_W / 2) * TILE;
+      const ay = (alien.y + ALIEN_H) * TILE;
+      fx.fillStyle(POWER_COLOURS.tractor, still ? 0.3 : 0.22 + 0.08 * Math.sin(now / 90)).fillTriangle(hx - 6, hy, hx + 6, hy, ax - 26, ay).fillTriangle(hx + 6, hy, ax + 26, ay, ax - 26, ay);
+      fx.lineStyle(3, POWER_COLOURS.tractor, 0.9).lineBetween(hx, hy, ax, ay);
+    }
+    world.players.forEach((_, who) => {
+      const i = this.#pointedAlien(who as PlayerIndex);
+      const a = i === null ? undefined : world.aliens[i];
+      if (a !== undefined) fx.lineStyle(4, POWER_COLOURS.tractor, 0.95).strokeCircle((a.x + ALIEN_W / 2) * TILE, (a.y + ALIEN_H / 2) * TILE, TILE * 0.7);
+    });
   }
 
   #draw(): void {
@@ -440,7 +585,9 @@ class LevelScene extends Scene {
       if (image === undefined) return;
       const away = !isHere(alien, clock);
       const gone = clock - (alien.awayUntil - ALIEN_AWAY_MS);
-      image.setVisible(!away || (!still && gone < 350));
+      // A thrown alien is drawn as the shot it is (PG4A), not whooshing away.
+      const thrown = world.shots.some((s) => s.alien === i);
+      image.setVisible(!thrown && (!away || (!still && gone < 350)));
       const lift = away ? (gone / 350) * TILE * 2 : 0;
       const shrink = (away ? Math.max(0.1, 1 - gone / 350) : 1) * (1 + (alien.hits - 1) * TOUGH_GROWTH);
       const hurt = clock < alien.hurtUntil;
@@ -452,6 +599,9 @@ class LevelScene extends Scene {
         .setPosition(x, y)
         .setFlipX(alien.dir < 0)
         .setAlpha(hurt ? (still ? 0.6 : Math.floor(clock / 80) % 2 === 0 ? 0.35 : 1) : 1);
+      // PG4A: the ice over a frozen alien, the bubble round a caught one.
+      this.#ice[i]?.setVisible(frozen(alien, clock)).setPosition(x, (alien.y + ALIEN_H) * TILE + 4);
+      this.#traps[i]?.setVisible(!away && alien.caughtFrom !== null).setPosition(x, (alien.y + ALIEN_H / 2) * TILE);
       // A pip for each hit a tougher alien has left (hollow for the ones taken).
       if (alien.hits > 1 && !away && fx !== null) {
         const top = y - walk.displaySize[1] * shrink - 10;
@@ -463,6 +613,8 @@ class LevelScene extends Scene {
         }
       }
     });
+
+    this.#drawPowers();
 
     // A closed gate's force field goes on up to the sky above its picture (PG2A), shimmering unless still.
     const fields = this.#fields;

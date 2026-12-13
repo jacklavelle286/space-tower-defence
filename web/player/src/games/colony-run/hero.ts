@@ -2,7 +2,7 @@
 // without a browser and PG2's finishability test can use the same rules. Phaser only draws the result. A step is
 // short (the caller steps at 120 a second), so nothing moves far enough in one step to pass through a tile.
 import { type Feel, jumpSpeed } from "./feel";
-import { type Level, lowGravityAt, oneWayAt, padAt, solidAt } from "./level";
+import { type Cell, type Level, lowGravityAt, oneWayAt, padAt, solidAt } from "./level";
 
 /** The astronaut's box, in tiles: a little narrower than a tile, so gaps one tile wide can be dropped into. */
 export const HERO_W = 0.7;
@@ -169,6 +169,8 @@ export interface StepEvents {
   fellBack: boolean;
   /** Thrown up by a bounce pad (PG2B). */
   bounced: boolean;
+  /** The solid cells the head bumped going up this step (PG4A: a supply pod pops). */
+  bonked: Cell[];
 }
 
 function approach(value: number, target: number, by: number): number {
@@ -186,7 +188,7 @@ export function stepHero(
   timing: JumpTiming,
   surfaces: readonly Surface[] = [],
 ): StepEvents {
-  const events: StepEvents = { jumped: false, doubled: false, spun: false, pound: false, pounded: false, landed: false, fellBack: false, bounced: false };
+  const events: StepEvents = { jumped: false, doubled: false, spun: false, pound: false, pounded: false, landed: false, fellBack: false, bounced: false, bonked: [] };
   const bumped = now < hero.bumpedUntil;
   if (bumped) hero.poundFrom = null;
   const dropping = hero.poundFrom !== null;
@@ -244,7 +246,7 @@ export function stepHero(
 
   moveAcross(hero, hero.vx * dt, level);
   const wasOnGround = hero.onGround;
-  moveDown(hero, hero.vy * dt, level, surfaces);
+  events.bonked = moveDown(hero, hero.vy * dt, level, surfaces);
   if (hero.onGround && !wasOnGround) events.landed = true;
   if (hero.onGround) {
     hero.doubled = false;
@@ -307,21 +309,21 @@ function moveAcross(hero: Hero, dx: number, level: Level): void {
   }
 }
 
-function moveDown(hero: Hero, dy: number, level: Level, surfaces: readonly Surface[]): void {
+/** Moves up or down; going up, says which solid cells the head bumped. */
+function moveDown(hero: Hero, dy: number, level: Level, surfaces: readonly Surface[]): Cell[] {
   const [left, right] = span(hero.x, HERO_W);
   hero.onGround = false;
   hero.riding = null;
   if (dy < 0) {
     hero.y += dy;
     const row = Math.floor(hero.y + EPS);
-    for (let col = left; col <= right; col += 1) {
-      if (solidAt(level, col, row)) {
-        hero.y = row + 1;
-        hero.vy = 0;
-        return;
-      }
+    const bonked: Cell[] = [];
+    for (let col = left; col <= right; col += 1) if (solidAt(level, col, row)) bonked.push({ col, row });
+    if (bonked.length > 0) {
+      hero.y = row + 1;
+      hero.vy = 0;
     }
-    return;
+    return bonked;
   }
   const before = hero.y + HERO_H;
   hero.y += dy;
@@ -344,7 +346,7 @@ function moveDown(hero: Hero, dy: number, level: Level, surfaces: readonly Surfa
         hero.y = row - HERO_H;
         hero.vy = 0;
         hero.onGround = true;
-        return;
+        return [];
       }
     }
   }
@@ -354,6 +356,7 @@ function moveDown(hero: Hero, dy: number, level: Level, surfaces: readonly Surfa
     hero.onGround = true;
     hero.riding = riding;
   }
+  return [];
 }
 
 /** Standing in a bounce pad's cell. */
