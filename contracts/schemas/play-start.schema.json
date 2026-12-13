@@ -12,7 +12,14 @@
     "sessionId": { "$ref": "common.schema.json#/$defs/uuid" },
     "deviceLabel": { "type": "string", "maxLength": 40 },
     "takeover": { "type": "boolean" },
-    "difficulty": { "enum": ["EASY", "HARD"], "description": "As R8 (YG1): EASY, the default, plays the school year; HARD the year above." }
+    "difficulty": { "enum": ["EASY", "HARD"], "description": "As R8 (YG1): EASY, the default, plays the school year; HARD the year above." },
+    "guest": {
+      "description": "Colony Run's second player (PG4, scope-platform-game.md section 6, PD6): a guest with a school year (0 Reception ... 5 Year 5). The server also draws questions for that year, kept on the play as the guest's and never counted. No name or other detail.",
+      "type": "object",
+      "properties": { "schoolYear": { "type": "integer", "minimum": 0, "maximum": 5 } },
+      "required": ["schoolYear"],
+      "additionalProperties": false
+    }
   },
   "required": ["playId", "gameId", "deckId", "gamesVersion", "sessionId", "deviceLabel"],
   "additionalProperties": false

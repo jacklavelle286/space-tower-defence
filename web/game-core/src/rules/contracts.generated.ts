@@ -1463,6 +1463,21 @@ export const SCHEMAS: Readonly<Record<string, unknown>> = {
           "HARD"
         ],
         "description": "As R8 (YG1): EASY, the default, plays the school year; HARD the year above."
+      },
+      "guest": {
+        "description": "Colony Run's second player (PG4, scope-platform-game.md section 6, PD6): a guest with a school year (0 Reception ... 5 Year 5). The server also draws questions for that year, kept on the play as the guest's and never counted. No name or other detail.",
+        "type": "object",
+        "properties": {
+          "schoolYear": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "schoolYear"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -1952,6 +1967,10 @@ export type PlayStartRequest = {
   readonly takeover?: boolean;
   /** As R8 (YG1): EASY, the default, plays the school year; HARD the year above. */
   readonly difficulty?: "EASY" | "HARD";
+  /** Colony Run's second player (PG4, scope-platform-game.md section 6, PD6): a guest with a school year (0 Reception ... 5 Year 5). The server also draws questions for that year, kept on the play as the guest's and never counted. No name or other detail. */
+  readonly guest?: {
+    readonly schoolYear: number;
+  };
 };
 
 /** What the pure rules reducers work on (web/game-core/src/rules, and the Python mirror from Phase 12): the run fields of spine S3.1 that the rules read, plus each slot with the pinned data the client holds for it (accepted answers from the pack, the withdrawn flag from the run view, the reward pinned at creation). Server-only fields (pins, recentOps, writerGeneration, timestamps) are not here: the pure reducers have no duplicate memory and no clock (I.2.3). campaignCompleted stands for campaignCompletedAt being set. */

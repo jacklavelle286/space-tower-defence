@@ -54,13 +54,14 @@ from shared.data import (
 )
 from shared.errors import ApiError, json_response
 from shared.game_data import DEFAULT_MANIFEST_VERSION, GameDataReader, GameDataUnavailable, Planet, reader_from_env
-from shared.games import ITEMS_PER_PLAY_MAX, ROCKET_COUNTDOWN, countdown_seconds, find_deck
+from shared.games import COLONY_RUN, ITEMS_PER_PLAY_MAX, ROCKET_COUNTDOWN, countdown_seconds, find_deck
 from shared.log import ApiLogger
 from shared.ops import ENDLESS_ENVELOPE, OPS_ENVELOPE, OPS_MAX_BYTES, OpsBatch, accepted_answers, check_envelope
 from shared.plays import (
     CARD_PREFIX,
     FLASHCARDS,
     GAME_PREFIX,
+    all_pins,
     apply_answers,
     card_boxes,
     card_sk,
@@ -70,7 +71,6 @@ from shared.plays import (
     game_update,
     new_play_item,
     not_due,
-    pins_of,
     play_sk,
     play_summary,
     play_update,
@@ -111,7 +111,7 @@ from shared.runs import (
     sorted_slots,
 )
 from shared.selection.bank import HEADER_PK, read_units, read_versions, units_for_band, version_key
-from shared.selection.by_topic import choose_for_play, plan_items
+from shared.selection.by_topic import ItemPlan, choose_for_play, plan_items
 from shared.selection.eligibility import select_units
 from shared.selection.pairs import ALIEN_MATCH, choose_pairs
 from shared.selection.plan import LIVE_CONFIG, BankNotReady, SelectionConfig, for_band, plan_slots, slot_specs
@@ -885,7 +885,7 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
             device_label=body["deviceLabel"],
             takeover=body.get("takeover") is True,
         )
-        versions = read_versions(deps.content(), pins_of(play.get("items") or []))
+        versions = read_versions(deps.content(), all_pins(play))
         return json_response(
             200,
             {
@@ -951,6 +951,32 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                 "CONTENT_UNAVAILABLE", "Activities for this game are not ready", details={"reason": "BANK_NOT_READY"}
             ) from None
 
+        # Colony Run's second player (PG4, PD6): a guest with a school year gets questions for that year too, drawn
+        # from the deck's topics with a seed of their own. Never counted; fewer than a level needs (even none) is
+        # fine, as a gate with no question left opens by itself.
+        guest: tuple[int, list[ItemPlan]] | None = None
+        if "guest" in body:
+            if deck.game_id != COLONY_RUN:
+                raise invalid("guest", "not-allowed")
+            guest_year = body["guest"]["schoolYear"]
+            guest_band = band_for({"schoolYear": guest_year}, today_in_london(now), EASY)
+            if guest_band is None:
+                raise invalid("guest.schoolYear", "maximum")
+            guest_seed = f"{seed}:guest"
+            try:
+                guest_units = units_for_band(content.query_prefix(HEADER_PK, ""), guest_band, any_subject=True)
+                guest_chosen = choose_for_play(guest_units, deck.topics, deck.types, deck.wanted, guest_seed)
+                guest_versions = read_versions(content, {(unit.activity_id, unit.version) for unit in guest_chosen})
+                guest = (guest_year, plan_items(guest_chosen, guest_versions, guest_seed, prefix="g"))
+            except BankNotReady as refusal:
+                logger.line("WARNING", routeKey="POST /api/plays", code="BANK_NOT_READY", result=refusal.cause)
+                raise ApiError(
+                    "CONTENT_UNAVAILABLE",
+                    "Activities for this game are not ready",
+                    details={"reason": "BANK_NOT_READY"},
+                ) from None
+            versions = {**versions, **guest_versions}
+
         # Rocket Countdown (D4): the countdown for the child's own school year, pinned on the play.
         own_band = band - (1 if difficulty == HARD else 0)
         countdown = countdown_seconds(deck.options, own_band) if deck.game_id == ROCKET_COUNTDOWN else None
@@ -980,6 +1006,7 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
                 plans=plans,
                 now=iso_z(now),
                 countdown=countdown,
+                guest=guest,
             )
             # Action order is fixed: CancellationReasons come back in this order (F §12.3).
             actions = [
@@ -1031,7 +1058,7 @@ def make_router(deps: Deps, logger: ApiLogger | None = None) -> Router:
         play = table.get_item(pk, play_sk(play_id))
         if play is None:
             raise ApiError("NOT_FOUND")
-        versions = read_versions(deps.content(), pins_of(play.get("items") or []))
+        versions = read_versions(deps.content(), all_pins(play))
         return json_response(200, {"play": play_view(play, versions, _boxes(table, pk, play))})
 
     def post_answers(request: Request) -> dict[str, Any]:

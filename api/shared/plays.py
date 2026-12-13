@@ -8,6 +8,8 @@ Items in the `game` table, beside runs (no new table):
           items[]: itemId, subject, topicId, activityId, activityVersion, interactionType, resolved, presentation,
                    clips{variant: {speechId, speechVersion, clipKey}}, status (UNRESOLVED | SUCCEEDED | FAILED |
                    VOIDED), attempts[{n, answer, correct, recordedAt, clientTime?}]
+          guest (Colony Run, PG4): {schoolYear, items[]}: a second player's questions for their school year, the items
+                   as above with itemIds g-01 ...; never judged here or counted anywhere (R79 knows only `items`)
     GAME  U#<sub> / GAME#<gameId>     plays, bestScore, lastPlayedAt (what Home and My progress show, MG3)
     CARD  U#<sub> / CARD#<activityId> Mission Flashcards only: box 1-3 and dueAt (D5)
 
@@ -75,10 +77,14 @@ def new_play_item(
     plans: Sequence[ItemPlan],
     now: str,
     countdown: int | None = None,
+    guest: tuple[int, Sequence[ItemPlan]] | None = None,
 ) -> dict[str, Any]:
     """The PLAY item R77 puts: IN_PROGRESS, revision 0, every item UNRESOLVED with its version pinned. A Rocket
-    Countdown play pins its countdown (`countdownSeconds`, MG5: chosen by the child's school year at the start)."""
-    pinned = {} if countdown is None else {"countdownSeconds": countdown}
+    Countdown play pins its countdown (`countdownSeconds`, MG5: chosen by the child's school year at the start). A
+    Colony Run play with a second player keeps the guest's school year and questions (`guest`, PG4)."""
+    pinned: dict[str, Any] = {} if countdown is None else {"countdownSeconds": countdown}
+    if guest is not None:
+        pinned["guest"] = {"schoolYear": guest[0], "items": _item_rows(guest[1])}
     return {
         **pinned,
         "pk": pk,
@@ -94,27 +100,43 @@ def new_play_item(
         "writerGeneration": generation,
         "createdAt": now,
         "lastPlayedAt": now,
-        "items": [
-            {
-                "itemId": plan.item_id,
-                "subject": plan.unit.subject,
-                "topicId": plan.unit.topic_id,
-                "activityId": plan.unit.activity_id,
-                "activityVersion": plan.unit.version,
-                "interactionType": plan.unit.interaction_type,
-                "resolved": plan.resolved,
-                "presentation": dict(plan.presentation),
-                "clips": {variant: dict(ref) for variant, ref in plan.clips.items()},
-                "status": "UNRESOLVED",
-                "attempts": [],
-            }
-            for plan in plans
-        ],
+        "items": _item_rows(plans),
     }
+
+
+def _item_rows(plans: Sequence[ItemPlan]) -> list[dict[str, Any]]:
+    return [
+        {
+            "itemId": plan.item_id,
+            "subject": plan.unit.subject,
+            "topicId": plan.unit.topic_id,
+            "activityId": plan.unit.activity_id,
+            "activityVersion": plan.unit.version,
+            "interactionType": plan.unit.interaction_type,
+            "resolved": plan.resolved,
+            "presentation": dict(plan.presentation),
+            "clips": {variant: dict(ref) for variant, ref in plan.clips.items()},
+            "status": "UNRESOLVED",
+            "attempts": [],
+        }
+        for plan in plans
+    ]
 
 
 def pins_of(items: Sequence[Mapping[str, Any]]) -> set[tuple[str, str]]:
     return {(str(item.get("activityId")), str(item.get("activityVersion"))) for item in items}
+
+
+def guest_items(play: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """A Colony Run guest's items (PG4), or none."""
+    guest = play.get("guest")
+    items = guest.get("items") if isinstance(guest, Mapping) else None
+    return [item for item in items if isinstance(item, Mapping)] if isinstance(items, list) else []
+
+
+def all_pins(play: Mapping[str, Any]) -> set[tuple[str, str]]:
+    """Every version a play's view needs: its items' and its guest's."""
+    return pins_of([*(play.get("items") or []), *guest_items(play)])
 
 
 # --- Views ----------------------------------------------------------------------------------------------------------
@@ -194,6 +216,15 @@ def play_view(
         if play.get("gameId") == ALIEN_MATCH:
             entry["pair"] = None if entry["withdrawn"] else pair_label(entry)
         view["items"].append(entry)
+    guest = play.get("guest")
+    if isinstance(guest, Mapping):
+        view["guest"] = {
+            "schoolYear": plain(guest.get("schoolYear")),
+            "items": [
+                item_entry(item, versions.get((str(item.get("activityId")), str(item.get("activityVersion")))))
+                for item in guest_items(play)
+            ],
+        }
     return view
 
 

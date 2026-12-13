@@ -36,9 +36,10 @@ class ItemPlan:
     resolved: dict[str, Any] | None  # a template instance; None for a FIXED activity
 
 
-def item_id(index: int) -> str:
-    """`i-01` ... `i-60` (play-answers.schema.json's itemId)."""
-    return f"i-{index:02d}"
+def item_id(index: int, prefix: str = "i") -> str:
+    """`i-01` ... `i-60` (play-answers.schema.json's itemId); a Colony Run guest's are `g-01` ... (PG4), which R79
+    never accepts."""
+    return f"{prefix}-{index:02d}"
 
 
 class _Topic:
@@ -107,14 +108,14 @@ def _round_robin(units: Sequence[Unit], wanted: int, seed: str, label: str) -> l
 
 
 def plan_items(
-    chosen: Sequence[Unit], versions: Mapping[tuple[str, str], Mapping[str, Any]], seed: str
+    chosen: Sequence[Unit], versions: Mapping[tuple[str, str], Mapping[str, Any]], seed: str, prefix: str = "i"
 ) -> list[ItemPlan]:
     """Each chosen unit as a planned item. A missing or withdrawn version, or a template with no instance left, is
     BankNotReady (as for a run: never a partial play)."""
     templates = _Templates(())
     plans: list[ItemPlan] = []
     for index, unit in enumerate(chosen, start=1):
-        key = item_id(index)
+        key = item_id(index, prefix)
         version = versions.get((unit.activity_id, unit.version))
         if version is None or version.get("withdrawn"):
             raise BankNotReady(f"published version of {unit.activity_id} is missing or withdrawn", "VERSION_MISSING")

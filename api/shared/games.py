@@ -118,6 +118,7 @@ OPTIONS: Mapping[str, tuple[str, ...]] = {
 
 
 ROCKET_COUNTDOWN = "rocket-countdown"
+COLONY_RUN = "colony-run"
 # Rocket Countdown (D4: no fail state, a longer countdown for the youngest). D4 says Years 1-2; Reception is younger
 # still, so Reception to Year 2 get `youngCountdownSeconds`, as limits.json games.$comment says [ASSUMPTION until the
 # MG5 gate].
