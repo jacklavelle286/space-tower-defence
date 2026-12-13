@@ -1,6 +1,6 @@
-"""PG1: Colony Run's art is made by scripts (tools/art/side_on.py, tools/art/moon_world.py). These tests keep the
-committed SVGs equal to what the scripts make, and every catalogue entry they back drawn and rendered (PG2B adds the
-level pieces)."""
+"""PG1: Colony Run's art is made by scripts (tools/art/side_on.py, tools/art/moon_world.py, tools/art/power_ups.py). These
+tests keep the committed SVGs equal to what the scripts make, and every catalogue entry they back drawn and rendered
+(PG2B adds the level pieces, PG4A the power-ups)."""
 
 import json
 import subprocess
@@ -19,13 +19,15 @@ def frames(entry):
 
 
 def test_the_scripts_made_the_committed_svgs():
-    for script in ("side_on.py", "moon_world.py"):
+    for script in ("side_on.py", "moon_world.py", "power_ups.py"):
         run = subprocess.run([sys.executable, str(ROOT / "tools" / "art" / script), "--check"], capture_output=True, text=True)
         assert run.returncode == 0, f"{script}: run it to remake the SVGs\n{run.stdout}{run.stderr}"
 
 
 def test_every_platform_entry_is_drawn_and_rendered():
-    assert len(PLATFORM) == 60  # six astronauts x (run, jump, fall, bump), three layers, eleven tiles, nine props; PG2B: nine tiles, four props
+    # six astronauts x (run, jump, fall, bump), three layers, eleven tiles, nine props; PG2B: nine tiles, four props;
+    # PG4A: the pod full and empty, six capsules, five shots, the burst, the ice block and the bubble.
+    assert len(PLATFORM) == 76
     for entry in PLATFORM:
         for name in frames(entry):
             stem = Path(name).stem

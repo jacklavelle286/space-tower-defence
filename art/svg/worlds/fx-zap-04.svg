@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- A shot's burst (PG4A), frame 04 of 4, pale to be tinted. Anchor centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g transform="translate(128 128)" opacity="0.3">
+  <circle r="77" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M40.7 16.8 L101.6 42.1" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M40.7 16.8 L101.6 42.1" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M16.8 40.7 L42.1 101.6" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M16.8 40.7 L42.1 101.6" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-16.8 40.7 L-42.1 101.6" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-16.8 40.7 L-42.1 101.6" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-40.7 16.8 L-101.6 42.1" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-40.7 16.8 L-101.6 42.1" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-40.7 -16.8 L-101.6 -42.1" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-40.7 -16.8 L-101.6 -42.1" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-16.8 -40.7 L-42.1 -101.6" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-16.8 -40.7 L-42.1 -101.6" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M16.8 -40.7 L42.1 -101.6" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M16.8 -40.7 L42.1 -101.6" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M40.7 -16.8 L101.6 -42.1" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M40.7 -16.8 L101.6 -42.1" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

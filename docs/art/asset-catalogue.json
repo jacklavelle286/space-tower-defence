@@ -12122,6 +12122,460 @@
       "appPath": "web/player/public/assets/platform/fx-rubble-{nn}.png",
       "required": "core",
       "notes": "made by tools/art/moon_world.py (PG2B); effect"
+    },
+    {
+      "id": "supply-pod",
+      "file": "supply-pod-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.supply-pod — Supply pod, lit (its light breathes)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 2,
+      "framePattern": "supply-pod-{nn}.png",
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/supply-pod-{nn}.png",
+      "appPath": "web/player/public/assets/platform/supply-pod-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); one tile; bumped from below or zoomed onto, it pops out a capsule"
+    },
+    {
+      "id": "supply-pod-empty",
+      "file": "supply-pod-empty.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.supply-pod.empty — Supply pod, emptied",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/supply-pod-empty.png",
+      "appPath": "web/player/public/assets/platform/supply-pod-empty.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); one tile; a pod once its capsule is out"
+    },
+    {
+      "id": "capsule-plasma",
+      "file": "capsule-plasma.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.plasma — Power-up capsule: the plasma blaster",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-plasma.png",
+      "appPath": "web/player/public/assets/platform/capsule-plasma.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-frost",
+      "file": "capsule-frost.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.frost — Power-up capsule: the frost blaster",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-frost.png",
+      "appPath": "web/player/public/assets/platform/capsule-frost.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-bubble",
+      "file": "capsule-bubble.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.bubble — Power-up capsule: the bubble blaster",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-bubble.png",
+      "appPath": "web/player/public/assets/platform/capsule-bubble.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-orbit",
+      "file": "capsule-orbit.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.orbit — Power-up capsule: the orbit disc",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-orbit.png",
+      "appPath": "web/player/public/assets/platform/capsule-orbit.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-comet",
+      "file": "capsule-comet.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.comet — Power-up capsule: the comet lobber",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-comet.png",
+      "appPath": "web/player/public/assets/platform/capsule-comet.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-tractor",
+      "file": "capsule-tractor.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.tractor — Power-up capsule: the tractor beam",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-tractor.png",
+      "appPath": "web/player/public/assets/platform/capsule-tractor.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); touched, it gives the power-up"
+    },
+    {
+      "id": "shot-plasma",
+      "file": "shot-plasma-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.shot.plasma — The plasma blaster's ball",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        96,
+        96
+      ],
+      "displaySize": [
+        48,
+        48
+      ],
+      "frames": 2,
+      "framePattern": "shot-plasma-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/shot-plasma-{nn}.png",
+      "appPath": "web/player/public/assets/platform/shot-plasma-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); bounces along the ground"
+    },
+    {
+      "id": "shot-frost",
+      "file": "shot-frost-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.shot.frost — The frost blaster's ball",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        96,
+        96
+      ],
+      "displaySize": [
+        48,
+        48
+      ],
+      "frames": 2,
+      "framePattern": "shot-frost-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/shot-frost-{nn}.png",
+      "appPath": "web/player/public/assets/platform/shot-frost-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); freezes the alien it touches"
+    },
+    {
+      "id": "shot-bubble",
+      "file": "shot-bubble.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.shot.bubble — The bubble blaster's bubble",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/shot-bubble.png",
+      "appPath": "web/player/public/assets/platform/shot-bubble.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); catches the alien it touches"
+    },
+    {
+      "id": "shot-orbit",
+      "file": "shot-orbit-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.shot.orbit — The orbit disc (it turns)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        96,
+        96
+      ],
+      "displaySize": [
+        48,
+        48
+      ],
+      "frames": 4,
+      "framePattern": "shot-orbit-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/shot-orbit-{nn}.png",
+      "appPath": "web/player/public/assets/platform/shot-orbit-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); flies out and back"
+    },
+    {
+      "id": "shot-comet",
+      "file": "shot-comet-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.shot.comet — The comet lobber's comet",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 2,
+      "framePattern": "shot-comet-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/shot-comet-{nn}.png",
+      "appPath": "web/player/public/assets/platform/shot-comet-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); thrown in an arc; turned the way it flies"
+    },
+    {
+      "id": "fx-zap",
+      "file": "fx-zap-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.fx.zap — A shot's burst (pale, tinted by the game)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 4,
+      "framePattern": "fx-zap-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/fx-zap-{nn}.png",
+      "appPath": "web/player/public/assets/platform/fx-zap-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); effect"
+    },
+    {
+      "id": "ice-block",
+      "file": "ice-block.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice-block — A frozen alien's block of ice",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/ice-block.png",
+      "appPath": "web/player/public/assets/platform/ice-block.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); drawn over a frozen alien"
+    },
+    {
+      "id": "trap-bubble",
+      "file": "trap-bubble.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.trap-bubble — A caught alien's bubble",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/trap-bubble.png",
+      "appPath": "web/player/public/assets/platform/trap-bubble.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4A); drawn round a caught alien"
     }
   ]
 }

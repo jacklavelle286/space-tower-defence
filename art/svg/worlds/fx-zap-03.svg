@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- A shot's burst (PG4A), frame 03 of 4, pale to be tinted. Anchor centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g transform="translate(128 128)" opacity="0.6">
+  <circle r="66.5" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+  <path d="M35.1 14.5 L87.8 36.4" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M35.1 14.5 L87.8 36.4" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M14.5 35.1 L36.4 87.8" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M14.5 35.1 L36.4 87.8" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-14.5 35.1 L-36.4 87.8" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-14.5 35.1 L-36.4 87.8" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-35.1 14.5 L-87.8 36.4" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-35.1 14.5 L-87.8 36.4" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-35.1 -14.5 L-87.8 -36.4" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-35.1 -14.5 L-87.8 -36.4" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-14.5 -35.1 L-36.4 -87.8" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M-14.5 -35.1 L-36.4 -87.8" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M14.5 -35.1 L36.4 -87.8" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M14.5 -35.1 L36.4 -87.8" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M35.1 -14.5 L87.8 -36.4" fill="none" stroke="#2A1E3D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M35.1 -14.5 L87.8 -36.4" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>
