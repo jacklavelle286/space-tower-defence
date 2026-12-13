@@ -8,6 +8,13 @@
 // sideways (the + pad runs, 2 jumps, + pauses), or with a Nunchuk (the stick runs, A jumps). While the level runs the
 // game reads the remote's buttons itself; at a question the remote works the panel as everywhere else, with the
 // sideways hold's + pad turned to match and 2 pressing.
+//
+// PG4 (scope §3.3, PD6): two astronauts. The start screen (shown before the play starts, by GameScreen) asks how many,
+// player 2's astronaut and school year; the play is then started with a guest (R77 `guest`), whose questions are the
+// guest's year's. Gates take turns (world.gateTurn), and a crystal is asked of whoever reached it; the panel says whose
+// question it is and answers only that player's remote (RemoteService.setDriver). The guest's answers are judged here
+// and never sent. Player 2 plays on a second remote (opened while two play) or the keyboard's W A S D; leaves from the
+// pause, and comes back by pressing on their controller (or from the pause).
 import type { ClipPlayer } from "@scd/shared/audio";
 import type { CheckResult, PanelAttempt, PanelStatus } from "@scd/shared/learning";
 import { Spinner } from "@scd/shared/spinner";
@@ -26,10 +33,10 @@ import type { PlayAnswers } from "../playSession";
 import type { PlayScore, PlayView } from "../types";
 import { ASTRONAUTS, astronautArt, type AstronautId } from "./art";
 import { type Moves, NO_MOVES } from "./hero";
-import { eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
+import { anyMove, eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
 import { LEVELS } from "./levels";
 import type { StageDeps, StageView } from "./scene";
-import { HEARTS, World, type WorldEvent } from "./world";
+import { HEARTS, type PlayerIndex, World, type WorldEvent } from "./world";
 import "./colony-run.css";
 
 const TRIES = LIMITS.games.attemptsPerItem;
@@ -41,8 +48,15 @@ export interface GameRemote {
   readonly enabled: boolean;
   onState(listener: (state: RemoteState) => void): () => void;
   setCommandMap(map: CommandMap | null): void;
-  /** Buzzes the remote for `ms` (PG2A). */
-  rumble(ms: number): void;
+  /** Buzzes player 1's remote (or player 2's) for `ms` (PG2A, PG4). */
+  rumble(ms: number, player?: 1 | 2): void;
+  /** PG4: look for a second remote for player 2 (true) or let it go (false). */
+  wantSecond(on: boolean): void;
+  onSecondState(listener: (state: RemoteState) => void): () => void;
+  /** Where player 2's remote points on the page, or null. */
+  readonly secondPoint: { x: number; y: number } | null;
+  /** Which remote works the page (player 2's question gives it player 2's). */
+  setDriver(player: 1 | 2): void;
 }
 
 /** The journeys' hook (development server only; scope §9). `seen` gives what the level did since last asked. */
@@ -62,6 +76,9 @@ interface ColonyRunTest {
   crystalOnScreen(index: number): { x: number; y: number } | null;
   /** Stands the astronaut in a cell (for screenshots of a piece). */
   placeAt(col: number, row: number): void;
+  /** PG4: how many astronauts play, and player 2's place. */
+  players(): number;
+  hero2X(): number | null;
 }
 
 /** How long the remote buzzes, ms (PG2A) [ASSUMPTION: to tune on the TV]. */
@@ -69,6 +86,8 @@ const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120 } 
 
 export interface ColonyRunProps {
   play: PlayView;
+  /** What the start screen chose (PG4: it comes before the play starts). */
+  choice: Choice;
   deckTitle: string;
   answers: Pick<PlayAnswers, "add" | "send">;
   clips: ClipPlayer;
@@ -82,23 +101,39 @@ export interface ColonyRunProps {
   stage?: (parent: HTMLElement, deps: StageDeps) => () => void;
 }
 
-interface Choice {
+/** The start screen's choice, remembered on this computer. PG4: how many play, player 2's astronaut (never player 1's)
+ *  and school year (a guest's: no name or other detail). */
+export interface Choice {
   astronaut: AstronautId;
   level: number;
+  players: 1 | 2;
+  astronaut2: AstronautId;
+  guestYear: number;
 }
 
-function loadChoice(): Choice {
+const YEARS = COPY.colonyRun.schoolYears.length;
+
+export function loadChoice(): Choice {
+  const fallback: Choice = { astronaut: "nova", level: 0, players: 1, astronaut2: "pip", guestYear: 0 };
   try {
     const saved = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? "null") as Partial<Choice> | null;
     const astronaut = ASTRONAUTS.find((a) => a === saved?.astronaut) ?? "nova";
     const level = typeof saved?.level === "number" && saved.level >= 0 && saved.level < LEVELS.length ? saved.level : 0;
-    return { astronaut, level };
+    const players = saved?.players === 2 ? 2 : 1;
+    const second = ASTRONAUTS.find((a) => a === saved?.astronaut2 && a !== astronaut) ?? ASTRONAUTS.find((a) => a !== astronaut) ?? "pip";
+    const guestYear = typeof saved?.guestYear === "number" && saved.guestYear >= 0 && saved.guestYear < YEARS ? saved.guestYear : 0;
+    return { astronaut, level, players, astronaut2: second, guestYear };
   } catch {
-    return { astronaut: "nova", level: 0 };
+    return fallback;
   }
 }
 
-function saveChoice(choice: Choice): void {
+/** The guest for R77 when two play (PG4). */
+export function guestOf(choice: Choice): { schoolYear: number } | undefined {
+  return choice.players === 2 ? { schoolYear: choice.guestYear } : undefined;
+}
+
+export function saveChoice(choice: Choice): void {
   try {
     localStorage.setItem(CHOICE_KEY, JSON.stringify(choice));
   } catch {
@@ -112,9 +147,8 @@ interface Tried {
 }
 
 type Phase =
-  | { kind: "choose" }
   | { kind: "playing" }
-  | { kind: "question"; at: "gate" | "crystal"; index: number; itemId: string }
+  | { kind: "question"; at: "gate" | "crystal"; index: number; itemId: string; player: PlayerIndex }
   | { kind: "paused" }
   | { kind: "finishing"; leaving: boolean }
   | { kind: "finish-failed"; leaving: boolean }
@@ -148,35 +182,39 @@ function reducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onPlayAgain, onStale, onInput, stage = phaserStage }: ColonyRunProps) {
-  const [choice, setChoice] = useState<Choice>(loadChoice);
-  const [phase, setPhase] = useState<Phase>({ kind: "choose" });
+export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips, remote, onHome, onPlayAgain, onStale, onInput, stage = phaserStage }: ColonyRunProps) {
+  const [phase, setPhase] = useState<Phase>({ kind: "playing" });
   const [tried, setTried] = useState<Record<string, Tried>>({});
   const [said, setSaid] = useState("");
-  const items = useMemo(() => new Map(play.items.map((item) => [item.itemId, item])), [play.items]);
-  // The questions still to ask, in the play's order: shown in the panel and not already resolved.
-  const questions = useRef<string[]>(play.items.filter((item) => item.status === "UNRESOLVED" && panelOfItem(item) !== null).map((item) => item.itemId));
+  const guestItems = useMemo(() => play.guest?.items ?? [], [play.guest]);
+  const items = useMemo(() => new Map([...play.items, ...guestItems].map((item) => [item.itemId, item])), [play.items, guestItems]);
+  const guestIds = useMemo(() => new Set(guestItems.map((item) => item.itemId)), [guestItems]);
+  // Each player's questions still to ask, in the play's order: shown in the panel and not already resolved.
+  const unasked = (list: PlayView["items"]) => list.filter((item) => item.status === "UNRESOLVED" && panelOfItem(item) !== null).map((item) => item.itemId);
+  const questions = useRef<[string[], string[]]>([unasked(play.items), unasked(guestItems)]);
   // The level being played: a World changes as it steps (the scene steps it), and a redraw shows what it says now.
-  const [world, setWorld] = useState<World | null>(null);
+  const info = LEVELS[choice.level] ?? LEVELS[0]!;
+  const [world] = useState(() => {
+    const w = new World(info.level);
+    if (choice.players === 2) w.join();
+    return w;
+  });
   const [, redraw] = useState(0);
   const phaseRef = useRef(phase);
   const keys = useRef(new Set<string>());
   /** What the level did, for the journeys' hook (development server only). */
   const seen = useRef<string[]>([]);
-  const pad = useRef<RemoteState | null>(null);
+  const pads = useRef<[RemoteState | null, RemoteState | null]>([null, null]);
   const host = useRef<HTMLDivElement>(null);
   /** The stage's view, for the journeys' hook. */
   const view = useRef<StageView | null>(null);
-  const stars = Object.values(tried).filter((t) => t.status === "SUCCEEDED").length;
+  const starsOf = (guest: boolean) => Object.entries(tried).filter(([id, t]) => guestIds.has(id) === guest && t.status === "SUCCEEDED").length;
+  const stars = starsOf(false);
+  const names = [COPY.colonyRun.astronauts[choice.astronaut] ?? choice.astronaut, COPY.colonyRun.astronauts[choice.astronaut2] ?? choice.astronaut2] as const;
+  /** Player 2 can play this level: chosen at the start, so the play has the guest's questions. */
+  const guestHere = choice.players === 2;
 
-  const info = LEVELS[choice.level] ?? LEVELS[0]!;
   const levelName = COPY.colonyRun.levelName(choice.level + 1, info.title);
-
-  function begin() {
-    saveChoice(choice);
-    setWorld(new World(info.level));
-    setPhase({ kind: "playing" });
-  }
 
   async function close(leaving: boolean) {
     const outcome = await answers.send(true);
@@ -192,49 +230,56 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
     void close(leaving);
   }
 
+  const buzz = (ms: number, who: PlayerIndex) => remote.rumble(ms, who === 0 ? 1 : 2);
+
   // What the level does: sounds, words for a screen reader, and a question at a gate or crystal.
   function handle(events: readonly WorldEvent[]) {
-    if (world === null) return;
-    if (import.meta.env.DEV) seen.current.push(...events.map((e) => e.kind));
+    if (import.meta.env.DEV) seen.current.push(...events.map((e) => (e.player === 1 ? `${e.kind}:2` : e.kind)));
     for (const e of events) {
+      const who: PlayerIndex = e.player ?? 0;
+      const hearts = world.players[who]?.hearts ?? 0;
+      const two = world.twoPlayers;
+      const named = (text: string) => (two ? `${names[who]}: ${text}` : text);
       if (e.kind === "stomp" || e.kind === "spinHit") {
         sounds.play(e.gone ? "sfx-bubble-pop" : "sfx-hit-clonk");
-        if (e.kind === "stomp") remote.rumble(RUMBLE.stomp);
+        if (e.kind === "stomp") buzz(RUMBLE.stomp, who);
       } else if (e.kind === "bump") {
         sounds.play("sfx-hit-clonk");
-        remote.rumble(RUMBLE.hit);
-        if (world.hearts > 0) setSaid(COPY.colonyRun.ouch(world.hearts));
+        buzz(RUMBLE.hit, who);
+        if (hearts > 0) setSaid(named(COPY.colonyRun.ouch(hearts)));
       } else if (e.kind === "outOfHearts") {
         sounds.play("sfx-leak");
-        remote.rumble(RUMBLE.outOfHearts);
-        setSaid(COPY.colonyRun.outOfHearts);
+        buzz(RUMBLE.outOfHearts, who);
+        setSaid(named(COPY.colonyRun.outOfHearts));
       } else if (e.kind === "spun") sounds.play("sfx-frost-pulse");
       else if (e.kind === "doubleJumped") sounds.play("sfx-click");
       else if (e.kind === "pounded") sounds.play("sfx-comet-burst");
       else if (e.kind === "bounced") sounds.play("sfx-mira");
       else if (e.kind === "broke") {
         sounds.play("sfx-juno");
-        remote.rumble(RUMBLE.broke);
+        buzz(RUMBLE.broke, who);
       } else if (e.kind === "combo") {
         sounds.play("sfx-badge");
-        setSaid(COPY.colonyRun.combo(e.healed, world.hearts));
+        setSaid(named(COPY.colonyRun.combo(e.healed, hearts)));
       } else if (e.kind === "bubble") {
         sounds.play(e.healed ? "sfx-upgrade" : "sfx-bubble-pop");
-        if (e.healed) setSaid(COPY.colonyRun.bubble(world.hearts));
+        if (e.healed) setSaid(named(COPY.colonyRun.bubble(hearts)));
       } else if (e.kind === "grab") sounds.play("sfx-orion");
       else if (e.kind === "beacon") {
         sounds.play("sfx-place");
         setSaid(COPY.colonyRun.beacon);
-      } else if (e.kind === "fellBack") setSaid(COPY.colonyRun.backAtBeacon);
+      } else if (e.kind === "fellBack") setSaid(named(COPY.colonyRun.backAtBeacon));
+      else if (e.kind === "carried") setSaid(COPY.colonyRun.carried(names[who]));
       else if (e.kind === "gate" || e.kind === "crystal") {
-        const itemId = questions.current.shift();
+        const itemId = questions.current[who].shift();
         if (itemId === undefined) {
-          // No question left for it (a play holds enough for every gate and crystal): it opens by itself.
+          // No question left for it (a play holds enough for every gate and crystal; a guest's year may have fewer): it
+          // opens by itself.
           if (e.kind === "gate") world.openGate(e.index);
           else world.takeCrystal(e.index);
           continue;
         }
-        setPhase({ kind: "question", at: e.kind, index: e.index, itemId });
+        setPhase({ kind: "question", at: e.kind, index: e.index, itemId, player: who });
       } else if (e.kind === "end") {
         sounds.play("sfx-wave-clear");
         finish(false);
@@ -243,29 +288,46 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
     redraw((n) => n + 1);
   }
 
+  /** PG4: player 2 joins (back) part-way, beside player 1, or leaves; only where the play has the guest's questions. */
+  function joinTwo() {
+    if (!guestHere || !world.join()) return;
+    sounds.play("sfx-place");
+    setSaid(COPY.colonyRun.joined(names[1]));
+    redraw((n) => n + 1);
+  }
+
+  function leaveTwo() {
+    if (!world.leave()) return;
+    setSaid(COPY.colonyRun.left(names[1]));
+    setPhase({ kind: "playing" });
+  }
+
   // The scene and the remote call through these, so they always reach this render's handlers.
-  const latest = useRef({ handle, onInput });
+  const latest = useRef({ handle, onInput, joinTwo });
   useEffect(() => {
     phaseRef.current = phase;
-    latest.current = { handle, onInput };
+    latest.current = { handle, onInput, joinTwo };
   });
   const onEvents = useCallback((events: readonly WorldEvent[]) => latest.current.handle(events), []);
 
-  const moves = useCallback((): Moves => {
-    const fromRemote = pad.current === null ? NO_MOVES : remoteMoves(pad.current);
-    return eitherMoves(keyMoves(keys.current, 1), fromRemote);
+  const moves = useCallback((who: PlayerIndex): Moves => {
+    const pad = pads.current[who];
+    const fromRemote = pad === null ? NO_MOVES : remoteMoves(pad);
+    return eitherMoves(keyMoves(keys.current, who === 0 ? 1 : 2), fromRemote);
   }, []);
+  const pointOf = useCallback((who: PlayerIndex) => (who === 1 ? remote.secondPoint : null), [remote]);
 
   // The level's drawing, while there is a level (it stays under a question or the pause, stopped).
   const playing = phase.kind === "playing" || phase.kind === "question" || phase.kind === "paused";
-  const astronaut = choice.astronaut;
+  const astronauts = useMemo(() => [choice.astronaut, choice.astronaut2] as const, [choice.astronaut, choice.astronaut2]);
   useEffect(() => {
     const parent = host.current;
-    if (!playing || parent === null || world === null) return;
+    if (!playing || parent === null) return;
     return stage(parent, {
       world,
-      astronaut,
+      astronauts,
       moves,
+      pointOf,
       running: () => phaseRef.current.kind === "playing",
       onEvents,
       reducedMotion: reducedMotion(),
@@ -273,16 +335,17 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
         view.current = v;
       },
     });
-  }, [playing, world, astronaut, stage, moves, onEvents]);
+  }, [playing, world, astronauts, stage, moves, pointOf, onEvents]);
 
-  // The keyboard while the level runs: held keys move, Esc or P pauses. A question's panel keeps its own keys.
+  // The keyboard while the level runs: held keys move (player 2's too), Esc or P pauses. A question's panel keeps its
+  // own keys. Player 2 who has left comes back with a press of their keys.
   useEffect(() => {
     const held = keys.current;
     if (phase.kind !== "playing") {
       held.clear();
       return;
     }
-    const ours = new Set(Object.values(KEYS[1]).flat());
+    const ours = new Set([...Object.values(KEYS[1]).flat(), ...(guestHere ? Object.values(KEYS[2]).flat() : [])]);
     const down = (e: KeyboardEvent) => {
       if (PAUSE_KEYS.includes(e.code)) {
         e.preventDefault();
@@ -292,6 +355,7 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
       if (!ours.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       held.add(e.code);
+      if (!world.twoPlayers && anyMove(keyMoves(held, 2))) latest.current.joinTwo();
     };
     const up = (e: KeyboardEvent) => held.delete(e.code);
     const blur = () => held.clear();
@@ -304,39 +368,58 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [phase.kind]);
+  }, [phase.kind, guestHere, world]);
 
-  // The remote: its buttons read directly while the level runs (and + pauses); at a question or the pause it works the
-  // page, turned for the sideways hold.
+  // The remotes: their buttons read directly while the level runs (and + pauses); at a question or the pause the one
+  // whose turn it is works the page, turned for the sideways hold. Player 2's is looked for only while two can play.
   useEffect(() => {
     if (!remote.enabled) return;
-    let plusWas = false;
-    let anyWas = false;
-    const off = remote.onState((state) => {
-      pad.current = state;
-      const b = state.buttons;
-      const any = b.up || b.down || b.left || b.right || b.a || b.two || b.one || b.plus || (state.nunchuk !== null && Math.abs(state.nunchuk.x) > 0.35);
-      if (any && !anyWas) latest.current.onInput?.();
-      anyWas = any;
-      if (b.plus && !plusWas && phaseRef.current.kind === "playing") setPhase({ kind: "paused" });
-      plusWas = b.plus;
-    });
+    const watch = (who: PlayerIndex) => {
+      let plusWas = false;
+      let anyWas = false;
+      return (state: RemoteState) => {
+        pads.current[who] = state;
+        const b = state.buttons;
+        const any = b.up || b.down || b.left || b.right || b.a || b.two || b.one || b.plus || (state.nunchuk !== null && Math.abs(state.nunchuk.x) > 0.35);
+        if (any && !anyWas) {
+          latest.current.onInput?.();
+          if (who === 1 && phaseRef.current.kind === "playing" && !world.twoPlayers) latest.current.joinTwo();
+        }
+        anyWas = any;
+        if (b.plus && !plusWas && phaseRef.current.kind === "playing") setPhase({ kind: "paused" });
+        plusWas = b.plus;
+      };
+    };
+    const off = remote.onState(watch(0));
+    remote.wantSecond(guestHere);
+    const off2 = guestHere ? remote.onSecondState(watch(1)) : () => undefined;
     return () => {
       off();
-      pad.current = null;
+      off2();
+      remote.wantSecond(false);
+      pads.current = [null, null];
     };
-  }, [remote]);
+  }, [remote, guestHere, world]);
 
+  // Whose controller works the page: player 2's at their own question, else player 1's.
+  const driver: PlayerIndex = phase.kind === "question" ? phase.player : 0;
   useEffect(() => {
     if (!remote.enabled) return;
-    const sideways = pad.current?.extension !== "Nunchuk";
+    remote.setDriver(driver === 1 ? 2 : 1);
+    const sideways = pads.current[driver]?.extension !== "Nunchuk";
     remote.setCommandMap(phase.kind === "playing" ? () => null : sideways ? SIDEWAYS : null);
-  }, [remote, phase.kind]);
-  useEffect(() => () => remote.setCommandMap(null), [remote]);
+  }, [remote, phase.kind, driver]);
+  useEffect(
+    () => () => {
+      remote.setCommandMap(null);
+      remote.setDriver(1);
+    },
+    [remote],
+  );
 
   // The journeys' hook (development server only; never in the build): to the next gate, then the end (scope §9).
   useEffect(() => {
-    if (!import.meta.env.DEV || phase.kind !== "playing" || world === null) return;
+    if (!import.meta.env.DEV || phase.kind !== "playing") return;
     const hooks = window as unknown as { colonyRunTest?: ColonyRunTest };
     const log = seen.current;
     hooks.colonyRunTest = {
@@ -358,6 +441,8 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
         const at = world.crystalAt(index);
         return at === null || view.current === null ? null : view.current.toScreen(at.x, at.y);
       },
+      players: () => world.players.length,
+      hero2X: () => world.players[1]?.hero.x ?? null,
     };
     return () => {
       delete hooks.colonyRunTest;
@@ -371,55 +456,73 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
     const correct = judged(item, given);
     const before = tried[item.itemId]?.attempts ?? item.attempts.map((a) => ({ answer: a.answer, correct: a.correct }));
     const attempts = [...before, { answer: given, correct }];
-    answers.add(item.itemId, attempts.length, given);
-    void answers.send().then((outcome) => outcome.kind === "stale" && onStale());
+    // The guest's answers are judged here only, never sent (PD6; R79 refuses them).
+    if (!guestIds.has(item.itemId)) {
+      answers.add(item.itemId, attempts.length, given);
+      void answers.send().then((outcome) => outcome.kind === "stale" && onStale());
+    }
     sounds.play(correct ? "sfx-correct" : "sfx-not-quite");
     const status: PanelStatus = correct ? "SUCCEEDED" : attempts.length >= TRIES ? "FAILED" : "UNRESOLVED";
-    // A right answer gives a heart back (PG2A), said when the level goes on.
-    if (correct && world?.heal() === true) sounds.play("sfx-upgrade");
+    // A right answer gives a heart back to whoever answered (PG2A), said when the level goes on.
+    if (correct && world.heal(phase.player)) sounds.play("sfx-upgrade");
     setTried((t) => ({ ...t, [item.itemId]: { attempts, status } }));
     return { kind: "recorded" };
   }
 
   /** The question is over: the gate opens (whatever the answer), or the crystal pops; a right answer is a star. */
   function onward() {
-    const w = world;
-    if (phase.kind !== "question" || w === null) return;
+    if (phase.kind !== "question") return;
     const right = tried[phase.itemId]?.status === "SUCCEEDED";
+    const hearts = COPY.colonyRun.hearts(world.players[phase.player]?.hearts ?? 0);
     if (phase.at === "gate") {
-      w.openGate(phase.index);
+      world.openGate(phase.index);
       sounds.play("sfx-wave-start");
-      remote.rumble(RUMBLE.gate);
-      setSaid(right ? `${COPY.colonyRun.gateOpens} ${COPY.colonyRun.starEarned} ${COPY.colonyRun.hearts(w.hearts)}` : COPY.colonyRun.gateOpens);
+      buzz(RUMBLE.gate, phase.player);
+      setSaid(right ? `${COPY.colonyRun.gateOpens} ${COPY.colonyRun.starEarned} ${hearts}` : COPY.colonyRun.gateOpens);
     } else {
-      w.takeCrystal(phase.index);
+      world.takeCrystal(phase.index);
       sounds.play("sfx-pop-stars");
-      if (right) setSaid(`${COPY.colonyRun.starEarned} ${COPY.colonyRun.hearts(w.hearts)}`);
+      if (right) setSaid(`${COPY.colonyRun.starEarned} ${hearts}`);
     }
     setPhase({ kind: "playing" });
   }
 
-  if (phase.kind === "choose") {
-    return <StartScreen deckTitle={deckTitle} choice={choice} onChoose={setChoice} onStart={begin} onHome={onHome} />;
-  }
-
-  const w = world;
   const question = phase.kind === "question" ? items.get(phase.itemId) : undefined;
   const state = question === undefined ? undefined : tried[question.itemId];
+  const two = world.twoPlayers;
   return (
     <main className={`screen colony-run ${playing ? "colony-run-playing" : ""}`}>
       <header className="colony-run-top">
         <h1>{COPY.playGames.names["colony-run"]}</h1>
         <p className="colony-run-level">{levelName}</p>
-        <p className="colony-run-stars">
-          <span aria-hidden="true">★ </span>
-          {COPY.colonyRun.stars(stars)}
-        </p>
-        {w !== null ? <Hearts n={w.hearts} /> : null}
+        {two ? (
+          world.players.map((p, who) => (
+            <p key={who} className={`colony-run-player colony-run-player-${who + 1}`}>
+              <span className="colony-run-player-tag" aria-hidden="true">
+                {who + 1}
+              </span>
+              <span className="visually-hidden">{COPY.colonyRun.hud(names[who === 0 ? 0 : 1], COPY.colonyRun.stars(starsOf(who === 1)), COPY.colonyRun.hearts(p.hearts))}</span>
+              <span aria-hidden="true">
+                {names[who === 0 ? 0 : 1]} <span className="colony-run-stars">★ {starsOf(who === 1)}</span> <HeartRow n={p.hearts} />
+              </span>
+            </p>
+          ))
+        ) : (
+          <>
+            <p className="colony-run-stars">
+              <span aria-hidden="true">★ </span>
+              {COPY.colonyRun.stars(stars)}
+            </p>
+            <Hearts n={world.hearts} />
+          </>
+        )}
         {phase.kind === "question" ? (
-          <p className="colony-run-asks">{phase.at === "gate" ? COPY.colonyRun.gate : COPY.colonyRun.crystal}</p>
-        ) : w !== null && playing ? (
-          <p className="colony-run-gates">{COPY.colonyRun.gatesLeft(w.gatesLeft)}</p>
+          <p className="colony-run-asks">
+            {two ? `${COPY.colonyRun.whose(names[phase.player])}: ` : ""}
+            {phase.at === "gate" ? COPY.colonyRun.gate : COPY.colonyRun.crystal}
+          </p>
+        ) : playing ? (
+          <p className="colony-run-gates">{COPY.colonyRun.gatesLeft(world.gatesLeft)}</p>
         ) : null}
         {phase.kind === "playing" ? (
           <button type="button" className="btn btn-small colony-run-pause" tabIndex={-1} onClick={() => setPhase({ kind: "paused" })}>
@@ -434,17 +537,19 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
       </p>
 
       {phase.kind === "question" && question !== undefined ? (
-        <ItemPanel
-          key={question.itemId}
-          item={question}
-          attempts={state?.attempts ?? question.attempts.map((a) => ({ answer: a.answer, correct: a.correct }))}
-          status={state?.status ?? "UNRESOLVED"}
-          playId={play.playId}
-          clips={clips}
-          onCheck={check}
-          onContinue={onward}
-          onLeave={() => finish(true)}
-        />
+        <div className={two ? `colony-run-turn colony-run-turn-${phase.player + 1}` : undefined}>
+          <ItemPanel
+            key={question.itemId}
+            item={question}
+            attempts={state?.attempts ?? question.attempts.map((a) => ({ answer: a.answer, correct: a.correct }))}
+            status={state?.status ?? "UNRESOLVED"}
+            playId={play.playId}
+            clips={clips}
+            onCheck={check}
+            onContinue={onward}
+            onLeave={() => finish(true)}
+          />
+        </div>
       ) : null}
 
       {phase.kind === "paused" ? (
@@ -456,6 +561,23 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
               <button type="button" className="btn btn-big btn-go" autoFocus onClick={() => setPhase({ kind: "playing" })}>
                 {COPY.colonyRun.carryOn}
               </button>
+              {guestHere && two ? (
+                <button type="button" className="btn btn-small" onClick={leaveTwo}>
+                  {COPY.colonyRun.p2Leaves}
+                </button>
+              ) : null}
+              {guestHere && !two ? (
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  onClick={() => {
+                    joinTwo();
+                    setPhase({ kind: "playing" });
+                  }}
+                >
+                  {COPY.colonyRun.p2Joins}
+                </button>
+              ) : null}
               <button type="button" className="btn btn-small" onClick={() => finish(true)}>
                 {COPY.colonyRun.saveAndExit}
               </button>
@@ -489,6 +611,7 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
         <FinishScreen
           score={phase.score}
           astronaut={choice.astronaut}
+          guest={guestHere ? { name: names[1], right: starsOf(true) } : null}
           hasNext={choice.level + 1 < LEVELS.length}
           onNext={() => {
             saveChoice({ ...choice, level: choice.level + 1 });
@@ -510,18 +633,50 @@ interface StartScreenProps {
   onHome(): void;
 }
 
-/** Choose the astronaut and the level, then Start. The focus starts on Start, with the last choice kept. */
-function StartScreen({ deckTitle, choice, onChoose, onStart, onHome }: StartScreenProps) {
+/** A row of choices (radios) moved through with the arrow keys, as the astronauts and levels are. */
+function arrows(event: ReactKeyboardEvent<HTMLButtonElement>, at: number, count: number, pick: (n: number) => void): void {
+  const to = event.key === "ArrowRight" || event.key === "ArrowDown" ? at + 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? at - 1 : null;
+  if (to === null || to < 0 || to >= count) return;
+  event.preventDefault();
+  pick(to);
+  const group = event.currentTarget.parentElement;
+  (group?.querySelectorAll("button")[to] as HTMLButtonElement | undefined)?.focus();
+}
+
+/** The six astronauts to choose from; `taken` (the other player's) cannot be chosen. */
+function AstronautChoice({ id, label, chosen, taken, onPick }: { id: string; label: string; chosen: AstronautId; taken: AstronautId | null; onPick(a: AstronautId): void }) {
+  const open = ASTRONAUTS.filter((a) => a !== taken);
+  return (
+    <>
+      <h2 id={id}>{label}</h2>
+      <div className="colony-run-astronauts" role="radiogroup" aria-labelledby={id}>
+        {open.map((a, at) => (
+          <button
+            key={a}
+            type="button"
+            role="radio"
+            aria-checked={chosen === a}
+            tabIndex={chosen === a ? 0 : -1}
+            className="colony-run-astronaut"
+            onClick={() => onPick(a)}
+            onKeyDown={(e) => arrows(e, at, open.length, (n) => onPick(open[n] ?? a))}
+          >
+            <img src={assetUrl(frameUrl(astronautArt(a).run, 1))} alt="" width={96} height={a === "sol" ? 144 : 96} />
+            <span>{COPY.colonyRun.astronauts[a]}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** The start screen (shown before the play starts; PG4): how many play, each player's astronaut, player 2's school
+ *  year, and the level; then Start. The focus starts on Start, with the last choice kept. */
+export function ColonyRunStart({ deckTitle, choice, onChoose, onStart, onHome }: StartScreenProps) {
   const start = useRef<HTMLButtonElement>(null);
   useEffect(() => start.current?.focus(), []);
-  const arrows = (event: ReactKeyboardEvent<HTMLButtonElement>, at: number, count: number, pick: (n: number) => void) => {
-    const to = event.key === "ArrowRight" || event.key === "ArrowDown" ? at + 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? at - 1 : null;
-    if (to === null || to < 0 || to >= count) return;
-    event.preventDefault();
-    pick(to);
-    const group = event.currentTarget.parentElement;
-    (group?.querySelectorAll("button")[to] as HTMLButtonElement | undefined)?.focus();
-  };
+  const two = choice.players === 2;
+  const pickOne = (a: AstronautId) => onChoose({ ...choice, astronaut: a, astronaut2: choice.astronaut2 === a ? (ASTRONAUTS.find((b) => b !== a) ?? "pip") : choice.astronaut2 });
   return (
     <main className="screen colony-run colony-run-start">
       <header className="colony-run-top">
@@ -529,42 +684,72 @@ function StartScreen({ deckTitle, choice, onChoose, onStart, onHome }: StartScre
         <p className="colony-run-level">{deckTitle}</p>
       </header>
       <section className="panel colony-run-choose">
-        <h2 id="colony-run-astronaut">{COPY.colonyRun.chooseAstronaut}</h2>
-        <div className="colony-run-astronauts" role="radiogroup" aria-labelledby="colony-run-astronaut">
-          {ASTRONAUTS.map((id, at) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={choice.astronaut === id}
-                tabIndex={choice.astronaut === id ? 0 : -1}
-                className="colony-run-astronaut"
-                onClick={() => onChoose({ ...choice, astronaut: id })}
-                onKeyDown={(e) => arrows(e, at, ASTRONAUTS.length, (n) => onChoose({ ...choice, astronaut: ASTRONAUTS[n] ?? id }))}
-              >
-                <img src={assetUrl(frameUrl(astronautArt(id).run, 1))} alt="" width={96} height={id === "sol" ? 144 : 96} />
-                <span>{COPY.colonyRun.astronauts[id]}</span>
-              </button>
+        <h2 id="colony-run-players">{COPY.colonyRun.choosePlayers}</h2>
+        <div className="colony-run-levels" role="radiogroup" aria-labelledby="colony-run-players">
+          {([1, 2] as const).map((n, at) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={choice.players === n}
+              tabIndex={choice.players === n ? 0 : -1}
+              className="btn btn-big colony-run-level-choice"
+              onClick={() => onChoose({ ...choice, players: n })}
+              onKeyDown={(e) => arrows(e, at, 2, (k) => onChoose({ ...choice, players: k === 0 ? 1 : 2 }))}
+            >
+              {COPY.colonyRun.players(n)}
+            </button>
           ))}
         </div>
+        <AstronautChoice id="colony-run-astronaut" label={two ? COPY.colonyRun.chooseAstronautFor(1) : COPY.colonyRun.chooseAstronaut} chosen={choice.astronaut} taken={null} onPick={pickOne} />
+        {two ? (
+          <>
+            <AstronautChoice
+              id="colony-run-astronaut-2"
+              label={COPY.colonyRun.chooseAstronautFor(2)}
+              chosen={choice.astronaut2}
+              taken={choice.astronaut}
+              onPick={(a) => onChoose({ ...choice, astronaut2: a })}
+            />
+            <h2 id="colony-run-guest-year">{COPY.colonyRun.guestYear}</h2>
+            <div className="colony-run-levels colony-run-years" role="radiogroup" aria-labelledby="colony-run-guest-year">
+              {COPY.colonyRun.schoolYears.map((year, at) => (
+                <button
+                  key={year}
+                  type="button"
+                  role="radio"
+                  aria-checked={choice.guestYear === at}
+                  tabIndex={choice.guestYear === at ? 0 : -1}
+                  className="btn btn-big colony-run-level-choice"
+                  onClick={() => onChoose({ ...choice, guestYear: at })}
+                  onKeyDown={(e) => arrows(e, at, COPY.colonyRun.schoolYears.length, (n) => onChoose({ ...choice, guestYear: n }))}
+                >
+                  {year}
+                </button>
+              ))}
+            </div>
+            <p className="colony-run-keys">{COPY.colonyRun.guestNote}</p>
+          </>
+        ) : null}
         <h2 id="colony-run-levels">{COPY.colonyRun.chooseLevel}</h2>
         <div className="colony-run-levels" role="radiogroup" aria-labelledby="colony-run-levels">
           {LEVELS.map((level, at) => (
-              <button
-                key={level.id}
-                type="button"
-                role="radio"
-                aria-checked={choice.level === at}
-                tabIndex={choice.level === at ? 0 : -1}
-                className="btn btn-big colony-run-level-choice"
-                onClick={() => onChoose({ ...choice, level: at })}
-                onKeyDown={(e) => arrows(e, at, LEVELS.length, (n) => onChoose({ ...choice, level: n }))}
-              >
-                {COPY.colonyRun.levelName(at + 1, level.title)}
-              </button>
+            <button
+              key={level.id}
+              type="button"
+              role="radio"
+              aria-checked={choice.level === at}
+              tabIndex={choice.level === at ? 0 : -1}
+              className="btn btn-big colony-run-level-choice"
+              onClick={() => onChoose({ ...choice, level: at })}
+              onKeyDown={(e) => arrows(e, at, LEVELS.length, (n) => onChoose({ ...choice, level: n }))}
+            >
+              {COPY.colonyRun.levelName(at + 1, level.title)}
+            </button>
           ))}
         </div>
         <p className="colony-run-keys">{COPY.colonyRun.keys}</p>
+        {two ? <p className="colony-run-keys">{COPY.colonyRun.keys2}</p> : null}
         <div className="dialog-buttons">
           <button ref={start} type="button" className="btn btn-big btn-go" onClick={onStart}>
             {COPY.colonyRun.start}
@@ -578,7 +763,18 @@ function StartScreen({ deckTitle, choice, onChoose, onStart, onHome }: StartScre
   );
 }
 
-function FinishScreen({ score, astronaut, hasNext, onNext, onPlayAgain, onHome }: { score: PlayScore; astronaut: AstronautId; hasNext: boolean; onNext(): void; onPlayAgain(): void; onHome(): void }) {
+interface FinishProps {
+  score: PlayScore;
+  astronaut: AstronautId;
+  /** PG4: player 2's name and right answers (counted here only). */
+  guest: { name: string; right: number } | null;
+  hasNext: boolean;
+  onNext(): void;
+  onPlayAgain(): void;
+  onHome(): void;
+}
+
+function FinishScreen({ score, astronaut, guest, hasNext, onNext, onPlayAgain, onHome }: FinishProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -588,6 +784,7 @@ function FinishScreen({ score, astronaut, hasNext, onNext, onPlayAgain, onHome }
         {COPY.colonyRun.finished}
       </h2>
       <p className="colony-run-earned">{COPY.colonyRun.earned(score.succeeded)}</p>
+      {guest !== null ? <p className="colony-run-earned">{COPY.colonyRun.guestEarned(guest.name, guest.right)}</p> : null}
       <div className="dialog-buttons">
         {hasNext ? (
           <button type="button" className="btn btn-big btn-go" onClick={onNext}>
@@ -609,14 +806,21 @@ function FinishScreen({ score, astronaut, hasNext, onNext, onPlayAgain, onHome }
 function Hearts({ n }: { n: number }) {
   return (
     <p className="colony-run-hearts">
-      <span aria-hidden="true">
-        {Array.from({ length: HEARTS }, (_, i) => (
-          <span key={i} className={i < n ? "colony-run-heart" : "colony-run-heart colony-run-heart-empty"}>
-            ♥
-          </span>
-        ))}
-      </span>
+      <HeartRow n={n} className="" />
       <span className="visually-hidden">{COPY.colonyRun.hearts(n)}</span>
     </p>
+  );
+}
+
+/** The hearts as pictures only (the words are said beside them). */
+function HeartRow({ n, className = "colony-run-heart-row" }: { n: number; className?: string }) {
+  return (
+    <span className={className} aria-hidden="true">
+      {Array.from({ length: HEARTS }, (_, i) => (
+        <span key={i} className={i < n ? "colony-run-heart" : "colony-run-heart colony-run-heart-empty"}>
+          ♥
+        </span>
+      ))}
+    </span>
   );
 }

@@ -7,7 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { COLONY_ACTIVITIES } from "../../src/dev/fakePlays";
 import { axe, focused, MOTIONS, missingRing } from "./a11y";
-import { aim, fakeWii, hold, moveTo, rumbles, shake, tap } from "./fakeWii";
+import { aim, fakeWii, hold, moveTo, reading, rumbles, shake, tap, tap2 } from "./fakeWii";
 
 type Hook = {
   colonyRunTest?: {
@@ -21,6 +21,8 @@ type Hook = {
     seen(): string[];
     nearCrystal(): number | null;
     crystalOnScreen(index: number): { x: number; y: number } | null;
+    players(): number;
+    hero2X(): number | null;
   };
 };
 
@@ -382,4 +384,85 @@ test("Colony Run: a crystal pointed at with a fake remote and pulled in with B a
   await tap(page, "a");
   await levelRunning(page);
   await expect(page.locator(".colony-run-stars")).toHaveText(/1 star/u);
+});
+
+// PG4 (scope §3.3, PD6): two astronauts with two fake remotes through the bar's two slots. Player 1 chooses two players
+// on the start screen (player 2 a Reception guest); both run; the gates take turns, each answered with its own player's
+// remote (the other remote cannot touch the panel); the guest's answers never leave the browser; the level is finished.
+test("Colony Run for two: two fake remotes, gates in turn, each answered by its own remote; the guest's answers kept out of the record", async ({ page }) => {
+  test.setTimeout(8 * 60_000);
+  await fakeWii(page, { second: true });
+  // The play as the development backend keeps it (in this browser's storage, as the cloud would; the screen's unit
+  // tests check that no guest answer is ever posted).
+  type Stored = { guest?: { schoolYear: number; items: { status: string; attempts: unknown[] }[] }; items: { status: string }[] };
+  const stored = () =>
+    page.evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (!key.includes("runs.")) continue;
+        const state = JSON.parse(localStorage.getItem(key) ?? "{}") as { plays?: { plays?: { gameId: string }[] } };
+        const play = state.plays?.plays?.find((p) => p.gameId === "colony-run");
+        if (play !== undefined) return play as unknown as Stored;
+      }
+      return null;
+    });
+  await newPlayer(page, "Duo");
+  await moveTo(page, /Play Colony Run/u);
+  await tap(page, "a");
+
+  // The start screen: two players, player 2's astronaut (Pip, as player 1 is Nova) and school year (Reception).
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await moveTo(page, /^BUTTON 2 players$/u);
+  await tap(page, "a");
+  await page.getByRole("heading", { name: "Player 2's astronaut" }).waitFor();
+  await expect(page.getByText("Player 2 plays as a guest: their answers are not saved.")).toBeVisible();
+  await axe(page, "Colony Run's start screen for two");
+  await moveTo(page, /^BUTTON Start$/u);
+  await tap(page, "a");
+  await levelRunning(page);
+  expect((await stored())?.guest?.schoolYear).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.players())).toBe(2);
+  await expect.poll(() => reading(page, 2), { timeout: 20_000 }).toBe(true);
+  await axe(page, "a Colony Run level for two", { exclude: "canvas" });
+
+  // Player 2 runs with the second remote's stick; player 1's astronaut is left where it was.
+  const hero2X = () => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.hero2X() ?? 0);
+  const x1 = await heroX(page);
+  const x2 = await hero2X();
+  for (let k = 0; k < 40 && (await hero2X()) <= x2 + 3; k += 1) await hold(page, [], 1, 500, 2);
+  expect(await hero2X()).toBeGreaterThan(x2 + 3);
+  expect(Math.abs((await heroX(page)) - x1)).toBeLessThan(0.5);
+
+  // Every gate, in turn: Nova's (player 1's remote), then Pip's (player 2's remote), and so on.
+  const total = await gates(page);
+  for (let g = 0; g < total; g += 1) {
+    const which = g % 2 === 0 ? 1 : 2;
+    await skipAhead(page);
+    await expect(page.locator(".colony-run-asks")).toHaveText(`${which === 1 ? "Nova" : "Pip"}'s question: Open the gate`);
+    const panel = page.getByRole("dialog");
+    await panel.waitFor();
+    const prompt = (await panel.getByText(/^What is \d \+ \d\?$/u).textContent()) ?? "";
+    await moveTo(page, new RegExp(`^BUTTON \\d: ${right(prompt).text}$`, "u"), 60, which);
+    if (which === 2) {
+      // Player 1's remote cannot answer player 2's question: its moves and presses do nothing to the panel.
+      const before = await focused(page);
+      await tap(page, "down", "right", "a");
+      expect(await focused(page)).toBe(before);
+      await expect(panel.getByRole("button", { name: "Check" })).toBeVisible();
+    }
+    await (which === 2 ? tap2(page, "a") : tap(page, "a"));
+    await moveTo(page, /Check/u, 60, which);
+    await (which === 2 ? tap2(page, "a") : tap(page, "a"));
+    await moveTo(page, /Continue/u, 60, which);
+    await (which === 2 ? tap2(page, "a") : tap(page, "a"));
+    await levelRunning(page);
+  }
+  expect(await rumbles(page, 2)).toBeGreaterThan(0); // player 2's gate buzzed player 2's remote
+  await skipAhead(page);
+  await page.getByRole("heading", { name: "You reached the airlock!" }).waitFor();
+  const theirs = Math.floor(total / 2);
+  await expect(page.getByText(`You earned ${total - theirs} stars.`)).toBeVisible();
+  await expect(page.getByText(`Pip got ${theirs} ${theirs === 1 ? "answer" : "answers"} right.`)).toBeVisible();
+  const play = (await stored())!;
+  expect(play.items.filter((i) => i.status === "SUCCEEDED")).toHaveLength(total - theirs);
+  expect(play.guest!.items.every((i) => i.status === "UNRESOLVED" && i.attempts.length === 0)).toBe(true);
 });

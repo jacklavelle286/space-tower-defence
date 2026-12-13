@@ -29,7 +29,7 @@ describe("a gate", () => {
     const world = new World(level);
     const events = run(world, RIGHT, 3);
     expect(events).toContainEqual({ kind: "gate", index: 0 });
-    expect(world.waiting).toEqual({ kind: "gate", index: 0 });
+    expect(world.waiting).toEqual({ kind: "gate", index: 0, player: 0 });
     expect(world.hero.x + 0.7).toBeLessThanOrEqual(10.001);
     const x = world.hero.x;
     expect(run(world, RIGHT, 1)).toEqual([]); // nothing moves while the question is open
@@ -158,7 +158,7 @@ describe("the new moves in a level (PG2A)", () => {
       jumps += 1;
       events.push(...world.step({ left: false, right: true, sprint: true, jump: jumps % 40 < 25 }));
     }
-    expect(world.waiting).toEqual({ kind: "gate", index: 0 });
+    expect(world.waiting).toEqual({ kind: "gate", index: 0, player: 0 });
     expect(world.hero.x).toBeLessThan(10);
     expect(events.some((e) => e.kind === "end")).toBe(false);
   });

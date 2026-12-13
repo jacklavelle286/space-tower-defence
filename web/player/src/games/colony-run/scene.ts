@@ -14,20 +14,26 @@
 // before it drops); oxygen bubbles that bob and pop. A crystal the remote (or the mouse) points at, near enough to
 // pull in, gets a ring; B (or a click) pulls it in along a beam. Under reduced motion the haze, bubbles and walkways
 // do not shimmer, bob or shake, and nothing pops.
+//
+// PG4: two astronauts, each with its number in its player's colour above it; the camera frames both (camera.ts),
+// zooming out as they spread. Each closed gate wears the colour and number of whoever's turn it is. Player 2 points at
+// crystals with its own remote (`pointOf`), and the beam comes from whoever pulled the crystal in.
 import { AUTO, Game, type GameObjects, Scale, Scene } from "phaser";
 import { assetUrl } from "@scd/shared/assets";
 import { type ArtAsset, frameKey, frameUrl } from "@scd/shared/map";
 import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, isHere, SPIN_REACH } from "./aliens";
 import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, levelArt, MOON, PROPS } from "./art";
+import { framing, VIEW_ROWS } from "./camera";
 import { TILE } from "./feel";
-import { HERO_H, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
+import { type Hero, HERO_H, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
 import { GATE_HEIGHT, key as cellKey } from "./level";
 import { bubbleHere, shaking } from "./pieces";
 import { tileFor, walkwayTiles } from "./tiles";
-import { STEP, type World, type WorldEvent } from "./world";
+import { type PlayerIndex, STEP, type World, type WorldEvent } from "./world";
 
-/** How many tiles tall the view is, whatever the window's size (as the feel check). */
-export const VIEW_ROWS = 11;
+export { VIEW_ROWS } from "./camera";
+/** Each player's colour (PG4): player 1 amber, player 2 pink; told apart from the gates' light blue. */
+export const PLAYER_COLOURS = [0xffc23d, 0xff6fcf] as const;
 /** How fast the hills and the near layer move, against the level. */
 const HILLS = 0.25;
 const NEAR = 0.55;
@@ -52,8 +58,12 @@ export interface StageView {
 
 export interface StageDeps {
   readonly world: World;
-  readonly astronaut: AstronautId;
-  readonly moves: () => Moves;
+  /** Each player's astronaut (player 2's used once it joins). */
+  readonly astronauts: readonly [AstronautId, AstronautId];
+  /** A player's moves now. */
+  readonly moves: (player: PlayerIndex) => Moves;
+  /** Where player 2's remote points on the page, or null (player 1's is the page's pointer). */
+  readonly pointOf?: (player: PlayerIndex) => { x: number; y: number } | null;
   /** False while paused: nothing steps (a question stops the world by itself). */
   readonly running: () => boolean;
   readonly onEvents: (events: readonly WorldEvent[]) => void;
@@ -129,9 +139,19 @@ class BackdropScene extends Scene {
   }
 }
 
+/** One astronaut as drawn: its picture, its number tag, and what it did last frame (for its bursts). */
+interface Drawn {
+  readonly art: AstronautArt;
+  readonly image: GameObjects.Image;
+  readonly tag: GameObjects.Text;
+  was: { doubled: boolean; pounding: boolean };
+  grabWas: boolean;
+}
+
 class LevelScene extends Scene {
-  readonly #art: AstronautArt;
-  #hero: GameObjects.Image | null = null;
+  readonly #drawn: Drawn[] = [];
+  /** Each gate's turn badge (PG4). */
+  readonly #badges: GameObjects.Text[] = [];
   readonly #aliens: GameObjects.Image[] = [];
   readonly #gates: GameObjects.Image[] = [];
   readonly #beacons: GameObjects.Image[] = [];
@@ -142,7 +162,6 @@ class LevelScene extends Scene {
   #fx: GameObjects.Graphics | null = null;
   /** The bursts showing: where (tiles) and when they began (the level's clock). */
   #bursts: { x: number; y: number; at: number; size: number }[] = [];
-  #was = { doubled: false, pounding: false };
   /** When each gate began opening and each crystal popped (scene time), for their animations. */
   readonly #openedAt = new Map<number, number>();
   readonly #poppedAt = new Map<number, number>();
@@ -156,11 +175,10 @@ class LevelScene extends Scene {
   readonly #bubbles: GameObjects.Image[] = [];
   #bubbleWas: boolean[] = [];
   #pops: { asset: ArtAsset; at: number; image: GameObjects.Image }[] = [];
-  #grabWas = false;
+  #rows = VIEW_ROWS;
 
   constructor(private readonly deps: StageDeps) {
     super({ key: "level" });
-    this.#art = astronautArt(deps.astronaut);
   }
 
   /** The camera's left edge, in screen pixels, for the layers behind. */
@@ -175,7 +193,9 @@ class LevelScene extends Scene {
   };
 
   preload(): void {
-    loadAll(this, levelArt(this.deps.astronaut));
+    const [one, two] = this.deps.astronauts;
+    loadAll(this, levelArt(one));
+    if (two !== one) loadAll(this, Object.values(astronautArt(two)));
   }
 
   create(): void {
@@ -200,7 +220,10 @@ class LevelScene extends Scene {
     const end = level.end;
     if (end !== null) this.#airlock = this.#place(PROPS.airlockClosed, end.col + 0.5, end.row + 1);
     for (const b of level.beacons) this.#beacons.push(this.#place(PROPS.beaconOff, b.col + 0.5, b.row + 1));
-    for (const g of level.gates) this.#gates.push(this.#place(PROPS.gateClosed, g.col + 0.5, g.row + 1));
+    for (const g of level.gates) {
+      this.#gates.push(this.#place(PROPS.gateClosed, g.col + 0.5, g.row + 1));
+      this.#badges.push(this.#label());
+    }
     this.#fields = this.add.graphics();
     for (const p of level.pads) this.#pads.push(this.#place(PROPS.bouncePad, p.col + 0.5, p.row + 1));
     for (const p of world.platforms) {
@@ -213,17 +236,17 @@ class LevelScene extends Scene {
     for (const b of level.bubbles) this.#bubbles.push(this.#place(PROPS.bubble, b.col + 0.5, b.row + 0.5));
     this.#bubbleWas = world.bubbles.map(() => true);
     world.aliens.forEach((_, i) => this.#aliens.push(this.#place(ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset, 0, 0)));
-    this.#hero = this.#place(this.#art.idle, 0, 0);
     this.#fx = this.add.graphics();
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, level.width * TILE, level.height * TILE);
+    const view = framing(world.players.map((p) => p.hero), this.scale.width / Math.max(1, this.scale.height));
+    this.#rows = view.rows;
     this.#zoom();
     this.scale.on("resize", this.#zoom, this);
-    const hero = world.hero;
-    cam.centerOn((hero.x + HERO_W / 2) * TILE, (hero.y + HERO_H / 2) * TILE - TILE);
-    // A click (or tap) on a crystal near enough pulls it in, as the remote's B does.
-    this.input.on("pointerdown", () => this.#grabPointed());
+    cam.centerOn(view.x * TILE, view.y * TILE);
+    // A click (or tap) on a crystal near enough pulls it in, as player 1's remote's B does.
+    this.input.on("pointerdown", () => this.#grabPointed(0));
     this.#draw();
     this.deps.onReady?.();
     this.deps.expose?.({ toScreen: (x, y) => this.#toScreen(x, y) });
@@ -238,10 +261,40 @@ class LevelScene extends Scene {
     return { x: rect.left + (x * TILE - cam.worldView.x) * cam.zoom * sx, y: rect.top + (y * TILE - cam.worldView.y) * cam.zoom * sy };
   }
 
-  /** The crystal the pointer is on (not taken), or null. */
-  #pointed(): number | null {
-    const pointer = this.input.activePointer;
-    const at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+  /** A number tag (an astronaut's, or a gate's turn), drawn over everything. */
+  #label(): GameObjects.Text {
+    return this.add
+      .text(0, 0, "", { fontFamily: "system-ui, sans-serif", fontSize: "30px", fontStyle: "bold", color: "#1b1d3a", align: "center", padding: { x: 10, y: 2 } })
+      .setOrigin(0.5, 1)
+      .setDepth(10)
+      .setVisible(false);
+  }
+
+  /** Player `who`'s astronaut as drawn, made when it is first needed (player 2 joins part-way). */
+  #drawnFor(who: number): Drawn {
+    let d = this.#drawn[who];
+    if (d === undefined) {
+      const art = astronautArt(this.deps.astronauts[who === 0 ? 0 : 1]);
+      d = { art, image: this.#place(art.idle, 0, 0), tag: this.#label(), was: { doubled: false, pounding: false }, grabWas: false };
+      this.#drawn[who] = d;
+    }
+    return d;
+  }
+
+  /** The crystal a player points at (not taken), or null: player 1 with the page's pointer, player 2 with its remote. */
+  #pointed(who: PlayerIndex): number | null {
+    let at: { x: number; y: number };
+    if (who === 0) {
+      const pointer = this.input.activePointer;
+      at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    } else {
+      const page = this.deps.pointOf?.(who) ?? null;
+      if (page === null) return null;
+      const rect = this.game.canvas.getBoundingClientRect();
+      const x = ((page.x - rect.left) * this.scale.width) / Math.max(1, rect.width);
+      const y = ((page.y - rect.top) * this.scale.height) / Math.max(1, rect.height);
+      at = this.cameras.main.getWorldPoint(x, y);
+    }
     const { world } = this.deps;
     let best: number | null = null;
     let nearest = POINT_REACH;
@@ -257,12 +310,13 @@ class LevelScene extends Scene {
     return best;
   }
 
-  /** B or a click: the crystal pointed at is pulled in, if it is near enough. */
-  #grabPointed(): void {
+  /** B or a click: the crystal a player points at is pulled in, if it is near enough. */
+  #grabPointed(who: PlayerIndex): void {
     const { world, running, onEvents } = this.deps;
-    const index = this.#pointed();
-    if (!running() || index === null || !world.grab(index)) return;
-    onEvents([{ kind: "grab", index }]);
+    if (who >= world.players.length) return;
+    const index = this.#pointed(who);
+    if (!running() || index === null || !world.grab(index, who)) return;
+    onEvents([who === 0 ? { kind: "grab", index } : { kind: "grab", index, player: who }]);
   }
 
   /** A pop or puff of rubble at (x, y) in pixels, played once. */
@@ -273,7 +327,7 @@ class LevelScene extends Scene {
   }
 
   #zoom(): void {
-    this.cameras.main.setZoom(this.scale.height / (VIEW_ROWS * TILE));
+    this.cameras.main.setZoom(this.scale.height / (this.#rows * TILE));
   }
 
   /** An image of `asset` at its display size, its anchor at (col, row) in tiles. */
@@ -287,14 +341,18 @@ class LevelScene extends Scene {
   override update(_time: number, delta: number): void {
     const { world, running, moves, onEvents } = this.deps;
     if (running() && !world.still) {
-      const grab = moves().grab === true;
-      if (grab && !this.#grabWas) this.#grabPointed();
-      this.#grabWas = grab;
+      world.players.forEach((_, i) => {
+        const who = i as PlayerIndex;
+        const d = this.#drawnFor(who);
+        const grab = moves(who).grab === true;
+        if (grab && !d.grabWas) this.#grabPointed(who);
+        d.grabWas = grab;
+      });
       this.#carry += Math.min(delta, 100) / 1000;
       const events: WorldEvent[] = [];
       while (this.#carry >= STEP && !world.still) {
         this.#carry -= STEP;
-        events.push(...world.step(moves()));
+        events.push(...world.step(moves(0), world.twoPlayers ? moves(1) : undefined));
       }
       if (events.length > 0) onEvents(events);
     } else {
@@ -303,16 +361,13 @@ class LevelScene extends Scene {
     this.#draw();
   }
 
-  #draw(): void {
+  /** One astronaut: knocked back, in the air (up or down), running, or standing; its spin, speed lines and bursts; and
+   *  its number in its player's colour while two play. */
+  #drawHero(hero: Hero, who: number, returnedAt: number): void {
     const { world, reducedMotion: still } = this.deps;
-    const now = this.time.now;
     const clock = world.clock;
-    const hero = world.hero;
-    const sprite = this.#hero;
-    if (sprite === null) return;
-
-    // The astronaut: knocked back, in the air (up or down), running, or standing.
-    const art = this.#art;
+    const d = this.#drawnFor(who);
+    const art = d.art;
     const bumped = clock < hero.bumpedUntil;
     const key = bumped
       ? frameKey(art.bump, 1)
@@ -321,41 +376,60 @@ class LevelScene extends Scene {
         : Math.abs(hero.vx) > 0.4
           ? looped(art.run, clock, 1000 / 12)
           : looped(art.idle, clock, 250);
-    const back = clock - world.returnedAt;
+    const back = clock - returnedAt;
     const flash = bumped ? (still ? 0.6 : Math.floor(clock / 90) % 2 === 0 ? 0.4 : 1) : 1;
     // A spin turns the astronaut round twice (its width shrinks and grows, flipping as it passes edge-on).
     const spin = spinning(hero, clock) && !still ? Math.cos(((hero.spinUntil - clock) / SPIN_MS) * Math.PI * 4) : 1;
     const midX = (hero.x + HERO_W / 2) * TILE;
     const feetY = (hero.y + HERO_H) * TILE;
-    sprite
+    const alpha = back < 600 ? (back / 600) * flash : flash;
+    d.image
+      .setVisible(true)
       .setTexture(key)
       .setDisplaySize(Math.max(4, art.idle.displaySize[0] * Math.abs(spin)), art.idle.displaySize[1])
       .setPosition(midX, feetY)
       .setFlipX(spin < 0 ? hero.facing > 0 : hero.facing < 0)
-      .setAlpha(back < 600 ? (back / 600) * flash : flash);
+      .setAlpha(alpha);
+    const colour = PLAYER_COLOURS[who === 0 ? 0 : 1];
+    d.tag
+      .setVisible(world.twoPlayers)
+      .setText(String(who + 1))
+      .setBackgroundColor(`#${colour.toString(16).padStart(6, "0")}`)
+      .setPosition(midX, feetY - art.idle.displaySize[1] - 6)
+      .setAlpha(Math.max(0.3, alpha));
 
     const fx = this.#fx;
+    if (fx === null) return;
+    const midY = (hero.y + HERO_H / 2) * TILE;
+    if (spinning(hero, clock)) fx.lineStyle(4, FIELD, 0.7).strokeCircle(midX, midY, (HERO_W / 2 + SPIN_REACH) * TILE);
+    // A zoom down: speed lines above while it drops.
+    if (pounding(hero) && hero.poundFrom !== null && clock - hero.poundFrom >= POUND_HANG_MS && !still) {
+      fx.lineStyle(3, 0xffffff, 0.6);
+      for (const dx of [-0.25, 0, 0.25]) fx.lineBetween(midX + dx * TILE, feetY - TILE * 1.1, midX + dx * TILE, feetY - TILE * 2);
+    }
+    // A double jump's puff under the feet, and a zoom down's dust where it lands.
+    if (hero.doubled && !d.was.doubled) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 0.5 });
+    if (d.was.pounding && !pounding(hero) && hero.onGround) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 1.4 });
+    d.was = { doubled: hero.doubled, pounding: pounding(hero) };
+  }
+
+  #draw(): void {
+    const { world, reducedMotion: still } = this.deps;
+    const now = this.time.now;
+    const clock = world.clock;
+    const fx = this.#fx;
     fx?.clear();
-    if (fx !== null) {
-      const midY = (hero.y + HERO_H / 2) * TILE;
-      if (spinning(hero, clock)) {
-        fx.lineStyle(4, FIELD, 0.7).strokeCircle(midX, midY, (HERO_W / 2 + SPIN_REACH) * TILE);
-      }
-      // A zoom down: speed lines above while it drops.
-      if (pounding(hero) && hero.poundFrom !== null && clock - hero.poundFrom >= POUND_HANG_MS && !still) {
-        fx.lineStyle(3, 0xffffff, 0.6);
-        for (const dx of [-0.25, 0, 0.25]) fx.lineBetween(midX + dx * TILE, feetY - TILE * 1.1, midX + dx * TILE, feetY - TILE * 2);
-      }
-      // A double jump's puff under the feet, and a zoom down's dust where it lands.
-      if (hero.doubled && !this.#was.doubled) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 0.5 });
-      if (this.#was.pounding && !pounding(hero) && hero.onGround) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 1.4 });
-      this.#was = { doubled: hero.doubled, pounding: pounding(hero) };
-      this.#bursts = this.#bursts.filter((b) => clock - b.at < BURST_MS);
-      if (!still) {
-        for (const b of this.#bursts) {
-          const t = (clock - b.at) / BURST_MS;
-          fx.lineStyle(3, 0xffffff, 0.8 * (1 - t)).strokeEllipse(b.x, b.y, b.size * TILE * (0.6 + t), b.size * TILE * 0.3 * (0.6 + t));
-        }
+    this.#bursts = this.#bursts.filter((b) => clock - b.at < BURST_MS);
+    world.players.forEach((player, i) => this.#drawHero(player.hero, i, player.returnedAt));
+    this.#drawn.forEach((d, i) => {
+      if (i < world.players.length) return;
+      d.image.setVisible(false);
+      d.tag.setVisible(false);
+    });
+    if (fx !== null && !still) {
+      for (const b of this.#bursts) {
+        const t = (clock - b.at) / BURST_MS;
+        fx.lineStyle(3, 0xffffff, 0.8 * (1 - t)).strokeEllipse(b.x, b.y, b.size * TILE * (0.6 + t), b.size * TILE * 0.3 * (0.6 + t));
       }
     }
 
@@ -404,6 +478,17 @@ class LevelScene extends Scene {
     world.gatesOpen.forEach((open, i) => {
       const image = this.#gates[i];
       if (image === undefined) return;
+      // With two playing, a closed gate wears the colour and number of whoever's turn it is (PG4).
+      const gate = world.level.gates[i];
+      const badge = this.#badges[i];
+      if (badge !== undefined && gate !== undefined) {
+        const turn = world.gateTurn(i);
+        badge
+          .setVisible(world.twoPlayers && !open)
+          .setText(String(turn + 1))
+          .setBackgroundColor(`#${PLAYER_COLOURS[turn].toString(16).padStart(6, "0")}`)
+          .setPosition((gate.col + 0.5) * TILE, (gate.row + 1 - GATE_HEIGHT) * TILE - 8);
+      }
       if (!open) {
         image.setTexture(looped(PROPS.gateClosed, now, 140, still));
         return;
@@ -452,8 +537,8 @@ class LevelScene extends Scene {
       return false;
     });
 
-    // Crystals: floating, being pulled in along a beam, or popped. One the pointer is on, near enough, gets a ring.
-    const pointed = this.#pointed();
+    // Crystals: floating, being pulled in along a beam, or popped. One a player points at, near enough, gets a ring.
+    const pointed = world.players.map((_, who) => this.#pointed(who as PlayerIndex));
     world.crystalsTaken.forEach((taken, i) => {
       const image = this.#crystals[i];
       const at = world.crystalAt(i);
@@ -462,12 +547,14 @@ class LevelScene extends Scene {
         const pulled = world.pulling?.index === i;
         const bob = still || pulled ? 0 : Math.sin(now / 300 + i) * 4;
         image.setTexture(looped(PROPS.crystal, now, 180, still)).setPosition(at.x * TILE, at.y * TILE + bob);
-        if (pulled && fx !== null) {
+        const puller = world.players[world.pulling?.player ?? 0]?.hero;
+        if (pulled && fx !== null && puller !== undefined) {
+          const hero = puller;
           const hx = (hero.x + HERO_W / 2) * TILE;
           const hy = (hero.y + HERO_H / 2) * TILE;
           fx.lineStyle(10, FIELD, 0.35).lineBetween(hx, hy, at.x * TILE, at.y * TILE);
           fx.lineStyle(3, 0xffffff, 0.9).lineBetween(hx, hy, at.x * TILE, at.y * TILE);
-        } else if (pointed === i && world.canGrab(i) && fx !== null) {
+        } else if (pointed.some((p, who) => p === i && world.canGrab(i, who as PlayerIndex)) && fx !== null) {
           fx.lineStyle(4, FIELD, 0.9).strokeCircle(at.x * TILE, at.y * TILE + bob, TILE * 0.7);
         }
         return;
@@ -480,12 +567,17 @@ class LevelScene extends Scene {
 
     this.#airlock?.setTexture(frameKey(world.ended ? PROPS.airlockOpen : PROPS.airlockClosed, 1));
 
-    // The camera follows the astronaut, a little ahead of where it faces, eased so it does not jolt.
+    // The camera follows the astronaut a little ahead of where it faces, or frames both (PG4), zooming out as they
+    // spread; eased so it does not jolt.
     const cam = this.cameras.main;
-    const tx = (hero.x + HERO_W / 2 + hero.facing * 1.5) * TILE;
-    const ty = (hero.y + HERO_H / 2) * TILE - TILE;
+    const view = framing(world.players.map((p) => p.hero), this.scale.width / Math.max(1, this.scale.height));
+    const rows = this.#rows + (view.rows - this.#rows) * 0.05;
+    if (Math.abs(rows - this.#rows) > 0.001) {
+      this.#rows = rows;
+      this.#zoom();
+    }
     const mid = cam.midPoint;
-    cam.centerOn(mid.x + (tx - mid.x) * 0.1, mid.y + (ty - mid.y) * 0.1);
+    cam.centerOn(mid.x + (view.x * TILE - mid.x) * 0.1, mid.y + (view.y * TILE - mid.y) * 0.1);
   }
 }
 

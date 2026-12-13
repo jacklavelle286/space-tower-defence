@@ -182,7 +182,7 @@ describe("pulling a crystal in by pointing", () => {
     expect(world.grab(0)).toBe(false); // one at a time
     const events = run(world, GRAB_MS / 1000 + 0.1);
     expect(events).toContainEqual({ kind: "crystal", index: 0 });
-    expect(world.waiting).toEqual({ kind: "crystal", index: 0 });
+    expect(world.waiting).toEqual({ kind: "crystal", index: 0, player: 0 });
     const at = world.crystalAt(0);
     expect(at?.x).toBeCloseTo(world.hero.x + HERO_W / 2, 1);
   });

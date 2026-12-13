@@ -13,9 +13,15 @@
 // PG2B (scope §3.5): the level pieces. A zoom down breaks crumbly floor and cracked rock (a spin breaks a rock too);
 // moving walkways carry whoever stands on them, falling ones drop; three aliens jumped on without touching the ground
 // is a combo, and a heart back; an oxygen bubble gives a heart back; a crystal pointed at with the remote is pulled in.
+//
+// PG4 (scope §3.3): a second astronaut joins and leaves. Each has its own hearts, moves, combo and crystal pulled in;
+// the gates, crystals, beacons and aliens are the level's. A closed gate stops both and is answered by whoever's turn it
+// is (`gateTurn`: they alternate, gate by gate); a crystal by whoever reached it. One who falls, or runs out of hearts,
+// comes back beside the other where the other last stood (or at the last beacon); one left more than SPREAD tiles
+// behind floats up beside the other. Every event says whose it was (`player`: 0 or 1).
 import { ALIEN_H, ALIEN_W, type Alien, alienAt, hit, isHere, SPIN_REACH, stepAlien, touch } from "./aliens";
 import { DEFAULT_FEEL, type Feel } from "./feel";
-import { bump, type Hero, HERO_H, HERO_W, heroAt, JumpTiming, type Moves, POUND_HANG_MS, pounding, spinning, stepHero } from "./hero";
+import { bump, type Hero, HERO_H, HERO_W, heroAt, JumpTiming, type Moves, NO_MOVES, POUND_HANG_MS, pounding, spinning, stepHero } from "./hero";
 import { breakableAt, breakCells, type Cell, type Level, openGate, solidAt, standable } from "./level";
 import { type Bubble, bubbleAt, bubbleHere, BUBBLE_BACK_MS, type Platform, platformAt, stepPlatform, surfaceOf, touchesBubble } from "./pieces";
 import { standsAt } from "./reach";
@@ -36,8 +42,33 @@ export const COMBO = 3;
 /** A crystal can be pulled in from this far (tiles, middle to middle), and takes this long to arrive (ms). */
 export const GRAB_RANGE = 8;
 export const GRAB_MS = 450;
+/** PG4: an astronaut this far behind the other (tiles, middle to middle) floats up beside it [ASSUMPTION: the camera
+ *  shows both up to here; to tune on the TV]. */
+export const SPREAD = 18;
 
-export type WorldEvent =
+/** Which astronaut: 0 is player 1 (the signed-in child), 1 player 2 (the guest). */
+export type PlayerIndex = 0 | 1;
+
+/** One astronaut and what is its own. */
+export interface Player {
+  readonly hero: Hero;
+  readonly timing: JumpTiming;
+  hearts: number;
+  /** Aliens jumped on since it last touched the ground (PG2B). */
+  combo: number;
+  /** The crystal it pulled in, held while its question is open. */
+  held: number | null;
+  /** When it last came back from a fall (the clock), for the scene to float it in. */
+  returnedAt: number;
+  /** Where it last stood on solid ground (the other comes back beside it). */
+  stood: { x: number; y: number } | null;
+}
+
+function playerAt(hero: Hero): Player {
+  return { hero, timing: new JumpTiming(), hearts: HEARTS, combo: 0, held: null, returnedAt: Number.NEGATIVE_INFINITY, stood: null };
+}
+
+export type WorldEvent = (
   | {
       readonly kind:
         | "jumped"
@@ -59,14 +90,21 @@ export type WorldEvent =
   | { readonly kind: "grab"; readonly index: number }
   /** An alien hit by a jump on top, a spin or a zoom down; `gone`: it whooshed back to its portal. */
   | { readonly kind: "stomp" | "spinHit"; readonly gone: boolean }
-  | { readonly kind: "beacon" | "gate" | "crystal"; readonly index: number };
+  | { readonly kind: "beacon" | "gate" | "crystal"; readonly index: number }
+  /** PG4: an astronaut joined, left, or was brought up beside the other. */
+  | { readonly kind: "joined" | "left" | "carried" }
+) & {
+  /** Whose it was (PG4); 0 when not said. */
+  readonly player?: PlayerIndex;
+};
 
-/** What the level is waiting for: the question at a gate or a crystal. */
-export type Waiting = { readonly kind: "gate" | "crystal"; readonly index: number } | null;
+/** What the level is waiting for: the question at a gate or a crystal, and whose it is (PG4). */
+export type Waiting = { readonly kind: "gate" | "crystal"; readonly index: number; readonly player: PlayerIndex } | null;
 
 export class World {
   level: Level;
-  readonly hero: Hero;
+  /** The astronauts playing: player 1, and player 2 while joined (PG4). */
+  readonly players: Player[];
   readonly aliens: Alien[];
   readonly gatesOpen: boolean[];
   readonly crystalsTaken: boolean[];
@@ -75,29 +113,23 @@ export class World {
   clock = 0;
   waiting: Waiting = null;
   ended = false;
-  hearts = HEARTS;
-  /** The fastest the astronaut has run since the tests' hook last asked (tiles a second): a sprint shows here. */
+  /** The fastest player 1 has run since the tests' hook last asked (tiles a second): a sprint shows here. */
   topSpeed = 0;
-  /** When the astronaut last came back from a fall (the clock), for the scene to float it in. */
-  returnedAt = Number.NEGATIVE_INFINITY;
-  /** PG2B: the moving and falling walkways, the oxygen bubbles, the aliens jumped on since last on the ground, the last
-   *  bounce pad used (for the scene) and the crystal being pulled in. */
+  /** PG2B: the moving and falling walkways, the oxygen bubbles, the last bounce pad used (for the scene) and the
+   *  crystal being pulled in (and by whom). */
   readonly platforms: Platform[];
   readonly bubbles: Bubble[];
-  combo = 0;
   lastBounce: { col: number; row: number; at: number } | null = null;
-  pulling: { index: number; from: number } | null = null;
-  /** The crystal pulled in, held by the astronaut while its question is open. */
-  #held: number | null = null;
-  readonly #timing = new JumpTiming();
+  pulling: { index: number; from: number; player: PlayerIndex } | null = null;
   #checkpoint: { x: number; y: number };
   readonly #feel: Feel;
 
   constructor(level: Level, feel: Feel = DEFAULT_FEEL) {
     this.level = level;
     this.#feel = feel;
-    this.hero = heroAt(level.start.col, level.start.row);
-    this.#checkpoint = { x: this.hero.x, y: this.hero.y };
+    const hero = heroAt(level.start.col, level.start.row);
+    this.players = [playerAt(hero)];
+    this.#checkpoint = { x: hero.x, y: hero.y };
     this.aliens = level.aliens.map(alienAt);
     this.gatesOpen = level.gates.map(() => false);
     this.crystalsTaken = level.crystals.map(() => false);
@@ -106,47 +138,174 @@ export class World {
     this.bubbles = level.bubbles.map(bubbleAt);
   }
 
+  /** Player 1's astronaut. */
+  get hero(): Hero {
+    return this.#player(0).hero;
+  }
+
+  /** Player 1's hearts. */
+  get hearts(): number {
+    return this.#player(0).hearts;
+  }
+
+  set hearts(n: number) {
+    this.#player(0).hearts = n;
+  }
+
+  /** When player 1 last came back from a fall. */
+  get returnedAt(): number {
+    return this.#player(0).returnedAt;
+  }
+
+  /** Player 1's aliens jumped on since last on the ground. */
+  get combo(): number {
+    return this.#player(0).combo;
+  }
+
+  #player(i: number): Player {
+    const p = this.players[i];
+    if (p === undefined) throw new Error(`no player ${i + 1}`);
+    return p;
+  }
+
+  /** Two astronauts playing (PG4). */
+  get twoPlayers(): boolean {
+    return this.players.length > 1;
+  }
+
   /** Stopped for a question or at the end. */
   get still(): boolean {
     return this.waiting !== null || this.ended;
   }
 
-  /** One step of STEP seconds, with the player's moves. Nothing moves while a question is open. */
-  step(moves: Moves): WorldEvent[] {
+  /** PG4: whose question a gate is. With two astronauts they take turns, gate by gate (the first is player 1's). */
+  gateTurn(index: number): PlayerIndex {
+    return this.twoPlayers && index % 2 === 1 ? 1 : 0;
+  }
+
+  /** PG4: player 2 joins beside player 1 (a tile behind where there is ground there, else at the same place), floating
+   *  in. False if already playing. */
+  join(): boolean {
+    if (this.twoPlayers) return false;
+    const one = this.hero;
+    const col = Math.floor(one.x + HERO_W / 2) - one.facing;
+    const row = Math.round(one.y + HERO_H) - 1;
+    const behind = standsAt(this.level, col, row) ? heroAt(col, row) : null;
+    const hero: Hero = { ...heroAt(0, 0), x: behind?.x ?? one.x, y: behind?.y ?? one.y, facing: one.facing };
+    const two = playerAt(hero);
+    two.returnedAt = this.clock;
+    this.players.push(two);
+    return true;
+  }
+
+  /** PG4: player 2 leaves (from the pause); player 1 carries on alone, and the gates are all theirs again. */
+  leave(): boolean {
+    if (!this.twoPlayers) return false;
+    this.players.splice(1);
+    if (this.pulling?.player === 1) this.pulling = null;
+    return true;
+  }
+
+  /** One step of STEP seconds, with each player's moves (player 2's, while joined). Nothing moves while a question is
+   *  open. */
+  step(moves: Moves, moves2: Moves = NO_MOVES): WorldEvent[] {
     if (this.still) return [];
     const events: WorldEvent[] = [];
     this.clock += STEP * 1000;
     for (const alien of this.aliens) stepAlien(alien, STEP, this.clock, this.level);
 
-    const hero = this.hero;
-    // The walkways move first, carrying the astronaut standing on one (not into a wall).
+    // The walkways move first, carrying whoever stands on one (not into a wall).
     this.platforms.forEach((p, i) => {
-      stepPlatform(p, STEP, this.clock, hero.riding === i, this.level.height);
-      if (hero.riding !== i) return;
-      if (!this.#wallAt(hero.x + p.dx, hero.y)) hero.x += p.dx;
-      hero.y += p.dy;
+      stepPlatform(p, STEP, this.clock, this.players.some((pl) => pl.hero.riding === i), this.level.height);
+      for (const { hero } of this.players) {
+        if (hero.riding !== i) continue;
+        if (!this.#wallAt(hero.x + p.dx, hero.y)) hero.x += p.dx;
+        hero.y += p.dy;
+      }
     });
+    const surfaces = this.platforms.map(surfaceOf);
+    for (const [i, player] of this.players.entries()) {
+      const who = i as PlayerIndex;
+      const say = (e: WorldEvent) => events.push(whose(e, who));
+      this.#stepPlayer(player, who, who === 0 ? moves : moves2, surfaces, say);
+    }
+    this.#keepTogether(events);
+
+    const at = (who: PlayerIndex) => this.#player(who).hero;
+    this.level.beacons.forEach((beacon, index) => {
+      if (this.beaconsLit[index]) return;
+      const by = this.players.findIndex((p) => p.hero.x + HERO_W / 2 >= beacon.col + 0.5);
+      if (by < 0) return;
+      // Passed (at any height): the beacon lights, and a fall comes back here, standing beside it.
+      this.beaconsLit[index] = true;
+      const back = heroAt(beacon.col, beacon.row);
+      if (index === this.#lastLit()) this.#checkpoint = { x: back.x, y: back.y };
+      events.push(whose({ kind: "beacon", index }, by as PlayerIndex));
+    });
+
+    for (const [who] of this.players.entries()) {
+      const hero = at(who as PlayerIndex);
+      const gate = this.level.gates.findIndex((g, i) => !this.gatesOpen[i] && touchesGate(hero, g));
+      if (gate < 0) continue;
+      this.waiting = { kind: "gate", index: gate, player: this.gateTurn(gate) };
+      for (const p of this.players) p.hero.vx = 0;
+      events.push(whose({ kind: "gate", index: gate }, this.gateTurn(gate)));
+      return events;
+    }
+    // A crystal being pulled in asks once it arrives; one touched asks at once, of whoever touched it.
+    const pulled = this.pulling;
+    if (pulled !== null && this.clock - pulled.from >= GRAB_MS) {
+      this.pulling = null;
+      this.#player(pulled.player).held = pulled.index;
+      this.waiting = { kind: "crystal", index: pulled.index, player: pulled.player };
+      events.push(whose({ kind: "crystal", index: pulled.index }, pulled.player));
+      return events;
+    }
+    for (const [who, player] of this.players.entries()) {
+      const crystal = this.level.crystals.findIndex((c, i) => !this.crystalsTaken[i] && pulled?.index !== i && touchesCrystal(player.hero, c));
+      if (crystal < 0) continue;
+      this.waiting = { kind: "crystal", index: crystal, player: who as PlayerIndex };
+      events.push(whose({ kind: "crystal", index: crystal }, who as PlayerIndex));
+      return events;
+    }
+    const end = this.level.end;
+    const finisher = end === null ? -1 : this.players.findIndex((p) => touchesEnd(p.hero, end));
+    if (finisher >= 0) {
+      this.ended = true;
+      for (const p of this.players) p.hero.vx = 0;
+      events.push(whose({ kind: "end" }, finisher as PlayerIndex));
+    }
+    return events;
+  }
+
+  /** One astronaut's step: its moves, the pieces under it, the aliens and bubbles it meets. With its hearts run out,
+   *  the rest of the aliens are not met this step. */
+  #stepPlayer(player: Player, who: PlayerIndex, moves: Moves, surfaces: ReturnType<typeof surfaceOf>[], say: (e: WorldEvent) => void): void {
+    const hero = player.hero;
     const feetBefore = hero.y + HERO_H;
-    hero.safe = { ...this.#checkpoint };
-    const e = stepHero(hero, moves, STEP, this.clock, this.level, this.#feel, this.#timing, this.platforms.map(surfaceOf));
-    hero.safe = { ...this.#checkpoint };
-    this.topSpeed = Math.max(this.topSpeed, Math.abs(hero.vx));
-    if (e.jumped) events.push({ kind: "jumped" });
-    if (e.doubled) events.push({ kind: "doubleJumped" });
-    if (e.spun) events.push({ kind: "spun" });
-    if (e.pound) events.push({ kind: "pound" });
-    if (e.pounded) events.push({ kind: "pounded" });
-    if (e.landed) events.push({ kind: "landed" });
+    const safe = this.#safeFor(who);
+    hero.safe = { ...safe };
+    const e = stepHero(hero, moves, STEP, this.clock, this.level, this.#feel, player.timing, surfaces);
+    // Standing on solid ground this step (stepHero keeps where): somewhere for the other to come back beside.
+    if (hero.safe.x === hero.x && hero.safe.y === hero.y && hero.onGround) player.stood = { x: hero.x, y: hero.y };
+    hero.safe = { ...safe };
+    if (who === 0) this.topSpeed = Math.max(this.topSpeed, Math.abs(hero.vx));
+    if (e.jumped) say({ kind: "jumped" });
+    if (e.doubled) say({ kind: "doubleJumped" });
+    if (e.spun) say({ kind: "spun" });
+    if (e.pound) say({ kind: "pound" });
+    if (e.pounded) say({ kind: "pounded" });
+    if (e.landed) say({ kind: "landed" });
     if (e.bounced) {
       this.lastBounce = { col: Math.floor(hero.x + HERO_W / 2), row: Math.round(hero.y + HERO_H) - 1, at: this.clock };
-      events.push({ kind: "bounced" });
+      say({ kind: "bounced" });
     }
-    if (e.pounded) this.#breakUnder(events);
-    if (spinning(hero, this.clock)) this.#breakBeside(events);
-    if (hero.onGround) this.combo = 0;
+    if (e.pounded) this.#breakUnder(hero, say);
+    if (spinning(hero, this.clock)) this.#breakBeside(hero, say);
+    if (hero.onGround) player.combo = 0;
     if (e.fellBack) {
-      this.returnedAt = this.clock;
-      events.push({ kind: "fellBack" });
+      player.returnedAt = this.clock;
+      say({ kind: "fellBack" });
     }
 
     for (const alien of this.aliens) {
@@ -156,21 +315,21 @@ export class World {
         const gone = hit(alien, zoomed ? POUND_DAMAGE : 1, this.clock);
         hero.poundFrom = null;
         hero.vy = -Math.sqrt(2 * this.#feel.gravity * (moves.jump ? BOUNCE_HELD : BOUNCE));
-        events.push({ kind: "stomp", gone });
-        this.combo += 1;
-        if (this.combo >= COMBO) {
-          this.combo = 0;
-          events.push({ kind: "combo", healed: this.heal() });
+        say({ kind: "stomp", gone });
+        player.combo += 1;
+        if (player.combo >= COMBO) {
+          player.combo = 0;
+          say({ kind: "combo", healed: this.heal(who) });
         }
       } else if (met === "spin") {
-        events.push({ kind: "spinHit", gone: hit(alien, 1, this.clock) });
+        say({ kind: "spinHit", gone: hit(alien, 1, this.clock) });
       } else if (met === "bump") {
         bump(hero, alien.x + ALIEN_W / 2, this.clock);
-        this.hearts -= 1;
-        events.push({ kind: "bump" });
-        if (this.hearts <= 0) {
-          this.#backToBeacon();
-          events.push({ kind: "outOfHearts" });
+        player.hearts -= 1;
+        say({ kind: "bump" });
+        if (player.hearts <= 0) {
+          this.#backToBeacon(player, who);
+          say({ kind: "outOfHearts" });
           break;
         }
       }
@@ -179,63 +338,46 @@ export class World {
     for (const bubble of this.bubbles) {
       if (!bubbleHere(bubble, this.clock) || !touchesBubble({ x: hero.x, y: hero.y, w: HERO_W, h: HERO_H }, bubble)) continue;
       bubble.awayUntil = this.clock + BUBBLE_BACK_MS;
-      events.push({ kind: "bubble", healed: this.heal() });
+      say({ kind: "bubble", healed: this.heal(who) });
     }
+  }
 
-    const middle = hero.x + HERO_W / 2;
-    this.level.beacons.forEach((beacon, index) => {
-      if (this.beaconsLit[index] || middle < beacon.col + 0.5) return;
-      // Passed (at any height): the beacon lights, and a fall comes back here, standing beside it.
-      this.beaconsLit[index] = true;
-      const back = heroAt(beacon.col, beacon.row);
-      if (index === this.#lastLit()) this.#checkpoint = { x: back.x, y: back.y };
-      events.push({ kind: "beacon", index });
-    });
+  /** Where an astronaut comes back to after a fall or with no hearts left: beside the other, where it last stood, while
+   *  two are playing; else the last beacon lit (or the start). */
+  #safeFor(who: PlayerIndex): { x: number; y: number } {
+    const other = this.players[who === 0 ? 1 : 0];
+    return other?.stood ?? this.#checkpoint;
+  }
 
-    const gate = this.level.gates.findIndex((g, i) => !this.gatesOpen[i] && touchesGate(hero, g));
-    if (gate >= 0) {
-      this.waiting = { kind: "gate", index: gate };
-      hero.vx = 0;
-      events.push({ kind: "gate", index: gate });
-      return events;
-    }
-    // A crystal being pulled in asks once it arrives; one touched asks at once.
-    const pulled = this.pulling;
-    if (pulled !== null && this.clock - pulled.from >= GRAB_MS) {
-      this.pulling = null;
-      this.#held = pulled.index;
-      this.waiting = { kind: "crystal", index: pulled.index };
-      events.push({ kind: "crystal", index: pulled.index });
-      return events;
-    }
-    const crystal = this.level.crystals.findIndex((c, i) => !this.crystalsTaken[i] && pulled?.index !== i && touchesCrystal(hero, c));
-    if (crystal >= 0) {
-      this.waiting = { kind: "crystal", index: crystal };
-      events.push({ kind: "crystal", index: crystal });
-      return events;
-    }
-    const end = this.level.end;
-    if (end !== null && touchesEnd(hero, end)) {
-      this.ended = true;
-      hero.vx = 0;
-      events.push({ kind: "end" });
-    }
-    return events;
+  /** One left more than SPREAD tiles behind the other floats up beside it, once the other stands somewhere. */
+  #keepTogether(events: WorldEvent[]): void {
+    if (!this.twoPlayers) return;
+    const [a, b] = this.players as [Player, Player];
+    if (Math.abs(a.hero.x - b.hero.x) <= SPREAD) return;
+    const behind = a.hero.x < b.hero.x ? 0 : 1;
+    const ahead = this.#player(behind === 0 ? 1 : 0);
+    if (ahead.stood === null || !ahead.hero.onGround) return;
+    const player = this.#player(behind);
+    Object.assign(player.hero, { x: ahead.stood.x, y: ahead.stood.y, vx: 0, vy: 0, poundFrom: null, riding: null, doubled: false });
+    player.timing.reset();
+    player.returnedAt = this.clock;
+    events.push(whose({ kind: "carried" }, behind as PlayerIndex));
   }
 
   /** Pointing at a crystal and pressing B (PG2B): it is pulled in by a beam if it is near enough, then asks. True if it
    *  started. */
-  grab(index: number): boolean {
-    if (!this.canGrab(index)) return false;
-    this.pulling = { index, from: this.clock };
+  grab(index: number, who: PlayerIndex = 0): boolean {
+    if (!this.canGrab(index, who)) return false;
+    this.pulling = { index, from: this.clock, player: who };
     return true;
   }
 
-  /** The crystal could be pulled in now: there, not taken, near enough, and none on its way already. */
-  canGrab(index: number): boolean {
+  /** The crystal could be pulled in now by this astronaut: there, not taken, near enough, and none on its way already. */
+  canGrab(index: number, who: PlayerIndex = 0): boolean {
     const cell = this.level.crystals[index];
-    if (this.still || this.pulling !== null || cell === undefined || this.crystalsTaken[index] === true) return false;
-    const hero = this.hero;
+    const player = this.players[who];
+    if (this.still || this.pulling !== null || player === undefined || cell === undefined || this.crystalsTaken[index] === true) return false;
+    const hero = player.hero;
     return Math.hypot(cell.col + 0.5 - (hero.x + HERO_W / 2), cell.row + 0.5 - (hero.y + HERO_H / 2)) <= GRAB_RANGE;
   }
 
@@ -245,18 +387,17 @@ export class World {
     if (cell === undefined) return null;
     const home = { x: cell.col + 0.5, y: cell.row + 0.5 };
     const pulled = this.pulling;
-    const held = this.#held === index;
-    if (!held && (pulled === null || pulled.index !== index)) return home;
-    const t = held || pulled === null ? 1 : Math.min(1, (this.clock - pulled.from) / GRAB_MS);
+    const holder = this.players.find((p) => p.held === index);
+    if (holder === undefined && (pulled === null || pulled.index !== index)) return home;
+    const t = holder !== undefined || pulled === null ? 1 : Math.min(1, (this.clock - pulled.from) / GRAB_MS);
     const ease = t * t * (3 - 2 * t);
-    const hero = this.hero;
+    const hero = (holder ?? this.players[pulled?.player ?? 0] ?? this.#player(0)).hero;
     return { x: home.x + (hero.x + HERO_W / 2 - home.x) * ease, y: home.y + (hero.y + HERO_H / 2 - 0.4 - home.y) * ease };
   }
 
   /** A zoom down landed on crumbly floor or a cracked rock: it breaks (crumbly floor along its run), and the astronaut
    *  drops on through. */
-  #breakUnder(events: WorldEvent[]): void {
-    const hero = this.hero;
+  #breakUnder(hero: Hero, say: (e: WorldEvent) => void): void {
     const row = Math.round(hero.y + HERO_H);
     const cells: Cell[] = [];
     for (let col = Math.floor(hero.x); col <= Math.floor(hero.x + HERO_W - 1e-6); col += 1) {
@@ -273,12 +414,11 @@ export class World {
     this.level = breakCells(this.level, unique);
     hero.onGround = false;
     hero.poundFrom = this.clock - POUND_HANG_MS;
-    events.push({ kind: "broke", cells: unique });
+    say({ kind: "broke", cells: unique });
   }
 
   /** A spin reaches a cracked rock beside the astronaut: it breaks. */
-  #breakBeside(events: WorldEvent[]): void {
-    const hero = this.hero;
+  #breakBeside(hero: Hero, say: (e: WorldEvent) => void): void {
     const cells: Cell[] = [];
     for (let col = Math.floor(hero.x - SPIN_REACH); col <= Math.floor(hero.x + HERO_W + SPIN_REACH); col += 1) {
       for (let row = Math.floor(hero.y + 1e-6); row <= Math.floor(hero.y + HERO_H - 1e-6); row += 1) {
@@ -287,7 +427,7 @@ export class World {
     }
     if (cells.length === 0) return;
     this.level = breakCells(this.level, cells);
-    events.push({ kind: "broke", cells });
+    say({ kind: "broke", cells });
   }
 
   /** Solid ground where the astronaut's box would be at (x, y). */
@@ -298,26 +438,29 @@ export class World {
     return false;
   }
 
-  /** A right answer: a heart back, up to three. True if one came back. */
-  heal(): boolean {
-    if (this.hearts >= HEARTS) return false;
-    this.hearts += 1;
+  /** A right answer (or a combo, a bubble): a heart back for that astronaut, up to three. True if one came back. */
+  heal(who: PlayerIndex = 0): boolean {
+    const player = this.players[who];
+    if (player === undefined || player.hearts >= HEARTS) return false;
+    player.hearts += 1;
     return true;
   }
 
-  /** No hearts left: back to the last beacon lit (or the start), standing, with every heart back. */
-  #backToBeacon(): void {
-    const hero = this.hero;
-    hero.x = this.#checkpoint.x;
-    hero.y = this.#checkpoint.y;
+  /** No hearts left: back to the last beacon lit (or the start; beside the other while two play), standing, with
+   *  every heart back. */
+  #backToBeacon(player: Player, who: PlayerIndex): void {
+    const hero = player.hero;
+    const back = this.#safeFor(who);
+    hero.x = back.x;
+    hero.y = back.y;
     hero.vx = 0;
     hero.vy = 0;
     hero.poundFrom = null;
     hero.doubled = false;
     hero.riding = null;
-    this.#timing.reset();
-    this.hearts = HEARTS;
-    this.returnedAt = this.clock;
+    player.timing.reset();
+    player.hearts = HEARTS;
+    player.returnedAt = this.clock;
   }
 
   /** The gate's question is over (whatever the answer): it opens, and the level goes on. */
@@ -333,7 +476,7 @@ export class World {
   takeCrystal(index: number): void {
     if (index < 0 || index >= this.crystalsTaken.length) return;
     this.crystalsTaken[index] = true;
-    if (this.#held === index) this.#held = null;
+    for (const p of this.players) if (p.held === index) p.held = null;
     if (this.waiting?.kind === "crystal" && this.waiting.index === index) this.waiting = null;
   }
 
@@ -343,19 +486,21 @@ export class World {
   }
 
   /** The tests' hook (scope §9: "a test hook moves the astronaut to the next gate"): puts the astronaut against the
-   *  next closed gate, or at the end when every gate is open, so the next step touches it. */
+   *  next closed gate, or at the end when every gate is open, so the next step touches it. Player 2 comes too. */
   skipAhead(): void {
     if (this.still) return;
     const next = this.level.gates.findIndex((_, i) => !this.gatesOpen[i]);
     const target = next >= 0 ? this.level.gates[next] : this.level.end;
     if (target === undefined || target === null) return;
-    const hero = this.hero;
-    hero.x = next >= 0 ? target.col - HERO_W : target.col + (1 - HERO_W) / 2;
-    hero.y = target.row + 1 - HERO_H;
-    hero.vx = next >= 0 ? 1 : 0;
-    hero.vy = 0;
-    hero.onGround = true;
-    this.#timing.reset();
+    this.players.forEach(({ hero, timing }, i) => {
+      hero.x = (next >= 0 ? target.col - HERO_W : target.col + (1 - HERO_W) / 2) - i * 1.2;
+      hero.y = target.row + 1 - HERO_H;
+      hero.vx = next >= 0 && i === 0 ? 1 : 0;
+      hero.vy = 0;
+      hero.onGround = true;
+      hero.riding = null;
+      timing.reset();
+    });
   }
 
   /** The tests' hook (PG2A): puts the astronaut on the ground beside the nearest alien before the next closed gate
@@ -383,7 +528,7 @@ export class World {
       hero.onGround = true;
       hero.facing = side.way === "right" ? 1 : -1;
       hero.poundFrom = null;
-      this.#timing.reset();
+      this.#player(0).timing.reset();
       return side.way;
     }
     return null;
@@ -411,18 +556,19 @@ export class World {
         hero.vy = 0;
         hero.onGround = true;
         hero.poundFrom = null;
-        this.#timing.reset();
+        this.#player(0).timing.reset();
         return index;
       }
     }
     return null;
   }
 
-  /** The tests' hook (PG2B): stands the astronaut in a cell, still. */
-  placeAt(col: number, row: number): void {
+  /** The tests' hook (PG2B): stands an astronaut in a cell, still. */
+  placeAt(col: number, row: number, who: PlayerIndex = 0): void {
     const at = heroAt(col, row);
-    Object.assign(this.hero, { x: at.x, y: at.y, vx: 0, vy: 0, poundFrom: null, riding: null });
-    this.#timing.reset();
+    const player = this.#player(who);
+    Object.assign(player.hero, { x: at.x, y: at.y, vx: 0, vy: 0, poundFrom: null, riding: null });
+    player.timing.reset();
   }
 
   #lastLit(): number {
@@ -432,6 +578,11 @@ export class World {
     });
     return last;
   }
+}
+
+/** An event as player `who`'s: player 2's say so; player 1's say nothing (as before PG4). */
+function whose(e: WorldEvent, who: PlayerIndex): WorldEvent {
+  return who === 0 ? e : { ...e, player: who };
 }
 
 /** Against a closed gate's left side, or inside its column, at any height (a gate is only met from the left, and

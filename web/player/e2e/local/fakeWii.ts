@@ -8,224 +8,234 @@ import { focused, missingRing } from "./a11y";
 
 export type FakeButton = "a" | "b" | "one" | "two" | "plus" | "minus" | "home" | "c" | "z" | "up" | "down" | "left" | "right";
 
-/** Runs in the page. Plain JavaScript: Playwright sends its source text. */
-function install(): void {
+/** Runs in the page. Plain JavaScript: Playwright sends its source text. With `second`, a second remote sits in the
+ *  DolphinBar's next slot (Colony Run's player 2, PG4): `window.fakeWii2`, driven as the first. */
+function install(options?: { second?: boolean }): void {
   // [byte, bit] in the two core-button bytes; C and Z are in the Nunchuk's last byte, 0 when pressed.
   const BITS: Record<string, [number, number]> = {
     left: [0, 0x01], right: [0, 0x02], down: [0, 0x04], up: [0, 0x08], plus: [0, 0x10],
     two: [1, 0x01], one: [1, 0x02], b: [1, 0x04], a: [1, 0x08], minus: [1, 0x10], home: [1, 0x80],
   };
-  const core = [0, 0];
-  let nunchukButtons = 0x03;
-  let stickY = 123; // the Nunchuk's stick up and down (rests at 123, like the owner's)
-  let stickX = 130; // and across (rests at 130)
-  let ir = new Array<number>(10).fill(0xff); // the camera's basic IR bytes: no spots until the test points
-  let accel = [0x80, 0x80, 0x80 + 26]; // the remote's motion, X Y Z: at rest, gravity's 1 g (PG2A's shake changes it)
-  let buzzes = 0; // rumble turned on (report 0x10, bit 0), PG2A
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let streamed = 0; // data reports sent since the app asked for them
-  const listeners = new Set<(e: unknown) => void>();
-  const ff = (n: number) => new Array<number>(n).fill(0xff);
-  const device = {
-    opened: false,
-    vendorId: 0x057e,
-    productId: 0x0306,
-    productName: "Nintendo RVL-CNT-01 (fake)",
-    async open() {
-      device.opened = true;
-    },
-    async close() {
-      device.opened = false;
-      if (timer !== null) clearInterval(timer);
-      timer = null;
-    },
-    async sendReport(id: number, sent?: BufferSource) {
-      const first = sent === undefined ? 0 : new Uint8Array(sent instanceof ArrayBuffer ? sent : sent.buffer)[0] ?? 0;
-      if (id === 0x10 && (first & 0x01) === 1) buzzes += 1;
-      if (id === 0x16) emit(0x22, [core[0] ?? 0, core[1] ?? 0, 0x16, 0]);
-      if (id === 0x15) emit(0x20, [core[0] ?? 0, core[1] ?? 0, 0x02 | 0x08 | 0x10, 0, 0, 0x6f]); // Nunchuk, camera on, light 1
-      if (id === 0x17) emit(0x21, [core[0] ?? 0, core[1] ?? 0, 0x50, 0x00, 0xfa, 0x00, 0x00, 0xa4, 0x20, 0x00, 0x00, ...new Array<number>(10).fill(0)]);
-      if (id === 0x12 && timer === null) {
-        streamed = 0;
-        timer = setInterval(data, 50);
+  function makeFake(): { device: unknown; api: unknown } {
+    const core = [0, 0];
+    let nunchukButtons = 0x03;
+    let stickY = 123; // the Nunchuk's stick up and down (rests at 123, like the owner's)
+    let stickX = 130; // and across (rests at 130)
+    let ir = new Array<number>(10).fill(0xff); // the camera's basic IR bytes: no spots until the test points
+    let accel = [0x80, 0x80, 0x80 + 26]; // the remote's motion, X Y Z: at rest, gravity's 1 g (PG2A's shake changes it)
+    let buzzes = 0; // rumble turned on (report 0x10, bit 0), PG2A
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let streamed = 0; // data reports sent since the app asked for them
+    const listeners = new Set<(e: unknown) => void>();
+    const ff = (n: number) => new Array<number>(n).fill(0xff);
+    const device = {
+      opened: false,
+      vendorId: 0x057e,
+      productId: 0x0306,
+      productName: "Nintendo RVL-CNT-01 (fake)",
+      async open() {
+        device.opened = true;
+      },
+      async close() {
+        device.opened = false;
+        if (timer !== null) clearInterval(timer);
+        timer = null;
+      },
+      async sendReport(id: number, sent?: BufferSource) {
+        const first = sent === undefined ? 0 : new Uint8Array(sent instanceof ArrayBuffer ? sent : sent.buffer)[0] ?? 0;
+        if (id === 0x10 && (first & 0x01) === 1) buzzes += 1;
+        if (id === 0x16) emit(0x22, [core[0] ?? 0, core[1] ?? 0, 0x16, 0]);
+        if (id === 0x15) emit(0x20, [core[0] ?? 0, core[1] ?? 0, 0x02 | 0x08 | 0x10, 0, 0, 0x6f]); // Nunchuk, camera on, light 1
+        if (id === 0x17) emit(0x21, [core[0] ?? 0, core[1] ?? 0, 0x50, 0x00, 0xfa, 0x00, 0x00, 0xa4, 0x20, 0x00, 0x00, ...new Array<number>(10).fill(0)]);
+        if (id === 0x12 && timer === null) {
+          streamed = 0;
+          timer = setInterval(data, 50);
+        }
+      },
+      addEventListener(_type: string, l: (e: unknown) => void) {
+        listeners.add(l);
+      },
+      removeEventListener(_type: string, l: (e: unknown) => void) {
+        listeners.delete(l);
+      },
+    };
+    // Reports arrive in the order they were made, as WebHID gives them. (One timer each could swap two: Chrome delays a
+    // timer started inside a repeating one, so a press made just before a release could arrive after it.)
+    // The app handles a report while it is delivered (the highlight moves, the button is pressed), so a press is done
+    // once its report has been delivered: `emit` says when.
+    const waiting: { reportId: number; data: DataView; done: () => void }[] = [];
+    function emit(reportId: number, bytes: number[]): Promise<void> {
+      return new Promise((done) => {
+        waiting.push({ reportId, data: new DataView(Uint8Array.from(bytes).buffer), done });
+        if (waiting.length === 1) setTimeout(deliver, 0);
+      });
+    }
+    function deliver() {
+      for (const { reportId, data: view, done } of waiting.splice(0)) {
+        for (const l of listeners) l({ device, reportId, data: view });
+        done();
       }
-    },
-    addEventListener(_type: string, l: (e: unknown) => void) {
-      listeners.add(l);
-    },
-    removeEventListener(_type: string, l: (e: unknown) => void) {
-      listeners.delete(l);
-    },
-  };
-  // Reports arrive in the order they were made, as WebHID gives them. (One timer each could swap two: Chrome delays a
-  // timer started inside a repeating one, so a press made just before a release could arrive after it.)
-  // The app handles a report while it is delivered (the highlight moves, the button is pressed), so a press is done
-  // once its report has been delivered: `emit` says when.
-  const waiting: { reportId: number; data: DataView; done: () => void }[] = [];
-  function emit(reportId: number, bytes: number[]): Promise<void> {
-    return new Promise((done) => {
-      waiting.push({ reportId, data: new DataView(Uint8Array.from(bytes).buffer), done });
-      if (waiting.length === 1) setTimeout(deliver, 0);
-    });
-  }
-  function deliver() {
-    for (const { reportId, data: view, done } of waiting.splice(0)) {
-      for (const l of listeners) l({ device, reportId, data: view });
-      done();
     }
-  }
-  function data(): Promise<void> {
-    if (timer !== null) streamed += 1;
-    // The Nunchuk rests at 130, 123, like the owner's (WR0).
-    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, ...accel, ...ir, stickX, stickY, 0x80, 0x80, 0x80, nunchukButtons]);
-  }
-  function set(name: string, down: boolean): Promise<void> {
-    if (name === "c" || name === "z") {
-      const bit = name === "z" ? 0x01 : 0x02;
-      nunchukButtons = down ? nunchukButtons & ~bit : nunchukButtons | bit;
-    } else {
-      const [byte, bit] = BITS[name] ?? [0, 0];
-      core[byte] = down ? (core[byte] ?? 0) | bit : (core[byte] ?? 0) & ~bit;
+    function data(): Promise<void> {
+      if (timer !== null) streamed += 1;
+      // The Nunchuk rests at 130, 123, like the owner's (WR0).
+      return emit(0x37, [core[0] ?? 0, core[1] ?? 0, ...accel, ...ir, stickX, stickY, 0x80, 0x80, 0x80, nunchukButtons]);
     }
-    return data();
+    function set(name: string, down: boolean): Promise<void> {
+      if (name === "c" || name === "z") {
+        const bit = name === "z" ? 0x01 : 0x02;
+        nunchukButtons = down ? nunchukButtons & ~bit : nunchukButtons | bit;
+      } else {
+        const [byte, bit] = BITS[name] ?? [0, 0];
+        core[byte] = down ? (core[byte] ?? 0) | bit : (core[byte] ?? 0) & ~bit;
+      }
+      return data();
+    }
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    // The searches below run here, in the page, so a probe costs no round trip to Playwright: on CI's slower machines a
+    // battle moved on while the searches were still trying routes. A probe is a quick press (no pause after it), which
+    // the app handles while the report is delivered; a direction only moves the highlight.
+    const DIRS = ["down", "right", "up", "left"];
+    // A press before the app has finished setting the remote up would be lost (CI's slower machines showed it): with
+    // Wii Remote mode on, wait until the remote is sending, as a child waits for the "connected" line.
+    async function ready(): Promise<void> {
+      const on = () => (localStorage.getItem("scd-wii") ?? "").includes('"enabled":true');
+      const sending = () => streamed >= 3;
+      for (let k = 0; k < 200 && on() && !sending(); k += 1) await wait(50);
+    }
+    async function probe(name: string): Promise<void> {
+      await set(name, true);
+      await set(name, false);
+    }
+    const active = (): HTMLElement | null => {
+      const a = document.activeElement as HTMLElement | null;
+      return a === null || a === document.body ? null : a;
+    };
+    const nameOf = (a: HTMLElement | null): string =>
+      a === null ? "" : `${a.tagName} ${a.getAttribute("aria-label") ?? a.textContent?.trim().slice(0, 40) ?? ""}`;
+    const focusOn = (el: HTMLElement | null): void => {
+      if (el !== null) el.focus({ focusVisible: true } as FocusOptions);
+      else active()?.blur();
+    };
+
+    /** Up to two spots in the camera's picture as basic IR (WiiBrew): X1 Y1 HI X2 Y2, HI holding the top bits. A spot
+     *  outside the picture is one the camera cannot see. */
+    function irBytes(spots: readonly { x: number; y: number }[]): number[] {
+      const seen = spots.filter((p) => p.x >= 0 && p.x < 1024 && p.y >= 0 && p.y < 768);
+      const [a = { x: 0x3ff, y: 0x3ff }, b = { x: 0x3ff, y: 0x3ff }] = seen;
+      const hi = (((a.y >> 8) & 3) << 6) | (((a.x >> 8) & 3) << 4) | (((b.y >> 8) & 3) << 2) | ((b.x >> 8) & 3);
+      return [a.x & 0xff, a.y & 0xff, hi, b.x & 0xff, b.y & 0xff, ...ff(5)];
+    }
+
+    const api = {
+      /** Where the camera sees the bar's lights from now on (none: the remote points away). */
+      async aim(spots: { x: number; y: number }[]) {
+        await ready();
+        ir = irBytes(spots);
+      },
+      /** The shortest list of directions from the highlighted control to one whose name matches, or null. Leaves the
+       *  highlight where it started. */
+      async route(source: string, flags: string, most: number): Promise<string[] | null> {
+        await ready();
+        const label = new RegExp(source, flags);
+        const start = active();
+        const nodes: (HTMLElement | null)[] = [start];
+        const routes: string[][] = [[]];
+        for (let i = 0; i < nodes.length && i < most; i += 1) {
+          for (const direction of DIRS) {
+            focusOn(nodes[i] ?? null);
+            await probe(direction);
+            const here = active();
+            const route = [...(routes[i] ?? []), direction];
+            if (label.test(nameOf(here))) {
+              focusOn(start);
+              return route;
+            }
+            if (here === null || nodes.includes(here)) continue;
+            nodes.push(here);
+            routes.push(route);
+          }
+        }
+        focusOn(start);
+        return null;
+      },
+      /** From nothing highlighted, every control the directions reach (by their data-walk marks), in the order found. */
+      async walk(): Promise<string[]> {
+        await ready();
+        focusOn(null);
+        await probe("down"); // the first move puts the highlight on the first control
+        // Only the controls marked for the walk count; anything else reached is a dead end.
+        const marked = (el: HTMLElement | null): el is HTMLElement => el !== null && el.dataset.walk !== undefined;
+        const first = active();
+        const reached: HTMLElement[] = marked(first) ? [first] : [];
+        for (let i = 0; i < reached.length; i += 1) {
+          for (const direction of DIRS) {
+            focusOn(reached[i] ?? null);
+            await probe(direction);
+            const here = active();
+            if (marked(here) && !reached.includes(here)) reached.push(here);
+          }
+        }
+        focusOn(null);
+        return reached.map((el) => el.dataset.walk as string);
+      },
+      /** Holds Z with the stick all the way down (or up) for `ms`, then lets both go. */
+      async scroll(down: boolean, ms: number) {
+        await ready();
+        stickY = down ? 23 : 223;
+        await set("z", true);
+        await wait(ms);
+        stickY = 123;
+        await set("z", false);
+        await wait(30);
+      },
+      /** Holds these buttons, and the stick across (-1 left to 1 right), for `ms`, then lets them all go (Colony Run's
+       *  running and jumping, PG2). */
+      async hold(names: string[], across: number, ms: number) {
+        await ready();
+        stickX = Math.round(130 + across * 100);
+        for (const name of names) await set(name, true);
+        await wait(ms);
+        stickX = 130;
+        for (const name of names) await set(name, false);
+        await wait(30);
+      },
+      /** Shakes the remote for `ms` (PG2A's spin): about 3.5 g, then at rest again. */
+      async shake(ms: number) {
+        await ready();
+        accel = [0x80 + 80, 0x80 + 40, 0x80 + 26];
+        await wait(ms);
+        accel = [0x80, 0x80, 0x80 + 26];
+        await wait(30);
+      },
+      /** How many times the app has turned the rumble on (PG2A). */
+      rumbles: () => buzzes,
+      /** How many readers are listening to the remote (one, unless something opened it twice). */
+      listening: () => listeners.size,
+      async tap(name: string) {
+        await ready();
+        await set(name, true);
+        await wait(30);
+        await set(name, false);
+        await wait(30); // and a moment for what the press started (a dialog opening)
+      },
+    };
+    return { device, api };
   }
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const one = makeFake();
+  const two = options?.second === true ? makeFake() : null;
+  const devices = two === null ? [one.device] : [one.device, two.device];
   const hid = {
-    getDevices: async () => [device],
-    requestDevice: async () => [device],
+    getDevices: async () => devices,
+    requestDevice: async () => devices.slice(0, 1),
     addEventListener() {},
     removeEventListener() {},
   };
   Object.defineProperty(Navigator.prototype, "hid", { get: () => hid, configurable: true });
-
-  // The searches below run here, in the page, so a probe costs no round trip to Playwright: on CI's slower machines a
-  // battle moved on while the searches were still trying routes. A probe is a quick press (no pause after it), which
-  // the app handles while the report is delivered; a direction only moves the highlight.
-  const DIRS = ["down", "right", "up", "left"];
-  // A press before the app has finished setting the remote up would be lost (CI's slower machines showed it): with
-  // Wii Remote mode on, wait until the remote is sending, as a child waits for the "connected" line.
-  async function ready(): Promise<void> {
-    const on = () => (localStorage.getItem("scd-wii") ?? "").includes('"enabled":true');
-    const sending = () => streamed >= 3;
-    for (let k = 0; k < 200 && on() && !sending(); k += 1) await wait(50);
-  }
-  async function probe(name: string): Promise<void> {
-    await set(name, true);
-    await set(name, false);
-  }
-  const active = (): HTMLElement | null => {
-    const a = document.activeElement as HTMLElement | null;
-    return a === null || a === document.body ? null : a;
-  };
-  const nameOf = (a: HTMLElement | null): string =>
-    a === null ? "" : `${a.tagName} ${a.getAttribute("aria-label") ?? a.textContent?.trim().slice(0, 40) ?? ""}`;
-  const focusOn = (el: HTMLElement | null): void => {
-    if (el !== null) el.focus({ focusVisible: true } as FocusOptions);
-    else active()?.blur();
-  };
-
-  /** Up to two spots in the camera's picture as basic IR (WiiBrew): X1 Y1 HI X2 Y2, HI holding the top bits. A spot
-   *  outside the picture is one the camera cannot see. */
-  function irBytes(spots: readonly { x: number; y: number }[]): number[] {
-    const seen = spots.filter((p) => p.x >= 0 && p.x < 1024 && p.y >= 0 && p.y < 768);
-    const [a = { x: 0x3ff, y: 0x3ff }, b = { x: 0x3ff, y: 0x3ff }] = seen;
-    const hi = (((a.y >> 8) & 3) << 6) | (((a.x >> 8) & 3) << 4) | (((b.y >> 8) & 3) << 2) | ((b.x >> 8) & 3);
-    return [a.x & 0xff, a.y & 0xff, hi, b.x & 0xff, b.y & 0xff, ...ff(5)];
-  }
-
-  (window as unknown as { fakeWii: unknown }).fakeWii = {
-    /** Where the camera sees the bar's lights from now on (none: the remote points away). */
-    async aim(spots: { x: number; y: number }[]) {
-      await ready();
-      ir = irBytes(spots);
-    },
-    /** The shortest list of directions from the highlighted control to one whose name matches, or null. Leaves the
-     *  highlight where it started. */
-    async route(source: string, flags: string, most: number): Promise<string[] | null> {
-      await ready();
-      const label = new RegExp(source, flags);
-      const start = active();
-      const nodes: (HTMLElement | null)[] = [start];
-      const routes: string[][] = [[]];
-      for (let i = 0; i < nodes.length && i < most; i += 1) {
-        for (const direction of DIRS) {
-          focusOn(nodes[i] ?? null);
-          await probe(direction);
-          const here = active();
-          const route = [...(routes[i] ?? []), direction];
-          if (label.test(nameOf(here))) {
-            focusOn(start);
-            return route;
-          }
-          if (here === null || nodes.includes(here)) continue;
-          nodes.push(here);
-          routes.push(route);
-        }
-      }
-      focusOn(start);
-      return null;
-    },
-    /** From nothing highlighted, every control the directions reach (by their data-walk marks), in the order found. */
-    async walk(): Promise<string[]> {
-      await ready();
-      focusOn(null);
-      await probe("down"); // the first move puts the highlight on the first control
-      // Only the controls marked for the walk count; anything else reached is a dead end.
-      const marked = (el: HTMLElement | null): el is HTMLElement => el !== null && el.dataset.walk !== undefined;
-      const first = active();
-      const reached: HTMLElement[] = marked(first) ? [first] : [];
-      for (let i = 0; i < reached.length; i += 1) {
-        for (const direction of DIRS) {
-          focusOn(reached[i] ?? null);
-          await probe(direction);
-          const here = active();
-          if (marked(here) && !reached.includes(here)) reached.push(here);
-        }
-      }
-      focusOn(null);
-      return reached.map((el) => el.dataset.walk as string);
-    },
-    /** Holds Z with the stick all the way down (or up) for `ms`, then lets both go. */
-    async scroll(down: boolean, ms: number) {
-      await ready();
-      stickY = down ? 23 : 223;
-      await set("z", true);
-      await wait(ms);
-      stickY = 123;
-      await set("z", false);
-      await wait(30);
-    },
-    /** Holds these buttons, and the stick across (-1 left to 1 right), for `ms`, then lets them all go (Colony Run's
-     *  running and jumping, PG2). */
-    async hold(names: string[], across: number, ms: number) {
-      await ready();
-      stickX = Math.round(130 + across * 100);
-      for (const name of names) await set(name, true);
-      await wait(ms);
-      stickX = 130;
-      for (const name of names) await set(name, false);
-      await wait(30);
-    },
-    /** Shakes the remote for `ms` (PG2A's spin): about 3.5 g, then at rest again. */
-    async shake(ms: number) {
-      await ready();
-      accel = [0x80 + 80, 0x80 + 40, 0x80 + 26];
-      await wait(ms);
-      accel = [0x80, 0x80, 0x80 + 26];
-      await wait(30);
-    },
-    /** How many times the app has turned the rumble on (PG2A). */
-    rumbles: () => buzzes,
-    /** How many readers are listening to the remote (one, unless something opened it twice). */
-    listening: () => listeners.size,
-    async tap(name: string) {
-      await ready();
-      await set(name, true);
-      await wait(30);
-      await set(name, false);
-      await wait(30); // and a moment for what the press started (a dialog opening)
-    },
-  };
+  (window as unknown as { fakeWii: unknown }).fakeWii = one.api;
+  if (two !== null) (window as unknown as { fakeWii2: unknown }).fakeWii2 = two.api;
 }
 
 /** Holds Z and pushes the stick down (or up) for `ms`: the page scrolls (WR2). */
@@ -237,17 +247,27 @@ export async function scrollWithZ(page: Page, way: "down" | "up", ms = 600): Pro
 }
 
 /** The fake remote, and Wii Remote mode already switched on on this computer (`on`). */
-export async function fakeWii(page: Page | BrowserContext, { on = true }: { on?: boolean } = {}): Promise<void> {
-  await page.addInitScript(install);
+export async function fakeWii(page: Page | BrowserContext, { on = true, second = false }: { on?: boolean; second?: boolean } = {}): Promise<void> {
+  await page.addInitScript(install, { second });
   if (on) await page.addInitScript(() => localStorage.setItem("scd-wii", JSON.stringify({ enabled: true })));
 }
 
-/** Holds buttons, and the Nunchuk's stick across (-1 left to 1 right), for `ms` (Colony Run, PG2). */
-export async function hold(page: Page, buttons: FakeButton[], across: number, ms: number): Promise<void> {
+/** Which fake remote: player 1's (`fakeWii`) or player 2's (`fakeWii2`, PG4). */
+type Which = 1 | 2;
+const KEY: Record<Which, string> = { 1: "fakeWii", 2: "fakeWii2" };
+
+/** Holds buttons, and the Nunchuk's stick across (-1 left to 1 right), for `ms` (Colony Run, PG2), on player 1's
+ *  remote or player 2's. */
+export async function hold(page: Page, buttons: FakeButton[], across: number, ms: number, which: Which = 1): Promise<void> {
   await page.evaluate(
-    ([names, x, time]) => (window as unknown as { fakeWii: { hold(n: string[], x: number, ms: number): Promise<void> } }).fakeWii.hold(names, x, time),
-    [buttons, across, ms] as const,
+    ([names, x, time, key]) => (window as unknown as Record<string, { hold(n: string[], x: number, ms: number): Promise<void> }>)[key]!.hold(names, x, time),
+    [buttons, across, ms, KEY[which]] as const,
   );
+}
+
+/** Presses buttons on player 2's remote, one after another (PG4). */
+export async function tap2(page: Page, ...buttons: FakeButton[]): Promise<void> {
+  for (const b of buttons) await page.evaluate((name) => (window as unknown as { fakeWii2: { tap(n: string): Promise<void> } }).fakeWii2.tap(name), b);
 }
 
 /** Shakes the remote for `ms` (Colony Run's spin, PG2A). */
@@ -255,9 +275,14 @@ export async function shake(page: Page, ms = 200): Promise<void> {
   await page.evaluate((n) => (window as unknown as { fakeWii: { shake(ms: number): Promise<void> } }).fakeWii.shake(n), ms);
 }
 
-/** How many times the app has turned the remote's rumble on. */
-export async function rumbles(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as { fakeWii: { rumbles(): number } }).fakeWii.rumbles());
+/** How many times the app has turned a remote's rumble on (player 1's, or player 2's). */
+export async function rumbles(page: Page, which: Which = 1): Promise<number> {
+  return page.evaluate((key) => (window as unknown as Record<string, { rumbles(): number }>)[key]!.rumbles(), KEY[which]);
+}
+
+/** How many remotes the app is reading now (PG4: the second only while two play). */
+export async function reading(page: Page, which: Which): Promise<boolean> {
+  return page.evaluate((key) => ((window as unknown as Record<string, { listening(): number } | undefined>)[key]?.listening() ?? 0) > 0, KEY[which]);
 }
 
 export async function tap(page: Page, ...buttons: FakeButton[]): Promise<void> {
@@ -278,17 +303,17 @@ const highlighted = async (page: Page): Promise<string> =>
  * shortest route (trying each direction from each control reached, as a map), then goes back to the start and taps
  * that route, so the journey shows the moves a child would make. Fails if no route gets there.
  */
-export async function moveTo(page: Page, label: RegExp, most = 60): Promise<void> {
+export async function moveTo(page: Page, label: RegExp, most = 60, which: Which = 1): Promise<void> {
   // A screen still loading (Home's game row arrives after its heading) can move the controls between the search and
   // the taps; then the search runs again from where the highlight ended, as a child would carry on.
   for (let attempt = 0; attempt < 3 && !label.test(await highlighted(page)); attempt += 1) {
     const found = await page.evaluate(
-      ({ source, flags, n }) =>
-        (window as unknown as { fakeWii: { route(s: string, f: string, n: number): Promise<FakeButton[] | null> } }).fakeWii.route(source, flags, n),
-      { source: label.source, flags: label.flags, n: most },
+      ({ source, flags, n, key }) =>
+        (window as unknown as Record<string, { route(s: string, f: string, n: number): Promise<FakeButton[] | null> }>)[key]!.route(source, flags, n),
+      { source: label.source, flags: label.flags, n: most, key: KEY[which] },
     );
     expect(found, `a remote route to ${label}`).not.toBeNull();
-    for (const direction of found ?? []) await tap(page, direction);
+    for (const direction of found ?? []) await (which === 2 ? tap2(page, direction) : tap(page, direction));
   }
   expect(await highlighted(page)).toMatch(label);
 }

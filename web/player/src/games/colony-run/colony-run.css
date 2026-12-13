@@ -162,3 +162,43 @@ html.tv .colony-run-playing .lp-backdrop > * {
   font-size: 1.5rem;
   font-weight: bold;
 }
+
+/* PG4: two players. Each one's number in their colour (player 1 amber, player 2 pink, as the scene's tags), their
+   stars and hearts; and a question's panel ringed in the colour of whoever's turn it is. */
+.colony-run-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.colony-run-heart-row {
+  font-size: 1.4em;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.colony-run-player-tag {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  color: #1b1d3a;
+  font-weight: bold;
+}
+
+.colony-run-player-1 .colony-run-player-tag {
+  background: #ffc23d;
+}
+
+.colony-run-player-2 .colony-run-player-tag {
+  background: #ff6fcf;
+}
+
+.colony-run-turn-1 .lp-backdrop > * {
+  outline: 6px solid #ffc23d;
+}
+
+.colony-run-turn-2 .lp-backdrop > * {
+  outline: 6px solid #ff6fcf;
+}

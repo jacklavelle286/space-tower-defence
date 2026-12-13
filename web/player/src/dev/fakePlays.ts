@@ -213,6 +213,8 @@ export interface FakePlay {
   finishedAt?: string;
   countdownSeconds?: number;
   items: FakePlayItem[];
+  /** Colony Run's guest (PG4): their questions, never judged or counted here (as the server). */
+  guest?: { schoolYear: number; items: FakePlayItem[] };
 }
 
 export interface FakePlayState {
@@ -260,8 +262,18 @@ export function newPlay(body: Record<string, unknown>, state: FakePlayState, now
     revision: 0,
     createdAt: now,
     items: ordered.map((activity, i) => ({ itemId: `i-${String(i + 1).padStart(2, "0")}`, activity, status: "UNRESOLVED", attempts: [] })),
+    ...(guestOf(body) !== null ? { guest: { schoolYear: guestOf(body) ?? 0, items: GUEST_ACTIVITIES.map((activity, i) => ({ itemId: `g-${String(i + 1).padStart(2, "0")}`, activity, status: "UNRESOLVED", attempts: [] })) } } : {}),
   };
 }
+
+/** R77's guest school year (Colony Run, PG4), or null. */
+function guestOf(body: Record<string, unknown>): number | null {
+  const guest = body.guest as { schoolYear?: unknown } | undefined;
+  return body.gameId === "colony-run" && typeof guest?.schoolYear === "number" ? guest.schoolYear : null;
+}
+
+/** A guest's questions on the fake: the same sums as the child's, as other activities. */
+const GUEST_ACTIVITIES: readonly FakeActivity[] = COLONY_ACTIVITIES.map((a, i) => ({ ...a, activityId: `dev-colony-guest-${i + 1}` }));
 
 function score(play: FakePlay) {
   const succeeded = play.items.filter((i) => i.status === "SUCCEEDED").length;
@@ -270,13 +282,18 @@ function score(play: FakePlay) {
 }
 
 export function playSummary(play: FakePlay) {
-  const { items: _items, ...rest } = play;
+  const { items: _items, guest: _guest, ...rest } = play;
   return { ...rest, score: score(play) };
+}
+
+function guestView(item: FakePlayItem) {
+  return { itemId: item.itemId, subject: "maths", topicId: "maths-add-within10", ...item.activity, clips: {}, status: item.status, attempts: item.attempts, withdrawn: false, resolved: null };
 }
 
 export function playView(play: FakePlay, state: FakePlayState) {
   return {
     ...playSummary(play),
+    ...(play.guest !== undefined ? { guest: { schoolYear: play.guest.schoolYear, items: play.guest.items.map(guestView) } } : {}),
     items: play.items.map((item) => ({
       itemId: item.itemId,
       subject: "maths",

@@ -12,6 +12,8 @@ export interface StartPlayBody {
   deviceLabel: string;
   takeover?: boolean;
   difficulty?: "EASY" | "HARD";
+  /** Colony Run's second player (PG4, PD6): a guest with a school year (0 Reception ... 5 Year 5). */
+  guest?: { schoolYear: number };
 }
 
 /** One answer the browser judged (R79's `answers[]`). The server judges it again. */
@@ -77,6 +79,8 @@ export interface PlaySummary {
 
 export interface PlayView extends PlaySummary {
   items: PlayItem[];
+  /** Colony Run (PG4): a guest's questions for their school year, judged here only and never sent (R79 refuses them). */
+  guest?: { schoolYear: number; items: PlayItem[] };
 }
 
 /** One answer's result in R79 (plays.apply_answers). */
@@ -122,7 +126,10 @@ export function parsePlayView(body: unknown): PlayView {
   const p = body as Record<string, unknown>;
   checkSummary(p);
   need(Array.isArray(p.items), "play items");
-  for (const item of p.items as unknown[]) {
+  const guest = p.guest;
+  need(guest === undefined || (isObject(guest) && isInt(guest.schoolYear) && Array.isArray(guest.items)), "guest");
+  const guestItems = guest === undefined ? [] : ((guest as Record<string, unknown>).items as unknown[]);
+  for (const item of [...(p.items as unknown[]), ...guestItems]) {
     need(isObject(item) && isString(item.itemId) && isString(item.activityId) && isString(item.status), "play item");
     const i = item as Record<string, unknown>;
     need(Array.isArray(i.attempts) && isObject(i.clips) && typeof i.withdrawn === "boolean", "play item fields");

@@ -7,7 +7,7 @@
 import { ClipPlayer, memoryClipStore } from "@scd/shared/audio";
 import { FakeAudio, FakeSpeech } from "@scd/shared/audio/testing";
 import { PANEL_COPY } from "@scd/shared/learning";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COPY } from "../../copy/en-GB";
 import { COLONY_ACTIVITIES, DEV_REGISTRY } from "../../dev/fakePlays";
@@ -46,12 +46,29 @@ class FakeRemote implements GameRemote {
     this.maps.push(map);
   }
   rumbles: number[] = [];
-  rumble(ms: number) {
-    this.rumbles.push(ms);
+  /** Player 2's buzzes (PG4). */
+  rumbles2: number[] = [];
+  rumble(ms: number, player: 1 | 2 = 1) {
+    (player === 2 ? this.rumbles2 : this.rumbles).push(ms);
   }
-  press(buttons: Partial<RemoteState["buttons"]>) {
+  // PG4: the second remote, and which works the page.
+  wanted: boolean[] = [];
+  drivers: (1 | 2)[] = [];
+  second = new Set<(s: RemoteState) => void>();
+  secondPoint = null;
+  wantSecond(on: boolean) {
+    this.wanted.push(on);
+  }
+  onSecondState(l: (s: RemoteState) => void) {
+    this.second.add(l);
+    return () => this.second.delete(l);
+  }
+  setDriver(player: 1 | 2) {
+    this.drivers.push(player);
+  }
+  press(buttons: Partial<RemoteState["buttons"]>, player: 1 | 2 = 1) {
     const none = { up: false, down: false, left: false, right: false, a: false, b: false, one: false, two: false, plus: false, minus: false, home: false };
-    for (const l of this.listeners) l({ buttons: { ...none, ...buttons }, nunchuk: null, extension: null } as unknown as RemoteState);
+    for (const l of player === 2 ? this.second : this.listeners) l({ buttons: { ...none, ...buttons }, nunchuk: null, extension: null } as unknown as RemoteState);
   }
 }
 
@@ -61,9 +78,27 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function setup(remote: GameRemote = { enabled: false, onState: () => () => undefined, setCommandMap: () => undefined, rumble: () => undefined }) {
+const OFF: GameRemote = {
+  enabled: false,
+  onState: () => () => undefined,
+  setCommandMap: () => undefined,
+  rumble: () => undefined,
+  wantSecond: () => undefined,
+  onSecondState: () => () => undefined,
+  secondPoint: null,
+  setDriver: () => undefined,
+};
+
+function setup(remote: GameRemote = OFF) {
   const server = new FakeRunServer({ data: testGameData(), clip: CLIP, urlFor: () => "https://audio.example.test/x", now: () => NOW });
   const api = apiFor(server);
+  // Every answer batch sent (PG4: the guest's never are).
+  const sent: string[] = [];
+  const post = api.postPlayAnswers.bind(api);
+  api.postPlayAnswers = (...args: Parameters<typeof api.postPlayAnswers>) => {
+    sent.push(JSON.stringify(args));
+    return post(...args);
+  };
   const queue = new SyncQueue({ transport: api, protocolVersion: PROTOCOL_VERSION });
   const lease = new PlayLease({ api, queue, sessionId: SESSION_ID, deviceLabel: "Chrome on Linux", visible: () => true });
   const speech = new FakeSpeech([]);
@@ -76,7 +111,7 @@ function setup(remote: GameRemote = { enabled: false, onState: () => () => undef
       services={{ api, queue, lease, clips, loadGames: async () => parseRegistry(DEV_REGISTRY, "g1"), onHome, onSignIn: () => undefined, remote }}
     />,
   );
-  return { server, onHome };
+  return { server, onHome, sent };
 }
 
 function rightText(prompt: string): string {
@@ -111,15 +146,16 @@ describe("Colony Run", () => {
     setup();
     const startButton = await screen.findByRole("button", { name: COPY.colonyRun.start });
     await waitFor(() => expect(document.activeElement).toBe(startButton));
-    expect(screen.getAllByRole("radio")).toHaveLength(6 + 3);
+    expect(screen.getAllByRole("radio")).toHaveLength(2 + 6 + 3); // 1 or 2 players, the astronauts, the levels
     fireEvent.click(screen.getByRole("radio", { name: "Pip" }));
     fireEvent.click(screen.getByRole("radio", { name: /^Level 2: / }));
     expect(screen.getByRole("radio", { name: "Pip" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(startButton);
     await waitFor(() => expect(stages).toHaveLength(1));
-    expect(stages[0]!.astronaut).toBe("pip");
+    expect(stages[0]!.astronauts[0]).toBe("pip");
     expect(stages[0]!.world.level.width).toBe(170); // World 1's second level
-    expect(JSON.parse(localStorage.getItem("scd-colony-run")!)).toEqual({ astronaut: "pip", level: 1 });
+    expect(stages[0]!.world.twoPlayers).toBe(false);
+    expect(JSON.parse(localStorage.getItem("scd-colony-run")!)).toEqual({ astronaut: "pip", level: 1, players: 1, astronaut2: "nova", guestYear: 0 });
   });
 
   it("plays a level: each gate asks a question and opens after it, right or not; the stars are the right answers", async () => {
@@ -197,9 +233,9 @@ describe("Colony Run", () => {
     await start();
     fireEvent.keyDown(window, { code: "ArrowRight", key: "ArrowRight" });
     fireEvent.keyDown(window, { code: "Space", key: " " });
-    expect(stages[0]!.moves()).toMatchObject({ left: false, right: true, jump: true });
+    expect(stages[0]!.moves(0)).toMatchObject({ left: false, right: true, jump: true });
     fireEvent.keyUp(window, { code: "Space", key: " " });
-    expect(stages[0]!.moves()).toMatchObject({ left: false, right: true, jump: false });
+    expect(stages[0]!.moves(0)).toMatchObject({ left: false, right: true, jump: false });
   });
 
   it("the remote: held sideways its + pad runs and 2 jumps, + pauses; at a question its pad is turned and 2 presses", async () => {
@@ -209,7 +245,7 @@ describe("Colony Run", () => {
     // Running: the game reads the buttons, and the page gets no commands.
     await waitFor(() => expect(remote.maps.at(-1)?.({ kind: "button", button: "a" })).toBeNull());
     act(() => remote.press({ down: true, two: true }));
-    expect(stages[0]!.moves()).toMatchObject({ left: false, right: true, jump: true });
+    expect(stages[0]!.moves(0)).toMatchObject({ left: false, right: true, jump: true });
     act(() => remote.press({ plus: true }));
     expect(await screen.findByRole("heading", { name: COPY.colonyRun.paused })).toBeTruthy();
     const map = remote.maps.at(-1)!;
@@ -258,5 +294,105 @@ describe("My progress and Home's best", () => {
     expect(COPY.playGames.names["colony-run"]).toBe("Colony Run");
     expect(COPY.playGames.best(1, "colony-run")).toBe("Best: 1 star");
     expect(COPY.playGames.best(5, "colony-run")).toBe("Best: 5 stars");
+  });
+});
+
+describe("Colony Run for two (PG4)", () => {
+  async function startTwo(remote: GameRemote = OFF) {
+    const set = setup(remote);
+    fireEvent.click(await screen.findByRole("radio", { name: "2 players" }));
+    // Player 2's astronauts leave out player 1's, and player 2 says their school year.
+    const second = screen.getByRole("radiogroup", { name: COPY.colonyRun.chooseAstronautFor(2) });
+    expect(within(second).queryByRole("radio", { name: "Nova" })).toBeNull();
+    fireEvent.click(within(second).getByRole("radio", { name: "Mira" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Year 2" }));
+    expect(screen.getByText(COPY.colonyRun.guestNote)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: COPY.colonyRun.start }));
+    await waitFor(() => expect(stages).toHaveLength(1));
+    return set;
+  }
+
+  it("starts the play with a guest of that school year, both astronauts on the level, and remembers the choice", async () => {
+    const { server } = await startTwo();
+    const stage = stages[0]!;
+    expect(stage.world.twoPlayers).toBe(true);
+    expect(stage.astronauts).toEqual(["nova", "mira"]);
+    expect(server.state.plays!.plays[0]!.guest?.schoolYear).toBe(2);
+    expect(JSON.parse(localStorage.getItem("scd-colony-run")!)).toMatchObject({ players: 2, astronaut2: "mira", guestYear: 2 });
+    expect(screen.getByText(COPY.colonyRun.hud("Nova", COPY.colonyRun.stars(0), COPY.colonyRun.hearts(3)))).toBeTruthy();
+    expect(screen.getByText(COPY.colonyRun.hud("Mira", COPY.colonyRun.stars(0), COPY.colonyRun.hearts(3)))).toBeTruthy();
+  });
+
+  it("gates take turns; player 2's question is the guest's, worked by player 2's remote, and never sent", async () => {
+    const remote = new FakeRemote();
+    const { server, sent } = await startTwo(remote);
+    expect(remote.wanted).toContain(true);
+    // Gate 1 is player 1's.
+    await skipAhead();
+    expect(await screen.findByText(new RegExp(`^${COPY.colonyRun.whose("Nova")}`, "u"))).toBeTruthy();
+    expect(remote.drivers.at(-1)).toBe(1);
+    await answer(true);
+    fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+    // Gate 2 is player 2's: the guest's question, the page given to the second remote.
+    await skipAhead();
+    expect(await screen.findByText(new RegExp(`^${COPY.colonyRun.whose("Mira")}`, "u"))).toBeTruthy();
+    expect(remote.drivers.at(-1)).toBe(2);
+    await answer(true);
+    fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+    await waitFor(() => expect(remote.drivers.at(-1)).toBe(1));
+    expect(remote.rumbles2).toContain(160); // the gate's buzz goes to whoever opened it
+    expect(screen.getByText(COPY.colonyRun.hud("Mira", COPY.colonyRun.stars(1), COPY.colonyRun.hearts(3)))).toBeTruthy();
+    // Every other gate right first time, in turn; then the airlock. The child's answers count; the guest's are never
+    // sent anywhere, and the finish says how many the guest got right.
+    const gates = stages[0]!.world.level.gates.length;
+    for (let g = 2; g < gates; g += 1) {
+      await skipAhead();
+      await answer(true);
+      fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+    }
+    await skipAhead();
+    expect(await screen.findByRole("heading", { name: COPY.colonyRun.finished })).toBeTruthy();
+    const guestGates = Math.floor(gates / 2);
+    expect(screen.getByText(COPY.colonyRun.earned(gates - guestGates))).toBeTruthy();
+    expect(screen.getByText(COPY.colonyRun.guestEarned("Mira", guestGates))).toBeTruthy();
+    expect(sent.join("\n")).not.toMatch(/"g-\d\d"/u);
+    const play = server.state.plays!.plays[0]!;
+    expect(play.items.filter((i) => i.status === "SUCCEEDED")).toHaveLength(gates - guestGates);
+    expect(play.guest!.items.every((i) => i.status === "UNRESOLVED" && i.attempts.length === 0)).toBe(true);
+  });
+
+  it("player 2 leaves from the pause, and comes back by pressing on their controller", async () => {
+    const remote = new FakeRemote();
+    await startTwo(remote);
+    const world = stages[0]!.world;
+    fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
+    fireEvent.click(await screen.findByRole("button", { name: COPY.colonyRun.p2Leaves }));
+    await waitFor(() => expect(world.twoPlayers).toBe(false));
+    expect(world.gateTurn(1)).toBe(0); // every gate player 1's now
+    expect(screen.getByText(COPY.colonyRun.left("Mira"))).toBeTruthy();
+    // Back with a press of player 2's remote.
+    act(() => remote.press({ two: true }, 2));
+    expect(world.twoPlayers).toBe(true);
+    expect(screen.getByText(COPY.colonyRun.joined("Mira"))).toBeTruthy();
+    // And again with the keyboard's W, after leaving once more.
+    fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
+    fireEvent.click(await screen.findByRole("button", { name: COPY.colonyRun.p2Leaves }));
+    await waitFor(() => expect(world.twoPlayers).toBe(false));
+    fireEvent.keyDown(window, { code: "KeyW", key: "w" });
+    expect(world.twoPlayers).toBe(true);
+    expect(stages[0]!.moves(1)).toMatchObject({ jump: true });
+    expect(stages[0]!.moves(0)).toMatchObject({ jump: false });
+  });
+
+  it("alone, player 2's keys and a second remote do nothing, and no second remote is looked for", async () => {
+    const remote = new FakeRemote();
+    setup(remote);
+    await start();
+    fireEvent.keyDown(window, { code: "KeyW", key: "w" });
+    expect(stages[0]!.world.twoPlayers).toBe(false);
+    expect(remote.wanted).not.toContain(true);
+    fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
+    await screen.findByRole("heading", { name: COPY.colonyRun.paused });
+    expect(screen.queryByRole("button", { name: COPY.colonyRun.p2Joins })).toBeNull();
   });
 });

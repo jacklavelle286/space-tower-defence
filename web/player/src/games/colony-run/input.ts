@@ -23,7 +23,8 @@ interface PlayerKeys {
 
 export const KEYS: Readonly<Record<PlayerNumber, PlayerKeys>> = {
   1: { left: ["ArrowLeft"], right: ["ArrowRight"], jump: ["Space", "ArrowUp"], sprint: ["ShiftLeft", "ShiftRight"], spin: ["KeyX"], pound: ["ArrowDown"] },
-  2: { left: ["KeyA"], right: ["KeyD"], jump: ["KeyW"], sprint: [], spin: [], pound: ["KeyS"] },
+  // PG4: player 2's sprint and spin [PROPOSAL].
+  2: { left: ["KeyA"], right: ["KeyD"], jump: ["KeyW"], sprint: ["KeyQ"], spin: ["KeyE"], pound: ["KeyS"] },
 };
 
 export function keyMoves(held: ReadonlySet<string>, player: PlayerNumber): Moves {
@@ -68,7 +69,7 @@ export function eitherMoves(a: Moves, b: Moves): Moves {
   };
 }
 
-/** Anything pressed: how player 2 joins. */
+/** Anything pressed: how player 2 comes back after leaving (PG4). */
 export function anyMove(m: Moves): boolean {
   return m.left || m.right || m.jump;
 }

@@ -48,7 +48,7 @@ function reason(result: ApiResult<unknown>): string {
 export async function startPlay(
   deps: StartDeps,
   choice: { gameId: string; deckId: string },
-  options: { playId?: string; takeover?: boolean } = {},
+  options: { playId?: string; takeover?: boolean; guest?: { schoolYear: number } } = {},
 ): Promise<StartOutcome> {
   const newId = deps.newId ?? (() => crypto.randomUUID());
   let playId = options.playId ?? newId();
@@ -70,6 +70,7 @@ export async function startPlay(
         sessionId: deps.lease.sessionId,
         deviceLabel: deps.lease.deviceLabel,
         ...(options.takeover ? { takeover: true } : {}),
+        ...(options.guest !== undefined ? { guest: options.guest } : {}),
       }),
     );
     if (result.kind === "ok") {

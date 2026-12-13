@@ -2,6 +2,9 @@
 // while it is open (renewed on input as on a run, released when the screen is left) and shows the game: Mission
 // Flashcards (MG3), Alien Match (MG4), Rocket Countdown (MG5), Word Lab (MG6: spell it) and Colony Run (PG2). A game this player does not
 // know says it is coming.
+//
+// Colony Run (PG4) shows its start screen before the play starts, as two players' plays carry the guest's school year
+// (R77 `guest`); Play again goes back to that screen.
 import { escapeOrTrap, ReturnFocus } from "@scd/shared";
 import type { ClipPlayer } from "@scd/shared/audio";
 import { Loading } from "@scd/shared/spinner";
@@ -15,7 +18,7 @@ import { Flashcards } from "./flashcards/Flashcards";
 import { PlayAnswers, startPlay, type StartOutcome } from "./playSession";
 import { RocketCountdown } from "./rocket-countdown/RocketCountdown";
 import { WordLab } from "./word-lab/WordLab";
-import { ColonyRun, type GameRemote } from "./colony-run/ColonyRun";
+import { type Choice, ColonyRun, ColonyRunStart, type GameRemote, guestOf, loadChoice, saveChoice } from "./colony-run/ColonyRun";
 import { remoteMode } from "../wii/remoteMode";
 import { findDeck, gamePicture, gamePictures, type GamesRegistry } from "./registry";
 import type { PlayView } from "./types";
@@ -37,6 +40,7 @@ export interface GameServices {
 export const PLAYABLE: readonly string[] = ["flashcards", "alien-match", "rocket-countdown", "word-lab", "colony-run"];
 
 type State =
+  | { kind: "choosing" }
   | { kind: "starting" }
   | { kind: "takeover"; playId: string; deviceLabel: string }
   | { kind: "problem"; text: string; retry: boolean }
@@ -58,13 +62,20 @@ function problemText(outcome: StartOutcome): string {
 
 export function GameScreen({ gameId, deckId, services }: { gameId: string; deckId: string; services: GameServices }) {
   const { api, queue, lease, clips, loadGames, onHome, onSignIn, remote = remoteMode } = services;
-  const [state, setState] = useState<State>({ kind: "starting" });
+  const colony = gameId === "colony-run";
+  const [state, setState] = useState<State>({ kind: colony ? "choosing" : "starting" });
+  // Colony Run's choice (PG4): made on its start screen before the play starts, and kept for a retry or takeover.
+  const [choice, setChoice] = useState<Choice>(loadChoice);
+  const chosen = useRef<Choice>(choice);
+  const [startedWith, setStartedWith] = useState<Choice>(choice);
+  const [startTitle, setStartTitle] = useState(deckId);
   // G R77: a playId whose start got no definite answer is sent again on Try again.
   const retryId = useRef<string | undefined>(undefined);
 
   /** Start (or replay) the play; the screen shows "starting" until the answer. */
   const start = useCallback(
     async (options: { playId?: string; takeover?: boolean } = {}) => {
+      const guest = colony ? guestOf(chosen.current) : undefined;
       let title = deckId;
       let mode: string | undefined;
       let cardBack: string | null = null;
@@ -81,7 +92,7 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
         return registry;
       };
       const playId = options.playId ?? retryId.current;
-      const outcome = await startPlay({ api, queue, lease, loadGames: games }, { gameId, deckId }, { ...options, ...(playId !== undefined ? { playId } : {}) });
+      const outcome = await startPlay({ api, queue, lease, loadGames: games }, { gameId, deckId }, { ...options, ...(playId !== undefined ? { playId } : {}), ...(guest !== undefined ? { guest } : {}) });
       retryId.current = outcome.kind === "failed" ? outcome.retryPlayId : undefined;
       if (outcome.kind === "ok") {
         setState({ kind: "playing", play: outcome.play, deckTitle: title, deckMode: mode, cardBack, rocket, aliens, answers: new PlayAnswers({ playId: outcome.play.playId, api, queue, lease }) });
@@ -89,7 +100,7 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
       else if (outcome.kind === "auth-required") onSignIn();
       else setState({ kind: "problem", text: problemText(outcome), retry: outcome.kind === "failed" || outcome.kind === "elsewhere" });
     },
-    [api, queue, lease, loadGames, gameId, deckId, onSignIn],
+    [api, queue, lease, loadGames, gameId, deckId, onSignIn, colony],
   );
 
   // One start per screen (it is keyed by game and deck): a change of a service's identity later must never start
@@ -98,8 +109,20 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
   useEffect(() => {
     if (begun.current) return;
     begun.current = true;
-    if (PLAYABLE.includes(gameId)) void start();
-  }, [start, gameId]);
+    if (PLAYABLE.includes(gameId) && !colony) void start();
+  }, [start, gameId, colony]);
+
+  // Colony Run's start screen names the deck.
+  useEffect(() => {
+    if (!colony) return;
+    let live = true;
+    void loadGames()
+      .then((registry) => live && setStartTitle(findDeck(registry, gameId, deckId)?.title ?? deckId))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [colony, loadGames, gameId, deckId]);
 
   /** Try again, Play here, Play again: back to "starting", then start. */
   function again(options: { playId?: string; takeover?: boolean } = {}) {
@@ -133,6 +156,21 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
   }
 
   switch (state.kind) {
+    case "choosing":
+      return (
+        <ColonyRunStart
+          deckTitle={startTitle}
+          choice={choice}
+          onChoose={setChoice}
+          onStart={() => {
+            saveChoice(choice);
+            chosen.current = choice;
+            setStartedWith(choice);
+            again();
+          }}
+          onHome={onHome}
+        />
+      );
     case "starting":
       return (
         <main className="screen screen-message">
@@ -147,13 +185,17 @@ export function GameScreen({ gameId, deckId, services }: { gameId: string; deckI
           <ColonyRun
             key={state.play.playId}
             play={state.play}
+            choice={startedWith}
             deckTitle={state.deckTitle}
             answers={state.answers}
             clips={clips}
             remote={remote}
             onInput={() => lease.noteInput()}
             onHome={onHome}
-            onPlayAgain={() => again()}
+            onPlayAgain={() => {
+              setChoice(loadChoice());
+              setState({ kind: "choosing" });
+            }}
             onStale={() => setState({ kind: "stale" })}
           />
         );

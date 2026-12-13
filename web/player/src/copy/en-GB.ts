@@ -384,6 +384,23 @@ export const COPY = {
     saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
     homeAnyway: "Home without saving",
     loading: "Getting the Moon ready…",
+    // PG4: two players (scope §3.3) [PROPOSAL]
+    choosePlayers: "How many astronauts?",
+    players: (n: number) => (n === 1 ? "1 player" : "2 players"),
+    player: (n: number) => `Player ${n}`,
+    chooseAstronautFor: (n: number) => `Player ${n}'s astronaut`,
+    guestYear: "Player 2's school year",
+    guestNote: "Player 2 plays as a guest: their answers are not saved.",
+    schoolYears: ["Reception", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"] as readonly string[],
+    keys2: "Player 2 on the keyboard: A D to run, W to jump, Q to sprint, E to spin, S in the air to zoom down. With a second remote, player 2 plays just as player 1 does.",
+    whose: (name: string) => `${name}'s question`,
+    p2Joins: "Player 2 joins",
+    p2Leaves: "Player 2 leaves",
+    joined: (name: string) => `${name} joined.`,
+    left: (name: string) => `${name} left. Player 1 carries on.`,
+    carried: (name: string) => `${name} floated up to catch up.`,
+    guestEarned: (name: string, n: number) => `${name} got ${n} ${n === 1 ? "answer" : "answers"} right.`,
+    hud: (name: string, stars: string, hearts: string) => `${name}: ${stars}, ${hearts}`,
   },
   signOut: {
     // J9 / E.7.4 [CONFIRMED] warning; online-only variant per F §7 (no local database yet, Phase 57) [PROPOSAL]
