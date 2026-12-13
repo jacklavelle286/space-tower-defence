@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Bounce pad (PG2B), frame 03 of 3: sprung. Anchor bottom-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M22 54 V82" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.8"/>
+  <path d="M106 54 V82" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.8"/>
+  <path d="M64 106 L40 98.2 L88 90.5 L40 82.8 L88 75 L40 67.2 L88 59.5 L40 51.8 L64 44" fill="none" stroke-width="14"/><path d="M64 106 L40 98.2 L88 90.5 L40 82.8 L88 75 L40 67.2 L88 59.5 L40 51.8 L64 44" fill="none" stroke="#C9D0E2" stroke-width="6"/>
+  <rect x="14" y="104" width="100" height="20" rx="8" fill="#A7B0C8"/>
+  <rect x="20" y="114" width="88" height="6" rx="3" fill="#7F89A6" stroke="none"/>
+  <rect x="8" y="24" width="112" height="26" rx="13" fill="#FFC94A"/>
+  <rect x="14" y="40" width="100" height="6" rx="3" fill="#E0A82E" stroke="none"/>
+  <path d="M52 42 L64 30 L76 42" fill="none" stroke="#FFF4D6" stroke-width="5"/>
+  <path d="M18 32 Q20 28 28 28" fill="none" stroke="#FFFFFF" stroke-width="3.5" opacity="0.9"/>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Moon tile, moving walkway, right end, with its jet (PG2B). 128 x 128 (64 on screen). Anchor top-left. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <path d="M76 88 Q88 122 100 88 Z" fill="#FFC94A" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M83 90 Q88 108 93 90 Z" fill="#FFF4D6" stroke="none"/>
+  <path d="M72 66 H104 L100 88 H76 Z" fill="#7F89A6" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round"/>
+  <clipPath id="w"><path d="M-5 8 H102 Q124 8 124 39 Q124 70 102 70 H-5 V8 Z"/></clipPath>
+  <path d="M-5 8 H102 Q124 8 124 39 Q124 70 102 70 H-5 V8 Z" fill="#A7B0C8" stroke="none"/>
+  <g clip-path="url(#w)" stroke="none">
+  <rect x="-10" y="8" width="148" height="12" fill="#C9D0E2"/>
+  <rect x="-10" y="58" width="148" height="14" fill="#7F89A6"/>
+  <circle cx="32" cy="41" r="7" fill="#FFC94A"/><circle cx="30" cy="39" r="2.5" fill="#FFF4D6"/>
+  <circle cx="96" cy="41" r="7" fill="#FFC94A"/><circle cx="94" cy="39" r="2.5" fill="#FFF4D6"/>
+  </g>
+  <path d="M-5 8 H102 Q124 8 124 39 Q124 70 102 70 H-5" fill="none" stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M0 14 H94" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.8" fill="none"/>
+</svg>

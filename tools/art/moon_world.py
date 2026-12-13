@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Colony Run's World 1, the Moon (PG1, docs/plan/scope-platform-game.md §4): the three parallax layers, the tile set
 and the props, drawn as SVG in the house style (art/STYLE.md) and written to art/svg/worlds/, one SVG per frame.
+PG2B (§3.5) adds the level pieces: the bounce pad, low gravity, crumbly floor, the cracked rock, moving and falling
+walkways, the oxygen bubble, and the pops of a bubble and of breaking ground.
 
 The drawings are code so the layers and tiles join without a seam: every curve that crosses a layer's left and right
 edges repeats over the layer's width, and a tile's outline runs past its edge so neighbours meet. The camera is
@@ -33,6 +35,7 @@ SUIT, SUIT_SHADE = "#F4F1EA", "#D8D2C4"
 SHIELD, FROST, GLOW, GOLD = "#5BE0F0", "#CFF6FF", "#FFE79A", "#FFC94A"
 BUBBLE = "#9FF3FF"
 GLASS = "#CFE9FF"
+HEART = "#FF6B8B"  # the hearts in the game's bar (colony-run.css)
 
 
 def svg(w: int, h: int, comment: str, body: str) -> str:
@@ -294,6 +297,91 @@ def platform(left: bool, right: bool) -> str:
     return "  " + "\n  ".join(parts)
 
 
+def walkway(left: bool, right: bool, kind: str) -> str:
+    """PG2B's walkways: a moving one (gold lights, a jet under each end, arrows in the middle) and a falling one (hazard
+    stripes along its underside, a crack), each told apart from the fixed walkway at a glance."""
+    y0, y1 = 8, 70
+    lx = 4 if left else -O
+    rx = T - 4 if right else T + O
+    r = 22
+    shape = (f"M{n(lx + (r if left else 0))} {y0} H{n(rx - (r if right else 0))} "
+             + (f"Q{n(rx)} {y0} {n(rx)} {(y0 + y1) / 2:g} Q{n(rx)} {y1} {n(rx - r)} {y1} " if right else f"V{y1} ")
+             + f"H{n(lx + (r if left else 0))} "
+             + (f"Q{n(lx)} {y1} {n(lx)} {(y0 + y1) / 2:g} Q{n(lx)} {y0} {n(lx + r)} {y0} Z" if left else f"V{y0} Z"))
+    parts = []
+    if kind == "mover" and (left or right):
+        # A jet under the end: a nozzle and its flame.
+        cx = 40 if left else 88
+        parts.append(f'<path d="M{cx - 12} {y1 + 18} Q{cx} {y1 + 52} {cx + 12} {y1 + 18} Z" fill="{GOLD}" stroke="{PLUM}" stroke-width="4" stroke-linejoin="round"/>')
+        parts.append(f'<path d="M{cx - 5} {y1 + 20} Q{cx} {y1 + 38} {cx + 5} {y1 + 20} Z" fill="{CREAM}" stroke="none"/>')
+        parts.append(f'<path d="M{cx - 16} {y1 - 4} H{cx + 16} L{cx + 12} {y1 + 18} H{cx - 12} Z" fill="{METAL_SHADE}" stroke="{PLUM}" stroke-width="4" stroke-linejoin="round"/>')
+    parts += [f'<clipPath id="w"><path d="{shape}"/></clipPath>', f'<path d="{shape}" fill="{METAL}" stroke="none"/>',
+              '<g clip-path="url(#w)" stroke="none">',
+              f'<rect x="-10" y="{y0}" width="{T + 20}" height="12" fill="{METAL_HI}"/>']
+    mid = (y0 + y1) / 2 + 2
+    if kind == "mover":
+        parts.append(f'<rect x="-10" y="{y1 - 12}" width="{T + 20}" height="14" fill="{METAL_SHADE}"/>')
+        if left or right:
+            for x in (32, 96):
+                parts.append(f'<circle cx="{x}" cy="{mid:g}" r="7" fill="{GOLD}"/><circle cx="{x - 2}" cy="{mid - 2:g}" r="2.5" fill="{CREAM}"/>')
+        else:
+            # Arrows both ways: it slides to and fro.
+            for x, d in ((40, -1), (88, 1)):
+                parts.append(f'<path d="M{x - 10 * d} {mid - 11:g} L{x + 10 * d} {mid:g} L{x - 10 * d} {mid + 11:g} Z" fill="{GOLD}" stroke="{PLUM}" stroke-width="3" stroke-linejoin="round"/>')
+    else:
+        # Hazard stripes along the underside, and a crack: it will not hold for long.
+        parts.append(f'<rect x="-10" y="{y1 - 16}" width="{T + 20}" height="18" fill="{GOLD}"/>')
+        for x in range(-24, T + 24, 24):
+            parts.append(f'<path d="M{x} {y1 + 2} L{x + 12} {y1 - 16} H{x + 24} L{x + 12} {y1 + 2} Z" fill="{PLUM}" opacity="0.85"/>')
+        for x in (12, 64, 116):
+            parts.append(f'<circle cx="{x}" cy="{mid - 6:g}" r="3" fill="{METAL_SHADE}"/>')
+        if not left and not right:
+            parts.append(f'<path d="M58 {y0} L66 24 L58 34 L68 {y1 - 16}" fill="none" stroke="{PLUM}" stroke-width="3" stroke-linejoin="round"/>')
+    parts.append("</g>")
+    if left and right:
+        parts.append(f'<path d="{shape}" fill="none" stroke="{PLUM}" stroke-width="{O}" stroke-linejoin="round"/>')
+    elif left:
+        parts.append(f'<path d="M{T + O} {y0} H{lx + r} Q{lx} {y0} {lx} {(y0 + y1) / 2:g} Q{lx} {y1} {lx + r} {y1} H{T + O}" fill="none" stroke="{PLUM}" stroke-width="{O}" stroke-linejoin="round"/>')
+    elif right:
+        parts.append(f'<path d="M{-O} {y0} H{rx - r} Q{rx} {y0} {rx} {(y0 + y1) / 2:g} Q{rx} {y1} {rx - r} {y1} H{-O}" fill="none" stroke="{PLUM}" stroke-width="{O}" stroke-linejoin="round"/>')
+    else:
+        parts.append(f'<path d="M{-O} {y0} H{T + O} M{-O} {y1} H{T + O}" fill="none" stroke="{PLUM}" stroke-width="{O}"/>')
+    parts.append(f'<path d="M{n(lx + 12 if left else 0)} {y0 + 6} H{n(rx - 30 if right else T)}" stroke="{WHITE}" stroke-width="3" stroke-linecap="round" opacity="0.8" fill="none"/>')
+    return "  " + "\n  ".join(parts)
+
+
+def crumble() -> str:
+    """Crumbly floor: a slab of the Moon's crust, paler than the ground and cracked right through, its underside
+    outlined (there may be a hidden place below). Repeats left and right."""
+    parts = [f'<rect x="{-O}" y="2.5" width="{T + 2 * O}" height="{T - 8}" fill="{RIM}" stroke="none"/>',
+             f'<path d="{crust_path(False, False)}" fill="{DUST}" stroke="none"/>']
+    for x, y, rr in ((26, 70, 6), (94, 92, 5), (60, 104, 4)):
+        parts.append(f'<ellipse cx="{x}" cy="{y}" rx="{rr}" ry="{n(rr * 0.6)}" fill="{LAVENDER}" stroke="none"/>')
+    # Cracks right through, top to bottom, and a few chips.
+    parts.append(f'<g fill="none" stroke="{PLUM}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+                 f'<path d="M30 2.5 L38 26 L28 48 L40 74 L32 {T - 6}"/><path d="M38 26 L56 34"/>'
+                 f'<path d="M92 2.5 L84 30 L98 54 L88 84 L96 {T - 6}"/><path d="M98 54 L114 62"/><path d="M28 48 L12 58"/></g>')
+    parts.append(f'<path d="M{-O} 2.5 H{T + O} M{-O} {T - 5.5} H{T + O}" fill="none" stroke="{PLUM}" stroke-width="{O}"/>')
+    parts.append(f'<path d="M50 9 H70" stroke="{WHITE}" stroke-width="3" stroke-linecap="round" opacity="0.8"/>')
+    return "  " + "\n  ".join(parts)
+
+
+def cracked_rock() -> str:
+    """A cracked rock filling its tile: a boulder of the Moon's darker purple, a big crack across it."""
+    d = "M18 10 H104 Q120 10 121 28 L123 96 Q123 120 100 121 H26 Q6 120 6 98 L8 30 Q8 10 18 10 Z"
+    parts = [f'<clipPath id="r"><path d="{d}"/></clipPath>', f'<path d="{d}" fill="{MID}" stroke="none"/>',
+             '<g clip-path="url(#r)" stroke="none">',
+             f'<path d="M0 0 H130 V30 Q70 20 0 40 Z" fill="{LAVENDER}"/>',
+             f'<path d="M96 0 Q130 60 104 130 H130 V0 Z" fill="{PURPLE}" opacity="0.7"/>',
+             f'<ellipse cx="36" cy="88" rx="10" ry="6" fill="{PURPLE}"/><ellipse cx="80" cy="102" rx="7" ry="4" fill="{PURPLE}"/></g>',
+             f'<g fill="none" stroke="{PLUM}" stroke-linejoin="round" stroke-linecap="round">'
+             f'<path d="M8 58 L34 52 L48 66 L70 46 L86 62 L122 54" stroke-width="5"/>'
+             f'<path d="M48 66 L44 90" stroke-width="3.5"/><path d="M70 46 L74 24" stroke-width="3.5"/></g>',
+             f'<path d="{d}" fill="none" stroke="{PLUM}" stroke-width="{O}" stroke-linejoin="round"/>',
+             f'<path d="M20 26 Q22 18 32 17" fill="none" stroke="{WHITE}" stroke-width="4" stroke-linecap="round" opacity="0.9"/>']
+    return "  " + "\n  ".join(parts)
+
+
 TILES = {
     "moon-ground-top": (lambda: ground(True, False, False), "ground, top (crust); repeats left and right"),
     "moon-ground-top-left": (lambda: ground(True, True, False), "ground, top at the left end"),
@@ -306,6 +394,14 @@ TILES = {
     "moon-platform-left": (lambda: platform(True, False), "floating walkway, left end (jump up through it)"),
     "moon-platform-mid": (lambda: platform(False, False), "floating walkway, middle; repeats left and right"),
     "moon-platform-right": (lambda: platform(False, True), "floating walkway, right end"),
+    "moon-mover-left": (lambda: walkway(True, False, "mover"), "moving walkway, left end, with its jet (PG2B)"),
+    "moon-mover-mid": (lambda: walkway(False, False, "mover"), "moving walkway, middle, arrows both ways (PG2B)"),
+    "moon-mover-right": (lambda: walkway(False, True, "mover"), "moving walkway, right end, with its jet (PG2B)"),
+    "moon-faller-left": (lambda: walkway(True, False, "faller"), "falling walkway, left end, hazard stripes (PG2B)"),
+    "moon-faller-mid": (lambda: walkway(False, False, "faller"), "falling walkway, middle, cracked (PG2B)"),
+    "moon-faller-right": (lambda: walkway(False, True, "faller"), "falling walkway, right end (PG2B)"),
+    "moon-crumble": (crumble, "crumbly floor: cracked crust a zoom down breaks; repeats left and right (PG2B)"),
+    "moon-rock-cracked": (cracked_rock, "cracked rock a zoom down or a spin breaks (PG2B)"),
 }
 
 
@@ -434,6 +530,99 @@ def airlock(open_: bool) -> str:
     return svg(384, 384, "", "  " + "\n  ".join(parts))
 
 
+def bounce_pad(frame: int) -> str:
+    """The bounce pad, 128 x 128 (one tile): a spring on a metal base under a gold cushion with an arrow up. Frames: at
+    rest, squashed, sprung."""
+    top = (58, 80, 24)[frame]
+    parts = [f'<g stroke="{PLUM}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">']
+    if frame == 2:
+        for x in (22, 106):
+            parts.append(f'<path d="M{x} {top + 30} V{top + 58}" fill="none" stroke="{WHITE}" stroke-width="4" opacity="0.8"/>')
+    # The spring: a zigzag from the base up to the cushion.
+    y0, y1 = 106, top + 20
+    pts = [(64, y0)]
+    for i in range(1, 8):
+        pts.append((40 if i % 2 else 88, y0 - (y0 - y1) * i / 8))
+    pts.append((64, y1))
+    zig = "M" + " L".join(f"{n(x)} {n(y)}" for x, y in pts)
+    parts.append(f'<path d="{zig}" fill="none" stroke-width="14"/><path d="{zig}" fill="none" stroke="{METAL_HI}" stroke-width="6"/>')
+    parts.append(f'<rect x="14" y="104" width="100" height="20" rx="8" fill="{METAL}"/>')
+    parts.append(f'<rect x="20" y="114" width="88" height="6" rx="3" fill="{METAL_SHADE}" stroke="none"/>')
+    parts.append(f'<rect x="8" y="{top}" width="112" height="26" rx="13" fill="{GOLD}"/>')
+    parts.append(f'<rect x="14" y="{top + 16}" width="100" height="6" rx="3" fill="#E0A82E" stroke="none"/>')
+    parts.append(f'<path d="M52 {top + 18} L64 {top + 6} L76 {top + 18}" fill="none" stroke="{CREAM}" stroke-width="5"/>')
+    parts.append(f'<path d="M18 {top + 8} Q20 {top + 4} 28 {top + 4}" fill="none" stroke="{WHITE}" stroke-width="3.5" opacity="0.9"/>')
+    parts.append("</g>")
+    return svg(128, 128, "", "  " + "\n  ".join(parts))
+
+
+def low_gravity(frame: int) -> str:
+    """Low gravity, 128 x 128, drawn over each of its cells: a faint violet haze with bubbles rising (four frames, each
+    a quarter tile higher; a bubble leaving the top comes in at the bottom, so the cells repeat every way)."""
+    parts = [f'<rect width="128" height="128" fill="{NEBULA}" opacity="0.3"/>']
+    for x, y, r in ((24, 100, 8), (78, 40, 6), (104, 116, 5), (50, 70, 4), (100, 70, 3.5), (16, 30, 4.5)):
+        yy = (y - frame * 32) % 128
+        for shift in (0, 128, -128):
+            cy = yy + shift
+            if -12 < cy < 140:
+                parts.append(f'<circle cx="{x}" cy="{n(cy)}" r="{r}" fill="{FROST}" opacity="0.55" stroke="{SHIELD}" stroke-width="1.5"/>')
+                parts.append(f'<circle cx="{n(x - r * 0.35)}" cy="{n(cy - r * 0.35)}" r="{n(r * 0.3)}" fill="{WHITE}" opacity="0.9"/>')
+    return svg(128, 128, "", "  " + "\n  ".join(parts))
+
+
+def oxygen_bubble(frame: int) -> str:
+    """The oxygen bubble, 128 x 128: a floating bubble with a heart inside (it gives one back). Four frames: it wobbles."""
+    sx, sy = ((1, 1), (1.05, 0.95), (1, 1), (0.95, 1.05))[frame]
+    rx, ry = 46 * sx, 46 * sy
+    heart = "M64 82 C40 66 42 46 56 46 C60 46 63 49 64 53 C65 49 68 46 72 46 C86 46 88 66 64 82 Z"
+    parts = [f'<ellipse cx="64" cy="64" rx="{n(rx)}" ry="{n(ry)}" fill="{GLASS}" fill-opacity="0.55" stroke="{PLUM}" stroke-width="5"/>',
+             f'<ellipse cx="64" cy="64" rx="{n(rx - 8)}" ry="{n(ry - 8)}" fill="none" stroke="{BUBBLE}" stroke-width="5" opacity="0.8"/>',
+             f'<path d="{heart}" fill="{HEART}" stroke="{PLUM}" stroke-width="4" stroke-linejoin="round"/>',
+             f'<path d="M54 52 Q55 49 58 49" fill="none" stroke="{WHITE}" stroke-width="3" stroke-linecap="round"/>',
+             f'<path d="M{n(64 - rx * 0.62)} {n(64 - ry * 0.18)} Q{n(64 - rx * 0.6)} {n(64 - ry * 0.62)} {n(64 - rx * 0.16)} {n(64 - ry * 0.7)}" '
+             f'fill="none" stroke="{WHITE}" stroke-width="5" stroke-linecap="round" opacity="0.95"/>',
+             f'<circle cx="{n(64 + rx * 0.55)}" cy="{n(64 + ry * 0.5)}" r="4" fill="{WHITE}" opacity="0.8"/>']
+    return svg(128, 128, "", "  " + "\n  ".join(parts))
+
+
+def bubble_pop(frame: int) -> str:
+    """An oxygen bubble popping, 256 x 256, centred: droplets fly out and the heart floats up. Five frames."""
+    spread = (0.35, 0.65, 0.9, 1.05, 1.15)[frame]
+    fade = (1, 1, 0.85, 0.55, 0.25)[frame]
+    rise = (0, 10, 24, 40, 56)[frame]
+    parts = [f'<g transform="translate(128 128)" opacity="{n(fade)}">']
+    if frame < 2:
+        parts.append(f'<circle r="{n(52 * (1 + frame * 0.2))}" fill="none" stroke="{BUBBLE}" stroke-width="{6 - 2 * frame}"/>')
+    for i in range(8):
+        a = math.radians(i * 45 + 20)
+        x, y = 80 * spread * math.cos(a), 80 * spread * math.sin(a)
+        parts.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{7 if i % 2 else 5}" fill="{BUBBLE}" stroke="{PLUM}" stroke-width="3"/>')
+    heart = "M0 18 C-24 2 -22 -18 -8 -18 C-4 -18 -1 -15 0 -11 C1 -15 4 -18 8 -18 C22 -18 24 2 0 18 Z"
+    parts.append(f'<path d="{heart}" fill="{HEART}" stroke="{PLUM}" stroke-width="4" stroke-linejoin="round" transform="translate(0 {-rise}) scale({n(1 + frame * 0.08)})"/>')
+    parts.append("</g>")
+    return svg(256, 256, "", "  " + "\n  ".join(parts))
+
+
+def rubble(frame: int) -> str:
+    """Ground breaking (crumbly floor or a cracked rock), 256 x 256, centred: chunks fly out and fall, in a dust puff.
+    Five frames."""
+    t = frame / 4
+    parts = [f'<g transform="translate(128 128)">']
+    puff = (0.7, 1, 1.15, 1.25, 1.3)[frame]
+    parts.append(f'<ellipse cx="0" cy="10" rx="{n(70 * puff)}" ry="{n(40 * puff)}" fill="{DUST}" opacity="{n(0.75 * (1 - t))}" stroke="none"/>')
+    chunks = ((-50, -40, 16, -20), (40, -50, 13, 30), (-20, -64, 10, 10), (62, -10, 11, -40), (-66, 0, 12, 50), (14, -30, 9, 70))
+    for i, (dx, dy, size, turn) in enumerate(chunks):
+        x = dx * (0.4 + t)
+        y = dy * (0.4 + t) + 120 * t * t
+        fill = MID if i % 2 else LAVENDER
+        s_ = size * (1 - 0.25 * t)
+        parts.append(f'<path d="M{n(-s_)} {n(-s_ * 0.6)} L{n(s_ * 0.4)} {n(-s_)} L{n(s_)} {n(s_ * 0.2)} L{n(-s_ * 0.2)} {n(s_)} Z" '
+                     f'fill="{fill}" stroke="{PLUM}" stroke-width="4" stroke-linejoin="round" '
+                     f'transform="translate({n(x)} {n(y)}) rotate({turn * frame})" opacity="{n(1 - 0.6 * t * t)}"/>')
+    parts.append("</g>")
+    return svg(256, 256, "", "  " + "\n  ".join(parts))
+
+
 def with_comment(text: str, comment: str) -> str:
     return text.replace("<!--  Made", f"<!-- {comment} Made", 1)
 
@@ -460,6 +649,14 @@ def everything() -> dict[str, str]:
         files[f"fx-crystal-collect-{i + 1:02d}"] = with_comment(crystal_sparkle(i), f"Star crystal collected, frame {i + 1:02d} of 6 (STYLE.md §8's pop). Anchor centre.")
     files["airlock-closed"] = with_comment(airlock(False), "Level end: the colony's airlock, closed. Anchor bottom-centre.")
     files["airlock-open"] = with_comment(airlock(True), "Level end: the colony's airlock, open and lit. Anchor bottom-centre.")
+    for i, what in enumerate(("at rest", "squashed", "sprung")):
+        files[f"bounce-pad-{i + 1:02d}"] = with_comment(bounce_pad(i), f"Bounce pad (PG2B), frame {i + 1:02d} of 3: {what}. Anchor bottom-centre.")
+    for i in range(4):
+        files[f"low-gravity-{i + 1:02d}"] = with_comment(low_gravity(i), f"Low gravity (PG2B), frame {i + 1:02d} of 4: the haze's bubbles rise. One tile, anchor top-left.")
+        files[f"oxygen-bubble-{i + 1:02d}"] = with_comment(oxygen_bubble(i), f"Oxygen bubble (PG2B), frame {i + 1:02d} of 4: it wobbles. Anchor centre.")
+    for i in range(5):
+        files[f"fx-bubble-pop-{i + 1:02d}"] = with_comment(bubble_pop(i), f"Oxygen bubble popping (PG2B), frame {i + 1:02d} of 5. Anchor centre.")
+        files[f"fx-rubble-{i + 1:02d}"] = with_comment(rubble(i), f"Ground breaking (PG2B), frame {i + 1:02d} of 5. Anchor centre.")
     return files
 
 

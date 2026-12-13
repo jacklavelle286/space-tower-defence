@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Ground breaking (PG2B), frame 02 of 5. Anchor centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g transform="translate(128 128)">
+  <ellipse cx="0" cy="10" rx="70" ry="40" fill="#C9C0F0" opacity="0.6" stroke="none"/>
+  <path d="M-15 -9 L6 -15 L15 3 L-3 15 Z" fill="#9C8FD6" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round" transform="translate(-32.5 -18.5) rotate(-20)" opacity="1"/>
+  <path d="M-12.2 -7.3 L4.9 -12.2 L12.2 2.4 L-2.4 12.2 Z" fill="#8577C4" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round" transform="translate(26 -25) rotate(30)" opacity="1"/>
+  <path d="M-9.4 -5.6 L3.8 -9.4 L9.4 1.9 L-1.9 9.4 Z" fill="#9C8FD6" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round" transform="translate(-13 -34.1) rotate(10)" opacity="1"/>
+  <path d="M-10.3 -6.2 L4.1 -10.3 L10.3 2.1 L-2.1 10.3 Z" fill="#8577C4" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round" transform="translate(40.3 1) rotate(-40)" opacity="1"/>
+  <path d="M-11.2 -6.8 L4.5 -11.2 L11.2 2.2 L-2.2 11.2 Z" fill="#9C8FD6" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round" transform="translate(-42.9 7.5) rotate(50)" opacity="1"/>
+  <path d="M-8.4 -5.1 L3.4 -8.4 L8.4 1.7 L-1.7 8.4 Z" fill="#8577C4" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round" transform="translate(9.1 -12) rotate(70)" opacity="1"/>
+  </g>
+</svg>

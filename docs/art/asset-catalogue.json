@@ -11753,6 +11753,375 @@
       "appPath": "web/player/public/assets/platform/airlock-open.png",
       "required": "core",
       "notes": "made by tools/art/moon_world.py (PG1); shared across worlds, recoloured per world if needed"
+    },
+    {
+      "id": "moon-mover-left",
+      "file": "moon-mover-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: moving walkway, left end, with its jet",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-mover-left.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-mover-left.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-mover-mid",
+      "file": "moon-mover-mid.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: moving walkway, middle, arrows both ways",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-mover-mid.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-mover-mid.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-mover-right",
+      "file": "moon-mover-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: moving walkway, right end, with its jet",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-mover-right.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-mover-right.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-faller-left",
+      "file": "moon-faller-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: falling walkway, left end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-faller-left.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-faller-left.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-faller-mid",
+      "file": "moon-faller-mid.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: falling walkway, middle, cracked",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-faller-mid.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-faller-mid.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-faller-right",
+      "file": "moon-faller-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: falling walkway, right end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-faller-right.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-faller-right.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-crumble",
+      "file": "moon-crumble.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: crumbly floor (a zoom down breaks it)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-crumble.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-crumble.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-rock-cracked",
+      "file": "moon-rock-cracked.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: cracked rock (a zoom down or a spin breaks it)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-rock-cracked.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-rock-cracked.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "low-gravity",
+      "file": "low-gravity-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: low gravity, a haze with bubbles rising",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 4,
+      "framePattern": "low-gravity-{nn}.png",
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/low-gravity-{nn}.png",
+      "appPath": "web/player/public/assets/platform-moon/low-gravity-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "bounce-pad",
+      "file": "bounce-pad-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.bounce-pad — Bounce pad (at rest, squashed, sprung)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 3,
+      "framePattern": "bounce-pad-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/bounce-pad-{nn}.png",
+      "appPath": "web/player/public/assets/platform/bounce-pad-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); one tile; stands on the ground"
+    },
+    {
+      "id": "oxygen-bubble",
+      "file": "oxygen-bubble-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.oxygen-bubble — Oxygen bubble with a heart inside (it wobbles)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 4,
+      "framePattern": "oxygen-bubble-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/oxygen-bubble-{nn}.png",
+      "appPath": "web/player/public/assets/platform/oxygen-bubble-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); touching it gives a heart back"
+    },
+    {
+      "id": "fx-bubble-pop",
+      "file": "fx-bubble-pop-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.oxygen-bubble.pop — Oxygen bubble popping, the heart floating up",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 5,
+      "framePattern": "fx-bubble-pop-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/fx-bubble-pop-{nn}.png",
+      "appPath": "web/player/public/assets/platform/fx-bubble-pop-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); effect"
+    },
+    {
+      "id": "fx-rubble",
+      "file": "fx-rubble-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ground.break — Crumbly floor or a cracked rock breaking",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        256,
+        256
+      ],
+      "displaySize": [
+        128,
+        128
+      ],
+      "frames": 5,
+      "framePattern": "fx-rubble-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/fx-rubble-{nn}.png",
+      "appPath": "web/player/public/assets/platform/fx-rubble-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/moon_world.py (PG2B); effect"
     }
   ]
 }

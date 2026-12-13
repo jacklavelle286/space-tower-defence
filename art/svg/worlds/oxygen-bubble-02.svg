@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Oxygen bubble (PG2B), frame 02 of 4: it wobbles. Anchor centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <ellipse cx="64" cy="64" rx="48.3" ry="43.7" fill="#CFE9FF" fill-opacity="0.55" stroke="#2A1E3D" stroke-width="5"/>
+  <ellipse cx="64" cy="64" rx="40.3" ry="35.7" fill="none" stroke="#9FF3FF" stroke-width="5" opacity="0.8"/>
+  <path d="M64 82 C40 66 42 46 56 46 C60 46 63 49 64 53 C65 49 68 46 72 46 C86 46 88 66 64 82 Z" fill="#FF6B8B" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M54 52 Q55 49 58 49" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M34.1 56.1 Q35 36.9 56.3 33.4" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.95"/>
+  <circle cx="90.6" cy="85.8" r="4" fill="#FFFFFF" opacity="0.8"/>
+</svg>

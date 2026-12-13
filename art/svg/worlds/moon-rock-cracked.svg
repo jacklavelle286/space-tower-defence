@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Moon tile, cracked rock a zoom down or a spin breaks (PG2B). 128 x 128 (64 on screen). Anchor top-left. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <clipPath id="r"><path d="M18 10 H104 Q120 10 121 28 L123 96 Q123 120 100 121 H26 Q6 120 6 98 L8 30 Q8 10 18 10 Z"/></clipPath>
+  <path d="M18 10 H104 Q120 10 121 28 L123 96 Q123 120 100 121 H26 Q6 120 6 98 L8 30 Q8 10 18 10 Z" fill="#8577C4" stroke="none"/>
+  <g clip-path="url(#r)" stroke="none">
+  <path d="M0 0 H130 V30 Q70 20 0 40 Z" fill="#9C8FD6"/>
+  <path d="M96 0 Q130 60 104 130 H130 V0 Z" fill="#6B5CA5" opacity="0.7"/>
+  <ellipse cx="36" cy="88" rx="10" ry="6" fill="#6B5CA5"/><ellipse cx="80" cy="102" rx="7" ry="4" fill="#6B5CA5"/></g>
+  <g fill="none" stroke="#2A1E3D" stroke-linejoin="round" stroke-linecap="round"><path d="M8 58 L34 52 L48 66 L70 46 L86 62 L122 54" stroke-width="5"/><path d="M48 66 L44 90" stroke-width="3.5"/><path d="M70 46 L74 24" stroke-width="3.5"/></g>
+  <path d="M18 10 H104 Q120 10 121 28 L123 96 Q123 120 100 121 H26 Q6 120 6 98 L8 30 Q8 10 18 10 Z" fill="none" stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M20 26 Q22 18 32 17" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+</svg>

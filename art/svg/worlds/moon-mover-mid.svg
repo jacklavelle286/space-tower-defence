@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Moon tile, moving walkway, middle, arrows both ways (PG2B). 128 x 128 (64 on screen). Anchor top-left. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <clipPath id="w"><path d="M-5 8 H133 V70 H-5 V8 Z"/></clipPath>
+  <path d="M-5 8 H133 V70 H-5 V8 Z" fill="#A7B0C8" stroke="none"/>
+  <g clip-path="url(#w)" stroke="none">
+  <rect x="-10" y="8" width="148" height="12" fill="#C9D0E2"/>
+  <rect x="-10" y="58" width="148" height="14" fill="#7F89A6"/>
+  <path d="M50 30 L30 41 L50 52 Z" fill="#FFC94A" stroke="#2A1E3D" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M78 30 L98 41 L78 52 Z" fill="#FFC94A" stroke="#2A1E3D" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <path d="M-5 8 H133 M-5 70 H133" fill="none" stroke="#2A1E3D" stroke-width="5"/>
+  <path d="M0 14 H128" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.8" fill="none"/>
+</svg>

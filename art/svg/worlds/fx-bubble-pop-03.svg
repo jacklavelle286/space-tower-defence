@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Oxygen bubble popping (PG2B), frame 03 of 5. Anchor centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g transform="translate(128 128)" opacity="0.8">
+  <circle cx="67.7" cy="24.6" r="5" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <circle cx="30.4" cy="65.3" r="7" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <circle cx="-24.6" cy="67.7" r="5" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <circle cx="-65.3" cy="30.4" r="7" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <circle cx="-67.7" cy="-24.6" r="5" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <circle cx="-30.4" cy="-65.3" r="7" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <circle cx="24.6" cy="-67.7" r="5" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <circle cx="65.3" cy="-30.4" r="7" fill="#9FF3FF" stroke="#2A1E3D" stroke-width="3"/>
+  <path d="M0 18 C-24 2 -22 -18 -8 -18 C-4 -18 -1 -15 0 -11 C1 -15 4 -18 8 -18 C22 -18 24 2 0 18 Z" fill="#FF6B8B" stroke="#2A1E3D" stroke-width="4" stroke-linejoin="round" transform="translate(0 -24) scale(1.2)"/>
+  </g>
+</svg>
