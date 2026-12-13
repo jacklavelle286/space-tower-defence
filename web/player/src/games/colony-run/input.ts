@@ -52,6 +52,7 @@ export function remoteMoves(state: { readonly buttons: Buttons; readonly nunchuk
     sprint: nunchuk !== null ? nunchuk.c : b.one,
     spin: shaken(state.accel) || shaken(nunchuk?.accel),
     pound: nunchuk !== null ? nunchuk.z : b.left,
+    grab: b.b,
   };
 }
 
@@ -63,6 +64,7 @@ export function eitherMoves(a: Moves, b: Moves): Moves {
     sprint: a.sprint === true || b.sprint === true,
     spin: a.spin === true || b.spin === true,
     pound: a.pound === true || b.pound === true,
+    grab: a.grab === true || b.grab === true,
   };
 }
 

@@ -49,6 +49,16 @@ export const MOON = {
   walkwayLeft: still("moon-platform-left", M, CORNER, TILE),
   walkwayMid: still("moon-platform-mid", M, CORNER, TILE),
   walkwayRight: still("moon-platform-right", M, CORNER, TILE),
+  // PG2B's level pieces.
+  moverLeft: still("moon-mover-left", M, CORNER, TILE),
+  moverMid: still("moon-mover-mid", M, CORNER, TILE),
+  moverRight: still("moon-mover-right", M, CORNER, TILE),
+  fallerLeft: still("moon-faller-left", M, CORNER, TILE),
+  fallerMid: still("moon-faller-mid", M, CORNER, TILE),
+  fallerRight: still("moon-faller-right", M, CORNER, TILE),
+  crumble: still("moon-crumble", M, CORNER, TILE),
+  rock: still("moon-rock-cracked", M, CORNER, TILE),
+  lowGravity: anim("low-gravity", M, 4, CORNER, TILE),
 } as const;
 
 export const PROPS = {
@@ -61,6 +71,11 @@ export const PROPS = {
   crystalPop: anim("fx-crystal-collect", P, 6, CENTRE, [128, 128]),
   airlockClosed: still("airlock-closed", P, FEET, [192, 192]),
   airlockOpen: still("airlock-open", P, FEET, [192, 192]),
+  // PG2B's level pieces.
+  bouncePad: anim("bounce-pad", P, 3, FEET, [64, 64]),
+  bubble: anim("oxygen-bubble", P, 4, CENTRE, [64, 64]),
+  bubblePop: anim("fx-bubble-pop", P, 5, CENTRE, [128, 128]),
+  rubble: anim("fx-rubble", P, 5, CENTRE, [128, 128]),
 } as const;
 
 /** The aliens that patrol, taken in turn along a level (the battlefield's walks). */

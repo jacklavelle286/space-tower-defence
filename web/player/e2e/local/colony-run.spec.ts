@@ -7,7 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { COLONY_ACTIVITIES } from "../../src/dev/fakePlays";
 import { axe, focused, MOTIONS, missingRing } from "./a11y";
-import { fakeWii, hold, moveTo, rumbles, shake, tap } from "./fakeWii";
+import { aim, fakeWii, hold, moveTo, rumbles, shake, tap } from "./fakeWii";
 
 type Hook = {
   colonyRunTest?: {
@@ -19,6 +19,8 @@ type Hook = {
     besideAlien(): "left" | "right" | null;
     flashing(): boolean;
     seen(): string[];
+    nearCrystal(): number | null;
+    crystalOnScreen(index: number): { x: number; y: number } | null;
   };
 };
 
@@ -338,3 +340,46 @@ test("Colony Run's moves by a fake remote and Nunchuk: C sprints, A twice, a sha
   expect(await rumbles(page)).toBeGreaterThan(before);
 });
 
+// PG2B (scope §3.5): a crystal pointed at with the remote and pulled in with B, then its question, answered by the
+// remote. The hook stands the astronaut a few tiles from the crystal, as a child would get there by running.
+test("Colony Run: a crystal pointed at with a fake remote and pulled in with B asks its question", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await fakeWii(page);
+  await newPlayer(page, "Grabber");
+  await moveTo(page, /Play Colony Run/u);
+  await tap(page, "a");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await tap(page, "a");
+  await levelRunning(page);
+  const saw = eventLog(page);
+
+  const index = await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.nearCrystal());
+  expect(index).not.toBeNull();
+  // Pointed at (aimed again each time, as it bobs and the camera eases), then B held a moment, until it is pulled in.
+  await expect
+    .poll(
+      async () => {
+        const at = await page.evaluate((i) => (window as unknown as Hook).colonyRunTest?.crystalOnScreen(i) ?? null, index!);
+        if (at === null) return saw("grab");
+        await aim(page, at);
+        await page.waitForTimeout(150);
+        await hold(page, ["b"], 0, 250);
+        return saw("grab");
+      },
+      { timeout: 30_000, intervals: [0] },
+    )
+    .toBe(true);
+  await aim(page, null);
+  await expect(page.locator(".colony-run-asks")).toHaveText("Star crystal: a bonus question");
+  const panel = page.getByRole("dialog");
+  await panel.waitFor();
+  const prompt = (await panel.getByText(/^What is \d \+ \d\?$/u).textContent()) ?? "";
+  await moveTo(page, new RegExp(`^BUTTON \\d: ${right(prompt).text}$`, "u"));
+  await tap(page, "a");
+  await moveTo(page, /Check/u);
+  await tap(page, "a");
+  await moveTo(page, /Continue/u);
+  await tap(page, "a");
+  await levelRunning(page);
+  await expect(page.locator(".colony-run-stars")).toHaveText(/1 star/u);
+});

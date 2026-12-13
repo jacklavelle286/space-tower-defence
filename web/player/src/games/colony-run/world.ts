@@ -9,10 +9,16 @@
 // PG2A (scope §3.5): three hearts. An alien's bump costs one; with none left the astronaut goes back to the last beacon
 // with three again, its stars and open gates kept. A right answer gives one back (the screen calls `heal`). Jumping
 // on an alien, a spin and a zoom down hit it; tougher aliens take more than one hit.
-import { ALIEN_H, ALIEN_W, type Alien, alienAt, hit, isHere, stepAlien, touch } from "./aliens";
+//
+// PG2B (scope §3.5): the level pieces. A zoom down breaks crumbly floor and cracked rock (a spin breaks a rock too);
+// moving walkways carry whoever stands on them, falling ones drop; three aliens jumped on without touching the ground
+// is a combo, and a heart back; an oxygen bubble gives a heart back; a crystal pointed at with the remote is pulled in.
+import { ALIEN_H, ALIEN_W, type Alien, alienAt, hit, isHere, SPIN_REACH, stepAlien, touch } from "./aliens";
 import { DEFAULT_FEEL, type Feel } from "./feel";
-import { bump, type Hero, HERO_H, HERO_W, heroAt, JumpTiming, type Moves, pounding, stepHero } from "./hero";
-import { type Cell, type Level, openGate, standable } from "./level";
+import { bump, type Hero, HERO_H, HERO_W, heroAt, JumpTiming, type Moves, POUND_HANG_MS, pounding, spinning, stepHero } from "./hero";
+import { breakableAt, breakCells, type Cell, type Level, openGate, solidAt, standable } from "./level";
+import { type Bubble, bubbleAt, bubbleHere, BUBBLE_BACK_MS, type Platform, platformAt, stepPlatform, surfaceOf, touchesBubble } from "./pieces";
+import { standsAt } from "./reach";
 
 /** The level's clock moves in steps this long (s), at any frame rate. */
 export const STEP = 1 / 120;
@@ -25,6 +31,11 @@ const BOUNCE_HELD = 2.2;
 export const HEARTS = 3;
 /** A zoom down landing on an alien hits it this many times. */
 const POUND_DAMAGE = 2;
+/** Aliens jumped on without touching the ground for a combo (a heart back; PG2B). */
+export const COMBO = 3;
+/** A crystal can be pulled in from this far (tiles, middle to middle), and takes this long to arrive (ms). */
+export const GRAB_RANGE = 8;
+export const GRAB_MS = 450;
 
 export type WorldEvent =
   | {
@@ -38,8 +49,14 @@ export type WorldEvent =
         | "bump"
         | "outOfHearts"
         | "fellBack"
+        | "bounced"
         | "end";
     }
+  /** PG2B: crumbly floor or a rock broken (`cells`); a combo or a bubble (`healed`: a heart came back); a crystal
+   *  pulled in by pointing (`index`). */
+  | { readonly kind: "broke"; readonly cells: readonly Cell[] }
+  | { readonly kind: "combo" | "bubble"; readonly healed: boolean }
+  | { readonly kind: "grab"; readonly index: number }
   /** An alien hit by a jump on top, a spin or a zoom down; `gone`: it whooshed back to its portal. */
   | { readonly kind: "stomp" | "spinHit"; readonly gone: boolean }
   | { readonly kind: "beacon" | "gate" | "crystal"; readonly index: number };
@@ -63,6 +80,15 @@ export class World {
   topSpeed = 0;
   /** When the astronaut last came back from a fall (the clock), for the scene to float it in. */
   returnedAt = Number.NEGATIVE_INFINITY;
+  /** PG2B: the moving and falling walkways, the oxygen bubbles, the aliens jumped on since last on the ground, the last
+   *  bounce pad used (for the scene) and the crystal being pulled in. */
+  readonly platforms: Platform[];
+  readonly bubbles: Bubble[];
+  combo = 0;
+  lastBounce: { col: number; row: number; at: number } | null = null;
+  pulling: { index: number; from: number } | null = null;
+  /** The crystal pulled in, held by the astronaut while its question is open. */
+  #held: number | null = null;
   readonly #timing = new JumpTiming();
   #checkpoint: { x: number; y: number };
   readonly #feel: Feel;
@@ -76,6 +102,8 @@ export class World {
     this.gatesOpen = level.gates.map(() => false);
     this.crystalsTaken = level.crystals.map(() => false);
     this.beaconsLit = level.beacons.map(() => false);
+    this.platforms = level.platforms.map(platformAt);
+    this.bubbles = level.bubbles.map(bubbleAt);
   }
 
   /** Stopped for a question or at the end. */
@@ -91,9 +119,16 @@ export class World {
     for (const alien of this.aliens) stepAlien(alien, STEP, this.clock, this.level);
 
     const hero = this.hero;
+    // The walkways move first, carrying the astronaut standing on one (not into a wall).
+    this.platforms.forEach((p, i) => {
+      stepPlatform(p, STEP, this.clock, hero.riding === i, this.level.height);
+      if (hero.riding !== i) return;
+      if (!this.#wallAt(hero.x + p.dx, hero.y)) hero.x += p.dx;
+      hero.y += p.dy;
+    });
     const feetBefore = hero.y + HERO_H;
     hero.safe = { ...this.#checkpoint };
-    const e = stepHero(hero, moves, STEP, this.clock, this.level, this.#feel, this.#timing);
+    const e = stepHero(hero, moves, STEP, this.clock, this.level, this.#feel, this.#timing, this.platforms.map(surfaceOf));
     hero.safe = { ...this.#checkpoint };
     this.topSpeed = Math.max(this.topSpeed, Math.abs(hero.vx));
     if (e.jumped) events.push({ kind: "jumped" });
@@ -102,6 +137,13 @@ export class World {
     if (e.pound) events.push({ kind: "pound" });
     if (e.pounded) events.push({ kind: "pounded" });
     if (e.landed) events.push({ kind: "landed" });
+    if (e.bounced) {
+      this.lastBounce = { col: Math.floor(hero.x + HERO_W / 2), row: Math.round(hero.y + HERO_H) - 1, at: this.clock };
+      events.push({ kind: "bounced" });
+    }
+    if (e.pounded) this.#breakUnder(events);
+    if (spinning(hero, this.clock)) this.#breakBeside(events);
+    if (hero.onGround) this.combo = 0;
     if (e.fellBack) {
       this.returnedAt = this.clock;
       events.push({ kind: "fellBack" });
@@ -115,6 +157,11 @@ export class World {
         hero.poundFrom = null;
         hero.vy = -Math.sqrt(2 * this.#feel.gravity * (moves.jump ? BOUNCE_HELD : BOUNCE));
         events.push({ kind: "stomp", gone });
+        this.combo += 1;
+        if (this.combo >= COMBO) {
+          this.combo = 0;
+          events.push({ kind: "combo", healed: this.heal() });
+        }
       } else if (met === "spin") {
         events.push({ kind: "spinHit", gone: hit(alien, 1, this.clock) });
       } else if (met === "bump") {
@@ -127,6 +174,12 @@ export class World {
           break;
         }
       }
+    }
+
+    for (const bubble of this.bubbles) {
+      if (!bubbleHere(bubble, this.clock) || !touchesBubble({ x: hero.x, y: hero.y, w: HERO_W, h: HERO_H }, bubble)) continue;
+      bubble.awayUntil = this.clock + BUBBLE_BACK_MS;
+      events.push({ kind: "bubble", healed: this.heal() });
     }
 
     const middle = hero.x + HERO_W / 2;
@@ -146,7 +199,16 @@ export class World {
       events.push({ kind: "gate", index: gate });
       return events;
     }
-    const crystal = this.level.crystals.findIndex((c, i) => !this.crystalsTaken[i] && touchesCrystal(hero, c));
+    // A crystal being pulled in asks once it arrives; one touched asks at once.
+    const pulled = this.pulling;
+    if (pulled !== null && this.clock - pulled.from >= GRAB_MS) {
+      this.pulling = null;
+      this.#held = pulled.index;
+      this.waiting = { kind: "crystal", index: pulled.index };
+      events.push({ kind: "crystal", index: pulled.index });
+      return events;
+    }
+    const crystal = this.level.crystals.findIndex((c, i) => !this.crystalsTaken[i] && pulled?.index !== i && touchesCrystal(hero, c));
     if (crystal >= 0) {
       this.waiting = { kind: "crystal", index: crystal };
       events.push({ kind: "crystal", index: crystal });
@@ -159,6 +221,81 @@ export class World {
       events.push({ kind: "end" });
     }
     return events;
+  }
+
+  /** Pointing at a crystal and pressing B (PG2B): it is pulled in by a beam if it is near enough, then asks. True if it
+   *  started. */
+  grab(index: number): boolean {
+    if (!this.canGrab(index)) return false;
+    this.pulling = { index, from: this.clock };
+    return true;
+  }
+
+  /** The crystal could be pulled in now: there, not taken, near enough, and none on its way already. */
+  canGrab(index: number): boolean {
+    const cell = this.level.crystals[index];
+    if (this.still || this.pulling !== null || cell === undefined || this.crystalsTaken[index] === true) return false;
+    const hero = this.hero;
+    return Math.hypot(cell.col + 0.5 - (hero.x + HERO_W / 2), cell.row + 0.5 - (hero.y + HERO_H / 2)) <= GRAB_RANGE;
+  }
+
+  /** Where a crystal is now, in tiles (its middle): where it floats, or on its way in. */
+  crystalAt(index: number): { x: number; y: number } | null {
+    const cell = this.level.crystals[index];
+    if (cell === undefined) return null;
+    const home = { x: cell.col + 0.5, y: cell.row + 0.5 };
+    const pulled = this.pulling;
+    const held = this.#held === index;
+    if (!held && (pulled === null || pulled.index !== index)) return home;
+    const t = held || pulled === null ? 1 : Math.min(1, (this.clock - pulled.from) / GRAB_MS);
+    const ease = t * t * (3 - 2 * t);
+    const hero = this.hero;
+    return { x: home.x + (hero.x + HERO_W / 2 - home.x) * ease, y: home.y + (hero.y + HERO_H / 2 - 0.4 - home.y) * ease };
+  }
+
+  /** A zoom down landed on crumbly floor or a cracked rock: it breaks (crumbly floor along its run), and the astronaut
+   *  drops on through. */
+  #breakUnder(events: WorldEvent[]): void {
+    const hero = this.hero;
+    const row = Math.round(hero.y + HERO_H);
+    const cells: Cell[] = [];
+    for (let col = Math.floor(hero.x); col <= Math.floor(hero.x + HERO_W - 1e-6); col += 1) {
+      if (!breakableAt(this.level, col, row)) continue;
+      cells.push({ col, row });
+      const ch = this.level.rows[row]?.[col];
+      if (ch !== "%") continue;
+      for (const way of [-1, 1]) {
+        for (let c = col + way; this.level.rows[row]?.[c] === "%" && breakableAt(this.level, c, row); c += way) cells.push({ col: c, row });
+      }
+    }
+    if (cells.length === 0) return;
+    const unique = [...new Map(cells.map((c) => [`${c.col},${c.row}`, c])).values()];
+    this.level = breakCells(this.level, unique);
+    hero.onGround = false;
+    hero.poundFrom = this.clock - POUND_HANG_MS;
+    events.push({ kind: "broke", cells: unique });
+  }
+
+  /** A spin reaches a cracked rock beside the astronaut: it breaks. */
+  #breakBeside(events: WorldEvent[]): void {
+    const hero = this.hero;
+    const cells: Cell[] = [];
+    for (let col = Math.floor(hero.x - SPIN_REACH); col <= Math.floor(hero.x + HERO_W + SPIN_REACH); col += 1) {
+      for (let row = Math.floor(hero.y + 1e-6); row <= Math.floor(hero.y + HERO_H - 1e-6); row += 1) {
+        if (this.level.rows[row]?.[col] === "o" && breakableAt(this.level, col, row)) cells.push({ col, row });
+      }
+    }
+    if (cells.length === 0) return;
+    this.level = breakCells(this.level, cells);
+    events.push({ kind: "broke", cells });
+  }
+
+  /** Solid ground where the astronaut's box would be at (x, y). */
+  #wallAt(x: number, y: number): boolean {
+    for (let col = Math.floor(x); col <= Math.floor(x + HERO_W - 1e-6); col += 1) {
+      for (let row = Math.floor(y + 1e-6); row <= Math.floor(y + HERO_H - 1e-6); row += 1) if (solidAt(this.level, col, row)) return true;
+    }
+    return false;
   }
 
   /** A right answer: a heart back, up to three. True if one came back. */
@@ -177,6 +314,7 @@ export class World {
     hero.vy = 0;
     hero.poundFrom = null;
     hero.doubled = false;
+    hero.riding = null;
     this.#timing.reset();
     this.hearts = HEARTS;
     this.returnedAt = this.clock;
@@ -195,6 +333,7 @@ export class World {
   takeCrystal(index: number): void {
     if (index < 0 || index >= this.crystalsTaken.length) return;
     this.crystalsTaken[index] = true;
+    if (this.#held === index) this.#held = null;
     if (this.waiting?.kind === "crystal" && this.waiting.index === index) this.waiting = null;
   }
 
@@ -248,6 +387,42 @@ export class World {
       return side.way;
     }
     return null;
+  }
+
+  /** The tests' hook (PG2B): puts the astronaut standing a few tiles from the first crystal not yet taken (gates or
+   *  not, as skipAhead skips the running), near enough to pull it in but not touching it, and says which crystal; null
+   *  if there is none. */
+  nearCrystal(): number | null {
+    if (this.still) return null;
+    const hero = this.hero;
+    const index = this.crystalsTaken.findIndex((taken) => !taken);
+    const crystal = this.level.crystals[index];
+    if (crystal === undefined) return null;
+    for (const dc of [-3, 3, -4, 4, -5, 5, -2, 2]) {
+      for (let row = Math.max(0, crystal.row - 2); row < Math.min(this.level.height, crystal.row + 6); row += 1) {
+        const col = crystal.col + dc;
+        if (!standsAt(this.level, col, row) || this.level.gates.some((g) => g.col === col)) continue;
+        const at = heroAt(col, row);
+        const far = Math.hypot(crystal.col + 0.5 - (at.x + HERO_W / 2), crystal.row + 0.5 - (at.y + HERO_H / 2));
+        if (far > GRAB_RANGE - 1 || touchesCrystal(at, crystal)) continue;
+        hero.x = at.x;
+        hero.y = at.y;
+        hero.vx = 0;
+        hero.vy = 0;
+        hero.onGround = true;
+        hero.poundFrom = null;
+        this.#timing.reset();
+        return index;
+      }
+    }
+    return null;
+  }
+
+  /** The tests' hook (PG2B): stands the astronaut in a cell, still. */
+  placeAt(col: number, row: number): void {
+    const at = heroAt(col, row);
+    Object.assign(this.hero, { x: at.x, y: at.y, vx: 0, vy: 0, poundFrom: null, riding: null });
+    this.#timing.reset();
   }
 
   #lastLit(): number {

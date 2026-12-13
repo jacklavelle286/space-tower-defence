@@ -8,6 +8,12 @@
 // shows its reach as a ring; a zoom down leaves speed lines and a dust ring where it lands; tougher aliens are a little
 // bigger, with a pip above for each hit they have left, and flash when hit. Under reduced motion the ring and pips
 // stay, without the turning, lines or bursts.
+//
+// PG2B: the level pieces. Low gravity's haze over its cells; crumbly floor and cracked rocks as tiles that vanish in a
+// puff of rubble when broken; bounce pads that squash and spring; moving and falling walkways (a falling one shakes
+// before it drops); oxygen bubbles that bob and pop. A crystal the remote (or the mouse) points at, near enough to
+// pull in, gets a ring; B (or a click) pulls it in along a beam. Under reduced motion the haze, bubbles and walkways
+// do not shimmer, bob or shake, and nothing pops.
 import { AUTO, Game, type GameObjects, Scale, Scene } from "phaser";
 import { assetUrl } from "@scd/shared/assets";
 import { type ArtAsset, frameKey, frameUrl } from "@scd/shared/map";
@@ -15,8 +21,9 @@ import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, isHere, SPIN_REACH } from "./aliens";
 import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, levelArt, MOON, PROPS } from "./art";
 import { TILE } from "./feel";
 import { HERO_H, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
-import { GATE_HEIGHT } from "./level";
-import { tileFor } from "./tiles";
+import { GATE_HEIGHT, key as cellKey } from "./level";
+import { bubbleHere, shaking } from "./pieces";
+import { tileFor, walkwayTiles } from "./tiles";
 import { STEP, type World, type WorldEvent } from "./world";
 
 /** How many tiles tall the view is, whatever the window's size (as the feel check). */
@@ -30,6 +37,18 @@ const FIELD = 0x7fe4ff;
 const TOUGH_GROWTH = 0.15;
 /** How long a burst (a double jump's puff, a zoom down's dust) shows, ms. */
 const BURST_MS = 300;
+/** A bounce pad shows squashed, then sprung, this long after a bounce (ms). */
+const PAD_SQUASH_MS = 90;
+const PAD_SPRING_MS = 380;
+/** A pop or puff of rubble plays at this many ms a frame. */
+const POP_MS = 70;
+/** The pointer counts as on a crystal within this many tiles of its middle. */
+const POINT_REACH = 0.9;
+
+/** What the stage offers the journeys' hook: where a place in the level (tiles) is on the page. */
+export interface StageView {
+  toScreen(x: number, y: number): { x: number; y: number };
+}
 
 export interface StageDeps {
   readonly world: World;
@@ -41,6 +60,8 @@ export interface StageDeps {
   readonly reducedMotion: boolean;
   /** Every picture is loaded and the level drawn. */
   readonly onReady?: () => void;
+  /** Given the stage's view once it is drawn (the journeys' hook uses it). */
+  readonly expose?: (view: StageView) => void;
 }
 
 function loadAll(scene: Scene, assets: readonly ArtAsset[]): void {
@@ -126,6 +147,16 @@ class LevelScene extends Scene {
   readonly #openedAt = new Map<number, number>();
   readonly #poppedAt = new Map<number, number>();
   #carry = 0;
+  // PG2B's pieces, and the pops and puffs playing (scene time).
+  /** Low gravity's haze, each cell a frame apart (so no grid shows). */
+  readonly #lowGravity: { image: GameObjects.Image; offset: number }[] = [];
+  readonly #breakables = new Map<string, GameObjects.Image>();
+  readonly #pads: GameObjects.Image[] = [];
+  readonly #platforms: GameObjects.Container[] = [];
+  readonly #bubbles: GameObjects.Image[] = [];
+  #bubbleWas: boolean[] = [];
+  #pops: { asset: ArtAsset; at: number; image: GameObjects.Image }[] = [];
+  #grabWas = false;
 
   constructor(private readonly deps: StageDeps) {
     super({ key: "level" });
@@ -152,11 +183,18 @@ class LevelScene extends Scene {
     const level = world.level;
     this.scene.launch("backdrop");
     this.scene.sendToBack("backdrop");
+    for (const cell of level.lowGravity) {
+      const [col, row] = cell.split(",").map(Number) as [number, number];
+      const image = this.add.image(col * TILE, row * TILE, frameKey(MOON.lowGravity, 1)).setOrigin(0, 0).setDisplaySize(TILE, TILE);
+      this.#lowGravity.push({ image, offset: ((col * 3 + row * 2) % MOON.lowGravity.frames) * 240 });
+    }
     for (let row = 0; row < level.height; row += 1) {
       for (let col = 0; col < level.width; col += 1) {
         const tile = tileFor(level, col, row);
         // A pixel over each side, so no seam shows between tiles at any zoom.
-        if (tile !== null) this.add.image(col * TILE - 0.5, row * TILE - 0.5, tile.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1);
+        if (tile === null) continue;
+        const image = this.add.image(col * TILE - 0.5, row * TILE - 0.5, tile.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1);
+        if (tile === MOON.crumble || tile === MOON.rock) this.#breakables.set(cellKey(col, row), image);
       }
     }
     const end = level.end;
@@ -164,7 +202,16 @@ class LevelScene extends Scene {
     for (const b of level.beacons) this.#beacons.push(this.#place(PROPS.beaconOff, b.col + 0.5, b.row + 1));
     for (const g of level.gates) this.#gates.push(this.#place(PROPS.gateClosed, g.col + 0.5, g.row + 1));
     this.#fields = this.add.graphics();
+    for (const p of level.pads) this.#pads.push(this.#place(PROPS.bouncePad, p.col + 0.5, p.row + 1));
+    for (const p of world.platforms) {
+      const pieces = walkwayTiles(p.run.kind, p.run.length).map((asset, i) =>
+        this.add.image(i * TILE - 0.5, -0.5, asset.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1),
+      );
+      this.#platforms.push(this.add.container(p.x * TILE, p.y * TILE, pieces));
+    }
     for (const c of level.crystals) this.#crystals.push(this.#place(PROPS.crystal, c.col + 0.5, c.row + 0.5));
+    for (const b of level.bubbles) this.#bubbles.push(this.#place(PROPS.bubble, b.col + 0.5, b.row + 0.5));
+    this.#bubbleWas = world.bubbles.map(() => true);
     world.aliens.forEach((_, i) => this.#aliens.push(this.#place(ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset, 0, 0)));
     this.#hero = this.#place(this.#art.idle, 0, 0);
     this.#fx = this.add.graphics();
@@ -175,8 +222,54 @@ class LevelScene extends Scene {
     this.scale.on("resize", this.#zoom, this);
     const hero = world.hero;
     cam.centerOn((hero.x + HERO_W / 2) * TILE, (hero.y + HERO_H / 2) * TILE - TILE);
+    // A click (or tap) on a crystal near enough pulls it in, as the remote's B does.
+    this.input.on("pointerdown", () => this.#grabPointed());
     this.#draw();
     this.deps.onReady?.();
+    this.deps.expose?.({ toScreen: (x, y) => this.#toScreen(x, y) });
+  }
+
+  /** Where a place in the level (tiles) is on the page. */
+  #toScreen(x: number, y: number): { x: number; y: number } {
+    const cam = this.cameras.main;
+    const rect = this.game.canvas.getBoundingClientRect();
+    const sx = rect.width / this.scale.width;
+    const sy = rect.height / this.scale.height;
+    return { x: rect.left + (x * TILE - cam.worldView.x) * cam.zoom * sx, y: rect.top + (y * TILE - cam.worldView.y) * cam.zoom * sy };
+  }
+
+  /** The crystal the pointer is on (not taken), or null. */
+  #pointed(): number | null {
+    const pointer = this.input.activePointer;
+    const at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const { world } = this.deps;
+    let best: number | null = null;
+    let nearest = POINT_REACH;
+    world.level.crystals.forEach((_, i) => {
+      const c = world.crystalAt(i);
+      if (c === null || world.crystalsTaken[i] === true) return;
+      const d = Math.hypot(at.x / TILE - c.x, at.y / TILE - c.y);
+      if (d <= nearest) {
+        nearest = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  /** B or a click: the crystal pointed at is pulled in, if it is near enough. */
+  #grabPointed(): void {
+    const { world, running, onEvents } = this.deps;
+    const index = this.#pointed();
+    if (!running() || index === null || !world.grab(index)) return;
+    onEvents([{ kind: "grab", index }]);
+  }
+
+  /** A pop or puff of rubble at (x, y) in pixels, played once. */
+  #pop(asset: ArtAsset, x: number, y: number): void {
+    if (this.deps.reducedMotion) return;
+    const image = this.add.image(x, y, frameKey(asset, 1)).setOrigin(0.5, 0.5).setDisplaySize(asset.displaySize[0], asset.displaySize[1]);
+    this.#pops.push({ asset, at: this.time.now, image });
   }
 
   #zoom(): void {
@@ -194,6 +287,9 @@ class LevelScene extends Scene {
   override update(_time: number, delta: number): void {
     const { world, running, moves, onEvents } = this.deps;
     if (running() && !world.still) {
+      const grab = moves().grab === true;
+      if (grab && !this.#grabWas) this.#grabPointed();
+      this.#grabWas = grab;
       this.#carry += Math.min(delta, 100) / 1000;
       const events: WorldEvent[] = [];
       while (this.#carry >= STEP && !world.still) {
@@ -319,13 +415,61 @@ class LevelScene extends Scene {
 
     world.beaconsLit.forEach((lit, i) => this.#beacons[i]?.setTexture(lit ? looped(PROPS.beaconOn, now, 220, still) : frameKey(PROPS.beaconOff, 1)));
 
+    // PG2B's pieces.
+    for (const { image, offset } of this.#lowGravity) image.setTexture(looped(MOON.lowGravity, now + (still ? 0 : offset), 240, still));
+    for (const [cell, image] of this.#breakables) {
+      if (!image.visible || !world.level.broken.has(cell)) continue;
+      image.setVisible(false);
+      const [col, row] = cell.split(",").map(Number) as [number, number];
+      this.#pop(PROPS.rubble, (col + 0.5) * TILE, (row + 0.5) * TILE);
+    }
+    world.level.pads.forEach((pad, i) => {
+      const bounce = world.lastBounce;
+      const since = bounce !== null && bounce.col === pad.col && bounce.row === pad.row ? clock - bounce.at : Number.POSITIVE_INFINITY;
+      this.#pads[i]?.setTexture(frameKey(PROPS.bouncePad, since < PAD_SQUASH_MS ? 2 : since < PAD_SPRING_MS ? 3 : 1));
+    });
+    world.platforms.forEach((p, i) => {
+      const jiggle = shaking(p, clock) && !still ? Math.sin(now / 25) * 3 : 0;
+      this.#platforms[i]?.setPosition(p.x * TILE + jiggle, p.y * TILE).setVisible(p.awayUntil === 0);
+    });
+    world.bubbles.forEach((b, i) => {
+      const image = this.#bubbles[i];
+      if (image === undefined) return;
+      const here = bubbleHere(b, clock);
+      const x = (b.cell.col + 0.5) * TILE;
+      const y = (b.cell.row + 0.5) * TILE + (still ? 0 : Math.sin(now / 400 + i * 2) * 5);
+      if (!here && this.#bubbleWas[i] === true) this.#pop(PROPS.bubblePop, x, y);
+      this.#bubbleWas[i] = here;
+      image.setVisible(here).setPosition(x, y).setTexture(looped(PROPS.bubble, now, 200, still));
+    });
+    this.#pops = this.#pops.filter((pop) => {
+      const frame = Math.floor((now - pop.at) / POP_MS);
+      if (frame < pop.asset.frames) {
+        pop.image.setTexture(frameKey(pop.asset, frame + 1));
+        return true;
+      }
+      pop.image.destroy();
+      return false;
+    });
+
+    // Crystals: floating, being pulled in along a beam, or popped. One the pointer is on, near enough, gets a ring.
+    const pointed = this.#pointed();
     world.crystalsTaken.forEach((taken, i) => {
       const image = this.#crystals[i];
-      const cell = world.level.crystals[i];
-      if (image === undefined || cell === undefined) return;
+      const at = world.crystalAt(i);
+      if (image === undefined || at === null) return;
       if (!taken) {
-        const bob = still ? 0 : Math.sin(now / 300 + i) * 4;
-        image.setTexture(looped(PROPS.crystal, now, 180, still)).setY((cell.row + 0.5) * TILE + bob);
+        const pulled = world.pulling?.index === i;
+        const bob = still || pulled ? 0 : Math.sin(now / 300 + i) * 4;
+        image.setTexture(looped(PROPS.crystal, now, 180, still)).setPosition(at.x * TILE, at.y * TILE + bob);
+        if (pulled && fx !== null) {
+          const hx = (hero.x + HERO_W / 2) * TILE;
+          const hy = (hero.y + HERO_H / 2) * TILE;
+          fx.lineStyle(10, FIELD, 0.35).lineBetween(hx, hy, at.x * TILE, at.y * TILE);
+          fx.lineStyle(3, 0xffffff, 0.9).lineBetween(hx, hy, at.x * TILE, at.y * TILE);
+        } else if (pointed === i && world.canGrab(i) && fx !== null) {
+          fx.lineStyle(4, FIELD, 0.9).strokeCircle(at.x * TILE, at.y * TILE + bob, TILE * 0.7);
+        }
         return;
       }
       if (!this.#poppedAt.has(i)) this.#poppedAt.set(i, now);

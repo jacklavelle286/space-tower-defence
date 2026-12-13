@@ -6,6 +6,17 @@
 //   a  an alien, patrolling         G  a question gate, standing on the ground: up to the sky, solid until answered
 //   *  a star crystal (a bonus question), floating   B  a beacon: a fall into a crater comes back to the last one
 //   2  3  a tougher alien, patrolling, that takes 2 or 3 hits (PG2A)
+//
+// PG2B's level pieces (scope §3.5):
+//   ^  a bounce pad, standing on the ground: stepping on it throws the astronaut high
+//   ~  low gravity: the astronaut floats (an open cell between two ~ in its row is low gravity too, so a crystal or an
+//      alien can float inside a patch)
+//   %  crumbly floor: solid until a zoom down lands on it, then that run of it crumbles away
+//   o  a cracked rock: solid until a zoom down lands on it or a spin reaches it
+//   =  a moving walkway (a run of them is one): slides to and fro along its row, turning at ground, the level's edge or
+//      a |, which is otherwise open air
+//   v  a falling walkway (a run of them is one): drops a moment after the astronaut lands on it, and comes back
+//   O  an oxygen bubble, floating: touching it gives a heart back
 
 export interface Cell {
   readonly col: number;
@@ -21,6 +32,17 @@ export interface AlienCell extends Cell {
   readonly hits: number;
 }
 
+/** A run of walkway cells that moves (PG2B): its left cell, its length, and for a moving one how far it slides (the
+ *  columns its left cell goes between). */
+export interface PlatformRun {
+  readonly kind: "mover" | "faller";
+  readonly col: number;
+  readonly row: number;
+  readonly length: number;
+  readonly from: number;
+  readonly to: number;
+}
+
 export interface Level {
   readonly width: number;
   readonly height: number;
@@ -34,10 +56,20 @@ export interface Level {
   readonly beacons: readonly Cell[];
   /** The cells a closed gate fills ("col,row"): solid until the gate opens. */
   readonly closed: ReadonlySet<string>;
+  /** PG2B: the bounce pads, oxygen bubbles and moving or falling walkways; the low-gravity cells and the crumbly or
+   *  cracked cells broken so far ("col,row"). */
+  readonly pads: readonly Cell[];
+  readonly bubbles: readonly Cell[];
+  readonly platforms: readonly PlatformRun[];
+  readonly lowGravity: ReadonlySet<string>;
+  readonly broken: ReadonlySet<string>;
 }
 
-const KNOWN = /^[#\-.SaEG*B23]*$/u;
-const key = (col: number, row: number) => `${col},${row}`;
+const KNOWN = /^[#\-.SaEG*B23^~%o=|vO]*$/u;
+export const key = (col: number, row: number) => `${col},${row}`;
+
+/** Ground a zoom down (or, for a rock, a spin) breaks. */
+export const BREAKABLE = new Set(["%", "o"]);
 
 /** The cells a gate fills, from its G up to the top row. */
 export function gateCells(gate: Cell): Cell[] {
@@ -53,6 +85,12 @@ export function parseLevel(rows: readonly string[]): Level {
   const gates: Cell[] = [];
   const crystals: Cell[] = [];
   const beacons: Cell[] = [];
+  const pads: Cell[] = [];
+  const bubbles: Cell[] = [];
+  const platforms: PlatformRun[] = [];
+  const lowGravity = new Set<string>();
+  // A gate's column is a force field up to the sky: nothing slides through it.
+  const gateCols = new Set(rows.flatMap((line) => [...line].flatMap((ch, col) => (ch === "G" ? [col] : []))));
   rows.forEach((line, row) => {
     if (line.length !== width) throw new Error(`level: row ${row} is ${line.length} wide, not ${width}`);
     if (!KNOWN.test(line)) throw new Error(`level: row ${row} has a character the level does not know`);
@@ -68,6 +106,10 @@ export function parseLevel(rows: readonly string[]): Level {
       else if (ch === "G") gates.push({ col, row });
       else if (ch === "*") crystals.push({ col, row });
       else if (ch === "B") beacons.push({ col, row });
+      else if (ch === "^") pads.push({ col, row });
+      else if (ch === "O") bubbles.push({ col, row });
+      if (ch === "~" || (line[col - 1] === "~" && line[col + 1] === "~" && !"#%o".includes(ch))) lowGravity.add(key(col, row));
+      if ((ch === "=" || ch === "v") && line[col - 1] !== ch) platforms.push(platformRun(line, col, row, gateCols));
     });
   });
   if (start === null) throw new Error("level: no start (S)");
@@ -75,11 +117,26 @@ export function parseLevel(rows: readonly string[]): Level {
   const closed = new Set<string>();
   for (const gate of gates) {
     for (const cell of gateCells(gate)) {
-      if (rows[cell.row]?.[cell.col] === "#") throw new Error(`level: the gate at column ${gate.col} has ground above it`);
+      if ("#%o".includes(rows[cell.row]?.[cell.col] ?? ".")) throw new Error(`level: the gate at column ${gate.col} has ground above it`);
       closed.add(key(cell.col, cell.row));
     }
   }
-  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed };
+  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed, pads, bubbles, platforms, lowGravity, broken: new Set() };
+}
+
+/** The run of walkway cells starting at `col`, and for a moving one, how far it can slide each way. */
+function platformRun(line: string, col: number, row: number, gateCols: ReadonlySet<number>): PlatformRun {
+  const ch = line[col] as "=" | "v";
+  let length = 0;
+  while (line[col + length] === ch) length += 1;
+  if (ch === "v") return { kind: "faller", col, row, length, from: col, to: col };
+  // It slides through open air: ground, the edge, a gate's column or a | stops it.
+  const free = (c: number) => c >= 0 && c < line.length && !"#%o|".includes(line[c] ?? "#") && !gateCols.has(c);
+  let from = col;
+  while (free(from - 1)) from -= 1;
+  let to = col;
+  while (free(to + length)) to += 1;
+  return { kind: "mover", col, row, length, from, to };
 }
 
 /** The level with one gate opened: its cells are open air now. */
@@ -89,6 +146,35 @@ export function openGate(level: Level, gate: Cell): Level {
   return { ...level, closed };
 }
 
+/** The level with these crumbly or cracked cells broken: open air now (PG2B). */
+export function breakCells(level: Level, cells: readonly Cell[]): Level {
+  const broken = new Set(level.broken);
+  for (const cell of cells) broken.add(key(cell.col, cell.row));
+  return { ...level, broken };
+}
+
+/** The level with every crumbly and cracked cell broken (the finishability test: breaking never strands anyone). */
+export function allBroken(level: Level): Level {
+  const cells: Cell[] = [];
+  level.rows.forEach((line, row) => [...line].forEach((ch, col) => BREAKABLE.has(ch) && cells.push({ col, row })));
+  return breakCells(level, cells);
+}
+
+/** Crumbly floor or a cracked rock, not yet broken. */
+export function breakableAt(level: Level, col: number, row: number): boolean {
+  return BREAKABLE.has(level.rows[row]?.[col] ?? ".") && !level.broken.has(key(col, row));
+}
+
+/** Low gravity here (PG2B). */
+export function lowGravityAt(level: Level, col: number, row: number): boolean {
+  return level.lowGravity.has(key(col, row));
+}
+
+/** A bounce pad here (PG2B). */
+export function padAt(level: Level, col: number, row: number): boolean {
+  return level.rows[row]?.[col] === "^";
+}
+
 /** Solid ground, or a closed gate. Outside the level's left and right edges counts as a wall; above and below are
  *  open (below is a fall), except that a closed gate goes on up above the top row (PG2A: a double jump cannot go over
  *  it). */
@@ -96,7 +182,8 @@ export function solidAt(level: Level, col: number, row: number): boolean {
   if (col < 0 || col >= level.width) return true;
   if (row < 0) return level.closed.has(key(col, 0));
   if (row >= level.height) return false;
-  return level.rows[row]?.[col] === "#" || level.closed.has(key(col, row));
+  const ch = level.rows[row]?.[col];
+  return ch === "#" || (ch !== undefined && BREAKABLE.has(ch) && !level.broken.has(key(col, row))) || level.closed.has(key(col, row));
 }
 
 /** A platform the astronaut lands on from above and jumps up through from below. */

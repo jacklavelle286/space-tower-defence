@@ -44,4 +44,10 @@ describe("Colony Run's controls (PG0)", () => {
     expect(remoteMoves({ buttons: NO, nunchuk: null, accel: shake }).spin).toBe(true);
     expect(remoteMoves({ buttons: NO, nunchuk: nunchuk(0, { accel: shake }), accel: rest }).spin).toBe(true);
   });
+
+  it("PG2B: B grabs (the crystal pointed at), with or without a Nunchuk", () => {
+    expect(remoteMoves({ buttons: buttons({ b: true }), nunchuk: null }).grab).toBe(true);
+    expect(remoteMoves({ buttons: buttons({ b: true }), nunchuk: nunchuk(0) }).grab).toBe(true);
+    expect(eitherMoves(keyMoves(new Set(), 1), remoteMoves({ buttons: buttons({ b: true }), nunchuk: null })).grab).toBe(true);
+  });
 });

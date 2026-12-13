@@ -2,7 +2,7 @@
 // without a browser and PG2's finishability test can use the same rules. Phaser only draws the result. A step is
 // short (the caller steps at 120 a second), so nothing moves far enough in one step to pass through a tile.
 import { type Feel, jumpSpeed } from "./feel";
-import { type Level, oneWayAt, solidAt } from "./level";
+import { type Level, lowGravityAt, oneWayAt, padAt, solidAt } from "./level";
 
 /** The astronaut's box, in tiles: a little narrower than a tile, so gaps one tile wide can be dropped into. */
 export const HERO_W = 0.7;
@@ -25,6 +25,20 @@ const SPIN_FALL = 3;
 export const POUND_HANG_MS = 120;
 export const POUND_SPEED = 22;
 
+// PG2B's level pieces (scope §3.5) [ASSUMPTION: to tune on the television].
+/** A bounce pad throws the astronaut this high (tiles). */
+export const PAD_HEIGHT = 6.5;
+/** In low gravity, gravity is this share of the usual, and the fastest fall this share. */
+export const LOW_GRAVITY = 1 / 3;
+const LOW_FALL = 0.45;
+
+/** Something that moves and holds up what lands on it (a moving or falling walkway, PG2B): its top edge, in tiles. */
+export interface Surface {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+}
+
 export interface Moves {
   readonly left: boolean;
   readonly right: boolean;
@@ -36,6 +50,8 @@ export interface Moves {
   readonly spin?: boolean;
   /** Zoom down asked for (PG2A): starts in the air when this turns on. */
   readonly pound?: boolean;
+  /** Grab held (the remote's B, PG2B): the scene pulls in the crystal pointed at when this turns on. */
+  readonly grab?: boolean;
 }
 
 export const NO_MOVES: Moves = { left: false, right: false, jump: false };
@@ -62,6 +78,8 @@ export interface Hero {
   poundFrom: number | null;
   /** Spin and zoom down as last asked, to start each on a new press only. */
   asked: { spin: boolean; pound: boolean };
+  /** The moving walkway it stands on (its index among the surfaces), or null (PG2B). */
+  riding: number | null;
 }
 
 export function heroAt(col: number, row: number): Hero {
@@ -81,6 +99,7 @@ export function heroAt(col: number, row: number): Hero {
     restUntil: 0,
     poundFrom: null,
     asked: { spin: false, pound: false },
+    riding: null,
   };
 }
 
@@ -148,6 +167,8 @@ export interface StepEvents {
   landed: boolean;
   /** Fell out of the bottom of the level and was put back where it last stood. */
   fellBack: boolean;
+  /** Thrown up by a bounce pad (PG2B). */
+  bounced: boolean;
 }
 
 function approach(value: number, target: number, by: number): number {
@@ -155,8 +176,17 @@ function approach(value: number, target: number, by: number): number {
 }
 
 /** One step of `dt` seconds. Changes `hero` and says what happened. */
-export function stepHero(hero: Hero, moves: Moves, dt: number, now: number, level: Level, feel: Feel, timing: JumpTiming): StepEvents {
-  const events: StepEvents = { jumped: false, doubled: false, spun: false, pound: false, pounded: false, landed: false, fellBack: false };
+export function stepHero(
+  hero: Hero,
+  moves: Moves,
+  dt: number,
+  now: number,
+  level: Level,
+  feel: Feel,
+  timing: JumpTiming,
+  surfaces: readonly Surface[] = [],
+): StepEvents {
+  const events: StepEvents = { jumped: false, doubled: false, spun: false, pound: false, pounded: false, landed: false, fellBack: false, bounced: false };
   const bumped = now < hero.bumpedUntil;
   if (bumped) hero.poundFrom = null;
   const dropping = hero.poundFrom !== null;
@@ -171,7 +201,7 @@ export function stepHero(hero: Hero, moves: Moves, dt: number, now: number, leve
     hero.restUntil = hero.spinUntil + SPIN_REST_MS;
     events.spun = true;
   }
-  if (poundAsked && !hero.asked.pound && !bumped && !hero.onGround && !groundWithin(hero, level, ON_GROUND) && hero.poundFrom === null) {
+  if (poundAsked && !hero.asked.pound && !bumped && !hero.onGround && !groundWithin(hero, level, ON_GROUND, surfaces) && hero.poundFrom === null) {
     hero.poundFrom = now;
     hero.vx = 0;
     hero.vy = 0;
@@ -196,7 +226,7 @@ export function stepHero(hero: Hero, moves: Moves, dt: number, now: number, leve
     hero.vy = -jumpSpeed(feel);
     hero.onGround = false;
     events.jumped = true;
-  } else if (pressed && !hero.onGround && !hero.doubled && !bumped && !nearGround(hero, level, feel)) {
+  } else if (pressed && !hero.onGround && !hero.doubled && !bumped && !nearGround(hero, level, feel, surfaces)) {
     hero.vy = -Math.sqrt(2 * feel.gravity * DOUBLE_JUMP_HEIGHT);
     hero.doubled = true;
     timing.doubleJumped();
@@ -205,13 +235,16 @@ export function stepHero(hero: Hero, moves: Moves, dt: number, now: number, leve
     hero.vy *= feel.tapCut;
   }
   if (hero.poundFrom === null) {
-    hero.vy = Math.min(feel.maxFall, hero.vy + feel.gravity * (hero.vy > 0 ? feel.fallMultiplier : 1) * dt);
+    // Low gravity (PG2B): a third of the pull, and a slow fall, so the astronaut floats.
+    const low = lowGravityAt(level, Math.floor(hero.x + HERO_W / 2), Math.floor(hero.y + HERO_H / 2));
+    const pull = feel.gravity * (low ? LOW_GRAVITY : 1);
+    hero.vy = Math.min(feel.maxFall * (low ? LOW_FALL : 1), hero.vy + pull * (hero.vy > 0 ? feel.fallMultiplier : 1) * dt);
     if (spinning(hero, now) && !hero.onGround) hero.vy = Math.min(hero.vy, SPIN_FALL);
   }
 
   moveAcross(hero, hero.vx * dt, level);
   const wasOnGround = hero.onGround;
-  moveDown(hero, hero.vy * dt, level);
+  moveDown(hero, hero.vy * dt, level, surfaces);
   if (hero.onGround && !wasOnGround) events.landed = true;
   if (hero.onGround) {
     hero.doubled = false;
@@ -220,7 +253,15 @@ export function stepHero(hero: Hero, moves: Moves, dt: number, now: number, leve
       events.pounded = true;
     }
   }
-  if (hero.onGround && solidUnder(hero, level)) hero.safe = { x: hero.x, y: hero.y };
+  // A bounce pad underfoot throws the astronaut up (a zoom down onto one too), with the double jump back.
+  if (hero.onGround && hero.riding === null && onPad(hero, level)) {
+    hero.vy = -Math.sqrt(2 * feel.gravity * PAD_HEIGHT);
+    hero.onGround = false;
+    hero.doubled = false;
+    timing.reset();
+    events.bounced = true;
+  }
+  if (hero.onGround && hero.riding === null && solidUnder(hero, level)) hero.safe = { x: hero.x, y: hero.y };
 
   if (hero.y > level.height + 1) {
     hero.x = hero.safe.x;
@@ -229,6 +270,7 @@ export function stepHero(hero: Hero, moves: Moves, dt: number, now: number, leve
     hero.vy = 0;
     hero.poundFrom = null;
     hero.doubled = false;
+    hero.riding = null;
     timing.reset();
     events.fellBack = true;
   }
@@ -265,9 +307,10 @@ function moveAcross(hero: Hero, dx: number, level: Level): void {
   }
 }
 
-function moveDown(hero: Hero, dy: number, level: Level): void {
+function moveDown(hero: Hero, dy: number, level: Level, surfaces: readonly Surface[]): void {
   const [left, right] = span(hero.x, HERO_W);
   hero.onGround = false;
+  hero.riding = null;
   if (dy < 0) {
     hero.y += dy;
     const row = Math.floor(hero.y + EPS);
@@ -283,9 +326,19 @@ function moveDown(hero: Hero, dy: number, level: Level): void {
   const before = hero.y + HERO_H;
   hero.y += dy;
   const after = hero.y + HERO_H;
+  // A moving walkway whose top the feet reached in this step, from above (PG2B); the nearest wins over the grid's.
+  let landing = Number.POSITIVE_INFINITY;
+  let riding: number | null = null;
+  for (let i = 0; i < surfaces.length; i += 1) {
+    const s = surfaces[i] as Surface;
+    if (hero.x < s.x + s.w && hero.x + HERO_W > s.x && before <= s.y + EPS && after >= s.y - EPS && s.y < landing) {
+      landing = s.y;
+      riding = i;
+    }
+  }
   // Every row whose top the feet reached in this step, nearest first: ground stops them, and so does a platform,
   // which the feet can only reach from above.
-  for (let row = Math.ceil(before - EPS); row <= Math.floor(after + EPS); row += 1) {
+  for (let row = Math.ceil(before - EPS); row <= Math.floor(after + EPS) && row < landing; row += 1) {
     for (let col = left; col <= right; col += 1) {
       if (solidAt(level, col, row) || oneWayAt(level, col, row)) {
         hero.y = row - HERO_H;
@@ -295,6 +348,20 @@ function moveDown(hero: Hero, dy: number, level: Level): void {
       }
     }
   }
+  if (riding !== null) {
+    hero.y = landing - HERO_H;
+    hero.vy = 0;
+    hero.onGround = true;
+    hero.riding = riding;
+  }
+}
+
+/** Standing in a bounce pad's cell. */
+function onPad(hero: Hero, level: Level): boolean {
+  const row = Math.round(hero.y + HERO_H) - 1;
+  const [left, right] = span(hero.x, HERO_W);
+  for (let col = left; col <= right; col += 1) if (padAt(level, col, row)) return true;
+  return false;
 }
 
 /** A press when the astronaut will land within the early-press time (PG0's buffer), falling, is the next jump's early
@@ -304,14 +371,15 @@ const NEAR_GROUND = 0.6;
 /** Feet this close to something to stand on are on it (a zoom down needs some air). */
 const ON_GROUND = 0.05;
 
-function nearGround(hero: Hero, level: Level, feel: Feel): boolean {
+function nearGround(hero: Hero, level: Level, feel: Feel, surfaces: readonly Surface[]): boolean {
   if (hero.vy < 0) return false;
-  return groundWithin(hero, level, Math.max(NEAR_GROUND, (hero.vy * feel.bufferMs) / 1000));
+  return groundWithin(hero, level, Math.max(NEAR_GROUND, (hero.vy * feel.bufferMs) / 1000), surfaces);
 }
 
 /** Something to stand on within `reach` tiles below the feet. */
-function groundWithin(hero: Hero, level: Level, reach: number): boolean {
+function groundWithin(hero: Hero, level: Level, reach: number, surfaces: readonly Surface[]): boolean {
   const feet = hero.y + HERO_H;
+  if (surfaces.some((s) => hero.x < s.x + s.w && hero.x + HERO_W > s.x && s.y >= feet - EPS && s.y <= feet + reach)) return true;
   const [left, right] = span(hero.x, HERO_W);
   for (let row = Math.ceil(feet - EPS); row <= Math.floor(feet + reach); row += 1) {
     for (let col = left; col <= right; col += 1) if (solidAt(level, col, row) || oneWayAt(level, col, row)) return true;

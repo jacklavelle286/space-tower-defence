@@ -28,7 +28,7 @@ import { ASTRONAUTS, astronautArt, type AstronautId } from "./art";
 import { type Moves, NO_MOVES } from "./hero";
 import { eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
 import { LEVELS } from "./levels";
-import type { StageDeps } from "./scene";
+import type { StageDeps, StageView } from "./scene";
 import { HEARTS, World, type WorldEvent } from "./world";
 import "./colony-run.css";
 
@@ -57,10 +57,15 @@ interface ColonyRunTest {
   /** Still flashing after a bump (nothing hurts it). */
   flashing(): boolean;
   seen(): string[];
+  /** PG2B: stands the astronaut near the next crystal (its index), and where a crystal is on the page. */
+  nearCrystal(): number | null;
+  crystalOnScreen(index: number): { x: number; y: number } | null;
+  /** Stands the astronaut in a cell (for screenshots of a piece). */
+  placeAt(col: number, row: number): void;
 }
 
 /** How long the remote buzzes, ms (PG2A) [ASSUMPTION: to tune on the TV]. */
-const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160 } as const;
+const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120 } as const;
 
 export interface ColonyRunProps {
   play: PlayView;
@@ -160,6 +165,8 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
   const seen = useRef<string[]>([]);
   const pad = useRef<RemoteState | null>(null);
   const host = useRef<HTMLDivElement>(null);
+  /** The stage's view, for the journeys' hook. */
+  const view = useRef<StageView | null>(null);
   const stars = Object.values(tried).filter((t) => t.status === "SUCCEEDED").length;
 
   const info = LEVELS[choice.level] ?? LEVELS[0]!;
@@ -204,6 +211,17 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
       } else if (e.kind === "spun") sounds.play("sfx-frost-pulse");
       else if (e.kind === "doubleJumped") sounds.play("sfx-click");
       else if (e.kind === "pounded") sounds.play("sfx-comet-burst");
+      else if (e.kind === "bounced") sounds.play("sfx-mira");
+      else if (e.kind === "broke") {
+        sounds.play("sfx-juno");
+        remote.rumble(RUMBLE.broke);
+      } else if (e.kind === "combo") {
+        sounds.play("sfx-badge");
+        setSaid(COPY.colonyRun.combo(e.healed, world.hearts));
+      } else if (e.kind === "bubble") {
+        sounds.play(e.healed ? "sfx-upgrade" : "sfx-bubble-pop");
+        if (e.healed) setSaid(COPY.colonyRun.bubble(world.hearts));
+      } else if (e.kind === "grab") sounds.play("sfx-orion");
       else if (e.kind === "beacon") {
         sounds.play("sfx-place");
         setSaid(COPY.colonyRun.beacon);
@@ -251,6 +269,9 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
       running: () => phaseRef.current.kind === "playing",
       onEvents,
       reducedMotion: reducedMotion(),
+      expose: (v) => {
+        view.current = v;
+      },
     });
   }, [playing, world, astronaut, stage, moves, onEvents]);
 
@@ -331,6 +352,12 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
       besideAlien: () => world.besideAlien(),
       flashing: () => world.clock < world.hero.bumpedUntil,
       seen: () => log.splice(0),
+      nearCrystal: () => world.nearCrystal(),
+      placeAt: (col, row) => world.placeAt(col, row),
+      crystalOnScreen: (index) => {
+        const at = world.crystalAt(index);
+        return at === null || view.current === null ? null : view.current.toScreen(at.x, at.y);
+      },
     };
     return () => {
       delete hooks.colonyRunTest;
