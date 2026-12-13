@@ -24,12 +24,14 @@ import {
   irInit,
   type IrSensitivity,
   type IrSpot,
+  type Accel,
   ledsReport,
   type Nunchuk,
   OUT_IR_CLOCK,
   OUT_IR_LOGIC,
   OUT_LEDS,
   OUT_READ_MEMORY,
+  OUT_RUMBLE,
   OUT_REPORT_MODE,
   OUT_STATUS_REQUEST,
   OUT_WRITE_MEMORY,
@@ -46,6 +48,8 @@ export interface RemoteState {
   readonly extension: string;
   readonly nunchuk: Nunchuk | null;
   readonly spots: readonly IrSpot[];
+  /** The remote's own motion, in g (PG2A's shake), or null before the first data report. */
+  readonly accel: Accel | null;
   readonly battery: number | null;
   readonly batteryLow: boolean;
   readonly irOn: boolean;
@@ -100,6 +104,7 @@ export class WiiRemote {
     extension: "checking",
     nunchuk: null,
     spots: [],
+    accel: null,
     battery: null,
     batteryLow: false,
     irOn: false,
@@ -113,6 +118,9 @@ export class WiiRemote {
   private ready = false;
   private lastSetUp = Number.NEGATIVE_INFINITY;
   private settingUpExtension = false;
+  /** Rumbling until this time (the `now` clock), and the timer that stops it. */
+  private rumbleUntil = 0;
+  private rumbleTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly now: () => number;
   private readonly pause: (ms: number) => Promise<void>;
   private readonly listener = (event: HidInputReportEvent) => this.onInput(event.reportId, bytesOf(event.data));
@@ -200,7 +208,29 @@ export class WiiRemote {
     if (this.ready) await this.send(OUT_STATUS_REQUEST, statusRequestReport());
   }
 
+  /** Buzzes for `ms` (Colony Run, PG2A); a longer buzz already going is left alone. Errors are ignored: a buzz that
+   *  does not arrive matters to nobody. */
+  rumble(ms: number): void {
+    if (!this.ready) return;
+    const at = this.now();
+    if (at + ms <= this.rumbleUntil) return;
+    const already = this.rumbleUntil > at;
+    this.rumbleUntil = at + ms;
+    if (!already) void this.send(OUT_RUMBLE, Uint8Array.of(0x01)).catch(() => undefined);
+    if (this.rumbleTimer !== null) clearTimeout(this.rumbleTimer);
+    this.rumbleTimer = setTimeout(() => this.stopRumble(), ms);
+  }
+
+  private stopRumble(): void {
+    if (this.rumbleTimer !== null) clearTimeout(this.rumbleTimer);
+    this.rumbleTimer = null;
+    if (this.rumbleUntil === 0) return;
+    this.rumbleUntil = 0;
+    if (this.device.opened) void this.send(OUT_RUMBLE, Uint8Array.of(0x00)).catch(() => undefined);
+  }
+
   async stop(): Promise<void> {
+    this.stopRumble();
     this.device.removeEventListener("inputreport", this.listener);
     for (const w of this.waiters) {
       clearTimeout(w.timer);
@@ -249,8 +279,14 @@ export class WiiRemote {
     }
   }
 
+  /** Every output report carries the rumble bit, so one sent while the remote buzzes keeps it buzzing. */
   private send(reportId: number, data: Uint8Array): Promise<void> {
-    return this.device.sendReport(reportId, data as Uint8Array<ArrayBuffer>);
+    let bytes = data;
+    if (reportId !== OUT_RUMBLE && this.rumbleUntil > 0 && data.length > 0) {
+      bytes = Uint8Array.from(data);
+      bytes[0] = (bytes[0] ?? 0) | 0x01;
+    }
+    return this.device.sendReport(reportId, bytes as Uint8Array<ArrayBuffer>);
   }
 
   private waitFor(match: Waiter["match"]): Promise<Uint8Array> {
@@ -286,6 +322,7 @@ export class WiiRemote {
       this.update({
         buttons: report.buttons,
         spots: report.spots,
+        accel: report.accel,
         nunchuk: this.state.extension === "Nunchuk" ? decodeNunchuk(report.extension) : null,
         reportsPerSecond: this.recent.length,
         lastDataAt: at,

@@ -135,6 +135,30 @@ describe("WiiRemote", () => {
     expect(log).toContain("camera (sensitivity max): done");
   });
 
+  it("rumbles for a while (PG2A): on, every other report keeps the rumble bit set, then off", async () => {
+    const device = new FakeRemote(false);
+    const { remote } = started(device);
+    await remote.start();
+    device.sent.length = 0;
+    remote.rumble(30);
+    await remote.poke();
+    expect(device.sent[0]).toEqual({ id: 0x10, data: [0x01] });
+    expect(device.sent.find((r) => r.id === 0x15)).toEqual({ id: 0x15, data: [0x01] });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(device.sent.at(-1)).toEqual({ id: 0x10, data: [0x00] });
+    await remote.poke();
+    expect(device.sent.filter((r) => r.id === 0x15).at(-1)).toEqual({ id: 0x15, data: [0x00] });
+  });
+
+  it("reads the remote's motion from report 0x37", async () => {
+    const device = new FakeRemote(false);
+    const { remote } = started(device);
+    await remote.start();
+    device.emit(0x37, [0, 0, 0x80, 0x80, 0x80 + 26, ...new Array(16).fill(0xff)]);
+    await settle();
+    expect(remote.current.accel).toEqual({ x: 0, y: 0, z: 1 });
+  });
+
   it("closes the remote and stops listening on stop", async () => {
     const device = new FakeRemote(false);
     const { remote, states } = started(device);

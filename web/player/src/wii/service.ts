@@ -36,6 +36,8 @@ export interface RemoteLike {
   start(): Promise<void>;
   stop(): Promise<void>;
   poke(): Promise<void>;
+  /** Buzzes for `ms` (PG2A); optional, as the tests' fakes need not. */
+  rumble?(ms: number): void;
 }
 
 export interface ServiceOptions {
@@ -131,6 +133,11 @@ export class RemoteService {
    *  becomes another (the sideways hold's turned + pad at a question). Null puts the usual commands back. */
   setCommandMap(map: CommandMap | null): void {
     this.#commandMap = map;
+  }
+
+  /** Buzzes the remote for `ms`, if one is connected (Colony Run, PG2A). */
+  rumble(ms: number): void {
+    this.#remote?.rumble?.(ms);
   }
 
   /** Opens a remote allowed before, if the switch is on. Call once when the page starts. */

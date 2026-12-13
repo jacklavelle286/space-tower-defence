@@ -1,7 +1,8 @@
 // The Wii Remote's HID reports, as plain functions (WR0; scope-wii-remote.md §3). Nintendo never published the format;
 // it is the one worked out by the WiiBrew community (https://wiibrew.org/wiki/Wiimote), and the byte layouts below
 // follow that page. WebHID hands a report over as its ID plus the bytes after the ID, so every `data` here starts at
-// the byte after the report ID. Every output report's first byte carries the rumble bit (bit 0); it is always 0 here.
+// the byte after the report ID. Every output report's first byte carries the rumble bit (bit 0): remote.ts sets it on
+// every report while the remote rumbles (Colony Run, PG2A), as any report with it clear stops the motor.
 
 /** Nintendo's USB/Bluetooth vendor ID, and the two remotes: the standard one and the Wii Remote Plus. */
 export const NINTENDO_VENDOR_ID = 0x057e;
@@ -9,6 +10,8 @@ export const PRODUCT_REMOTE = 0x0306; // RVL-CNT-01
 export const PRODUCT_REMOTE_PLUS = 0x0330; // RVL-CNT-01-TR
 
 // Output reports (host to remote).
+/** Rumble on or off (bit 0); any output report's bit 0 does the same. */
+export const OUT_RUMBLE = 0x10;
 export const OUT_LEDS = 0x11;
 export const OUT_REPORT_MODE = 0x12;
 export const OUT_IR_CLOCK = 0x13;
@@ -120,6 +123,8 @@ export interface Nunchuk {
   readonly y: number;
   readonly c: boolean;
   readonly z: boolean;
+  /** Its motion (PG2A's shake); left out where only the stick and buttons matter. */
+  readonly accel?: Accel;
 }
 
 function stick(raw: number): number {
@@ -133,7 +138,29 @@ export function decodeNunchuk(bytes: Uint8Array): Nunchuk | null {
   const rawX = bytes[0] ?? 128;
   const rawY = bytes[1] ?? 128;
   const bt = bytes[5] ?? 0xff;
-  return { rawX, rawY, x: stick(rawX), y: stick(rawY), z: (bt & 0x01) === 0, c: (bt & 0x02) === 0 };
+  const accel = { x: g(bytes[2], NUNCHUK_G), y: g(bytes[3], NUNCHUK_G), z: g(bytes[4], NUNCHUK_G) };
+  return { rawX, rawY, x: stick(rawX), y: stick(rawY), z: (bt & 0x01) === 0, c: (bt & 0x02) === 0, accel };
+}
+
+/** Motion, in g (about: the remotes' own calibration is not read, as a shake needs only a rough size; PG2A). */
+export interface Accel {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** One g in the top 8 bits of each axis, from WiiBrew's typical calibration: the remote's zero is about 0x80 and its
+ *  1 g about 0x1a above; the Nunchuk's (10 bits, 512 and about 200) is about 50 in 8 bits. */
+const REMOTE_G = 26;
+const NUNCHUK_G = 50;
+
+function g(raw: number | undefined, oneG: number): number {
+  return ((raw ?? 0x80) - 0x80) / oneG;
+}
+
+/** The size of a motion, in g (1 at rest, from gravity). */
+export function accelSize(a: Accel): number {
+  return Math.hypot(a.x, a.y, a.z);
 }
 
 export interface IrSpot {
@@ -163,14 +190,16 @@ export function decodeIrBasic(bytes: Uint8Array): IrSpot[] {
 
 export interface Report37 {
   readonly buttons: Buttons;
+  readonly accel: Accel;
   readonly spots: IrSpot[];
   /** The extension's 6 raw bytes (decoded by the caller, who knows which extension is plugged in). */
   readonly extension: Uint8Array;
 }
 
-/** Report 0x37: BB BB AA AA AA II*10 EE*6. */
+/** Report 0x37: BB BB AA AA AA II*10 EE*6. AA: the accelerometer's top 8 bits, X Y Z. */
 export function decodeReport37(data: Uint8Array): Report37 {
-  return { buttons: decodeButtons(data), spots: decodeIrBasic(data.slice(5, 15)), extension: data.slice(15, 21) };
+  const accel = { x: g(data[2], REMOTE_G), y: g(data[3], REMOTE_G), z: g(data[4], REMOTE_G) };
+  return { buttons: decodeButtons(data), accel, spots: decodeIrBasic(data.slice(5, 15)), extension: data.slice(15, 21) };
 }
 
 /** The extension's ID, read from 0xa400fa (6 bytes) after the set-up. */

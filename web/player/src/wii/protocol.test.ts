@@ -7,6 +7,7 @@ import {
   decodeReadData,
   decodeReport37,
   decodeStatus,
+  accelSize,
   extensionName,
   ledsReport,
   readReport,
@@ -67,11 +68,24 @@ describe("the Wii Remote's reports (WiiBrew layouts)", () => {
 
   it("reads the Nunchuk's stick and its C and Z, which read 0 when pressed", () => {
     const rest = decodeNunchuk(bytes(128, 128, 0, 0, 0, 0x03));
-    expect(rest).toEqual({ rawX: 128, rawY: 128, x: 0, y: 0, c: false, z: false });
+    expect(rest).toMatchObject({ rawX: 128, rawY: 128, x: 0, y: 0, c: false, z: false });
     const pushed = decodeNunchuk(bytes(228, 28, 0, 0, 0, 0x00));
     expect(pushed).toMatchObject({ x: 1, y: -1, c: true, z: true });
     expect(decodeNunchuk(bytes(255, 0, 0, 0, 0, 0x02))).toMatchObject({ x: 1, y: -1, c: false, z: true });
     expect(decodeNunchuk(bytes(0xff, 0xff, 0xff, 0xff, 0xff, 0xff))).toBeNull();
+  });
+
+  it("reads the remote's and the Nunchuk's motion in g, roughly: 1 at rest, more in a shake (PG2A)", () => {
+    const still = new Uint8Array(21);
+    still.set([0, 0, 0x80, 0x80, 0x80 + 26]);
+    const remote = decodeReport37(still).accel;
+    expect(remote).toEqual({ x: 0, y: 0, z: 1 });
+    expect(accelSize(remote)).toBe(1);
+    const shaken = new Uint8Array(21);
+    shaken.set([0, 0, 0x80 + 80, 0x80, 0x80 + 26]);
+    expect(accelSize(decodeReport37(shaken).accel)).toBeGreaterThan(3);
+    const nunchuk = decodeNunchuk(bytes(128, 128, 0x80, 0x80 + 50, 0x80, 0x03));
+    expect(nunchuk?.accel).toEqual({ x: 0, y: 1, z: 0 });
   });
 
   it("reads basic IR: the top two bits of each value from the shared byte, and skips spots it cannot see", () => {
