@@ -2,7 +2,9 @@
 
 Status: decisions PD1–PD12 **[CONFIRMED by owner, 2026-12-11]** ("all as recommended, start PG0 after WR2"), with
 PD12 changed: PG0 follows WR2's gate, before WR3. The design details stay **[PROPOSAL]** until each phase's gate;
-ADR-0065 records the decisions in PG0. Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
+ADR-0065 records the decisions in PG0. PD13–PD19 (new moves, hearts, level pieces, and two players before the boss)
+**[CONFIRMED by owner, 2026-12-12]** after playing PG2 ("i want all the features - then we need to create this for
+two astronauts at once"). Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
 game like mario with the same questions interweaved - this will need new backgrounds but can reuse the same aliens,
 astronauts bossess etc - again only on this laptop - lets scope it out".
 
@@ -78,6 +80,9 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
   - Touching an alien bumps the astronaut back and makes them flash for a moment. It costs nothing.
   - Falling into a crater floats the astronaut back up to the last beacon.
   - A level always ends; the stars collected are the score.
+  - **[CHANGED by owner, 2026-12-12, PD14]** From PG2A an alien's touch costs a heart (§3.5). With none left the
+    astronaut goes back to the last beacon with full hearts, keeping its stars and open gates. A level still always
+    ends, and there is still no timer.
 
 ### 3.2 The questions, woven in
 
@@ -128,6 +133,11 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
 |---|---|---|---|---|
 | Move | + pad left and right | Stick | ← → | A D |
 | Jump | **2** (hold for higher) | **A** | Space or ↑ | W |
+| Sprint (PG2A) | hold **1** | hold **C** | hold Shift | |
+| Double jump (PG2A) | **2** again in the air | **A** again in the air | Space or ↑ again | W again |
+| Spin (PG2A) | shake the remote | shake the remote or the Nunchuk | X | |
+| Zoom down (PG2A) | the + pad's down (as held sideways), in the air | **Z** in the air | ↓ in the air | S in the air |
+| Grab a crystal (PG2B) | point and **B** | point and **B** | | |
 | Pause | **+** | **+** | Esc or P | |
 | Question panel | + pad and **2** move and press, or point and A | The stick and A, or point and A | As in the other games | |
 
@@ -135,6 +145,48 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
   for them.
 - **The sideways hold** is the natural way to hold a remote without a Nunchuk for a side-on game, and it needs only
   the + pad and the 1 and 2 buttons. It is a separate button map from WR1's, used only inside this game.
+
+### 3.5 More moves, hearts and level pieces (PG2A, PG2B)
+
+Asked for by the owner after playing PG2 (2026-12-12): "sprint by holding c and moving, double jump by tapping a,
+shake remote to spin and attack aliens, health bar which goes down when attacked and you have to restart, some aliens
+have more health and when you jump up and press Z you zoom down quick", then all eight of Claude's further ideas.
+The numbers are **[ASSUMPTION]**s to tune on the television, as PG0's were.
+
+**PG2A: moves and hearts**
+- **Sprint**: held, the top speed is 1.6 times the run. A running jump goes further, not higher.
+- **Double jump**: a second press of jump in the air jumps again, up to 2 tiles, once until the astronaut lands. The
+  first jump's grace period still comes first, so a late press off an edge is a first jump.
+- **Spin**: shaking the remote (or the Nunchuk) spins the astronaut for 0.4 s. An alien within about a tile is hit
+  and nothing bumps the astronaut while it spins. Then a short rest (0.6 s) before the next spin.
+- **Zoom down** (a ground pound): in the air, the astronaut stops for a moment and drops fast, straight down.
+  Landing on an alien this way hits it twice.
+- **Hearts**: 3 for every child (owner: "3 hearts across all time"). A bump from an alien costs one, then a moment
+  when nothing can hurt (the flash, as now). With none left, a short pause and back to the last beacon (or the start)
+  with 3 hearts; the stars and open gates are kept (owner: "back to last beacons"). A fall into a crater costs no
+  heart (it already sends you back). **Every right answer gives a heart back**, up to 3.
+- **Tougher aliens**: some take 2 or 3 hits, shown as pips above them. A jump on top or a spin is 1 hit, a zoom down
+  2. A hit that leaves it standing makes it flash; the last sends it whooshing back to its portal, as now, and it
+  comes back whole.
+- **Gates reach the top of the level**: a closed gate is a force field from the ground to the sky, so a sprint and a
+  double jump cannot get over it.
+- **Rumble**: the remote buzzes when the astronaut is hit (longer when the hearts run out), lightly on a jump onto an
+  alien, and when a gate opens.
+
+**PG2B: level pieces**
+- **Bounce pads**: a Moon spring that throws the astronaut high.
+- **Low gravity**: marked patches where the astronaut floats (gravity at a third).
+- **Crumbly floors and cracked rocks**: a zoom down breaks them, sometimes into a hidden place with a crystal.
+- **Moving and falling platforms**: walkways that slide to and fro, and ones that drop a moment after you land.
+- **Stomp combos**: three aliens jumped on without touching the ground gives a heart back. **[PROPOSAL]** a heart
+  rather than a star: the stars are the server's count of right answers (§3.2, as built in PG2), and a star that is
+  not an answer would need a new field.
+- **Oxygen bubbles**: floating bubbles; touching one gives a heart back.
+- **Point to grab**: pointing the remote at a crystal out of reach and pressing B pulls it in with a tractor beam.
+  Every crystal can still be reached by moving (the finishability test), so the keyboard misses nothing.
+
+Every level stays finishable with the plain run and jump alone; the new moves make it quicker and more fun, never
+required.
 
 ## 4. The art
 
@@ -185,7 +237,7 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 - **Saving part-way**: none. A level is a few minutes, and leaving it ends the play (its answered questions still
   count, as in the other games).
 
-## 7. Decisions (all as recommended: owner in chat, 2026-12-11)
+## 7. Decisions (PD1–PD12 all as recommended: owner in chat, 2026-12-11; PD13–PD19 the owner's asks, 2026-12-12)
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -201,6 +253,13 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD10 | **No fail state**: no lives and no timer, a bump instead of damage, and craters return you to the last beacon | **Yes**, as D4 for the other games |
 | PD11 | **Questions per level**: 4 to 6 gates, optional crystals, about 3 at a boss; no typed answers | **Yes** |
 | PD12 | **When** | **PG0 straight after WR2's gate, before WR3** [CONFIRMED by owner, 2026-12-11: "start PG0 after WR2"; was proposed after WR3]. The order of WR3, UX3 and PG1 onwards is settled at PG0's gate |
+| PD13 | **New moves** (owner, 2026-12-12): sprint, double jump, spin by shaking the remote, zoom down | **Yes**, each with a keyboard key too (§3.4) |
+| PD14 | **Hearts**: changes PD10. 3 for every child; none left goes back to the last beacon with full hearts, keeping stars and open gates | **Yes** [owner: "back to last beacons - and 3 hearts across all time"] |
+| PD15 | **Tougher aliens**: 2 or 3 hits; a zoom down is 2 | **Yes** |
+| PD16 | **Rumble and right answers heal** | **Yes** ("i want all the features") |
+| PD17 | **Level pieces**: bounce pads, low gravity, crumbly floors, moving platforms, combos, oxygen bubbles, point to grab | **Yes** ("i want all the features"); combos give a heart, not a star [PROPOSAL] |
+| PD18 | **Gates reach the sky**, so the new moves cannot skip one | **Yes** [PROPOSAL: Claude's, needed by PD13] |
+| PD19 | **Order**: PG2A, PG2B, then two players (PG4) before the boss (PG3) | **Yes** (owner: "then we need to create this for two astronauts at once") |
 
 ## 8. Phases (stage PG)
 
@@ -212,13 +271,16 @@ phase that changes the player ships in a family release the owner dispatches (as
 | **PG0** | The decisions, ADR-0065, the phase entries. A **feel check** on a dev-only page (`platform-test.html`, never in the build): a grey-box level with a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways | The owner answers §7 and, on the TV, says the run and jump feel right; the numbers are kept | S |
 | **PG1** | **The art for World 1**: all six astronauts side-on at suit level 1 (PD5), the Moon's parallax layers and tiles, the gate, beacon, crystal and level end; the side-on check of the aliens' walks | The owner approves the gallery | M |
 | **PG2** | **The game, one player, World 1's three levels**: the registry entry, the astronaut picked on the start screen (any of the six, PD5), the level format and its finishability test, moving, aliens, beacons, gates and crystals with the question panel, plays and the score, Home's card (PD1), My progress, pause, sound, reduced motion | A level played to the end by keyboard and by the fake remote in Playwright; the answers reach `SUM#` (API tests); axe clean | L |
+| **PG2A** | **Moves and hearts** (§3.5, PD13–PD16): sprint, double jump, spin by shaking, zoom down, 3 hearts, tougher aliens, gates to the sky, rumble, a heart back for a right answer | Each move by keyboard and by the fake remote in Playwright (a shake from recorded motion); the levels still finishable; a level played to the end losing every heart once | M |
+| **PG2B** | **Level pieces** (§3.5, PD17): bounce pads, low gravity, crumbly floors and cracked rocks, moving and falling platforms, stomp combos, oxygen bubbles, point to grab; World 1's levels redrawn to use them, with the art they need | Each piece unit tested; the levels finishable; a crystal grabbed by pointing in Playwright | M–L |
 | **PG3** | **World 1's boss**: the arena and the boss fight with the shield taken down by right answers | The boss beaten by keyboard and by the fake remote | M |
 | **PG4** | **Two players**: two remotes at once (or a remote and the keyboard), told apart; join and leave; the shared camera; gates in turn; the panel answering only its player's controller; R77's guest questions | A two-player level finished in Playwright with two fake remotes; the guest's answers recorded nowhere (API tests) | L |
 | **PG5** | **Playtest of World 1 on the TV with the children**, one and two players, then fixes | The playtest notes answered | S |
 | **PG6–PG7** | **Worlds 2 and 3**, one phase each: their art, three levels and a boss | As PG2 and PG3 for each world | M each |
 | **PG8** | **Suit levels 2 and 3** side-on, if the children want them **[PROPOSAL]** (PD5 changed 2026-12-12: all six astronauts now come in PG1) | The gallery approved; each one played | M–L |
 
-About nine phases, two of them large: roughly the size of the games stage (MG).
+About eleven phases, two of them large. **Order** (PD19, owner 2026-12-12): PG2A, PG2B, then **PG4 (two players)
+before PG3 (the boss)**, so the boss is built for one and two players and with the new moves; then PG5 onwards.
 
 ## 9. How it is tested
 
@@ -247,5 +309,5 @@ About nine phases, two of them large: roughly the size of the games stage (MG).
 ## 11. Out of scope
 
 Touch controls; online or two-device play; a level designer in the admin; saving part-way through a level; the Wii
-Remote's rumble, shake, lights and speaker (owner, 2026-12-11: "for now i would leave it"); badges for this game;
-anything on `dev`.
+Remote's lights and speaker (owner, 2026-12-11: "for now i would leave it"; its rumble and shake came in with PG2A,
+owner 2026-12-12); badges for this game; anything on `dev`.

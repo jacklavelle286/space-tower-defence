@@ -31,6 +31,15 @@ Decision [CONFIRMED by owner, 2026-12-11, for PD1–PD12; the design details are
   boss), PG4 (two players), PG5 (playtest), PG6–PG7 (Worlds 2 and 3), PG8 (suit levels 2 and 3, if wanted). PG0 follows WR2's
   gate, before WR3 (PD12 as changed by the owner).
 
+Amended 2026-12-12 at PG2's gate [CONFIRMED by owner, PD13–PD19]: after playing PG2 the owner asked for sprint,
+a double jump, a spin by shaking the remote, a zoom down, tougher aliens and a health bar, and for all of Claude's
+further ideas (rumble, right answers heal, bounce pads, low gravity, crumbly floors, moving platforms, combos, oxygen
+bubbles, point to grab). **Hearts change PD10**: 3 for every child, and with none left the astronaut goes back to the
+last beacon with full hearts, keeping its stars and open gates; there is still no timer and a level still always
+ends. Gates reach the sky so the new moves cannot skip a question. The remote's rumble and accelerometer, out of
+scope before, come in. New phases PG2A (moves and hearts) and PG2B (level pieces), then two players (PG4) before the
+boss (PG3). Details in the scope's §3.5.
+
 Consequences: A second remote through the DolphinBar must work (tried in PG0). The art is the largest cost, so it
 comes a world at a time. Player 2's progress is not kept; a second sign-in is a later phase if wanted. The feel is
 tuned by the owner on the television; the tests keep each level winnable with the tuned jump.

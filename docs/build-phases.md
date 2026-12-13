@@ -4043,7 +4043,9 @@ recommended, start PG0 after WR2"); PD4 changes WD5 for this game only.
 
 Order: **PG0 follows WR2's gate, before WR3** (owner: "start PG0 after WR2"; PD12 had proposed after WR3). The order
 of WR3, UX3 and PG1 onwards is settled at PG0's gate: **PG1 then PG2 next** (owner, 2026-12-12: single player
-released first, the art drawn before the game, "Art first, as planned"); where WR3 and UX3 go after them is still open.
+released first, the art drawn before the game, "Art first, as planned"); where WR3 and UX3 go after them is still open. At
+PG2's gate (owner, 2026-12-12) two phases are added, **PG2A** (moves and hearts) and **PG2B** (level pieces), and
+**two players (PG4) come before the boss (PG3)**: PG2A, PG2B, PG4, PG3, then PG5 onwards (scope PD13–PD19).
 
 ### Phase PG0 — Colony Run: the decisions and the feel check
 
@@ -4084,11 +4086,38 @@ answering a question at each gate, and the answers count as any play's do.
 | Owner actions | Dispatch the family release; on the PC by the television, with Wii Remote mode on, play the three levels by remote (and the keyboard if wanted) and fill [validation/pg2-game.md](validation/pg2-game.md); approve, or say what to change |
 | Exit criteria | A level played to the end by keyboard and by the fake remote in Playwright; the answers reach `SUM#` (API tests); axe clean. The owner plays it on the television |
 
+### Phase PG2A — Colony Run: moves and hearts
+
+**Goal.** The astronaut sprints, double jumps, spins and zooms down, has three hearts, and meets tougher aliens, as
+the owner asked after playing PG2 (scope §3.5, PD13–PD18).
+
+| Field | Detail |
+|---|---|
+| In scope | Sprint (1.6 times the run), a double jump (2 tiles, once a jump), a spin from shaking the remote or Nunchuk (the accelerometer read from report 0x37; 0.4 s, a 0.6 s rest), a zoom down in the air. 3 hearts in the bar; an alien's bump costs one; none left goes back to the last beacon with 3 hearts, stars and open gates kept; a right answer gives one back. Aliens of 2 and 3 hits (new level characters), their pips; a zoom down hits twice. Gates from the ground to the sky. The remote's rumble (on a hit, a jump onto an alien, a gate opening). The keyboard's keys for each; the fake remote's shake and rumble; World 1's levels given a few tougher aliens. Not in scope: PG2B's level pieces |
+| Files | `web/player/src/games/colony-run/{hero,aliens,input,level,world,scene,ColonyRun}.ts(x)`, `colony-run.css`, `levels/moon-{1,2,3}.json` and tests (with the new `moves.test.ts`); `web/player/src/wii/{protocol,remote,service}.ts` and tests; `web/player/src/copy/en-GB.ts`; `web/player/e2e/local/{colony-run.spec.ts,fakeWii.ts}`; the scope §3.1, §3.4, §3.5, §7, §8, §11; ADR-0065 amended; [validation/pg2a-moves.md](validation/pg2a-moves.md) |
+| Depends on | PG2 approved |
+| Owner actions | Dispatch the family release; on the PC by the television, with Wii Remote mode on, try each move and the hearts and fill [validation/pg2a-moves.md](validation/pg2a-moves.md) (the numbers are assumptions to tune); approve, or say what to change |
+| Exit criteria | Each move by keyboard and by the fake remote in Playwright; the levels still finishable with the plain run and jump; a level finished after losing every heart once; axe clean |
+
+### Phase PG2B — Colony Run: level pieces
+
+**Goal.** World 1's levels get bounce pads, low gravity, crumbly floors, moving platforms, combos, oxygen bubbles and
+crystals grabbed by pointing (scope §3.5, PD17).
+
+| Field | Detail |
+|---|---|
+| In scope | Each piece as a level character with its rule in the world and the finishability test; the art each needs, drawn in the house style for the owner's look; World 1's three levels redrawn to use them; stomp combos and oxygen bubbles give a heart back; point to grab with the remote's pointing (WR2) and B |
+| Depends on | PG2A approved |
+| Owner actions | Approve the new pieces' art; play on the television |
+| Exit criteria | Each piece unit tested; the levels finishable; a crystal grabbed by pointing in Playwright; axe clean |
+
 | Phase | In scope | Exit criteria |
 |---|---|---|
 | PG0 | ADR-0065; these entries in detail; a dev-only feel check (`platform-test.html`, never in the build): a grey-box level and a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways; a second remote synced to the DolphinBar and shown on the test page | The owner, on the TV, says the run and jump feel right (the numbers kept); two remotes read at once, or the answer recorded |
 | PG1 | World 1's art: all six astronauts side-on at suit level 1 (PD5 changed 2026-12-12; 78 frames), the Moon's parallax layers and tiles, the gate, beacon, crystal and level end; the aliens' walks checked side-on | The owner approves the gallery |
 | PG2 | The game for one player, World 1's three levels: the registry entry `colony-run`, the astronaut picked on the start screen (any of the six), the level format and its finishability test, moving, aliens, beacons, gates and crystals with the question panel, plays and the score, Home's card where Wii Remote mode is on, My progress | A level played to the end by keyboard and by the fake remote; the answers reach `SUM#`; axe clean |
+| PG2A | Moves and hearts: sprint, double jump, spin by shaking, zoom down, 3 hearts (back to the last beacon when none are left), tougher aliens, gates to the sky, rumble, a heart back for a right answer | Each move by keyboard and by the fake remote; the levels still finishable; a level finished after losing every heart once |
+| PG2B | Level pieces: bounce pads, low gravity, crumbly floors and cracked rocks, moving and falling platforms, stomp combos, oxygen bubbles, point to grab; World 1's levels redrawn to use them | Each piece unit tested; the levels finishable; a crystal grabbed by pointing |
 | PG3 | World 1's boss | The boss beaten by keyboard and by the fake remote |
 | PG4 | Two players: two remotes (or a remote and the keyboard), join and leave, the shared camera, gates in turn, R77's guest questions | A two-player level finished with two fake remotes; the guest's answers recorded nowhere; two real remotes read at once through the DolphinBar (moved from PG0) |
 | PG5 | Playtest of World 1 on the TV with the children | The playtest notes answered |
