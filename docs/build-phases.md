@@ -4107,8 +4107,9 @@ crystals grabbed by pointing (scope §3.5, PD17).
 | Field | Detail |
 |---|---|
 | In scope | Each piece as a level character with its rule in the world and the finishability test; the art each needs, drawn in the house style for the owner's look; World 1's three levels redrawn to use them; stomp combos and oxygen bubbles give a heart back; point to grab with the remote's pointing (WR2) and B |
+| Files | `web/player/src/games/colony-run/{level,hero,world,reach,pieces,input,tiles,art,scene,ColonyRun}.ts(x)`, `levels/moon-{1,2,3}.json` and tests (the new `pieces.test.ts`); `web/player/src/copy/en-GB.ts`; `web/player/e2e/local/colony-run.spec.ts`; `tools/art/moon_world.py`, `art/svg/worlds/`, `web/player/public/assets/platform{,-moon}/`, `docs/art/{asset-catalogue.json,gallery.html}`, `scripts/tests/test_colony_run_art.py`; the scope §3.5, §5; [validation/pg2b-pieces.md](validation/pg2b-pieces.md) |
 | Depends on | PG2A approved |
-| Owner actions | Approve the new pieces' art; play on the television |
+| Owner actions | Dispatch the family release; on the PC by the television, play World 1's three levels and fill [validation/pg2b-pieces.md](validation/pg2b-pieces.md), the new pieces' art included; approve, or say what to change |
 | Exit criteria | Each piece unit tested; the levels finishable; a crystal grabbed by pointing in Playwright; axe clean |
 
 | Phase | In scope | Exit criteria |

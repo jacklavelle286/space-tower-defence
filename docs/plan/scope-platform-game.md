@@ -185,6 +185,19 @@ The numbers are **[ASSUMPTION]**s to tune on the television, as PG0's were.
 - **Point to grab**: pointing the remote at a crystal out of reach and pressing B pulls it in with a tractor beam.
   Every crystal can still be reached by moving (the finishability test), so the keyboard misses nothing.
 
+**[PG2B as built]** The numbers, all **[ASSUMPTION]**s to tune on the television: a bounce pad throws 6.5 tiles; low
+gravity is a third, and the fastest fall there 0.45 of the usual; a moving walkway slides at 2 tiles a second; a
+falling one drops 0.6 s after it is landed on and is back 3 s after it has fallen out of the level; a popped bubble is
+back after 15 s; a crystal is pulled in from up to 8 tiles (middle to middle) in 0.45 s, and a click on it does the
+same as pointing and B. A zoom down breaks the whole run of crumbly floor it lands on and drops on through. A popped
+bubble or a combo with every heart full gives nothing more. A crystal pulled in waits at the astronaut while its
+question is open. World 1's levels: Level 1 has a bounce pad (with a bubble above it), a hidden room under crumbly
+floor with a third crystal, a crater crossed by a moving walkway, a cracked rock and a bubble after the tough alien;
+Level 2 a bounce pad under the first walkways, a low-gravity patch over a crater, falling walkways across a crater,
+three aliens in a row for a combo with a bubble above, and a rock on the hill; Level 3 a hidden room and third
+crystal, a bounce pad up to the ridge, a wall of two rocks, a moving and a falling walkway in craters, two bubbles and
+low gravity at the finish.
+
 Every level stays finishable with the plain run and jump alone; the new moves make it quicker and more fun, never
 required.
 
@@ -218,7 +231,13 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
   **[PG2]** The test (`reach.ts`) runs the real movement code, standing and running jumps, tapped or held, from every
   place the astronaut can stand, one gate at a time. "A beacon before it" means within 16 columns before the crater
   (`BEACON_BEFORE_CRATER`). The characters are `#` ground, `-` walkway (jumped up through), `.` space, `S` start,
-  `a` alien, `E` the airlock, `G` a gate (its foot), `*` a crystal and `B` a beacon.
+  `a` alien, `E` the airlock, `G` a gate (its foot), `*` a crystal and `B` a beacon. **[PG2A]** `2` and `3` are
+  tougher aliens. **[PG2B]** `^` a bounce pad, `~` low gravity (an open cell between two `~` in its row is low
+  gravity too), `%` crumbly floor, `o` a cracked rock, `=` a moving walkway (a run of them is one; it slides along its
+  row until ground, the level's edge, a gate's column or a `|`), `v` a falling walkway and `O` an oxygen bubble. The
+  test counts a moving walkway as a walkway all along its track and a falling one as a walkway; crumbly floor and
+  rock are solid, so a level never needs them broken. It checks the level again with all of them broken: still
+  finishable, every hidden place with a way out, and a crystal may be hidden there.
 - **How many**: World 1 has 3 levels and a boss; Worlds 2 and 3 the same (PD8), so 12 levels in all.
 - **A level designer** in the admin, as the battlefield's (stage LD), is a later idea, not in this stage.
 
