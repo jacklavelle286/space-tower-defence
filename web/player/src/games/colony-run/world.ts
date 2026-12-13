@@ -5,10 +5,14 @@
 // Walking into a closed gate, or touching a crystal, stops the level until the screen says the question is over: the
 // gate then opens whatever the answer (no fail state, PD10), and the crystal pops. A beacon lights when the astronaut
 // passes it, and a fall into a crater brings the astronaut back to the last one lit (or the start).
-import { ALIEN_W, type Alien, alienAt, stepAlien, touch, whoosh } from "./aliens";
+//
+// PG2A (scope §3.5): three hearts. An alien's bump costs one; with none left the astronaut goes back to the last beacon
+// with three again, its stars and open gates kept. A right answer gives one back (the screen calls `heal`). Jumping
+// on an alien, a spin and a zoom down hit it; tougher aliens take more than one hit.
+import { ALIEN_H, ALIEN_W, type Alien, alienAt, hit, isHere, stepAlien, touch } from "./aliens";
 import { DEFAULT_FEEL, type Feel } from "./feel";
-import { bump, type Hero, HERO_H, HERO_W, heroAt, JumpTiming, type Moves, stepHero } from "./hero";
-import { type Cell, GATE_HEIGHT, type Level, openGate } from "./level";
+import { bump, type Hero, HERO_H, HERO_W, heroAt, JumpTiming, type Moves, pounding, stepHero } from "./hero";
+import { type Cell, type Level, openGate, standable } from "./level";
 
 /** The level's clock moves in steps this long (s), at any frame rate. */
 export const STEP = 1 / 120;
@@ -17,9 +21,27 @@ const CRYSTAL_REACH = 0.45;
 /** Jumping on an alien bounces the astronaut up this high (tiles), higher with jump held. */
 const BOUNCE = 1.2;
 const BOUNCE_HELD = 2.2;
+/** Hearts, for every child (owner, 2026-12-12: "3 hearts across all time"). */
+export const HEARTS = 3;
+/** A zoom down landing on an alien hits it this many times. */
+const POUND_DAMAGE = 2;
 
 export type WorldEvent =
-  | { readonly kind: "jumped" | "landed" | "stomp" | "bump" | "fellBack" | "end" }
+  | {
+      readonly kind:
+        | "jumped"
+        | "doubleJumped"
+        | "landed"
+        | "spun"
+        | "pound"
+        | "pounded"
+        | "bump"
+        | "outOfHearts"
+        | "fellBack"
+        | "end";
+    }
+  /** An alien hit by a jump on top, a spin or a zoom down; `gone`: it whooshed back to its portal. */
+  | { readonly kind: "stomp" | "spinHit"; readonly gone: boolean }
   | { readonly kind: "beacon" | "gate" | "crystal"; readonly index: number };
 
 /** What the level is waiting for: the question at a gate or a crystal. */
@@ -36,6 +58,9 @@ export class World {
   clock = 0;
   waiting: Waiting = null;
   ended = false;
+  hearts = HEARTS;
+  /** The fastest the astronaut has run since the tests' hook last asked (tiles a second): a sprint shows here. */
+  topSpeed = 0;
   /** When the astronaut last came back from a fall (the clock), for the scene to float it in. */
   returnedAt = Number.NEGATIVE_INFINITY;
   readonly #timing = new JumpTiming();
@@ -70,7 +95,12 @@ export class World {
     hero.safe = { ...this.#checkpoint };
     const e = stepHero(hero, moves, STEP, this.clock, this.level, this.#feel, this.#timing);
     hero.safe = { ...this.#checkpoint };
+    this.topSpeed = Math.max(this.topSpeed, Math.abs(hero.vx));
     if (e.jumped) events.push({ kind: "jumped" });
+    if (e.doubled) events.push({ kind: "doubleJumped" });
+    if (e.spun) events.push({ kind: "spun" });
+    if (e.pound) events.push({ kind: "pound" });
+    if (e.pounded) events.push({ kind: "pounded" });
     if (e.landed) events.push({ kind: "landed" });
     if (e.fellBack) {
       this.returnedAt = this.clock;
@@ -78,14 +108,24 @@ export class World {
     }
 
     for (const alien of this.aliens) {
-      const hit = touch(hero, feetBefore, alien, this.clock);
-      if (hit === "stomp") {
-        whoosh(alien, this.clock);
+      const met = touch(hero, feetBefore, alien, this.clock);
+      if (met === "stomp") {
+        const zoomed = pounding(hero);
+        const gone = hit(alien, zoomed ? POUND_DAMAGE : 1, this.clock);
+        hero.poundFrom = null;
         hero.vy = -Math.sqrt(2 * this.#feel.gravity * (moves.jump ? BOUNCE_HELD : BOUNCE));
-        events.push({ kind: "stomp" });
-      } else if (hit === "bump") {
+        events.push({ kind: "stomp", gone });
+      } else if (met === "spin") {
+        events.push({ kind: "spinHit", gone: hit(alien, 1, this.clock) });
+      } else if (met === "bump") {
         bump(hero, alien.x + ALIEN_W / 2, this.clock);
+        this.hearts -= 1;
         events.push({ kind: "bump" });
+        if (this.hearts <= 0) {
+          this.#backToBeacon();
+          events.push({ kind: "outOfHearts" });
+          break;
+        }
       }
     }
 
@@ -119,6 +159,27 @@ export class World {
       events.push({ kind: "end" });
     }
     return events;
+  }
+
+  /** A right answer: a heart back, up to three. True if one came back. */
+  heal(): boolean {
+    if (this.hearts >= HEARTS) return false;
+    this.hearts += 1;
+    return true;
+  }
+
+  /** No hearts left: back to the last beacon lit (or the start), standing, with every heart back. */
+  #backToBeacon(): void {
+    const hero = this.hero;
+    hero.x = this.#checkpoint.x;
+    hero.y = this.#checkpoint.y;
+    hero.vx = 0;
+    hero.vy = 0;
+    hero.poundFrom = null;
+    hero.doubled = false;
+    this.#timing.reset();
+    this.hearts = HEARTS;
+    this.returnedAt = this.clock;
   }
 
   /** The gate's question is over (whatever the answer): it opens, and the level goes on. */
@@ -158,6 +219,37 @@ export class World {
     this.#timing.reset();
   }
 
+  /** The tests' hook (PG2A): puts the astronaut on the ground beside the nearest alien before the next closed gate
+   *  (on whichever side has ground), facing it, and says which way to run to bump it; null if there is none. */
+  besideAlien(): "left" | "right" | null {
+    if (this.still) return null;
+    const hero = this.hero;
+    const gate = this.level.gates.find((_, i) => !this.gatesOpen[i]);
+    const before = this.aliens
+      .filter((a) => isHere(a, this.clock) && (gate === undefined || a.x < gate.col - 1.5))
+      .sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x));
+    for (const alien of before) {
+      const feet = Math.round(alien.y + ALIEN_H);
+      const ground = (x: number) => standable(this.level, Math.floor(x), feet) && standable(this.level, Math.floor(x + HERO_W - 0.01), feet);
+      const sides = [
+        { x: alien.x - HERO_W - 0.4, way: "right" as const },
+        { x: alien.x + ALIEN_W + 0.4, way: "left" as const },
+      ];
+      const side = sides.find((s) => ground(s.x) && !touchesGate({ ...hero, x: s.x, y: feet - HERO_H }, gate ?? { col: -9, row: 0 }));
+      if (side === undefined) continue;
+      hero.x = side.x;
+      hero.y = feet - HERO_H;
+      hero.vx = 0;
+      hero.vy = 0;
+      hero.onGround = true;
+      hero.facing = side.way === "right" ? 1 : -1;
+      hero.poundFrom = null;
+      this.#timing.reset();
+      return side.way;
+    }
+    return null;
+  }
+
   #lastLit(): number {
     let last = -1;
     this.level.beacons.forEach((beacon, index) => {
@@ -167,12 +259,10 @@ export class World {
   }
 }
 
-/** Against a closed gate's left side, or inside its column (a gate is only met from the left). */
+/** Against a closed gate's left side, or inside its column, at any height (a gate is only met from the left, and
+ *  goes up to the sky: PG2A). */
 export function touchesGate(hero: Hero, gate: Cell): boolean {
-  const top = gate.row - GATE_HEIGHT + 1;
-  const across = hero.x + HERO_W >= gate.col - 0.02 && hero.x < gate.col + 1;
-  const down = hero.y < gate.row + 1 && hero.y + HERO_H > top;
-  return across && down;
+  return hero.x + HERO_W >= gate.col - 0.02 && hero.x < gate.col + 1 && hero.y < gate.row + 1;
 }
 
 export function touchesCrystal(hero: Hero, crystal: Cell): boolean {

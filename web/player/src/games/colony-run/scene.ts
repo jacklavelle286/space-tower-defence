@@ -3,13 +3,19 @@
 // level, the far ones slowest), and the level in front: its tiles, beacons, gates, crystals, the airlock, the aliens and
 // the astronaut. The level steps at 120 a second whatever the frame rate. With reduced motion asked for, the layers
 // stay still and the props do not shimmer, glow or bob; the astronaut and aliens still walk, as that is the game.
+//
+// PG2A: a closed gate's force field goes on up to the sky above its picture; a spin turns the astronaut round and
+// shows its reach as a ring; a zoom down leaves speed lines and a dust ring where it lands; tougher aliens are a little
+// bigger, with a pip above for each hit they have left, and flash when hit. Under reduced motion the ring and pips
+// stay, without the turning, lines or bursts.
 import { AUTO, Game, type GameObjects, Scale, Scene } from "phaser";
 import { assetUrl } from "@scd/shared/assets";
 import { type ArtAsset, frameKey, frameUrl } from "@scd/shared/map";
-import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, isHere } from "./aliens";
+import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, isHere, SPIN_REACH } from "./aliens";
 import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, levelArt, MOON, PROPS } from "./art";
 import { TILE } from "./feel";
-import { HERO_H, HERO_W, type Moves } from "./hero";
+import { HERO_H, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
+import { GATE_HEIGHT } from "./level";
 import { tileFor } from "./tiles";
 import { STEP, type World, type WorldEvent } from "./world";
 
@@ -18,6 +24,12 @@ export const VIEW_ROWS = 11;
 /** How fast the hills and the near layer move, against the level. */
 const HILLS = 0.25;
 const NEAR = 0.55;
+/** The gates' force field above their picture, and the spin's ring (the gate art's light blue). */
+const FIELD = 0x7fe4ff;
+/** A tougher alien is drawn this much bigger for each hit past the first. */
+const TOUGH_GROWTH = 0.15;
+/** How long a burst (a double jump's puff, a zoom down's dust) shows, ms. */
+const BURST_MS = 300;
 
 export interface StageDeps {
   readonly world: World;
@@ -104,6 +116,12 @@ class LevelScene extends Scene {
   readonly #beacons: GameObjects.Image[] = [];
   readonly #crystals: GameObjects.Image[] = [];
   #airlock: GameObjects.Image | null = null;
+  /** The force fields above the gates (behind everything that moves), and the effects in front. */
+  #fields: GameObjects.Graphics | null = null;
+  #fx: GameObjects.Graphics | null = null;
+  /** The bursts showing: where (tiles) and when they began (the level's clock). */
+  #bursts: { x: number; y: number; at: number; size: number }[] = [];
+  #was = { doubled: false, pounding: false };
   /** When each gate began opening and each crystal popped (scene time), for their animations. */
   readonly #openedAt = new Map<number, number>();
   readonly #poppedAt = new Map<number, number>();
@@ -145,9 +163,11 @@ class LevelScene extends Scene {
     if (end !== null) this.#airlock = this.#place(PROPS.airlockClosed, end.col + 0.5, end.row + 1);
     for (const b of level.beacons) this.#beacons.push(this.#place(PROPS.beaconOff, b.col + 0.5, b.row + 1));
     for (const g of level.gates) this.#gates.push(this.#place(PROPS.gateClosed, g.col + 0.5, g.row + 1));
+    this.#fields = this.add.graphics();
     for (const c of level.crystals) this.#crystals.push(this.#place(PROPS.crystal, c.col + 0.5, c.row + 0.5));
     world.aliens.forEach((_, i) => this.#aliens.push(this.#place(ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset, 0, 0)));
     this.#hero = this.#place(this.#art.idle, 0, 0);
+    this.#fx = this.add.graphics();
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, level.width * TILE, level.height * TILE);
@@ -207,12 +227,41 @@ class LevelScene extends Scene {
           : looped(art.idle, clock, 250);
     const back = clock - world.returnedAt;
     const flash = bumped ? (still ? 0.6 : Math.floor(clock / 90) % 2 === 0 ? 0.4 : 1) : 1;
+    // A spin turns the astronaut round twice (its width shrinks and grows, flipping as it passes edge-on).
+    const spin = spinning(hero, clock) && !still ? Math.cos(((hero.spinUntil - clock) / SPIN_MS) * Math.PI * 4) : 1;
+    const midX = (hero.x + HERO_W / 2) * TILE;
+    const feetY = (hero.y + HERO_H) * TILE;
     sprite
       .setTexture(key)
-      .setDisplaySize(art.idle.displaySize[0], art.idle.displaySize[1])
-      .setPosition((hero.x + HERO_W / 2) * TILE, (hero.y + HERO_H) * TILE)
-      .setFlipX(hero.facing < 0)
+      .setDisplaySize(Math.max(4, art.idle.displaySize[0] * Math.abs(spin)), art.idle.displaySize[1])
+      .setPosition(midX, feetY)
+      .setFlipX(spin < 0 ? hero.facing > 0 : hero.facing < 0)
       .setAlpha(back < 600 ? (back / 600) * flash : flash);
+
+    const fx = this.#fx;
+    fx?.clear();
+    if (fx !== null) {
+      const midY = (hero.y + HERO_H / 2) * TILE;
+      if (spinning(hero, clock)) {
+        fx.lineStyle(4, FIELD, 0.7).strokeCircle(midX, midY, (HERO_W / 2 + SPIN_REACH) * TILE);
+      }
+      // A zoom down: speed lines above while it drops.
+      if (pounding(hero) && hero.poundFrom !== null && clock - hero.poundFrom >= POUND_HANG_MS && !still) {
+        fx.lineStyle(3, 0xffffff, 0.6);
+        for (const dx of [-0.25, 0, 0.25]) fx.lineBetween(midX + dx * TILE, feetY - TILE * 1.1, midX + dx * TILE, feetY - TILE * 2);
+      }
+      // A double jump's puff under the feet, and a zoom down's dust where it lands.
+      if (hero.doubled && !this.#was.doubled) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 0.5 });
+      if (this.#was.pounding && !pounding(hero) && hero.onGround) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 1.4 });
+      this.#was = { doubled: hero.doubled, pounding: pounding(hero) };
+      this.#bursts = this.#bursts.filter((b) => clock - b.at < BURST_MS);
+      if (!still) {
+        for (const b of this.#bursts) {
+          const t = (clock - b.at) / BURST_MS;
+          fx.lineStyle(3, 0xffffff, 0.8 * (1 - t)).strokeEllipse(b.x, b.y, b.size * TILE * (0.6 + t), b.size * TILE * 0.3 * (0.6 + t));
+        }
+      }
+    }
 
     // The aliens walk; one jumped on shoots up and away to its portal, and is back later.
     world.aliens.forEach((alien, i) => {
@@ -223,12 +272,37 @@ class LevelScene extends Scene {
       const gone = clock - (alien.awayUntil - ALIEN_AWAY_MS);
       image.setVisible(!away || (!still && gone < 350));
       const lift = away ? (gone / 350) * TILE * 2 : 0;
-      const shrink = away ? Math.max(0.1, 1 - gone / 350) : 1;
+      const shrink = (away ? Math.max(0.1, 1 - gone / 350) : 1) * (1 + (alien.hits - 1) * TOUGH_GROWTH);
+      const hurt = clock < alien.hurtUntil;
+      const x = (alien.x + ALIEN_W / 2) * TILE;
+      const y = (alien.y + ALIEN_H) * TILE - lift;
       image
         .setTexture(looped(walk, clock, 1000 / 10))
         .setDisplaySize(walk.displaySize[0] * shrink, walk.displaySize[1] * shrink)
-        .setPosition((alien.x + ALIEN_W / 2) * TILE, (alien.y + ALIEN_H) * TILE - lift)
-        .setFlipX(alien.dir < 0);
+        .setPosition(x, y)
+        .setFlipX(alien.dir < 0)
+        .setAlpha(hurt ? (still ? 0.6 : Math.floor(clock / 80) % 2 === 0 ? 0.35 : 1) : 1);
+      // A pip for each hit a tougher alien has left (hollow for the ones taken).
+      if (alien.hits > 1 && !away && fx !== null) {
+        const top = y - walk.displaySize[1] * shrink - 10;
+        for (let k = 0; k < alien.hits; k += 1) {
+          const px = x + (k - (alien.hits - 1) / 2) * 18;
+          fx.lineStyle(3, 0x1b1d3a, 1).strokeCircle(px, top, 7);
+          if (k < alien.hitsLeft) fx.fillStyle(0xff6b8b, 1).fillCircle(px, top, 6);
+          else fx.fillStyle(0xffffff, 0.5).fillCircle(px, top, 6);
+        }
+      }
+    });
+
+    // A closed gate's force field goes on up to the sky above its picture (PG2A), shimmering unless still.
+    const fields = this.#fields;
+    fields?.clear();
+    world.level.gates.forEach((gate, i) => {
+      if (fields === null || world.gatesOpen[i] === true) return;
+      const shimmer = still ? 0.4 : 0.3 + 0.12 * Math.sin(now / 160 + i);
+      const top = (gate.row + 1 - GATE_HEIGHT) * TILE + 6;
+      const sky = -VIEW_ROWS * TILE;
+      fields.fillStyle(FIELD, shimmer).fillRect((gate.col + 0.3) * TILE, sky, TILE * 0.4, top - sky);
     });
 
     world.gatesOpen.forEach((open, i) => {

@@ -57,6 +57,22 @@ html.tv .colony-run-playing .lp-backdrop > * {
   font-weight: bold;
 }
 
+/* The hearts (PG2A): full ones red, lost ones a dim outline of the same shape. */
+.colony-run-hearts {
+  font-size: 1.4em;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.colony-run-heart {
+  color: #ff6b8b;
+}
+
+.colony-run-heart-empty {
+  color: transparent;
+  -webkit-text-stroke: 2px #8e8fb5;
+}
+
 /* The drawing takes its parent's size, so the stage's size comes from the screen, never from the drawing. */
 .colony-run-stage {
   position: relative;

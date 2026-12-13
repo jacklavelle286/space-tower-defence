@@ -36,7 +36,7 @@ describe("the finishability test finds a level that cannot be finished", () => {
     expect(levelProblems(level)).toContain("the end (column 25) cannot be reached");
   });
 
-  it("a gate that can be got past by a walkway over it", () => {
+  it("a gate goes up to the sky (PG2A): a walkway over it no longer gets past, and ground above it is refused", () => {
     const level = parseLevel([
       ".".repeat(30),
       ".".repeat(30),
@@ -51,7 +51,8 @@ describe("the finishability test finds a level that cannot be finished", () => {
       ground,
       ground,
     ]);
-    expect(levelProblems(level)).toContain("gate 1 (column 12) can be got past while it is closed");
+    expect(levelProblems(level).filter((p) => p.includes("got past"))).toEqual([]);
+    expect(() => parseLevel(["..#.", "..G.", "S..E", "####"])).toThrow(/ground above it/u);
   });
 
   it("a crater with no beacon before it", () => {

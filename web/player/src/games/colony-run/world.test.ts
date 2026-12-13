@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { NO_MOVES, type Moves } from "./hero";
 import { parseLevel } from "./level";
 import { LEVELS } from "./levels";
-import { World, type WorldEvent } from "./world";
+import { HEARTS, World, type WorldEvent } from "./world";
 
 const RIGHT: Moves = { left: false, right: true, jump: false };
 const ground = "#".repeat(40);
@@ -89,5 +89,77 @@ describe("the tests' hook", () => {
     expect(world.gatesLeft).toBe(0);
     world.skipAhead();
     expect(world.step(NO_MOVES)).toContainEqual({ kind: "end" });
+  });
+});
+
+describe("hearts (PG2A)", () => {
+  const row = (s: string) => s.padEnd(40, ".");
+  const sky = Array.from({ length: 8 }, () => ".".repeat(40));
+
+  it("an alien's bump costs a heart; with none left, back to the last beacon with all three, gates kept open", () => {
+    const level = parseLevel([...sky, row("..S..B....G....a..........E"), ground, ground]);
+    const world = new World(level);
+    expect(world.hearts).toBe(HEARTS);
+    expect(until(world, RIGHT, "gate")).toBe(true);
+    world.openGate(0);
+    const events = run(world, RIGHT, 8);
+    const out = events.findIndex((e) => e.kind === "outOfHearts");
+    expect(out).toBeGreaterThan(0);
+    expect(events.slice(0, out).filter((e) => e.kind === "bump")).toHaveLength(HEARTS);
+    expect(world.gatesOpen[0]).toBe(true);
+    expect(world.hearts).toBeGreaterThan(0);
+  });
+
+  it("back at the beacon, standing, with every heart", () => {
+    const level = parseLevel([...sky, row("..S..B.........2.........E"), ground, ground]);
+    const world = new World(level);
+    world.hearts = 1;
+    expect(until(world, RIGHT, "outOfHearts")).toBe(true);
+    expect(world.hearts).toBe(HEARTS);
+    expect(Math.round(world.hero.x)).toBe(5);
+  });
+
+  it("a right answer gives one back, up to three", () => {
+    const world = new World(parseLevel([...sky, row("..S.......E"), ground, ground]));
+    expect(world.heal()).toBe(false);
+    world.hearts = 1;
+    expect(world.heal()).toBe(true);
+    expect(world.hearts).toBe(2);
+  });
+});
+
+describe("the new moves in a level (PG2A)", () => {
+  const row = (s: string) => s.padEnd(40, ".");
+  const sky = Array.from({ length: 8 }, () => ".".repeat(40));
+
+  it("a zoom down onto an alien of 2 hits sends it away in one go; a plain jump on it only makes it flash", () => {
+    const level = parseLevel([...sky, row("..S....2..................E"), ground, ground]);
+    const drop = (pound: boolean) => {
+      const world = new World(level);
+      world.hero.x = 7.1;
+      world.hero.y = 3;
+      world.hero.onGround = false;
+      const hits: WorldEvent[] = [];
+      for (let i = 0; i < 240 && hits.length === 0; i += 1) {
+        hits.push(...world.step({ ...NO_MOVES, pound }).filter((e) => e.kind === "stomp"));
+      }
+      return hits[0];
+    };
+    expect(drop(true)).toEqual({ kind: "stomp", gone: true });
+    expect(drop(false)).toEqual({ kind: "stomp", gone: false });
+  });
+
+  it("a closed gate cannot be got over, even by a sprint and a double jump from high up", () => {
+    const level = parseLevel([...sky, row("..S.----..G..........E"), ground, ground]);
+    const world = new World(level);
+    let jumps = 0;
+    const events: WorldEvent[] = [];
+    for (let i = 0; i < 6 * 120 && world.waiting === null; i += 1) {
+      jumps += 1;
+      events.push(...world.step({ left: false, right: true, sprint: true, jump: jumps % 40 < 25 }));
+    }
+    expect(world.waiting).toEqual({ kind: "gate", index: 0 });
+    expect(world.hero.x).toBeLessThan(10);
+    expect(events.some((e) => e.kind === "end")).toBe(false);
   });
 });

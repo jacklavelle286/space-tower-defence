@@ -3,23 +3,30 @@
 //
 //   #  ground (solid)               -  a walkway you jump up through and stand on        .  nothing
 //   S  where the astronaut starts   E  the level's end (the colony's airlock, standing on the ground)
-//   a  an alien, patrolling         G  a question gate, standing on the ground: four tiles tall, solid until answered
+//   a  an alien, patrolling         G  a question gate, standing on the ground: up to the sky, solid until answered
 //   *  a star crystal (a bonus question), floating   B  a beacon: a fall into a crater comes back to the last one
+//   2  3  a tougher alien, patrolling, that takes 2 or 3 hits (PG2A)
 
 export interface Cell {
   readonly col: number;
   readonly row: number;
 }
 
-/** A gate is this many tiles tall, from the G up: higher than a jump (3.2 tiles), so it cannot be jumped. */
+/** A gate's picture is this many tiles tall, from the G up (PG1's art). The gate itself is a force field from the G to
+ *  the top of the level (PG2A, PD18), so no jump, double jump or sprint gets over it. */
 export const GATE_HEIGHT = 4;
+
+/** An alien's place, and how many hits it takes (1, or 2 and 3 for the tougher ones; PG2A). */
+export interface AlienCell extends Cell {
+  readonly hits: number;
+}
 
 export interface Level {
   readonly width: number;
   readonly height: number;
   readonly rows: readonly string[];
   readonly start: Cell;
-  readonly aliens: readonly Cell[];
+  readonly aliens: readonly AlienCell[];
   readonly end: Cell | null;
   /** The gates, left to right (their G cells). */
   readonly gates: readonly Cell[];
@@ -29,12 +36,12 @@ export interface Level {
   readonly closed: ReadonlySet<string>;
 }
 
-const KNOWN = /^[#\-.SaEG*B]*$/u;
+const KNOWN = /^[#\-.SaEG*B23]*$/u;
 const key = (col: number, row: number) => `${col},${row}`;
 
-/** The cells a gate fills, from its G up. */
+/** The cells a gate fills, from its G up to the top row. */
 export function gateCells(gate: Cell): Cell[] {
-  return Array.from({ length: GATE_HEIGHT }, (_, i) => ({ col: gate.col, row: gate.row - i }));
+  return Array.from({ length: gate.row + 1 }, (_, i) => ({ col: gate.col, row: gate.row - i }));
 }
 
 export function parseLevel(rows: readonly string[]): Level {
@@ -42,7 +49,7 @@ export function parseLevel(rows: readonly string[]): Level {
   if (rows.length === 0 || width === 0) throw new Error("level: no rows");
   let start: Cell | null = null;
   let end: Cell | null = null;
-  const aliens: Cell[] = [];
+  const aliens: AlienCell[] = [];
   const gates: Cell[] = [];
   const crystals: Cell[] = [];
   const beacons: Cell[] = [];
@@ -56,7 +63,8 @@ export function parseLevel(rows: readonly string[]): Level {
       } else if (ch === "E") {
         if (end !== null) throw new Error("level: more than one end");
         end = { col, row };
-      } else if (ch === "a") aliens.push({ col, row });
+      } else if (ch === "a") aliens.push({ col, row, hits: 1 });
+      else if (ch === "2" || ch === "3") aliens.push({ col, row, hits: Number(ch) });
       else if (ch === "G") gates.push({ col, row });
       else if (ch === "*") crystals.push({ col, row });
       else if (ch === "B") beacons.push({ col, row });
@@ -67,7 +75,7 @@ export function parseLevel(rows: readonly string[]): Level {
   const closed = new Set<string>();
   for (const gate of gates) {
     for (const cell of gateCells(gate)) {
-      if (cell.row < 0 || rows[cell.row]?.[cell.col] === "#") throw new Error(`level: the gate at column ${gate.col} has no room`);
+      if (rows[cell.row]?.[cell.col] === "#") throw new Error(`level: the gate at column ${gate.col} has ground above it`);
       closed.add(key(cell.col, cell.row));
     }
   }
@@ -82,10 +90,12 @@ export function openGate(level: Level, gate: Cell): Level {
 }
 
 /** Solid ground, or a closed gate. Outside the level's left and right edges counts as a wall; above and below are
- *  open (below is a fall). */
+ *  open (below is a fall), except that a closed gate goes on up above the top row (PG2A: a double jump cannot go over
+ *  it). */
 export function solidAt(level: Level, col: number, row: number): boolean {
   if (col < 0 || col >= level.width) return true;
-  if (row < 0 || row >= level.height) return false;
+  if (row < 0) return level.closed.has(key(col, 0));
+  if (row >= level.height) return false;
   return level.rows[row]?.[col] === "#" || level.closed.has(key(col, row));
 }
 

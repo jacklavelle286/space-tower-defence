@@ -29,7 +29,7 @@ import { type Moves, NO_MOVES } from "./hero";
 import { eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
 import { LEVELS } from "./levels";
 import type { StageDeps } from "./scene";
-import { World, type WorldEvent } from "./world";
+import { HEARTS, World, type WorldEvent } from "./world";
 import "./colony-run.css";
 
 const TRIES = LIMITS.games.attemptsPerItem;
@@ -41,7 +41,26 @@ export interface GameRemote {
   readonly enabled: boolean;
   onState(listener: (state: RemoteState) => void): () => void;
   setCommandMap(map: CommandMap | null): void;
+  /** Buzzes the remote for `ms` (PG2A). */
+  rumble(ms: number): void;
 }
+
+/** The journeys' hook (development server only; scope §9). `seen` gives what the level did since last asked. */
+interface ColonyRunTest {
+  skipAhead(): void;
+  heroX(): number;
+  heroVx(): number;
+  /** The fastest since last asked (tiles a second). */
+  topSpeed(): number;
+  hearts(): number;
+  besideAlien(): "left" | "right" | null;
+  /** Still flashing after a bump (nothing hurts it). */
+  flashing(): boolean;
+  seen(): string[];
+}
+
+/** How long the remote buzzes, ms (PG2A) [ASSUMPTION: to tune on the TV]. */
+const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160 } as const;
 
 export interface ColonyRunProps {
   play: PlayView;
@@ -137,6 +156,8 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
   const [, redraw] = useState(0);
   const phaseRef = useRef(phase);
   const keys = useRef(new Set<string>());
+  /** What the level did, for the journeys' hook (development server only). */
+  const seen = useRef<string[]>([]);
   const pad = useRef<RemoteState | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const stars = Object.values(tried).filter((t) => t.status === "SUCCEEDED").length;
@@ -167,9 +188,22 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
   // What the level does: sounds, words for a screen reader, and a question at a gate or crystal.
   function handle(events: readonly WorldEvent[]) {
     if (world === null) return;
+    if (import.meta.env.DEV) seen.current.push(...events.map((e) => e.kind));
     for (const e of events) {
-      if (e.kind === "stomp") sounds.play("sfx-bubble-pop");
-      else if (e.kind === "bump") sounds.play("sfx-hit-clonk");
+      if (e.kind === "stomp" || e.kind === "spinHit") {
+        sounds.play(e.gone ? "sfx-bubble-pop" : "sfx-hit-clonk");
+        if (e.kind === "stomp") remote.rumble(RUMBLE.stomp);
+      } else if (e.kind === "bump") {
+        sounds.play("sfx-hit-clonk");
+        remote.rumble(RUMBLE.hit);
+        if (world.hearts > 0) setSaid(COPY.colonyRun.ouch(world.hearts));
+      } else if (e.kind === "outOfHearts") {
+        sounds.play("sfx-leak");
+        remote.rumble(RUMBLE.outOfHearts);
+        setSaid(COPY.colonyRun.outOfHearts);
+      } else if (e.kind === "spun") sounds.play("sfx-frost-pulse");
+      else if (e.kind === "doubleJumped") sounds.play("sfx-click");
+      else if (e.kind === "pounded") sounds.play("sfx-comet-burst");
       else if (e.kind === "beacon") {
         sounds.play("sfx-place");
         setSaid(COPY.colonyRun.beacon);
@@ -282,8 +316,22 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
   // The journeys' hook (development server only; never in the build): to the next gate, then the end (scope §9).
   useEffect(() => {
     if (!import.meta.env.DEV || phase.kind !== "playing" || world === null) return;
-    const hooks = window as unknown as { colonyRunTest?: { skipAhead(): void; heroX(): number } };
-    hooks.colonyRunTest = { skipAhead: () => world.skipAhead(), heroX: () => world.hero.x };
+    const hooks = window as unknown as { colonyRunTest?: ColonyRunTest };
+    const log = seen.current;
+    hooks.colonyRunTest = {
+      skipAhead: () => world.skipAhead(),
+      heroX: () => world.hero.x,
+      heroVx: () => world.hero.vx,
+      topSpeed: () => {
+        const top = world.topSpeed;
+        world.topSpeed = 0;
+        return top;
+      },
+      hearts: () => world.hearts,
+      besideAlien: () => world.besideAlien(),
+      flashing: () => world.clock < world.hero.bumpedUntil,
+      seen: () => log.splice(0),
+    };
     return () => {
       delete hooks.colonyRunTest;
     };
@@ -300,6 +348,8 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
     void answers.send().then((outcome) => outcome.kind === "stale" && onStale());
     sounds.play(correct ? "sfx-correct" : "sfx-not-quite");
     const status: PanelStatus = correct ? "SUCCEEDED" : attempts.length >= TRIES ? "FAILED" : "UNRESOLVED";
+    // A right answer gives a heart back (PG2A), said when the level goes on.
+    if (correct && world?.heal() === true) sounds.play("sfx-upgrade");
     setTried((t) => ({ ...t, [item.itemId]: { attempts, status } }));
     return { kind: "recorded" };
   }
@@ -312,11 +362,12 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
     if (phase.at === "gate") {
       w.openGate(phase.index);
       sounds.play("sfx-wave-start");
-      setSaid(right ? `${COPY.colonyRun.gateOpens} ${COPY.colonyRun.starEarned}` : COPY.colonyRun.gateOpens);
+      remote.rumble(RUMBLE.gate);
+      setSaid(right ? `${COPY.colonyRun.gateOpens} ${COPY.colonyRun.starEarned} ${COPY.colonyRun.hearts(w.hearts)}` : COPY.colonyRun.gateOpens);
     } else {
       w.takeCrystal(phase.index);
       sounds.play("sfx-pop-stars");
-      if (right) setSaid(COPY.colonyRun.starEarned);
+      if (right) setSaid(`${COPY.colonyRun.starEarned} ${COPY.colonyRun.hearts(w.hearts)}`);
     }
     setPhase({ kind: "playing" });
   }
@@ -337,6 +388,7 @@ export function ColonyRun({ play, deckTitle, answers, clips, remote, onHome, onP
           <span aria-hidden="true">★ </span>
           {COPY.colonyRun.stars(stars)}
         </p>
+        {w !== null ? <Hearts n={w.hearts} /> : null}
         {phase.kind === "question" ? (
           <p className="colony-run-asks">{phase.at === "gate" ? COPY.colonyRun.gate : COPY.colonyRun.crystal}</p>
         ) : w !== null && playing ? (
@@ -523,5 +575,21 @@ function FinishScreen({ score, astronaut, hasNext, onNext, onPlayAgain, onHome }
         </button>
       </div>
     </section>
+  );
+}
+
+/** The hearts (PG2A): full ones and empty ones, and the count in words for a screen reader. */
+function Hearts({ n }: { n: number }) {
+  return (
+    <p className="colony-run-hearts">
+      <span aria-hidden="true">
+        {Array.from({ length: HEARTS }, (_, i) => (
+          <span key={i} className={i < n ? "colony-run-heart" : "colony-run-heart colony-run-heart-empty"}>
+            ♥
+          </span>
+        ))}
+      </span>
+      <span className="visually-hidden">{COPY.colonyRun.hearts(n)}</span>
+    </p>
   );
 }

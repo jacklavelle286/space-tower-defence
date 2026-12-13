@@ -45,6 +45,10 @@ class FakeRemote implements GameRemote {
   setCommandMap(map: CommandMap | null) {
     this.maps.push(map);
   }
+  rumbles: number[] = [];
+  rumble(ms: number) {
+    this.rumbles.push(ms);
+  }
   press(buttons: Partial<RemoteState["buttons"]>) {
     const none = { up: false, down: false, left: false, right: false, a: false, b: false, one: false, two: false, plus: false, minus: false, home: false };
     for (const l of this.listeners) l({ buttons: { ...none, ...buttons }, nunchuk: null, extension: null } as unknown as RemoteState);
@@ -57,7 +61,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function setup(remote: GameRemote = { enabled: false, onState: () => () => undefined, setCommandMap: () => undefined }) {
+function setup(remote: GameRemote = { enabled: false, onState: () => () => undefined, setCommandMap: () => undefined, rumble: () => undefined }) {
   const server = new FakeRunServer({ data: testGameData(), clip: CLIP, urlFor: () => "https://audio.example.test/x", now: () => NOW });
   const api = apiFor(server);
   const queue = new SyncQueue({ transport: api, protocolVersion: PROTOCOL_VERSION });
@@ -193,9 +197,9 @@ describe("Colony Run", () => {
     await start();
     fireEvent.keyDown(window, { code: "ArrowRight", key: "ArrowRight" });
     fireEvent.keyDown(window, { code: "Space", key: " " });
-    expect(stages[0]!.moves()).toEqual({ left: false, right: true, jump: true });
+    expect(stages[0]!.moves()).toMatchObject({ left: false, right: true, jump: true });
     fireEvent.keyUp(window, { code: "Space", key: " " });
-    expect(stages[0]!.moves()).toEqual({ left: false, right: true, jump: false });
+    expect(stages[0]!.moves()).toMatchObject({ left: false, right: true, jump: false });
   });
 
   it("the remote: held sideways its + pad runs and 2 jumps, + pauses; at a question its pad is turned and 2 presses", async () => {
@@ -205,12 +209,39 @@ describe("Colony Run", () => {
     // Running: the game reads the buttons, and the page gets no commands.
     await waitFor(() => expect(remote.maps.at(-1)?.({ kind: "button", button: "a" })).toBeNull());
     act(() => remote.press({ down: true, two: true }));
-    expect(stages[0]!.moves()).toEqual({ left: false, right: true, jump: true });
+    expect(stages[0]!.moves()).toMatchObject({ left: false, right: true, jump: true });
     act(() => remote.press({ plus: true }));
     expect(await screen.findByRole("heading", { name: COPY.colonyRun.paused })).toBeTruthy();
     const map = remote.maps.at(-1)!;
     expect(map({ kind: "move", direction: "up" })).toEqual({ kind: "move", direction: "left" });
     expect(map({ kind: "button", button: "two" })).toEqual({ kind: "button", button: "a" });
+  });
+});
+
+describe("Colony Run's hearts (PG2A)", () => {
+  it("a bump takes a heart and buzzes the remote; out of hearts says so; a right answer gives one back", async () => {
+    const remote = new FakeRemote();
+    setup(remote);
+    await start();
+    const stage = stages[0]!;
+    expect(screen.getByText(COPY.colonyRun.hearts(3))).toBeTruthy();
+    await act(async () => {
+      stage.world.hearts = 2;
+      stage.onEvents([{ kind: "bump" }]);
+    });
+    expect(screen.getByText(COPY.colonyRun.hearts(2))).toBeTruthy();
+    expect(screen.getByText(COPY.colonyRun.ouch(2))).toBeTruthy();
+    expect(remote.rumbles).toContain(220);
+    await act(async () => stage.onEvents([{ kind: "outOfHearts" }]));
+    expect(screen.getByText(COPY.colonyRun.outOfHearts)).toBeTruthy();
+    expect(remote.rumbles).toContain(550);
+
+    // A right answer at a gate: a heart back, and the gate's buzz.
+    await skipAhead();
+    await answer(true);
+    fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+    await waitFor(() => expect(screen.getByText(COPY.colonyRun.hearts(3))).toBeTruthy());
+    expect(remote.rumbles).toContain(160);
   });
 });
 

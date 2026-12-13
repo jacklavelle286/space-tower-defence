@@ -20,6 +20,8 @@ function install(): void {
   let stickY = 123; // the Nunchuk's stick up and down (rests at 123, like the owner's)
   let stickX = 130; // and across (rests at 130)
   let ir = new Array<number>(10).fill(0xff); // the camera's basic IR bytes: no spots until the test points
+  let accel = [0x80, 0x80, 0x80 + 26]; // the remote's motion, X Y Z: at rest, gravity's 1 g (PG2A's shake changes it)
+  let buzzes = 0; // rumble turned on (report 0x10, bit 0), PG2A
   let timer: ReturnType<typeof setInterval> | null = null;
   let streamed = 0; // data reports sent since the app asked for them
   const listeners = new Set<(e: unknown) => void>();
@@ -37,7 +39,9 @@ function install(): void {
       if (timer !== null) clearInterval(timer);
       timer = null;
     },
-    async sendReport(id: number) {
+    async sendReport(id: number, sent?: BufferSource) {
+      const first = sent === undefined ? 0 : new Uint8Array(sent instanceof ArrayBuffer ? sent : sent.buffer)[0] ?? 0;
+      if (id === 0x10 && (first & 0x01) === 1) buzzes += 1;
       if (id === 0x16) emit(0x22, [core[0] ?? 0, core[1] ?? 0, 0x16, 0]);
       if (id === 0x15) emit(0x20, [core[0] ?? 0, core[1] ?? 0, 0x02 | 0x08 | 0x10, 0, 0, 0x6f]); // Nunchuk, camera on, light 1
       if (id === 0x17) emit(0x21, [core[0] ?? 0, core[1] ?? 0, 0x50, 0x00, 0xfa, 0x00, 0x00, 0xa4, 0x20, 0x00, 0x00, ...new Array<number>(10).fill(0)]);
@@ -73,7 +77,7 @@ function install(): void {
   function data(): Promise<void> {
     if (timer !== null) streamed += 1;
     // The Nunchuk rests at 130, 123, like the owner's (WR0).
-    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, 0x80, 0x80, 0x80, ...ir, stickX, stickY, 0x80, 0x80, 0x80, nunchukButtons]);
+    return emit(0x37, [core[0] ?? 0, core[1] ?? 0, ...accel, ...ir, stickX, stickY, 0x80, 0x80, 0x80, nunchukButtons]);
   }
   function set(name: string, down: boolean): Promise<void> {
     if (name === "c" || name === "z") {
@@ -202,6 +206,16 @@ function install(): void {
       for (const name of names) await set(name, false);
       await wait(30);
     },
+    /** Shakes the remote for `ms` (PG2A's spin): about 3.5 g, then at rest again. */
+    async shake(ms: number) {
+      await ready();
+      accel = [0x80 + 80, 0x80 + 40, 0x80 + 26];
+      await wait(ms);
+      accel = [0x80, 0x80, 0x80 + 26];
+      await wait(30);
+    },
+    /** How many times the app has turned the rumble on (PG2A). */
+    rumbles: () => buzzes,
     /** How many readers are listening to the remote (one, unless something opened it twice). */
     listening: () => listeners.size,
     async tap(name: string) {
@@ -234,6 +248,16 @@ export async function hold(page: Page, buttons: FakeButton[], across: number, ms
     ([names, x, time]) => (window as unknown as { fakeWii: { hold(n: string[], x: number, ms: number): Promise<void> } }).fakeWii.hold(names, x, time),
     [buttons, across, ms] as const,
   );
+}
+
+/** Shakes the remote for `ms` (Colony Run's spin, PG2A). */
+export async function shake(page: Page, ms = 200): Promise<void> {
+  await page.evaluate((n) => (window as unknown as { fakeWii: { shake(ms: number): Promise<void> } }).fakeWii.shake(n), ms);
+}
+
+/** How many times the app has turned the remote's rumble on. */
+export async function rumbles(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { fakeWii: { rumbles(): number } }).fakeWii.rumbles());
 }
 
 export async function tap(page: Page, ...buttons: FakeButton[]): Promise<void> {

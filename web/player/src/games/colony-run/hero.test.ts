@@ -49,7 +49,7 @@ describe("a level in text", () => {
   it("knows its start, aliens and end, and its edges", () => {
     const level = parseLevel(["S.a.E", "#####"]);
     expect(level.start).toEqual({ col: 0, row: 0 });
-    expect(level.aliens).toEqual([{ col: 2, row: 0 }]);
+    expect(level.aliens).toEqual([{ col: 2, row: 0, hits: 1 }]);
     expect(level.end).toEqual({ col: 4, row: 0 });
     expect(solidAt(level, -1, 0)).toBe(true); // the left edge is a wall
     expect(solidAt(level, 0, 2)).toBe(false); // below is a fall
@@ -185,7 +185,7 @@ describe("aliens (PG0)", () => {
 
   it("patrol their platform and turn at its edge", () => {
     const level = parseLevel(rows);
-    const alien = alienAt(level.aliens[0] ?? { col: 0, row: 0 });
+    const alien = alienAt(level.aliens[0] ?? { col: 0, row: 0, hits: 1 });
     let least = alien.x;
     let most = alien.x;
     for (let i = 0; i < 1200; i += 1) {
@@ -199,7 +199,7 @@ describe("aliens (PG0)", () => {
   });
 
   it("landed on from above, an alien whooshes away and comes back; walked into, it bumps the astronaut", () => {
-    const alien = alienAt({ col: 3, row: 3 });
+    const alien = alienAt({ col: 3, row: 3, hits: 1 });
     const falling: Hero = { ...heroAt(3, 2), y: alien.y - HERO_H + 0.1, vy: 5 };
     expect(touch(falling, alien.y - 0.05, alien, 0)).toBe("stomp");
     whoosh(alien, 0);
