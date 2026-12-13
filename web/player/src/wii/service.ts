@@ -7,6 +7,11 @@
 // answers (every TRY_AGAIN_MS), and asks a sleeping remote for its status, which sets it up again when it wakes. Each
 // report's light spots also go to the pointer (WR2, pointer.ts), and where it points goes to the page (drive.ts); the
 // setting for where the sensor bar is is kept with the switch.
+//
+// Colony Run's second player (PG4; PD4 changes WD5 for that game only): while a screen asks for it (`wantSecond`), a
+// second remote is opened from the bar's other slots, its lights showing player 2. Its every report goes to
+// `onSecondState`, never to the page, except while the screen gives it the page (`setDriver(2)`: player 2's question),
+// when its commands and pointing work the page and the first remote's do not.
 import { RemoteControls, type RemoteCommand } from "./controls";
 import { type BarPlace, Pointer, type ScreenPoint, type ScreenSize } from "./pointer";
 import { NINTENDO_VENDOR_ID } from "./protocol";
@@ -71,6 +76,16 @@ export class RemoteService {
   readonly #states = new Set<(state: RemoteState) => void>();
   #commandMap: CommandMap | null = null;
   readonly #controls: RemoteControls;
+  // The second remote (PG4): opened only while wanted; its own buttons and pointer; which remote works the page.
+  #second: RemoteLike | null = null;
+  #wantSecond = false;
+  #secondStarting = false;
+  #lastSecondTry = Number.NEGATIVE_INFINITY;
+  #secondPoint: ScreenPoint | null = null;
+  #driver: 1 | 2 = 1;
+  readonly #secondPointer = new Pointer();
+  readonly #secondStates = new Set<(state: RemoteState) => void>();
+  readonly #secondControls: RemoteControls;
   readonly #hid: Hid | null;
   readonly #options: ServiceOptions;
   readonly #now: () => number;
@@ -83,16 +98,15 @@ export class RemoteService {
     this.#enabled = saved.enabled;
     this.#bar = saved.bar;
     this.#status = this.#hid === null ? { kind: "unsupported" } : this.#enabled ? { kind: "waiting" } : { kind: "off" };
-    this.#controls = new RemoteControls((command) => {
-      const mapped = this.#commandMap === null ? command : this.#commandMap(command);
-      if (mapped !== null) this.#options.onCommand?.(mapped);
-    });
+    this.#controls = new RemoteControls((command) => this.#command(1, command));
+    this.#secondControls = new RemoteControls((command) => this.#command(2, command));
     if (this.#hid !== null) {
       this.#hid.addEventListener("connect", ({ device }) => {
         if (this.#enabled && this.#remote === null && isNintendo(device)) void this.#open([device]);
       });
       this.#hid.addEventListener("disconnect", ({ device }) => {
         if (device === this.#remote?.device) void this.#drop();
+        if (device === this.#second?.device) void this.#dropSecond();
       });
     }
   }
@@ -135,9 +149,45 @@ export class RemoteService {
     this.#commandMap = map;
   }
 
-  /** Buzzes the remote for `ms`, if one is connected (Colony Run, PG2A). */
-  rumble(ms: number): void {
-    this.#remote?.rumble?.(ms);
+  /** Buzzes a remote for `ms`, if it is connected (Colony Run, PG2A; player 2's, PG4). */
+  rumble(ms: number, player: 1 | 2 = 1): void {
+    (player === 2 ? this.#second : this.#remote)?.rumble?.(ms);
+  }
+
+  /** PG4: while true, a second remote is looked for on the bar's other slots (now, and every TRY_AGAIN_MS while there
+   *  is none) and read for player 2; false lets it go and gives the page back to the first. */
+  wantSecond(on: boolean): void {
+    this.#wantSecond = on;
+    if (on) {
+      void this.#trySecond();
+    } else {
+      this.setDriver(1);
+      void this.#dropSecond();
+    }
+  }
+
+  /** Every report of the second remote (PG4). */
+  onSecondState(listener: (state: RemoteState) => void): () => void {
+    this.#secondStates.add(listener);
+    return () => this.#secondStates.delete(listener);
+  }
+
+  /** Where the second remote points, or null (PG4: player 2 points at a crystal). */
+  get secondPoint(): ScreenPoint | null {
+    return this.#secondPoint;
+  }
+
+  /** Which remote works the page: its commands and its pointing (PG4: player 2's question gives it the second). */
+  setDriver(player: 1 | 2): void {
+    if (player === this.#driver) return;
+    this.#driver = player;
+    this.#hidePointer();
+  }
+
+  #command(player: 1 | 2, command: RemoteCommand): void {
+    if (player !== this.#driver) return;
+    const mapped = this.#commandMap === null ? command : this.#commandMap(command);
+    if (mapped !== null) this.#options.onCommand?.(mapped);
   }
 
   /** Opens a remote allowed before, if the switch is on. Call once when the page starts. */
@@ -155,6 +205,7 @@ export class RemoteService {
       this.#set(this.#hid === null ? { kind: "unsupported" } : { kind: "waiting" });
       await this.resume();
     } else {
+      await this.#dropSecond();
       await this.#drop(true);
       this.#set(this.#hid === null ? { kind: "unsupported" } : { kind: "off" });
     }
@@ -187,6 +238,7 @@ export class RemoteService {
     try {
       for (const device of devices) {
         if (!this.#enabled) return;
+        if (device === this.#second?.device) continue;
         const remote = this.#make(device);
         try {
           await remote.start();
@@ -219,10 +271,63 @@ export class RemoteService {
         const now = this.#now();
         for (const listener of this.#states) listener(state);
         this.#controls.feed(state, now);
-        this.#point(this.#pointer.feed(state.spots, now, this.#screen(), this.#bar));
+        const point = this.#pointer.feed(state.spots, now, this.#screen(), this.#bar);
+        if (this.#driver === 1) this.#point(point);
         this.#update(state);
       },
     });
+  }
+
+  /** Opens a second remote from the allowed devices the first is not (PG4), lit as player 2. */
+  async #trySecond(): Promise<void> {
+    if (!this.#wantSecond || !this.#enabled || this.#hid === null || this.#remote === null || this.#second !== null || this.#secondStarting) return;
+    this.#secondStarting = true;
+    this.#lastSecondTry = this.#now();
+    try {
+      const devices = (await this.#hid.getDevices()).filter(isNintendo);
+      for (const device of devices) {
+        if (device === this.#remote?.device || !this.#wantSecond) continue;
+        const make = this.#options.makeRemote ?? ((d, o) => new WiiRemote(d, o));
+        const remote = make(device, {
+          player: 2,
+          onState: (state) => {
+            if (this.#second?.device !== device) return;
+            const now = this.#now();
+            for (const listener of this.#secondStates) listener(state);
+            this.#secondControls.feed(state, now);
+            const point = this.#secondPointer.feed(state.spots, now, this.#screen(), this.#bar);
+            this.#secondPoint = point;
+            if (this.#driver === 2) this.#point(point);
+          },
+        });
+        try {
+          await remote.start();
+          if (remote.current.battery === null) throw new Error("no answer");
+        } catch {
+          await remote.stop().catch(() => undefined);
+          continue;
+        }
+        if (!this.#wantSecond || !this.#enabled) {
+          await remote.stop().catch(() => undefined);
+          return;
+        }
+        this.#second = remote;
+        this.#secondControls.reset(true);
+        return;
+      }
+    } finally {
+      this.#secondStarting = false;
+    }
+  }
+
+  async #dropSecond(): Promise<void> {
+    const second = this.#second;
+    this.#second = null;
+    this.#secondPoint = null;
+    this.#secondPointer.reset();
+    this.#secondControls.reset();
+    if (this.#driver === 2) this.#hidePointer();
+    if (second !== null) await second.stop().catch(() => undefined);
   }
 
   /** Once a second while the switch is on: is the remote asleep (then ask it for its status), or, with no remote,
@@ -237,6 +342,9 @@ export class RemoteService {
   }
 
   async #tick(): Promise<void> {
+    const second = this.#second;
+    if (second !== null && second.current.lastDataAt !== null && this.#now() - second.current.lastDataAt > ASLEEP_AFTER_MS) await second.poke();
+    if (this.#wantSecond && second === null && this.#now() - this.#lastSecondTry >= TRY_AGAIN_MS) await this.#trySecond();
     const remote = this.#remote;
     if (remote !== null) {
       this.#update(remote.current);

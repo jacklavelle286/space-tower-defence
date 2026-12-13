@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RemoteCommand } from "./controls";
 import { type ScreenPoint, spotsFor } from "./pointer";
+import { ledsReport, OUT_LEDS, OUT_RUMBLE } from "./protocol";
 import { WiiRemote } from "./remote";
 import { ASLEEP_AFTER_MS, RemoteService, TRY_AGAIN_MS } from "./service";
 import { FakeRemote } from "./testing";
@@ -265,5 +266,118 @@ describe("RemoteService: pointing (WR2)", () => {
     service.setBar("above");
     expect(service.bar).toBe("above");
     expect(JSON.parse(storage.getItem("scd-wii") ?? "{}")).toEqual({ enabled: true, bar: "above" });
+  });
+});
+
+describe("RemoteService: Colony Run's second remote (PG4)", () => {
+  async function two() {
+    const first = new FakeRemote(false);
+    const empty = new FakeRemote(false);
+    empty.present = false;
+    const second = new FakeRemote(true);
+    const set = setUp([first, empty, second]);
+    await set.service.resume();
+    first.emit(0x37, report());
+    await settle();
+    return { ...set, first, second, empty };
+  }
+
+  it("is opened only while a screen wants it, from another slot, lit as player 2", async () => {
+    const { service, second } = await two();
+    expect(second.opened).toBe(false);
+    service.wantSecond(true);
+    await settle();
+    expect(second.opened).toBe(true);
+    const lights = second.sent.filter((r) => r.id === OUT_LEDS).at(-1);
+    expect(lights?.data).toEqual(Array.from(ledsReport(2)));
+    service.wantSecond(false);
+    await settle();
+    expect(second.opened).toBe(false);
+  });
+
+  it("its reports go to the game alone: never the first remote's listeners, and never the page", async () => {
+    const { service, second, first, commands } = await two();
+    service.wantSecond(true);
+    await settle();
+    const ones: boolean[] = [];
+    const twos: boolean[] = [];
+    service.onState((s) => ones.push(s.buttons.a));
+    service.onSecondState((s) => twos.push(s.buttons.a));
+    second.emit(0x37, report(0, 0x08)); // A on the second
+    second.emit(0x37, report(0, 0));
+    await settle();
+    expect(twos).toEqual([true, false]);
+    expect(ones).toEqual([]);
+    expect(commands).toEqual([]);
+    first.emit(0x37, report(0, 0x08)); // the first still works the page
+    first.emit(0x37, report(0, 0));
+    await settle();
+    expect(commands).toEqual([{ kind: "button", button: "a" }]);
+  });
+
+  it("player 2's question gives the page to the second remote, and takes it from the first", async () => {
+    const { service, second, first, commands } = await two();
+    service.wantSecond(true);
+    await settle();
+    service.setDriver(2);
+    first.emit(0x37, report(0, 0x08));
+    first.emit(0x37, report(0, 0));
+    second.emit(0x37, report(0x02, 0)); // right on the second
+    second.emit(0x37, report(0, 0));
+    await settle();
+    expect(commands).toEqual([{ kind: "move", direction: "right" }]);
+    service.setDriver(1);
+    second.emit(0x37, report(0, 0x08));
+    second.emit(0x37, report(0, 0));
+    await settle();
+    expect(commands).toEqual([{ kind: "move", direction: "right" }]);
+  });
+
+  it("the page's pointer follows the remote that works the page; the second's point is kept for the game", async () => {
+    const { service, second, points } = await two();
+    service.wantSecond(true);
+    await settle();
+    second.emit(0x37, pointing({ x: 600, y: 400 }));
+    await settle();
+    expect(points.filter((p) => p !== null)).toEqual([]);
+    expect(service.secondPoint).not.toBeNull();
+    service.setDriver(2);
+    second.emit(0x37, pointing({ x: 600, y: 400 }));
+    await settle();
+    expect(points.filter((p) => p !== null).length).toBeGreaterThan(0);
+  });
+
+  it("rumbles the remote asked for", async () => {
+    const { service, second, first } = await two();
+    service.wantSecond(true);
+    await settle();
+    service.rumble(100, 2);
+    expect(second.sent.some((r) => r.id === OUT_RUMBLE && r.data[0] === 1)).toBe(true);
+    expect(first.sent.some((r) => r.id === OUT_RUMBLE && r.data[0] === 1)).toBe(false);
+  });
+
+  it("a second remote synced later is found by the check, and one gone away is let go", async () => {
+    const { service, second, hid, advance } = await two();
+    second.present = false;
+    service.wantSecond(true);
+    await settle();
+    expect(second.opened).toBe(false);
+    second.present = true;
+    await advance(TRY_AGAIN_MS);
+    expect(second.opened).toBe(true);
+    hid.fire("disconnect", second);
+    await settle();
+    expect(second.opened).toBe(false);
+  });
+
+  it("never takes the first remote's slot, and nothing is opened with Wii Remote mode off", async () => {
+    const { service, first } = await two();
+    service.wantSecond(true);
+    await settle();
+    expect(first.sent.filter((r) => r.id === OUT_LEDS).every((r) => r.data[0] === ledsReport(1)[0])).toBe(true);
+    const off = setUp([new FakeRemote(false), new FakeRemote(false)], false);
+    off.service.wantSecond(true);
+    await settle();
+    expect(off.hid.devices.some((d) => d.opened)).toBe(false);
   });
 });
