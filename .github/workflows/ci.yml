@@ -77,7 +77,9 @@ jobs:
     # no AWS. Chrome is the one already on the runner (the config's channel "chrome"), so nothing is downloaded.
     name: a11y (keyboard journeys, axe)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 25, not 15: the journeys took 9.3 minutes on a quick runner (PG2B), and the long ones nearly twice as long on a
+    # slow one (PG4's runs), which with the two-player journey went past 15.
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
