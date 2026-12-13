@@ -4,8 +4,9 @@ Status: decisions PD1–PD12 **[CONFIRMED by owner, 2026-12-11]** ("all as recom
 PD12 changed: PG0 follows WR2's gate, before WR3. The design details stay **[PROPOSAL]** until each phase's gate;
 ADR-0065 records the decisions in PG0. PD13–PD19 (new moves, hearts, level pieces, and two players before the boss)
 **[CONFIRMED by owner, 2026-12-12]** after playing PG2 ("i want all the features - then we need to create this for
-two astronauts at once"). PD20–PD25 (power-ups, PG4A, after two players) asked for by the owner at PG2B's gate,
-2026-12-13; which power-ups and how they work are **[PROPOSAL]** until PG4A starts. Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
+two astronauts at once"). PD20–PD25 (power-ups, after two players) asked for by the owner at PG2B's gate,
+2026-12-13; at PG4's gate the owner took all fifteen offered (PD20), and PD26 proposes three phases for them, PG4A,
+PG4B and PG4C; how each works is **[PROPOSAL]** until its phase starts. Written at the owner's ask, for the family edition only: "it would be good to have a 1/2 player platform style
 game like mario with the same questions interweaved - this will need new backgrounds but can reuse the same aliens,
 astronauts bossess etc - again only on this laptop - lets scope it out".
 
@@ -126,7 +127,7 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
 - **Whose record** (PD6): player 1 is the signed-in child, and their answers count. Player 2 plays as a **guest
   with a school year** chosen when they join, and their answers are not recorded.
 
-**[PG4 as built; PROPOSAL until PG4's gate]**
+**[PG4 as built; approved at PG4's gate, 2026-12-13]**
 - **Joining is on the start screen** [CHANGED from "joins at any time"]: the start screen now comes before the play
   starts and asks how many play, player 2's astronaut (any but player 1's) and player 2's school year, because the
   guest's questions are drawn when the play starts (R77 `guest`, §6, no new route). Within that level player 2 can
@@ -225,41 +226,95 @@ low gravity at the finish.
 Every level stays finishable with the plain run and jump alone; the new moves make it quicker and more fun, never
 required.
 
-### 3.6 Power-ups (PG4A)
+### 3.6 Power-ups (PG4A, PG4B, PG4C)
 
 Asked for by the owner at PG2B's gate (2026-12-13): "a series of powerups - just like how they work in mario (i.e.
-they get a powerup and either shoot fireballs / ice etc but they all need to be space themed". Original power-ups in
-the genre's way of working, drawn in this game's own style. Everything here is a **[PROPOSAL]** until PG4A starts, and
-the numbers are **[ASSUMPTION]**s to tune on the television.
+they get a powerup and either shoot fireballs / ice etc but they all need to be space themed". At PG4's gate the owner
+took every one of the fifteen offered (2026-12-13: "i love it all ... i want all the powerups", PD20). Original
+power-ups in the genre's way of working, drawn in this game's own style. Three phases, each with its own gate (PD26):
+**PG4A** the pods, the rules and the six blasters; **PG4B** the six movement power-ups and the level pieces they need;
+**PG4C** the three protections. Each phase's details are a **[PROPOSAL]** until it starts, and the numbers are
+**[ASSUMPTION]**s to tune on the television.
 
-- **Supply pods** (PD21): a metal crate with a glowing panel, a new level character. Bumped from below with the head,
-  or hit by a zoom down from above, it pops out a power-up capsule that floats just above it until touched, and goes
-  dark. Each pod's power-up is set in the level file.
-- **The power-ups** (PD20), one held at a time; a new one replaces the old:
-  - **Plasma blaster** (as a fire flower): the suit glows orange. Each tap of the sprint button fires a plasma ball
-    that bounces along the ground. An alien it touches takes one hit; it breaks a cracked rock. At most two of an
-    astronaut's balls are out at once.
-  - **Frost blaster** (as an ice flower): the suit turns icy blue. A tap fires a frost ball that freezes the alien
-    it touches into a block of ice for 5 s, which can be stood on as a step. A zoom down on a frozen alien sends it
-    back to its portal, however many hits it had left.
-  - **Rocket pack** (as a propeller or a cape): a pack on the back. A shake of the remote (or X) blasts the astronaut
-    5 tiles straight up, spinning, so aliens on the way are hit; then holding jump floats down slowly. Once until
-    landing.
-  - **Star shield** (as a super star): a glowing shield for 8 s. Every alien touched is sent back to its portal,
-    nothing hurts, and the run is a little faster. Then it is gone.
+**How power-ups work** (PG4A, for all three phases):
+- **Supply pods** (PD21): a metal crate with a glowing panel, a new level character `P`, solid like ground. Bumped from
+  below with the head, or hit by a zoom down from above, it pops out a power-up capsule and goes dark (still solid).
+  Which power-up each pod holds is the level file's `pods` list, the pods taken left to right (the list repeats if it
+  is shorter).
+- **One held at a time** (PD20): a new blaster or movement power-up replaces the old. PG4C's protections are held on top
+  of it.
 - **Getting hit** (PD22): with a power-up, a bump takes the power-up instead of a heart (then the usual flash). Kept
   through a fall into a crater; lost when the hearts run out; every level starts without one.
-- **Answers give power-ups** (PD23): a right answer at a crystal also drops a power-up beside the astronaut, chosen
-  in turn from the four, so the bonus questions are worth more.
-- **Two players** (PD25): each astronaut holds their own; whoever touches a capsule first gets it. A plasma or frost
-  ball never hurts the other astronaut.
-- **Controls** (PD24): fire is a tap of the sprint button (**1** sideways, **C** with a Nunchuk, Shift on the
-  keyboard), and holding it still sprints, as in the genre's classics. The rocket's blast is the spin's shake (X).
-- **The art** (PD24): the pod (full and empty), the four capsules, the plasma and frost balls and their pops, the ice
-  block, the rocket pack and its flame, and the shield's glow. The suits are recoloured in the game (orange, icy blue)
-  rather than drawn again for all six astronauts.
-- **No level needs one**: every level stays finishable with the plain run and jump (the finishability test is
-  unchanged), and the power-ups make it quicker and more fun.
+- **Answers give power-ups** (PD23): a right answer at a crystal also drops a capsule beside the astronaut, taking in
+  turn the power-ups built so far, so the bonus questions are worth more.
+- **Fire** (PD24): a tap of the sprint button (**1** sideways, **C** with a Nunchuk, Shift on the keyboard, Q for player
+  2); holding it still sprints, as in the genre's classics.
+- **The suit** (PD24): tinted in the power-up's colour in the game, not redrawn for all six astronauts; the bar names
+  the power-up each astronaut holds (and a screen reader hears it when one is taken or lost).
+- **Two players** (PD25): each astronaut holds their own; whoever touches a capsule first gets it. Nothing an
+  astronaut fires hurts the other.
+- **No level needs one**: every level stays finishable with the plain run and jump (the finishability test treats a pod
+  as ground), and the power-ups make it quicker and more fun.
+
+**PG4A: the blasters.** Each fires on a tap of the sprint button.
+- **Plasma blaster** (orange; as a fire flower): a plasma ball that bounces along the ground. An alien it touches takes
+  one hit; it breaks a cracked rock. At most two of an astronaut's balls out at once; each lasts 1.6 s, or until it
+  meets a wall.
+- **Frost blaster** (icy blue; as an ice flower): a frost ball that bounces lower. The alien it touches freezes into a
+  block of ice for 5 s: it stops, does not bump, and can be stood on as a step. A zoom down on it shatters it and sends
+  the alien back to its portal, however many hits it had left. Two out at once.
+- **Bubble blaster** (aqua): a slow bubble that drifts ahead and rises. The alien it touches is caught in it and floats
+  up and away, back to its portal, over 3 s; jumping on a caught alien's bubble pops it with a big bounce. Two out at
+  once.
+- **Orbit disc** (green; as a boomerang): a ring thrown ahead that flies 5 tiles and comes back to the thrower, through
+  aliens, a hit each way; a wall turns it back early. One out at a time.
+- **Comet lobber** (gold; as a hammer): a comet thrown up and ahead in an arc, over walls. Every alien it passes takes
+  two hits (as a zoom down); where it lands it breaks crumbly floor or a cracked rock. One out at a time.
+- **Tractor beam** (violet; this game's own, for the remote): point at an alien with the remote and press **B** (or
+  click it) to lift it in a beam up over the astronaut's head; a tap of fire throws it ahead, hitting every alien in its
+  way, and it goes back to its portal. Without pointing (the keyboard, or a remote not pointing at anything), a tap of
+  fire lifts the nearest alien ahead within 6 tiles. B on a crystal still pulls the crystal in.
+
+**[PG4A as built; PROPOSAL until PG4A's gate]**
+- **The capsule slides off** [CHANGED from "floats just above it until touched"]: bumped from below, it pops up, slides
+  off the pod the way the astronaut faces and comes to rest on the ground just ahead, so a child runs into it rather
+  than having to climb onto the pod. Zoomed onto, it is taken at once (the astronaut is standing on the pod).
+- **World 1's pods**: four in Level 1 (plasma, frost, bubble, tractor), four in Level 2 (orbit, comet, plasma, frost),
+  five in Level 3 (tractor, bubble, comet, orbit, frost), each two tiles above open ground with a gap to jump into.
+- **The tractor beam's pointing**: B on a crystal pulls the crystal in as before; B on an alien lifts it (within 8
+  tiles, as for crystals), and the alien pointed at gets a violet ring. A thrown alien flies at the astronaut's middle,
+  so it meets the aliens walking there.
+- **The suit's tint** is the power-up's colour taken 40% towards white, so the face and outline still read.
+- **The numbers** [ASSUMPTION: to tune on the TV]: plasma 9 tiles a second, bouncing 0.45 tiles; frost 8, a 5 s freeze;
+  bubble 4 and rising, 3 s to float away; orbit disc 5 tiles out at 10, back at 12; comet 6 across and 10 up; a thrown
+  alien 12; the tractor beam reaches 6 tiles ahead and 3 up or down; a capsule slides at 2.2.
+
+**PG4B: moving power-ups** [PROPOSAL until PG4B starts]:
+- **Rocket pack** (as a propeller): a shake of the remote (or X) blasts the astronaut 5 tiles straight up, spinning, so
+  aliens on the way are hit; then holding jump floats down slowly. Once until landing.
+- **Moon boots**: jumps half as high again; landing from a jump sends a shockwave along the ground that flips every
+  alien within 2 tiles (one hit).
+- **Comet dash**: a tap of fire dashes 4 tiles ahead, fast, through aliens (a hit each) and cracked rocks; once a
+  second.
+- **Shrink ray** (as a mini mushroom): half the size; fits through tunnels one tile tall (a new level piece) to secret
+  rooms, and runs on low gravity's haze. A bump makes the astronaut its own size again.
+- **Mega suit** (as a mega mushroom): three times the size for 10 s, walking through aliens and rocks; then back to
+  its own size, with no power-up.
+- **Gravity boots**: a tap of fire turns gravity over, to run along a ceiling (a new level piece over some stretches),
+  for up to 8 s or until tapped again.
+- World 1's levels gain the tunnels, secret rooms and ceilings these need, each still finishable without them.
+
+**PG4C: protections** [PROPOSAL until PG4C starts], held on top of a blaster or movement power-up:
+- **Star shield** (as a super star): 8 s in which nothing hurts, every alien touched goes back to its portal, and the
+  run is a little faster; the suit cycles through colours. Then it is gone.
+- **Bubble helmet**: takes one hit before the power-up and the hearts do, then pops.
+- **Satellite buddy**: a little drone that circles the astronaut for 20 s and zaps any alien within 2 tiles (one hit,
+  once a second).
+
+**The art** (PD24): PG4A the pod (full and empty) and its pop, the six capsules, the plasma ball, frost ball, bubble,
+orbit disc and comet and their pops, the ice block and the bubble round a caught alien; the tractor beam is drawn by
+the scene, as the crystal's is. PG4B and PG4C draw theirs (the rocket pack, the boots, the drone, the star shield's
+glow, the new level pieces). Made by `tools/art/power_ups.py` in the house style.
 
 ## 4. The art
 
@@ -322,7 +377,7 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 - **Saving part-way**: none. A level is a few minutes, and leaving it ends the play (its answered questions still
   count, as in the other games).
 
-## 7. Decisions (PD1–PD12 all as recommended: owner in chat, 2026-12-11; PD13–PD19 the owner's asks, 2026-12-12; PD20–PD25 the owner's ask, 2026-12-13, details proposed)
+## 7. Decisions (PD1–PD12 all as recommended: owner in chat, 2026-12-11; PD13–PD19 the owner's asks, 2026-12-12; PD20–PD26 the owner's asks, 2026-12-13, details proposed)
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -345,12 +400,13 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD17 | **Level pieces**: bounce pads, low gravity, crumbly floors, moving platforms, combos, oxygen bubbles, point to grab | **Yes** ("i want all the features"); combos give a heart, not a star [PROPOSAL] |
 | PD18 | **Gates reach the sky**, so the new moves cannot skip one | **Yes** [PROPOSAL: Claude's, needed by PD13] |
 | PD19 | **Order**: PG2A, PG2B, then two players (PG4) before the boss (PG3) | **Yes** (owner: "then we need to create this for two astronauts at once") |
-| PD20 | **Power-ups** (owner, 2026-12-13: "just like how they work in mario ... space themed"): which ones | **[PROPOSAL]** four: plasma blaster, frost blaster, rocket pack, star shield (§3.6) |
+| PD20 | **Power-ups** (owner, 2026-12-13: "just like how they work in mario ... space themed"): which ones | **All fifteen** (owner at PG4's gate, 2026-12-13: "i love it all ... i want all the powerups"): six blasters, six moving power-ups, three protections (§3.6) |
 | PD21 | **Where they come from**: supply pods bumped from below or zoomed onto | **[PROPOSAL]** |
 | PD22 | **A bump takes the power-up before a heart**; lost when the hearts run out and at each level's end | **[PROPOSAL]**, as the genre does |
 | PD23 | **A right answer at a crystal drops a power-up** | **[PROPOSAL]**, so the bonus questions are worth more |
 | PD24 | **Fire on a tap of the sprint button**; the rocket on the shake; suits recoloured, not redrawn | **[PROPOSAL]** |
 | PD25 | **Order**: PG4 (two players), then PG4A (power-ups, each astronaut holding their own), then PG3 (the boss) | **Yes** (owner: "now we need two players and a series of powerups") |
+| PD26 | **Three phases**: PG4A (pods, rules, the six blasters), PG4B (the moving ones and their level pieces), PG4C (the protections), each with its own gate, then PG3 (the boss) | **[PROPOSAL]**, so each gate is a size that can be checked on the TV |
 
 ## 8. Phases (stage PG)
 
@@ -366,14 +422,17 @@ phase that changes the player ships in a family release the owner dispatches (as
 | **PG2B** | **Level pieces** (§3.5, PD17): bounce pads, low gravity, crumbly floors and cracked rocks, moving and falling platforms, stomp combos, oxygen bubbles, point to grab; World 1's levels redrawn to use them, with the art they need | Each piece unit tested; the levels finishable; a crystal grabbed by pointing in Playwright | M–L |
 | **PG3** | **World 1's boss**: the arena and the boss fight with the shield taken down by right answers | The boss beaten by keyboard and by the fake remote | M |
 | **PG4** | **Two players**: two remotes at once (or a remote and the keyboard), told apart; join and leave; the shared camera; gates in turn; the panel answering only its player's controller; R77's guest questions | A two-player level finished in Playwright with two fake remotes; the guest's answers recorded nowhere (API tests) | L |
-| **PG4A** | **Power-ups** (§3.6, PD20–PD24): supply pods, the plasma blaster, the frost blaster, the rocket pack and the star shield; a bump takes the power-up before a heart; a right answer at a crystal drops one; their art; World 1's levels given pods | Each power-up unit tested and used by keyboard and by the fake remote in Playwright; the levels finishable without any | M–L |
+| **PG4A** | **Power-ups: the blasters** (§3.6, PD20–PD26): supply pods, holding one and losing it to a bump, a right answer at a crystal drops one; the plasma blaster, frost blaster, bubble blaster, orbit disc, comet lobber and tractor beam; their art; World 1's levels given pods | Each blaster unit tested and used by keyboard and by the fake remote in Playwright; the levels finishable without any | L |
+| **PG4B** | **Power-ups: moving** (§3.6): rocket pack, moon boots, comet dash, shrink ray, mega suit, gravity boots; tunnels, secret rooms and ceilings in World 1's levels; their art | Each unit tested and used by keyboard and by the fake remote; the levels finishable without any | L |
+| **PG4C** | **Power-ups: protections** (§3.6): star shield, bubble helmet, satellite buddy, held on top of the others; their art | Each unit tested and used in Playwright | M |
 | **PG5** | **Playtest of World 1 on the TV with the children**, one and two players, then fixes | The playtest notes answered | S |
 | **PG6–PG7** | **Worlds 2 and 3**, one phase each: their art, three levels and a boss | As PG2 and PG3 for each world | M each |
 | **PG8** | **Suit levels 2 and 3** side-on, if the children want them **[PROPOSAL]** (PD5 changed 2026-12-12: all six astronauts now come in PG1) | The gallery approved; each one played | M–L |
 
 About eleven phases, two of them large. **Order** (PD19, owner 2026-12-12): PG2A, PG2B, then **PG4 (two players)
 before PG3 (the boss)**, so the boss is built for one and two players and with the new moves. PD25 (owner
-2026-12-13): **PG4, then PG4A (power-ups), then PG3**; then PG5 onwards.
+2026-12-13): **PG4, then the power-ups, then PG3**; PD26 splits the power-ups into PG4A, PG4B and PG4C; then PG5
+onwards.
 
 ## 9. How it is tested
 
