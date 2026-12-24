@@ -29,6 +29,10 @@ type Hook = {
     lifting(): number | null;
     alienOnScreen(index: number): { x: number; y: number } | null;
     alienToLift(): number | null;
+    placeAt(col: number, row: number): void;
+    heroBox(): { w: number; gravity: number };
+    nearTunnel(): number | null;
+    secrets(): number;
   };
 };
 
@@ -576,4 +580,92 @@ test("Colony Run's power-ups by a fake remote: a pod bumped with A, C fires; the
     for (let t = 0; t < 20 && !(frozen ||= await saw("zapped")); t += 1) await page.waitForTimeout(150);
   }
   expect(frozen).toBe(true);
+});
+
+const heroBox = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.heroBox());
+const secrets = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.secrets());
+/** Stands player 1 in open ground near Level 1's start, where nothing is overhead (and a mega suit has room). */
+const toOpenGround = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.placeAt(3, 11));
+
+// PG4B (scope §3.6): the moving power-ups by the keyboard, each given by the tests' hook. Shrunk, → runs through Level
+// 1's tunnel into its secret room; then out on open ground, X blasts the rocket pack up, Shift dashes, Shift turns
+// gravity over and Shift again brings it back, a jump in the moon boots lands with a shockwave, and the mega suit grows.
+test("Colony Run's moving power-ups by keyboard: shrunk through a tunnel to a secret room, the rocket pack, a comet dash, gravity over and back, the moon boots, the mega suit", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await page.addInitScript(() => localStorage.setItem("scd-wii", JSON.stringify({ enabled: true })));
+  await newPlayer(page, "Rocket");
+  await tabTo(page, /Play Colony Run/u, 40);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.keyboard.press("Enter");
+  await levelRunning(page);
+  const saw = eventLog(page);
+
+  await give(page, "shrink");
+  await expect.poll(async () => (await heroBox(page)).w, { timeout: 20_000 }).toBeLessThan(0.5);
+  await expect(page.locator(".colony-run-power")).toContainText("Shrink ray");
+  expect(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.nearTunnel())).not.toBeNull();
+  await keyUntil(page, "ArrowRight", saw, "secret");
+  expect(await secrets(page)).toBe(1);
+  await axe(page, "a Colony Run level with a secret room found", { exclude: "canvas" });
+
+  await toOpenGround(page);
+  await give(page, "rocket");
+  await keyUntil(page, "KeyX", saw, "rocket");
+  await give(page, "dash");
+  await keyUntil(page, "ShiftLeft", saw, "dashed");
+  await toOpenGround(page);
+  await give(page, "gravity");
+  await keyUntil(page, "ShiftLeft", saw, "flipped");
+  expect((await heroBox(page)).gravity).toBe(-1);
+  await keyUntil(page, "ShiftLeft", saw, "righted");
+  await expect.poll(async () => (await heroBox(page)).gravity, { timeout: 20_000 }).toBe(1);
+  await toOpenGround(page);
+  await give(page, "boots");
+  await keyUntil(page, "Space", saw, "shockwave");
+  await toOpenGround(page);
+  await give(page, "mega");
+  await expect.poll(async () => (await heroBox(page)).w, { timeout: 20_000 }).toBeGreaterThan(2);
+  // Ten seconds on, it wears off: the astronaut its own size, nothing held, and the screen says so.
+  await expect.poll(() => saw("wornOff"), { timeout: 30_000 }).toBe(true);
+  await expect(page.getByText("The mega suit wore off.")).toBeAttached();
+  await expect(page.locator(".colony-run-power")).toHaveCount(0);
+  await expect.poll(async () => (await heroBox(page)).w, { timeout: 20_000 }).toBeLessThan(1);
+});
+
+// PG4B: the moving power-ups by a fake remote with a Nunchuk: the stick runs a shrunk astronaut through the tunnel; a
+// shake blasts the rocket pack; C dashes, and C turns gravity over and back; A jumps the moon boots to a shockwave.
+test("Colony Run's moving power-ups by a fake remote: the stick through a tunnel, a shake for the rocket pack, C to dash and turn gravity over, A for the moon boots", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await fakeWii(page);
+  await newPlayer(page, "Flipper");
+  await moveTo(page, /Play Colony Run/u);
+  await tap(page, "a");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await tap(page, "a");
+  await levelRunning(page);
+  const saw = eventLog(page);
+
+  await give(page, "shrink");
+  await expect.poll(async () => (await heroBox(page)).w, { timeout: 20_000 }).toBeLessThan(0.5);
+  expect(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.nearTunnel())).not.toBeNull();
+  for (let k = 0; k < 30 && !(await saw("secret")); k += 1) await hold(page, [], 1, 200);
+  expect(await secrets(page)).toBe(1);
+
+  await toOpenGround(page);
+  await give(page, "rocket");
+  for (let k = 0; k < 10 && !(await saw("rocket")); k += 1) await shake(page, 300);
+  await toOpenGround(page);
+  await give(page, "dash");
+  for (let k = 0; k < 20 && !(await saw("dashed")); k += 1) await hold(page, ["c"], 0, 120);
+  await toOpenGround(page);
+  await give(page, "gravity");
+  for (let k = 0; k < 20 && !(await saw("flipped")); k += 1) await hold(page, ["c"], 0, 120);
+  expect((await heroBox(page)).gravity).toBe(-1);
+  for (let k = 0; k < 20 && !(await saw("righted")); k += 1) await hold(page, ["c"], 0, 120);
+  await expect.poll(async () => (await heroBox(page)).gravity, { timeout: 20_000 }).toBe(1);
+  await toOpenGround(page);
+  await give(page, "boots");
+  for (let k = 0; k < 20 && !(await saw("shockwave")); k += 1) await hold(page, ["a"], 0, 250);
+  expect(await power(page)).toBe("boots");
 });

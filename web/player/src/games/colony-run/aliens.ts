@@ -6,7 +6,7 @@
 // PG4A's blasters (scope §3.6): an alien can be frozen into a block of ice (it stops, does no harm, and is stood on;
 // a zoom down shatters it), caught in a bubble (it floats up and away, back to its portal; landing on the bubble pops
 // it), or held up in a tractor beam (it goes where the astronaut holding it goes). None of these bumps.
-import { HERO_H, HERO_W, type Hero, spinning } from "./hero";
+import { type Hero, spinning } from "./hero";
 import { type AlienCell, type Level, solidAt, standable } from "./level";
 
 export const ALIEN_W = 0.8;
@@ -99,21 +99,22 @@ export function touch(hero: Hero, feetBefore: number, alien: Alien, now: number)
   if (!isHere(alien, now) || alien.heldBy !== null || frozen(alien, now)) return null;
   // Caught in a bubble: landed on, it pops (the world's "stomp"); touched any other way, nothing.
   if (alien.caughtFrom !== null) {
-    const on = hero.x < alien.x + ALIEN_W && hero.x + HERO_W > alien.x && hero.y < alien.y + ALIEN_H && hero.y + HERO_H > alien.y;
+    const on = hero.x < alien.x + ALIEN_W && hero.x + hero.w > alien.x && hero.y < alien.y + ALIEN_H && hero.y + hero.h > alien.y;
     return on && hero.vy >= 0 && feetBefore <= alien.y + STOMP_REACH ? "stomp" : null;
   }
   const hurt = now < alien.hurtUntil;
   if (spinning(hero, now)) {
     const reaches =
       hero.x - SPIN_REACH < alien.x + ALIEN_W &&
-      hero.x + HERO_W + SPIN_REACH > alien.x &&
+      hero.x + hero.w + SPIN_REACH > alien.x &&
       hero.y - SPIN_REACH_UP < alien.y + ALIEN_H &&
-      hero.y + HERO_H + SPIN_REACH_UP > alien.y;
+      hero.y + hero.h + SPIN_REACH_UP > alien.y;
     if (reaches) return hurt ? null : "spin";
   }
-  const overlaps = hero.x < alien.x + ALIEN_W && hero.x + HERO_W > alien.x && hero.y < alien.y + ALIEN_H && hero.y + HERO_H > alien.y;
+  const overlaps = hero.x < alien.x + ALIEN_W && hero.x + hero.w > alien.x && hero.y < alien.y + ALIEN_H && hero.y + hero.h > alien.y;
   if (!overlaps) return null;
-  if (hero.vy >= 0 && feetBefore <= alien.y + STOMP_REACH) return hurt ? null : "stomp";
+  // Landed on from above (never with gravity turned over: PG4B).
+  if (hero.gravity === 1 && hero.vy >= 0 && feetBefore <= alien.y + STOMP_REACH) return hurt ? null : "stomp";
   return now < hero.bumpedUntil || hurt ? null : "bump";
 }
 

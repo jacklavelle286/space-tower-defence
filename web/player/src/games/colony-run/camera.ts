@@ -2,7 +2,7 @@
 // little ahead of where it faces; two share the screen, the camera on the point between them, zooming out as they spread
 // apart until both fit (up to MAX_ROWS tall), and back in as they come together. Plain arithmetic in tiles, so it is
 // tested without a browser; the scene eases towards it.
-import { HERO_H, HERO_W, type Hero } from "./hero";
+import { type Hero } from "./hero";
 
 /** How many tiles tall the view is with one astronaut, whatever the window's size (as the feel check). */
 export const VIEW_ROWS = 11;
@@ -25,7 +25,7 @@ export interface Framing {
 
 /** Where the camera should be for these astronauts on a screen `aspect` (width over height) wide. */
 export function framing(heroes: readonly Hero[], aspect: number): Framing {
-  const mids = heroes.map((h) => ({ x: h.x + HERO_W / 2, y: h.y + HERO_H / 2 }));
+  const mids = heroes.map((h) => ({ x: h.x + h.w / 2, y: h.y + h.h / 2 }));
   const first = heroes[0];
   if (first === undefined || mids.length === 0) return { x: 0, y: 0, rows: VIEW_ROWS };
   if (mids.length === 1) {

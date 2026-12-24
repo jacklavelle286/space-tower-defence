@@ -31,12 +31,12 @@ import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, frozen, isHere, SPIN_REACH } from "./a
 import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, CAPSULES, levelArt, MOON, POWER_ART, PROPS } from "./art";
 import { framing, VIEW_ROWS } from "./camera";
 import { TILE } from "./feel";
-import { type Hero, HERO_H, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
+import { type Hero, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
 import { GATE_HEIGHT, key as cellKey } from "./level";
 import { bubbleHere, shaking } from "./pieces";
 import { POWER_COLOURS, type PowerKind } from "./powers";
 import { tileFor, walkwayTiles } from "./tiles";
-import { type PlayerIndex, STEP, type World, type WorldEvent } from "./world";
+import { type PlayerIndex, SHOCK_REACH, STEP, type World, type WorldEvent } from "./world";
 
 export { VIEW_ROWS } from "./camera";
 /** Each player's colour (PG4): player 1 amber, player 2 pink; told apart from the gates' light blue. */
@@ -50,6 +50,8 @@ const FIELD = 0x7fe4ff;
 const TOUGH_GROWTH = 0.15;
 /** How long a burst (a double jump's puff, a zoom down's dust) shows, ms. */
 const BURST_MS = 300;
+/** PG4B: a comet dash's streaks stay this long after it ends (ms), so they show. */
+const DASH_TRAIL_MS = 200;
 /** A bounce pad shows squashed, then sprung, this long after a bounce (ms). */
 const PAD_SQUASH_MS = 90;
 const PAD_SPRING_MS = 380;
@@ -160,6 +162,9 @@ interface Drawn {
   readonly tag: GameObjects.Text;
   was: { doubled: boolean; pounding: boolean };
   grabWas: boolean;
+  /** PG4B: the rocket pack and the moon boots it wears, made when first needed. */
+  pack?: GameObjects.Image;
+  boots?: GameObjects.Image;
 }
 
 class LevelScene extends Scene {
@@ -198,6 +203,9 @@ class LevelScene extends Scene {
   readonly #shots = new Map<number, { image: GameObjects.Image; x: number; y: number; kind: PowerKind }>();
   readonly #ice: GameObjects.Image[] = [];
   readonly #traps: GameObjects.Image[] = [];
+  // PG4B: each secret room's cover (drawn as rock until found), and the last shockwave drawn.
+  readonly #covers: GameObjects.Image[][] = [];
+  #shockAt = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly deps: StageDeps) {
     super({ key: "level" });
@@ -238,6 +246,16 @@ class LevelScene extends Scene {
         const image = this.add.image(col * TILE - 0.5, row * TILE - 0.5, tile.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1);
         if (tile === MOON.crumble || tile === MOON.rock) this.#breakables.set(cellKey(col, row), image);
       }
+    }
+    // PG4B: a secret room is drawn as rock until it is found.
+    for (const room of level.secrets) {
+      this.#covers.push(
+        [...room].map((cell) => {
+          const [col, row] = cell.split(",").map(Number) as [number, number];
+          const fill = (col * 7 + row * 3) % 5 === 0 ? MOON.groundFill2 : MOON.groundFill;
+          return this.add.image(col * TILE - 0.5, row * TILE - 0.5, fill.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1).setDepth(2);
+        }),
+      );
     }
     const end = level.end;
     if (end !== null) this.#airlock = this.#place(PROPS.airlockClosed, end.col + 0.5, end.row + 1);
@@ -439,16 +457,24 @@ class LevelScene extends Scene {
     const flash = bumped ? (still ? 0.6 : Math.floor(clock / 90) % 2 === 0 ? 0.4 : 1) : 1;
     // A spin turns the astronaut round twice (its width shrinks and grows, flipping as it passes edge-on).
     const spin = spinning(hero, clock) && !still ? Math.cos(((hero.spinUntil - clock) / SPIN_MS) * Math.PI * 4) : 1;
-    const midX = (hero.x + HERO_W / 2) * TILE;
-    const feetY = (hero.y + HERO_H) * TILE;
+    const midX = (hero.x + hero.w / 2) * TILE;
+    const feetY = (hero.y + hero.h) * TILE;
     const alpha = back < 600 ? (back / 600) * flash : flash;
+    // PG4B: drawn at its size (shrunk, or the mega suit's), and upside down with gravity over (its feet on the
+    // ceiling: the picture hangs down from the box's top).
+    const scale = hero.w / HERO_W;
+    const over = hero.gravity === -1;
+    const tall = art.idle.displaySize[1] * scale;
     d.image
       .setVisible(true)
       .setTexture(key)
-      .setDisplaySize(Math.max(4, art.idle.displaySize[0] * Math.abs(spin)), art.idle.displaySize[1])
-      .setPosition(midX, feetY)
+      .setDisplaySize(Math.max(4, art.idle.displaySize[0] * scale * Math.abs(spin)), tall)
+      .setPosition(midX, over ? hero.y * TILE + tall : feetY)
       .setFlipX(spin < 0 ? hero.facing > 0 : hero.facing < 0)
+      .setFlipY(over)
+      .setDepth(1)
       .setAlpha(alpha);
+    this.#drawGear(d, hero, midX, over ? hero.y * TILE : feetY, tall, alpha);
     // PG4A: the suit in the power-up's colour.
     const power = world.players[who]?.power ?? null;
     if (power === null) d.image.clearTint();
@@ -458,22 +484,61 @@ class LevelScene extends Scene {
       .setVisible(world.twoPlayers)
       .setText(String(who + 1))
       .setBackgroundColor(`#${colour.toString(16).padStart(6, "0")}`)
-      .setPosition(midX, feetY - art.idle.displaySize[1] - 6)
+      .setPosition(midX, over ? hero.y * TILE + tall + 40 : feetY - tall - 6)
       .setAlpha(Math.max(0.3, alpha));
 
     const fx = this.#fx;
     if (fx === null) return;
-    const midY = (hero.y + HERO_H / 2) * TILE;
-    if (spinning(hero, clock)) fx.lineStyle(4, FIELD, 0.7).strokeCircle(midX, midY, (HERO_W / 2 + SPIN_REACH) * TILE);
+    const midY = (hero.y + hero.h / 2) * TILE;
+    if (spinning(hero, clock)) fx.lineStyle(4, FIELD, 0.7).strokeCircle(midX, midY, (hero.w / 2 + SPIN_REACH) * TILE);
     // A zoom down: speed lines above while it drops.
     if (pounding(hero) && hero.poundFrom !== null && clock - hero.poundFrom >= POUND_HANG_MS && !still) {
       fx.lineStyle(3, 0xffffff, 0.6);
       for (const dx of [-0.25, 0, 0.25]) fx.lineBetween(midX + dx * TILE, feetY - TILE * 1.1, midX + dx * TILE, feetY - TILE * 2);
     }
+    // A comet dash (PG4B): streaks behind, for a moment after it too.
+    if (clock < hero.dashUntil + DASH_TRAIL_MS && !still) {
+      fx.lineStyle(4, POWER_COLOURS.dash, 0.8);
+      for (const dy of [0.25, 0.5, 0.75]) {
+        const y = (hero.y + hero.h * dy) * TILE;
+        const from = hero.facing > 0 ? hero.x * TILE : (hero.x + hero.w) * TILE;
+        fx.lineBetween(from, y, from - hero.facing * TILE * 1.6, y);
+      }
+    }
     // A double jump's puff under the feet, and a zoom down's dust where it lands.
     if (hero.doubled && !d.was.doubled) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 0.5 });
     if (d.was.pounding && !pounding(hero) && hero.onGround) this.#bursts.push({ x: midX, y: feetY, at: clock, size: 1.4 });
     d.was = { doubled: hero.doubled, pounding: pounding(hero) };
+  }
+
+  /** PG4B: the rocket pack on the astronaut's back and the moon boots on its feet, while it holds them. `feetY`: the
+   *  feet's side of the box (its top with gravity over). */
+  #drawGear(d: Drawn, hero: Hero, midX: number, feetY: number, tall: number, alpha: number): void {
+    const { world, reducedMotion: still } = this.deps;
+    const over = hero.gravity === -1;
+    const scale = hero.w / HERO_W;
+    if (hero.gear === "rocket" && d.pack === undefined) d.pack = this.#imageFor(POWER_ART.rocketPack).setDepth(0.9);
+    if (hero.gear === "boots" && d.boots === undefined) d.boots = this.#imageFor(POWER_ART.boots).setDepth(1.1);
+    if (d.pack !== undefined) {
+      const midY = over ? feetY + tall * 0.45 : feetY - tall * 0.45;
+      d.pack
+        .setVisible(hero.gear === "rocket")
+        .setTexture(looped(POWER_ART.rocketPack, world.clock, 90, still))
+        .setDisplaySize(POWER_ART.rocketPack.displaySize[0] * scale * 0.75, POWER_ART.rocketPack.displaySize[1] * scale * 0.75)
+        .setPosition(midX - hero.facing * TILE * 0.45 * scale, midY)
+        .setFlipY(over)
+        .setAlpha(alpha);
+    }
+    if (d.boots !== undefined) {
+      d.boots
+        .setVisible(hero.gear === "boots")
+        .setDisplaySize(POWER_ART.boots.displaySize[0] * scale * 0.8, POWER_ART.boots.displaySize[1] * scale * 0.8)
+        .setOrigin(0.5, over ? 0 : 1)
+        .setPosition(midX, feetY)
+        .setFlipX(hero.facing < 0)
+        .setFlipY(over)
+        .setAlpha(alpha);
+    }
   }
 
   /** An image for a capsule or shot, made when first needed. */
@@ -544,7 +609,7 @@ class LevelScene extends Scene {
     for (const p of world.players) {
       const alien = p.lifting === null ? undefined : world.aliens[p.lifting];
       if (alien === undefined) continue;
-      const hx = (p.hero.x + HERO_W / 2) * TILE;
+      const hx = (p.hero.x + p.hero.w / 2) * TILE;
       const hy = p.hero.y * TILE;
       const ax = (alien.x + ALIEN_W / 2) * TILE;
       const ay = (alien.y + ALIEN_H) * TILE;
@@ -571,10 +636,21 @@ class LevelScene extends Scene {
       d.image.setVisible(false);
       d.tag.setVisible(false);
     });
+    // PG4B: the moon boots' shockwave, a wide ring along the ground.
+    const shock = world.lastShock;
+    if (shock !== null && shock.at !== this.#shockAt) {
+      this.#shockAt = shock.at;
+      this.#bursts.push({ x: shock.x * TILE, y: shock.y * TILE, at: shock.at, size: SHOCK_REACH * 2 });
+    }
+    // PG4B: a secret room found shows itself.
+    world.secretsFound.forEach((found, i) => {
+      for (const cover of this.#covers[i] ?? []) if (found && cover.visible) cover.setAlpha(still ? 0 : Math.max(0, cover.alpha - 0.06)).setVisible(cover.alpha > 0.06);
+    });
     if (fx !== null && !still) {
       for (const b of this.#bursts) {
         const t = (clock - b.at) / BURST_MS;
-        fx.lineStyle(3, 0xffffff, 0.8 * (1 - t)).strokeEllipse(b.x, b.y, b.size * TILE * (0.6 + t), b.size * TILE * 0.3 * (0.6 + t));
+        // A shockwave's ring (PG4B, the widest) is drawn thicker, so it shows on the ground.
+        fx.lineStyle(b.size > 2 ? 7 : 3, 0xffffff, 0.8 * (1 - t)).strokeEllipse(b.x, b.y, b.size * TILE * (0.6 + t), b.size * TILE * 0.3 * (0.6 + t));
       }
     }
 
@@ -702,8 +778,8 @@ class LevelScene extends Scene {
         const puller = world.players[world.pulling?.player ?? 0]?.hero;
         if (pulled && fx !== null && puller !== undefined) {
           const hero = puller;
-          const hx = (hero.x + HERO_W / 2) * TILE;
-          const hy = (hero.y + HERO_H / 2) * TILE;
+          const hx = (hero.x + hero.w / 2) * TILE;
+          const hy = (hero.y + hero.h / 2) * TILE;
           fx.lineStyle(10, FIELD, 0.35).lineBetween(hx, hy, at.x * TILE, at.y * TILE);
           fx.lineStyle(3, 0xffffff, 0.9).lineBetween(hx, hy, at.x * TILE, at.y * TILE);
         } else if (pointed.some((p, who) => p === i && world.canGrab(i, who as PlayerIndex)) && fx !== null) {

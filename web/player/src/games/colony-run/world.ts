@@ -25,21 +25,53 @@
 // power-up before a heart; with no hearts left it is lost too. A frozen alien is a block to stand on (a zoom down
 // shatters it); one caught in a bubble pops when landed on; the tractor beam holds one up over the astronaut's head and
 // throws it. A right answer at a crystal drops a capsule (`dropPower`).
+//
+// PG4B (scope §3.6): the moving power-ups. The power-up held sets the astronaut's gear (hero.ts): the rocket pack and
+// the moon boots change its jumps; a tap of sprint dashes (the comet dash) or turns gravity over (the gravity boots);
+// the shrink ray makes it small, to fit the tunnels into the secret rooms; the mega suit makes it big for a while, and
+// it walks through aliens and cracked rocks. Losing the power-up puts all that back. A secret room shows itself the
+// first time an astronaut steps into it.
 import { ALIEN_H, ALIEN_W, type Alien, alienAt, free, FROZEN_MS, frozen, hit, SPIN_REACH, stepAlien, touch, whoosh } from "./aliens";
 import { DEFAULT_FEEL, type Feel } from "./feel";
-import { bump, type Hero, HERO_H, HERO_W, heroAt, JumpTiming, type Moves, NO_MOVES, POUND_HANG_MS, pounding, spinning, stepHero, type Surface } from "./hero";
-import { breakableAt, breakCells, type Cell, type Level, openGate, podAt, solidAt, standable } from "./level";
+import {
+  blocks,
+  bump,
+  dash,
+  DASH_SPEED,
+  dashing,
+  flip,
+  type Hero,
+  HERO_H,
+  HERO_W,
+  heroAt,
+  JumpTiming,
+  MEGA,
+  type Moves,
+  NO_MOVES,
+  ownBox,
+  POUND_HANG_MS,
+  pounding,
+  resize,
+  SMALL,
+  spinning,
+  standAt,
+  stepHero,
+  type Surface,
+} from "./hero";
+import { breakableAt, breakCells, type Cell, key, type Level, openGate, podAt, standable } from "./level";
 import { type Bubble, bubbleAt, bubbleHere, BUBBLE_BACK_MS, type Platform, platformAt, stepPlatform, surfaceOf, touchesBubble } from "./pieces";
 import {
-  BLASTERS,
   type Capsule,
   CAPSULE_POP,
   CAPSULE_SLIDE,
   fire,
+  isBlaster,
+  isMover,
   MAX_OUT,
   overlapsAlien,
   type Pod,
   podsOf,
+  POWERS,
   type PowerKind,
   SHOT_DAMAGE,
   type Shot,
@@ -74,6 +106,13 @@ const BUBBLE_BOUNCE = 4;
 /** A lifted alien floats this far above the astronaut's head (tiles), easing there at this rate (a share a second). */
 const LIFT_GAP = 0.15;
 const LIFT_EASE = 14;
+/** PG4B [ASSUMPTION: to tune on the TV]: the mega suit lasts this long once grown (ms); gravity stays over this long at
+ *  most (ms); the moon boots' shockwave reaches this far either side (tiles, from the astronaut's middle to an alien's
+ *  edge) and this far up or down from the feet. */
+export const MEGA_MS = 10_000;
+export const FLIP_MS = 8000;
+export const SHOCK_REACH = 2;
+const SHOCK_UP = 0.6;
 
 /** Which astronaut: 0 is player 1 (the signed-in child), 1 player 2 (the guest). */
 export type PlayerIndex = 0 | 1;
@@ -96,10 +135,29 @@ export interface Player {
   power: PowerKind | null;
   fireWas: boolean;
   lifting: number | null;
+  /** PG4B: until when the mega suit lasts (0 until it has grown), until when gravity stays over, and the aliens this
+   *  comet dash has hit already (once each). */
+  megaUntil: number;
+  flipUntil: number;
+  readonly rammed: Set<number>;
 }
 
 function playerAt(hero: Hero): Player {
-  return { hero, timing: new JumpTiming(), hearts: HEARTS, combo: 0, held: null, returnedAt: Number.NEGATIVE_INFINITY, stood: null, power: null, fireWas: false, lifting: null };
+  return {
+    hero,
+    timing: new JumpTiming(),
+    hearts: HEARTS,
+    combo: 0,
+    held: null,
+    returnedAt: Number.NEGATIVE_INFINITY,
+    stood: null,
+    power: null,
+    fireWas: false,
+    lifting: null,
+    megaUntil: 0,
+    flipUntil: 0,
+    rammed: new Set(),
+  };
 }
 
 export type WorldEvent = (
@@ -115,7 +173,12 @@ export type WorldEvent = (
         | "outOfHearts"
         | "fellBack"
         | "bounced"
-        | "end";
+        | "end"
+        /** PG4B: the rocket pack blasted; a comet dash began; gravity turned over, or came back the right way up. */
+        | "rocket"
+        | "dashed"
+        | "flipped"
+        | "righted";
     }
   /** PG2B: crumbly floor or a rock broken (`cells`); a combo or a bubble (`healed`: a heart came back); a crystal
    *  pulled in by pointing (`index`). */
@@ -134,6 +197,12 @@ export type WorldEvent = (
   | { readonly kind: "powerUp" | "powerLost" | "fired"; readonly power: PowerKind }
   | { readonly kind: "zapped"; readonly power: PowerKind; readonly gone: boolean }
   | { readonly kind: "lifted" | "shattered" }
+  /** PG4B: the moon boots' shockwave (`hits`: the aliens it reached); an alien met by a comet dash or the mega suit
+   *  (`gone`: back to its portal); the mega suit wore off; a secret room found (`index`). */
+  | { readonly kind: "shockwave"; readonly hits: number }
+  | { readonly kind: "rammed"; readonly gone: boolean }
+  | { readonly kind: "wornOff"; readonly power: PowerKind }
+  | { readonly kind: "secret"; readonly index: number }
 ) & {
   /** Whose it was (PG4); 0 when not said. */
   readonly player?: PlayerIndex;
@@ -164,6 +233,10 @@ export class World {
   pulling: { index: number; from: number; player: PlayerIndex } | null = null;
   /** PG4A: the supply pods, the capsules out, and the shots flying. */
   readonly pods: Pod[];
+  /** PG4B: the secret rooms found so far, and the last moon boots' shockwave (where, in tiles, and when; for the
+   *  scene). */
+  readonly secretsFound: boolean[];
+  lastShock: { x: number; y: number; at: number } | null = null;
   capsules: Capsule[] = [];
   shots: Shot[] = [];
   #nextId = 1;
@@ -173,7 +246,7 @@ export class World {
   readonly #feel: Feel;
 
   /** `pods`: what the level's supply pods hold, left to right (the level file's list). */
-  constructor(level: Level, feel: Feel = DEFAULT_FEEL, pods: readonly PowerKind[] = BLASTERS) {
+  constructor(level: Level, feel: Feel = DEFAULT_FEEL, pods: readonly PowerKind[] = POWERS) {
     this.level = level;
     this.#feel = feel;
     const hero = heroAt(level.start.col, level.start.row);
@@ -186,6 +259,7 @@ export class World {
     this.platforms = level.platforms.map(platformAt);
     this.bubbles = level.bubbles.map(bubbleAt);
     this.pods = podsOf(level.pods, pods);
+    this.secretsFound = level.secrets.map(() => false);
   }
 
   /** Player 1's astronaut. */
@@ -238,10 +312,11 @@ export class World {
   join(): boolean {
     if (this.twoPlayers) return false;
     const one = this.hero;
-    const col = Math.floor(one.x + HERO_W / 2) - one.facing;
-    const row = Math.round(one.y + HERO_H) - 1;
+    const col = Math.floor(one.x + one.w / 2) - one.facing;
+    const row = Math.round(one.y + one.h) - 1;
     const behind = standsAt(this.level, col, row) ? heroAt(col, row) : null;
-    const hero: Hero = { ...heroAt(0, 0), x: behind?.x ?? one.x, y: behind?.y ?? one.y, facing: one.facing };
+    const at = behind ?? ownBox(one);
+    const hero: Hero = { ...heroAt(0, 0), x: at.x, y: at.y, facing: one.facing };
     const two = playerAt(hero);
     two.returnedAt = this.clock;
     this.players.push(two);
@@ -271,7 +346,7 @@ export class World {
       stepPlatform(p, STEP, this.clock, this.players.some((pl) => pl.hero.riding === i), this.level.height);
       for (const { hero } of this.players) {
         if (hero.riding !== i) continue;
-        if (!this.#wallAt(hero.x + p.dx, hero.y)) hero.x += p.dx;
+        if (!this.#wallAt(hero, hero.x + p.dx, hero.y)) hero.x += p.dx;
         hero.y += p.dy;
       }
     });
@@ -290,7 +365,7 @@ export class World {
     const at = (who: PlayerIndex) => this.#player(who).hero;
     this.level.beacons.forEach((beacon, index) => {
       if (this.beaconsLit[index]) return;
-      const by = this.players.findIndex((p) => p.hero.x + HERO_W / 2 >= beacon.col + 0.5);
+      const by = this.players.findIndex((p) => p.hero.x + p.hero.w / 2 >= beacon.col + 0.5);
       if (by < 0) return;
       // Passed (at any height): the beacon lights, and a fall comes back here, standing beside it.
       this.beaconsLit[index] = true;
@@ -338,12 +413,14 @@ export class World {
    *  the rest of the aliens are not met this step. */
   #stepPlayer(player: Player, who: PlayerIndex, moves: Moves, surfaces: Surface[], iced: readonly number[], say: (e: WorldEvent) => void): void {
     const hero = player.hero;
-    const feetBefore = hero.y + HERO_H;
+    this.#wear(player, say);
+    if (dashing(hero, this.clock)) this.#breakAhead(hero, say);
+    const feetBefore = hero.y + hero.h;
     const safe = this.#safeFor(who);
     hero.safe = { ...safe };
     const e = stepHero(hero, moves, STEP, this.clock, this.level, this.#feel, player.timing, surfaces);
-    // Standing on solid ground this step (stepHero keeps where): somewhere for the other to come back beside.
-    if (hero.safe.x === hero.x && hero.safe.y === hero.y && hero.onGround) player.stood = { x: hero.x, y: hero.y };
+    // Standing on solid ground this step (stepHero says where): somewhere for the other to come back beside.
+    if (e.stood) player.stood = { ...hero.safe };
     hero.safe = { ...safe };
     if (who === 0) this.topSpeed = Math.max(this.topSpeed, Math.abs(hero.vx));
     if (e.jumped) say({ kind: "jumped" });
@@ -352,8 +429,16 @@ export class World {
     if (e.pound) say({ kind: "pound" });
     if (e.pounded) say({ kind: "pounded" });
     if (e.landed) say({ kind: "landed" });
+    if (e.rocket) say({ kind: "rocket" });
+    if (e.righted) say({ kind: "righted" });
+    if (e.shockwave) {
+      this.lastShock = { x: hero.x + hero.w / 2, y: hero.y + hero.h, at: this.clock };
+      say({ kind: "shockwave", hits: this.#shockwave(hero) });
+    }
+    if (player.power === "mega") this.#breakBeside(hero, say, 0.15);
+    this.#findSecret(hero, say);
     if (e.bounced) {
-      this.lastBounce = { col: Math.floor(hero.x + HERO_W / 2), row: Math.round(hero.y + HERO_H) - 1, at: this.clock };
+      this.lastBounce = { col: Math.floor(hero.x + hero.w / 2), row: Math.round(hero.y + hero.h) - 1, at: this.clock };
       say({ kind: "bounced" });
     }
     if (e.pounded) this.#breakUnder(hero, say);
@@ -362,8 +447,8 @@ export class World {
     // alien shatters it.
     for (const cell of e.bonked) this.#openPod(cell, hero, say);
     if (e.pounded) {
-      const row = Math.round(hero.y + HERO_H);
-      for (let col = Math.floor(hero.x); col <= Math.floor(hero.x + HERO_W - 1e-6); col += 1) this.#openPod({ col, row }, hero, say);
+      const row = Math.round(hero.y + hero.h);
+      for (let col = Math.floor(hero.x); col <= Math.floor(hero.x + hero.w - 1e-6); col += 1) this.#openPod({ col, row }, hero, say);
       const on = hero.riding === null ? undefined : iced[hero.riding - this.platforms.length];
       const alien = on === undefined ? undefined : this.aliens[on];
       if (alien !== undefined) {
@@ -382,9 +467,20 @@ export class World {
       say({ kind: "fellBack" });
     }
 
-    for (const alien of this.aliens) {
+    const mega = player.power === "mega" && player.megaUntil > 0;
+    const ramming = dashing(hero, this.clock);
+    for (const [i, alien] of this.aliens.entries()) {
       const met = touch(hero, feetBefore, alien, this.clock);
-      if (met === "stomp" && alien.caughtFrom !== null) {
+      if (met !== null && mega) {
+        // The mega suit (PG4B): every alien it meets goes back to its portal.
+        whoosh(alien, this.clock);
+        say({ kind: "rammed", gone: true });
+      } else if (met !== null && ramming) {
+        // A comet dash: a hit for each alien it goes through, once.
+        if (player.rammed.has(i)) continue;
+        player.rammed.add(i);
+        say({ kind: "rammed", gone: hit(alien, 1, this.clock) });
+      } else if (met === "stomp" && alien.caughtFrom !== null) {
         // Caught in a bubble (PG4A): it pops, with a big bounce, and the alien is gone.
         whoosh(alien, this.clock);
         hero.poundFrom = null;
@@ -436,12 +532,12 @@ export class World {
     const lifted = player.lifting === null ? undefined : this.aliens[player.lifting];
     if (lifted !== undefined) {
       const ease = Math.min(1, LIFT_EASE * STEP);
-      lifted.x += (hero.x + HERO_W / 2 - ALIEN_W / 2 - lifted.x) * ease;
+      lifted.x += (hero.x + hero.w / 2 - ALIEN_W / 2 - lifted.x) * ease;
       lifted.y += (hero.y - ALIEN_H - LIFT_GAP - lifted.y) * ease;
     }
 
     for (const bubble of this.bubbles) {
-      if (!bubbleHere(bubble, this.clock) || !touchesBubble({ x: hero.x, y: hero.y, w: HERO_W, h: HERO_H }, bubble)) continue;
+      if (!bubbleHere(bubble, this.clock) || !touchesBubble({ x: hero.x, y: hero.y, w: hero.w, h: hero.h }, bubble)) continue;
       bubble.awayUntil = this.clock + BUBBLE_BACK_MS;
       say({ kind: "bubble", healed: this.heal(who) });
     }
@@ -455,6 +551,22 @@ export class World {
     player.fireWas = pressed;
     const power = player.power;
     if (!fresh || power === null || this.clock < player.hero.bumpedUntil) return;
+    if (power === "dash") {
+      // The comet dash (PG4B): straight ahead, through aliens and cracked rocks; once a second.
+      if (!dash(player.hero, this.clock)) return;
+      player.rammed.clear();
+      say({ kind: "dashed" });
+      return;
+    }
+    if (power === "gravity") {
+      // The gravity boots (PG4B): over, for a while; tapped again, back.
+      const over = player.hero.gravity === 1;
+      flip(player.hero, over ? -1 : 1);
+      player.flipUntil = over ? this.clock + FLIP_MS : 0;
+      say({ kind: over ? "flipped" : "righted" });
+      return;
+    }
+    if (!isBlaster(power)) return;
     if (power === "tractor") {
       if (player.lifting === null) {
         const target = tractorTarget(player.hero, this.aliens, (i) => this.#canLift(i));
@@ -497,7 +609,7 @@ export class World {
     const alien = this.aliens[index];
     if (this.still || player === undefined || alien === undefined || player.power !== "tractor" || player.lifting !== null || !this.#canLift(index)) return [];
     const hero = player.hero;
-    if (Math.hypot(alien.x + ALIEN_W / 2 - (hero.x + HERO_W / 2), alien.y + ALIEN_H / 2 - (hero.y + HERO_H / 2)) > GRAB_RANGE) return [];
+    if (Math.hypot(alien.x + ALIEN_W / 2 - (hero.x + hero.w / 2), alien.y + ALIEN_H / 2 - (hero.y + hero.h / 2)) > GRAB_RANGE) return [];
     const events: WorldEvent[] = [];
     this.#lift(player, index, (e) => events.push(whose(e, who)));
     return events;
@@ -509,13 +621,75 @@ export class World {
     const alien = this.aliens[index];
     if (this.still || player === undefined || alien === undefined || player.power !== "tractor" || player.lifting !== null || !this.#canLift(index)) return false;
     const hero = player.hero;
-    return Math.hypot(alien.x + ALIEN_W / 2 - (hero.x + HERO_W / 2), alien.y + ALIEN_H / 2 - (hero.y + HERO_H / 2)) <= GRAB_RANGE;
+    return Math.hypot(alien.x + ALIEN_W / 2 - (hero.x + hero.w / 2), alien.y + ALIEN_H / 2 - (hero.y + hero.h / 2)) <= GRAB_RANGE;
+  }
+
+  /** What the power-up held makes the astronaut wear (PG4B), each step: its gear, which way gravity pulls, and its size
+   *  (growing waits until there is room). The mega suit's time starts once grown, and when it is up the suit goes;
+   *  gravity comes back the right way up when its time is up. */
+  #wear(player: Player, say: (e: WorldEvent) => void): void {
+    const hero = player.hero;
+    const power = player.power;
+    if (player.megaUntil > 0 && power === "mega" && this.clock >= player.megaUntil) {
+      player.power = null;
+      player.megaUntil = 0;
+      say({ kind: "wornOff", power: "mega" });
+    }
+    const now = player.power;
+    hero.gear = isMover(now) ? now : null;
+    if (now !== "mega") player.megaUntil = 0;
+    if (hero.gravity === -1 && (now !== "gravity" || this.clock >= player.flipUntil)) {
+      flip(hero, 1);
+      if (now === "gravity") say({ kind: "righted" });
+    }
+    const size = now === "shrink" ? SMALL : now === "mega" ? MEGA : 1;
+    if (resize(hero, size, this.level) && now === "mega" && player.megaUntil === 0) player.megaUntil = this.clock + MEGA_MS;
+  }
+
+  /** The moon boots landed from a jump (PG4B): every alien standing near enough takes a hit. Says how many. */
+  #shockwave(hero: Hero): number {
+    const mid = hero.x + hero.w / 2;
+    const feet = hero.y + hero.h;
+    let hits = 0;
+    for (const alien of this.aliens) {
+      if (!free(alien, this.clock)) continue;
+      const near = alien.x < mid + SHOCK_REACH && alien.x + ALIEN_W > mid - SHOCK_REACH;
+      if (!near || Math.abs(alien.y + ALIEN_H - feet) > SHOCK_UP) continue;
+      hit(alien, 1, this.clock);
+      hits += 1;
+    }
+    return hits;
+  }
+
+  /** A comet dash breaks the cracked rocks just ahead of it (PG4B), before it moves. */
+  #breakAhead(hero: Hero, say: (e: WorldEvent) => void): void {
+    const reach = DASH_SPEED * STEP + 0.05;
+    const from = hero.facing > 0 ? hero.x + hero.w : hero.x - reach;
+    const cells: Cell[] = [];
+    for (let col = Math.floor(from); col <= Math.floor(from + reach); col += 1) {
+      for (let row = Math.floor(hero.y + 1e-6); row <= Math.floor(hero.y + hero.h - 1e-6); row += 1) {
+        if (this.level.rows[row]?.[col] === "o" && breakableAt(this.level, col, row)) cells.push({ col, row });
+      }
+    }
+    if (cells.length === 0) return;
+    this.level = breakCells(this.level, cells);
+    say({ kind: "broke", cells });
+  }
+
+  /** An astronaut's middle in a secret room not yet found (PG4B): it shows itself. */
+  #findSecret(hero: Hero, say: (e: WorldEvent) => void): void {
+    const here = key(Math.floor(hero.x + hero.w / 2), Math.floor(hero.y + hero.h / 2));
+    const index = this.level.secrets.findIndex((room, i) => !this.secretsFound[i] && room.has(here));
+    if (index < 0) return;
+    this.secretsFound[index] = true;
+    say({ kind: "secret", index });
   }
 
   /** The power-up goes (a bump, or no hearts left), and any alien it held up goes back to its portal. */
   #losePower(player: Player): void {
     this.#drop(player);
     player.power = null;
+    player.megaUntil = 0;
   }
 
   /** An alien held up by the tractor beam is let go: back to its portal. */
@@ -537,16 +711,16 @@ export class World {
     say({ kind: "pod", index });
   }
 
-  /** A right answer at a crystal (PG4A): a capsule pops up over the astronaut's head, the blasters in turn. Returns
-   *  which. */
+  /** A right answer at a crystal (PG4A): a capsule pops up over the astronaut's head, every power-up in turn (PG4B adds
+   *  the moving ones after the blasters). Returns which. */
   dropPower(who: PlayerIndex = 0): PowerKind | null {
     const player = this.players[who];
     if (player === undefined) return null;
-    const kind = BLASTERS[this.#nextDrop % BLASTERS.length] as PowerKind;
+    const kind = POWERS[this.#nextDrop % POWERS.length] as PowerKind;
     this.#nextDrop += 1;
     const hero = player.hero;
     const y = hero.y - 0.4;
-    this.capsules.push({ id: this.#nextId++, kind, x: hero.x + HERO_W / 2, y, vx: 0, vy: -CAPSULE_POP, fromY: y, taken: false });
+    this.capsules.push({ id: this.#nextId++, kind, x: hero.x + hero.w / 2, y, vx: 0, vy: -CAPSULE_POP, fromY: y, taken: false });
     return kind;
   }
 
@@ -595,7 +769,8 @@ export class World {
     const ahead = this.#player(behind === 0 ? 1 : 0);
     if (ahead.stood === null || !ahead.hero.onGround) return;
     const player = this.#player(behind);
-    Object.assign(player.hero, { x: ahead.stood.x, y: ahead.stood.y, vx: 0, vy: 0, poundFrom: null, riding: null, doubled: false });
+    standAt(player.hero, ahead.stood);
+    Object.assign(player.hero, { vx: 0, vy: 0, poundFrom: null, riding: null, doubled: false });
     player.timing.reset();
     player.returnedAt = this.clock;
     events.push(whose({ kind: "carried" }, behind as PlayerIndex));
@@ -615,7 +790,7 @@ export class World {
     const player = this.players[who];
     if (this.still || this.pulling !== null || player === undefined || cell === undefined || this.crystalsTaken[index] === true) return false;
     const hero = player.hero;
-    return Math.hypot(cell.col + 0.5 - (hero.x + HERO_W / 2), cell.row + 0.5 - (hero.y + HERO_H / 2)) <= GRAB_RANGE;
+    return Math.hypot(cell.col + 0.5 - (hero.x + hero.w / 2), cell.row + 0.5 - (hero.y + hero.h / 2)) <= GRAB_RANGE;
   }
 
   /** Where a crystal is now, in tiles (its middle): where it floats, or on its way in. */
@@ -629,15 +804,15 @@ export class World {
     const t = holder !== undefined || pulled === null ? 1 : Math.min(1, (this.clock - pulled.from) / GRAB_MS);
     const ease = t * t * (3 - 2 * t);
     const hero = (holder ?? this.players[pulled?.player ?? 0] ?? this.#player(0)).hero;
-    return { x: home.x + (hero.x + HERO_W / 2 - home.x) * ease, y: home.y + (hero.y + HERO_H / 2 - 0.4 - home.y) * ease };
+    return { x: home.x + (hero.x + hero.w / 2 - home.x) * ease, y: home.y + (hero.y + hero.h / 2 - 0.4 - home.y) * ease };
   }
 
   /** A zoom down landed on crumbly floor or a cracked rock: it breaks (crumbly floor along its run), and the astronaut
    *  drops on through. */
   #breakUnder(hero: Hero, say: (e: WorldEvent) => void): void {
-    const row = Math.round(hero.y + HERO_H);
+    const row = Math.round(hero.y + hero.h);
     const cells: Cell[] = [];
-    for (let col = Math.floor(hero.x); col <= Math.floor(hero.x + HERO_W - 1e-6); col += 1) {
+    for (let col = Math.floor(hero.x); col <= Math.floor(hero.x + hero.w - 1e-6); col += 1) {
       if (!breakableAt(this.level, col, row)) continue;
       cells.push({ col, row });
       const ch = this.level.rows[row]?.[col];
@@ -654,11 +829,11 @@ export class World {
     say({ kind: "broke", cells: unique });
   }
 
-  /** A spin reaches a cracked rock beside the astronaut: it breaks. */
-  #breakBeside(hero: Hero, say: (e: WorldEvent) => void): void {
+  /** A spin reaches a cracked rock beside the astronaut: it breaks (the mega suit's touch too, PG4B, from nearer). */
+  #breakBeside(hero: Hero, say: (e: WorldEvent) => void, reach = SPIN_REACH): void {
     const cells: Cell[] = [];
-    for (let col = Math.floor(hero.x - SPIN_REACH); col <= Math.floor(hero.x + HERO_W + SPIN_REACH); col += 1) {
-      for (let row = Math.floor(hero.y + 1e-6); row <= Math.floor(hero.y + HERO_H - 1e-6); row += 1) {
+    for (let col = Math.floor(hero.x - reach); col <= Math.floor(hero.x + hero.w + reach); col += 1) {
+      for (let row = Math.floor(hero.y + 1e-6); row <= Math.floor(hero.y + hero.h - 1e-6); row += 1) {
         if (this.level.rows[row]?.[col] === "o" && breakableAt(this.level, col, row)) cells.push({ col, row });
       }
     }
@@ -668,9 +843,9 @@ export class World {
   }
 
   /** Solid ground where the astronaut's box would be at (x, y). */
-  #wallAt(x: number, y: number): boolean {
-    for (let col = Math.floor(x); col <= Math.floor(x + HERO_W - 1e-6); col += 1) {
-      for (let row = Math.floor(y + 1e-6); row <= Math.floor(y + HERO_H - 1e-6); row += 1) if (solidAt(this.level, col, row)) return true;
+  #wallAt(hero: Hero, x: number, y: number): boolean {
+    for (let col = Math.floor(x); col <= Math.floor(x + hero.w - 1e-6); col += 1) {
+      for (let row = Math.floor(y + 1e-6); row <= Math.floor(y + hero.h - 1e-6); row += 1) if (blocks(this.level, col, row, hero.w)) return true;
     }
     return false;
   }
@@ -687,9 +862,7 @@ export class World {
    *  every heart back. */
   #backToBeacon(player: Player, who: PlayerIndex): void {
     const hero = player.hero;
-    const back = this.#safeFor(who);
-    hero.x = back.x;
-    hero.y = back.y;
+    standAt(hero, this.#safeFor(who));
     hero.vx = 0;
     hero.vy = 0;
     hero.poundFrom = null;
@@ -730,8 +903,8 @@ export class World {
     const target = next >= 0 ? this.level.gates[next] : this.level.end;
     if (target === undefined || target === null) return;
     this.players.forEach(({ hero, timing }, i) => {
-      hero.x = (next >= 0 ? target.col - HERO_W : target.col + (1 - HERO_W) / 2) - i * 1.2;
-      hero.y = target.row + 1 - HERO_H;
+      hero.x = (next >= 0 ? target.col - hero.w : target.col + (1 - hero.w) / 2) - i * 1.2;
+      hero.y = target.row + 1 - hero.h;
       hero.vx = next >= 0 && i === 0 ? 1 : 0;
       hero.vy = 0;
       hero.onGround = true;
@@ -751,15 +924,15 @@ export class World {
       .sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x));
     for (const alien of before) {
       const feet = Math.round(alien.y + ALIEN_H);
-      const ground = (x: number) => standable(this.level, Math.floor(x), feet) && standable(this.level, Math.floor(x + HERO_W - 0.01), feet);
+      const ground = (x: number) => standable(this.level, Math.floor(x), feet) && standable(this.level, Math.floor(x + hero.w - 0.01), feet);
       const sides = [
-        { x: alien.x - HERO_W - 0.4, way: "right" as const },
+        { x: alien.x - hero.w - 0.4, way: "right" as const },
         { x: alien.x + ALIEN_W + 0.4, way: "left" as const },
       ];
-      const side = sides.find((s) => ground(s.x) && !touchesGate({ ...hero, x: s.x, y: feet - HERO_H }, gate ?? { col: -9, row: 0 }));
+      const side = sides.find((s) => ground(s.x) && !touchesGate({ ...hero, x: s.x, y: feet - hero.h }, gate ?? { col: -9, row: 0 }));
       if (side === undefined) continue;
       hero.x = side.x;
-      hero.y = feet - HERO_H;
+      hero.y = feet - hero.h;
       hero.vx = 0;
       hero.vy = 0;
       hero.onGround = true;
@@ -787,8 +960,7 @@ export class World {
         const at = heroAt(col, row);
         const far = Math.hypot(crystal.col + 0.5 - (at.x + HERO_W / 2), crystal.row + 0.5 - (at.y + HERO_H / 2));
         if (far > GRAB_RANGE - 1 || touchesCrystal(at, crystal)) continue;
-        hero.x = at.x;
-        hero.y = at.y;
+        standAt(hero, at);
         hero.vx = 0;
         hero.vy = 0;
         hero.onGround = true;
@@ -811,6 +983,21 @@ export class World {
     return index;
   }
 
+  /** The tests' hook (PG4B): stands player 1 just before the first tunnel's mouth (the cell left of it), still; says
+   *  the tunnel's first column, or null if the level has none. */
+  nearTunnel(): number | null {
+    if (this.still) return null;
+    for (const [row, line] of this.level.rows.entries()) {
+      const col = line.indexOf("t");
+      if (col > 0 && standsAt(this.level, col - 1, row)) {
+        this.placeAt(col - 1, row);
+        this.hero.facing = 1;
+        return col;
+      }
+    }
+    return null;
+  }
+
   /** The tests' hook (PG4A): gives an astronaut a power-up. */
   give(power: PowerKind | null, who: PlayerIndex = 0): void {
     const player = this.#player(who);
@@ -822,7 +1009,8 @@ export class World {
   placeAt(col: number, row: number, who: PlayerIndex = 0): void {
     const at = heroAt(col, row);
     const player = this.#player(who);
-    Object.assign(player.hero, { x: at.x, y: at.y, vx: 0, vy: 0, poundFrom: null, riding: null });
+    standAt(player.hero, at);
+    Object.assign(player.hero, { vx: 0, vy: 0, poundFrom: null, riding: null });
     player.timing.reset();
   }
 
@@ -848,17 +1036,17 @@ function whose(e: WorldEvent, who: PlayerIndex): WorldEvent {
 /** Against a closed gate's left side, or inside its column, at any height (a gate is only met from the left, and
  *  goes up to the sky: PG2A). */
 export function touchesGate(hero: Hero, gate: Cell): boolean {
-  return hero.x + HERO_W >= gate.col - 0.02 && hero.x < gate.col + 1 && hero.y < gate.row + 1;
+  return hero.x + hero.w >= gate.col - 0.02 && hero.x < gate.col + 1 && hero.y < gate.row + 1;
 }
 
 export function touchesCrystal(hero: Hero, crystal: Cell): boolean {
   const cx = crystal.col + 0.5;
   const cy = crystal.row + 0.5;
-  return hero.x - CRYSTAL_REACH < cx && hero.x + HERO_W + CRYSTAL_REACH > cx && hero.y - CRYSTAL_REACH < cy && hero.y + HERO_H + CRYSTAL_REACH > cy;
+  return hero.x - CRYSTAL_REACH < cx && hero.x + hero.w + CRYSTAL_REACH > cx && hero.y - CRYSTAL_REACH < cy && hero.y + hero.h + CRYSTAL_REACH > cy;
 }
 
 /** At the airlock: the astronaut's middle past the end cell's left part, at any height (a jump over it still ends the
  *  level). */
 export function touchesEnd(hero: Hero, end: Cell): boolean {
-  return hero.x + HERO_W / 2 >= end.col + 0.3;
+  return hero.x + hero.w / 2 >= end.col + 0.3;
 }

@@ -4,15 +4,29 @@
 //
 // [ASSUMPTION: every number here, to tune on the television.]
 import { ALIEN_H, ALIEN_W, type Alien } from "./aliens";
-import { HERO_H, HERO_W, type Hero } from "./hero";
+import { type Hero } from "./hero";
 import { BREAKABLE, breakableAt, type Cell, type Level, solidAt, standable } from "./level";
 
-/** The blasters, in the order a right answer at a crystal gives them. */
+/** The blasters (PG4A), which fire shots. */
 export const BLASTERS = ["plasma", "frost", "bubble", "orbit", "comet", "tractor"] as const;
-export type PowerKind = (typeof BLASTERS)[number];
+export type BlasterKind = (typeof BLASTERS)[number];
+/** The moving power-ups (PG4B), which change how the astronaut moves (hero.ts's gear). */
+export const MOVERS = ["rocket", "boots", "dash", "shrink", "mega", "gravity"] as const;
+export type MoverKind = (typeof MOVERS)[number];
+/** Every power-up, in the order a right answer at a crystal gives them. */
+export const POWERS = [...BLASTERS, ...MOVERS] as const;
+export type PowerKind = BlasterKind | MoverKind;
 
 export function isPower(s: string): s is PowerKind {
-  return (BLASTERS as readonly string[]).includes(s);
+  return (POWERS as readonly string[]).includes(s);
+}
+
+export function isBlaster(kind: PowerKind | null): kind is BlasterKind {
+  return kind !== null && (BLASTERS as readonly string[]).includes(kind);
+}
+
+export function isMover(kind: PowerKind | null): kind is MoverKind {
+  return kind !== null && (MOVERS as readonly string[]).includes(kind);
 }
 
 /** Each power-up's colour: the suit's tint, its capsule and shots, and the bar. */
@@ -23,15 +37,21 @@ export const POWER_COLOURS: Readonly<Record<PowerKind, number>> = {
   orbit: 0x8fef6f,
   comet: 0xffc94a,
   tractor: 0xc79bff,
+  rocket: 0xff5d73,
+  boots: 0xb4b9d6,
+  dash: 0xffe066,
+  shrink: 0xff9ee8,
+  mega: 0x5fd39a,
+  gravity: 0x6f8cff,
 };
 
 /** How many of an astronaut's shots of each kind can be out at once (the tractor beam's is the alien thrown). */
-export const MAX_OUT: Readonly<Record<PowerKind, number>> = { plasma: 2, frost: 2, bubble: 2, orbit: 1, comet: 1, tractor: 1 };
+export const MAX_OUT: Readonly<Record<BlasterKind, number>> = { plasma: 2, frost: 2, bubble: 2, orbit: 1, comet: 1, tractor: 1 };
 
 /** A shot's reach from its middle (tiles); a thrown alien's is its own box. */
 export const SHOT_R = 0.22;
 /** How long each shot lasts at most (ms). */
-export const SHOT_MS: Readonly<Record<PowerKind, number>> = { plasma: 1600, frost: 1600, bubble: 2500, orbit: 3500, comet: 3000, tractor: 1200 };
+export const SHOT_MS: Readonly<Record<BlasterKind, number>> = { plasma: 1600, frost: 1600, bubble: 2500, orbit: 3500, comet: 3000, tractor: 1200 };
 /** Plasma and frost balls: across (tiles a second), the pull down, and how high a bounce throws them. */
 const BALL_SPEED = { plasma: 9, frost: 8 } as const;
 const BALL_PULL = 40;
@@ -54,11 +74,11 @@ const THROW_SPEED = 12;
 export const TRACTOR_REACH = 6;
 const TRACTOR_UP = 3;
 /** Hits an alien takes from each shot (a thrown alien sends any it meets back to its portal). */
-export const SHOT_DAMAGE: Readonly<Record<PowerKind, number>> = { plasma: 1, frost: 0, bubble: 0, orbit: 1, comet: 2, tractor: 99 };
+export const SHOT_DAMAGE: Readonly<Record<BlasterKind, number>> = { plasma: 1, frost: 0, bubble: 0, orbit: 1, comet: 2, tractor: 99 };
 
 export interface Shot {
   readonly id: number;
-  readonly kind: PowerKind;
+  readonly kind: BlasterKind;
   readonly owner: 0 | 1;
   /** Its middle, in tiles. */
   x: number;
@@ -79,11 +99,11 @@ export interface Shot {
 }
 
 /** A shot of `kind` fired by `hero`, ahead of it. */
-export function fire(kind: PowerKind, hero: Hero, owner: 0 | 1, id: number, now: number, alien: number | null = null): Shot {
+export function fire(kind: BlasterKind, hero: Hero, owner: 0 | 1, id: number, now: number, alien: number | null = null): Shot {
   const way = hero.facing;
-  const x = hero.x + HERO_W / 2 + way * (HERO_W / 2 + 0.1);
-  const y = hero.y + HERO_H * 0.45;
-  const v: Record<PowerKind, [number, number]> = {
+  const x = hero.x + hero.w / 2 + way * (hero.w / 2 + 0.1);
+  const y = hero.y + hero.h * 0.45;
+  const v: Record<BlasterKind, [number, number]> = {
     plasma: [way * BALL_SPEED.plasma, 2],
     frost: [way * BALL_SPEED.frost, 2],
     bubble: [way * BUBBLE_SPEED, -BUBBLE_RISE],
@@ -156,8 +176,8 @@ export function stepShot(s: Shot, dt: number, now: number, level: Level, owner: 
           s.gone = true;
           return [];
         }
-        const tx = owner.x + HERO_W / 2;
-        const ty = owner.y + HERO_H / 2;
+        const tx = owner.x + owner.w / 2;
+        const ty = owner.y + owner.h / 2;
         const d = Math.hypot(tx - s.x, ty - s.y);
         if (d <= ORBIT_BACK * dt + 0.3) {
           s.gone = true;
@@ -193,8 +213,8 @@ export function stepShot(s: Shot, dt: number, now: number, level: Level, owner: 
 /** The alien the tractor beam lifts on a tap of fire: the nearest one walking about ahead of the astronaut, within
  *  reach; or null. `canLift` says which can be. */
 export function tractorTarget(hero: Hero, aliens: readonly Alien[], canLift: (i: number) => boolean): number | null {
-  const mx = hero.x + HERO_W / 2;
-  const my = hero.y + HERO_H / 2;
+  const mx = hero.x + hero.w / 2;
+  const my = hero.y + hero.h / 2;
   let best: number | null = null;
   let nearest = Number.POSITIVE_INFINITY;
   aliens.forEach((a, i) => {
@@ -255,7 +275,7 @@ export function stepCapsule(c: Capsule, dt: number, level: Level): void {
 }
 
 export function touchesCapsule(hero: Hero, c: Capsule): boolean {
-  return !c.taken && hero.x - CAPSULE_R < c.x && hero.x + HERO_W + CAPSULE_R > c.x && hero.y - CAPSULE_R < c.y && hero.y + HERO_H + CAPSULE_R > c.y;
+  return !c.taken && hero.x - CAPSULE_R < c.x && hero.x + hero.w + CAPSULE_R > c.x && hero.y - CAPSULE_R < c.y && hero.y + hero.h + CAPSULE_R > c.y;
 }
 
 /** A supply pod: where it is, what it holds, and whether it still holds it. */

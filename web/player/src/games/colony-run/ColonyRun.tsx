@@ -36,7 +36,7 @@ import { ASTRONAUTS, astronautArt, type AstronautId } from "./art";
 import { type Moves, NO_MOVES } from "./hero";
 import { anyMove, eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
 import { LEVELS } from "./levels";
-import { isPower, POWER_COLOURS, type PowerKind } from "./powers";
+import { type BlasterKind, isPower, POWER_COLOURS, type PowerKind } from "./powers";
 import type { StageDeps, StageView } from "./scene";
 import { HEARTS, type PlayerIndex, World, type WorldEvent } from "./world";
 import "./colony-run.css";
@@ -90,13 +90,18 @@ interface ColonyRunTest {
   alienOnScreen(index: number): { x: number; y: number } | null;
   /** The nearest alien player 1's tractor beam could lift now, or null. */
   alienToLift(): number | null;
+  /** PG4B: player 1's size (its box's width, tiles) and which way its gravity pulls; stands it before the first
+   *  tunnel (its column); the secret rooms found. */
+  heroBox(): { w: number; gravity: number };
+  nearTunnel(): number | null;
+  secrets(): number;
 }
 
 /** How long the remote buzzes, ms (PG2A) [ASSUMPTION: to tune on the TV]. */
-const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120, powerUp: 90, powerLost: 260, shattered: 120 } as const;
+const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120, powerUp: 90, powerLost: 260, shattered: 120, rocket: 180, shockwave: 140 } as const;
 
 /** PG4A: the sound each blaster makes when fired (the board's own sounds). */
-const FIRED_SOUND: Readonly<Record<PowerKind, SoundId>> = {
+const FIRED_SOUND: Readonly<Record<BlasterKind, SoundId>> = {
   plasma: "sfx-nova",
   frost: "sfx-frost-pulse",
   bubble: "sfx-pip",
@@ -292,12 +297,27 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         sounds.play("sfx-upgrade");
         buzz(RUMBLE.powerUp, who);
         const name = COPY.colonyRun.powers[e.power] ?? e.power;
-        setSaid(named(e.power === "tractor" ? COPY.colonyRun.powerUpTractor : COPY.colonyRun.powerUp(name)));
+        setSaid(named(e.power === "tractor" ? COPY.colonyRun.powerUpTractor : (COPY.colonyRun.powerUpMover[e.power] ?? COPY.colonyRun.powerUp(name))));
       } else if (e.kind === "powerLost") {
         sounds.play("sfx-leak");
         buzz(RUMBLE.powerLost, who);
         setSaid(named(COPY.colonyRun.powerLost(COPY.colonyRun.powers[e.power] ?? e.power)));
-      } else if (e.kind === "fired") sounds.play(FIRED_SOUND[e.power]);
+      } else if (e.kind === "fired") sounds.play(FIRED_SOUND[e.power as BlasterKind] ?? "sfx-click");
+      // PG4B: the moving power-ups.
+      else if (e.kind === "rocket") {
+        sounds.play("sfx-comet-burst");
+        buzz(RUMBLE.rocket, who);
+      } else if (e.kind === "dashed") sounds.play("sfx-nova");
+      else if (e.kind === "flipped" || e.kind === "righted") sounds.play("sfx-mira");
+      else if (e.kind === "shockwave") {
+        sounds.play("sfx-juno");
+        buzz(RUMBLE.shockwave, who);
+      } else if (e.kind === "rammed") sounds.play(e.gone ? "sfx-bubble-pop" : "sfx-hit-clonk");
+      else if (e.kind === "wornOff") setSaid(named(COPY.colonyRun.megaOver));
+      else if (e.kind === "secret") {
+        sounds.play("sfx-badge");
+        setSaid(named(COPY.colonyRun.secret));
+      }
       else if (e.kind === "lifted") sounds.play("sfx-mira");
       else if (e.kind === "zapped") sounds.play(e.gone || e.power === "bubble" ? "sfx-bubble-pop" : e.power === "frost" ? "sfx-frost-pulse" : "sfx-hit-clonk");
       else if (e.kind === "shattered") {
@@ -490,6 +510,9 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         const a = world.aliens[index];
         return a === undefined || view.current === null ? null : view.current.toScreen(a.x + 0.4, a.y + 0.4);
       },
+      heroBox: () => ({ w: world.hero.w, gravity: world.hero.gravity }),
+      nearTunnel: () => world.nearTunnel(),
+      secrets: () => world.secretsFound.filter(Boolean).length,
       alienToLift: () => {
         const hero = world.hero;
         const near = world.aliens

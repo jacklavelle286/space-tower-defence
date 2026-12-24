@@ -153,7 +153,7 @@ describe("Colony Run", () => {
     fireEvent.click(startButton);
     await waitFor(() => expect(stages).toHaveLength(1));
     expect(stages[0]!.astronauts[0]).toBe("pip");
-    expect(stages[0]!.world.level.width).toBe(170); // World 1's second level
+    expect(stages[0]!.world.level.width).toBe(182); // World 1's second level (PG4B made it 12 wider)
     expect(stages[0]!.world.twoPlayers).toBe(false);
     expect(JSON.parse(localStorage.getItem("scd-colony-run")!)).toEqual({ astronaut: "pip", level: 1, players: 1, astronaut2: "nova", guestYear: 0 });
   });
@@ -328,7 +328,7 @@ describe("Colony Run's power-ups (PG4A)", () => {
     setup();
     await start();
     const world = stages[0]!.world;
-    expect(world.pods.map((p) => p.kind)).toEqual(["plasma", "frost", "bubble", "tractor"]);
+    expect(world.pods.map((p) => p.kind)).toEqual(["plasma", "frost", "shrink", "gravity", "bubble", "rocket", "tractor"]);
     expect(world.underPod()).toBe(0);
   });
 });

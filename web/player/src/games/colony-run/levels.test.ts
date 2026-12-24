@@ -3,10 +3,10 @@
 // the questions it asks inside what a play holds.
 import { LIMITS } from "@scd/shared";
 import { describe, expect, it } from "vitest";
-import { parseLevel } from "./level";
+import { openGate, parseLevel } from "./level";
 import { LEVELS } from "./levels";
-import { BLASTERS } from "./powers";
-import { levelProblems, standsAt } from "./reach";
+import { POWERS } from "./powers";
+import { levelProblems, reach, standsAt } from "./reach";
 
 describe("World 1's levels", () => {
   it.each(LEVELS.map((l) => [l.id, l] as const))("%s can be finished", (_id, info) => {
@@ -31,8 +31,19 @@ describe("World 1's levels", () => {
     }
   });
 
-  it("World 1's pods hold every blaster at least once (PG4A)", () => {
-    expect(new Set(LEVELS.flatMap((l) => l.pods))).toEqual(new Set(BLASTERS));
+  it("World 1's pods hold every power-up at least once (PG4A's blasters, PG4B's moving ones)", () => {
+    expect(new Set(LEVELS.flatMap((l) => l.pods))).toEqual(new Set(POWERS));
+  });
+
+  it.each(LEVELS.map((l) => [l.id, l] as const))("%s has a tunnel into a secret room, out of the way of the finish, and a ceiling rail (PG4B)", (_id, { level }) => {
+    expect(level.secrets.length).toBeGreaterThanOrEqual(1);
+    expect(level.rows.some((r) => r.includes("t"))).toBe(true);
+    expect(level.rows.some((r) => r.includes("TTTT"))).toBe(true);
+    // Only a shrunk astronaut gets in: the finishability search (an astronaut of its own size) never touches a room.
+    const open = level.gates.reduce((l, g) => openGate(l, g), level);
+    const touched = reach(open, open.start).touched;
+    expect(touched.size).toBeGreaterThan(level.width);
+    for (const room of level.secrets) for (const cell of room) expect(touched.has(cell), cell).toBe(false);
   });
 });
 

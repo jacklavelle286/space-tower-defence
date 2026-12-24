@@ -21,6 +21,12 @@
 // PG4A's power-ups (scope §3.6):
 //   P  a supply pod, solid like ground: bumped from below or zoomed onto, it pops out a power-up (which one: the level
 //      file's `pods` list, the pods taken left to right)
+//
+// PG4B's level pieces (scope §3.6):
+//   t  a tunnel: rock with a low burrow through it, solid to an astronaut of its own size (and to aliens and shots), open
+//      to one shrunk by the shrink ray
+//   :  a secret room: open air drawn as rock until an astronaut first steps into it (the room is reached by a tunnel)
+//   T  a ceiling rail: solid like ground, for gravity boots to run along upside down
 
 export interface Cell {
   readonly col: number;
@@ -69,9 +75,15 @@ export interface Level {
   readonly broken: ReadonlySet<string>;
   /** PG4A: the supply pods, left to right. */
   readonly pods: readonly Cell[];
+  /** PG4B: the secret rooms, each its cells ("col,row"), left to right. */
+  readonly secrets: readonly ReadonlySet<string>[];
 }
 
-const KNOWN = /^[#\-.SaEG*B23^~%o=|vOP]*$/u;
+const KNOWN = /^[#\-.SaEG*B23^~%o=|vOPt:T]*$/u;
+/** PG4B: a tunnel's cell, a secret room's, a ceiling rail's. */
+export const TUNNEL = "t";
+export const SECRET = ":";
+export const CEILING = "T";
 export const key = (col: number, row: number) => `${col},${row}`;
 
 /** Ground a zoom down (or, for a rock, a spin) breaks. */
@@ -126,11 +138,37 @@ export function parseLevel(rows: readonly string[]): Level {
   const closed = new Set<string>();
   for (const gate of gates) {
     for (const cell of gateCells(gate)) {
-      if ("#%oP".includes(rows[cell.row]?.[cell.col] ?? ".")) throw new Error(`level: the gate at column ${gate.col} has ground above it`);
+      if ("#%oPtT".includes(rows[cell.row]?.[cell.col] ?? ".")) throw new Error(`level: the gate at column ${gate.col} has ground above it`);
       closed.add(key(cell.col, cell.row));
     }
   }
-  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed, pads, bubbles, platforms, lowGravity, broken: new Set(), pods };
+  const secrets = secretRooms(rows);
+  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed, pads, bubbles, platforms, lowGravity, broken: new Set(), pods, secrets };
+}
+
+/** The secret rooms (PG4B): each run of : cells joined side by side or up and down (an oxygen bubble among them is in
+ *  the room too), left to right. */
+function secretRooms(rows: readonly string[]): Set<string>[] {
+  const seen = new Set<string>();
+  const rooms: { col: number; cells: Set<string> }[] = [];
+  rows.forEach((line, row) => {
+    [...line].forEach((ch, col) => {
+      if (ch !== SECRET || seen.has(key(col, row))) return;
+      const cells = new Set<string>();
+      const todo: Cell[] = [{ col, row }];
+      while (todo.length > 0) {
+        const c = todo.pop() as Cell;
+        const k = key(c.col, c.row);
+        const here = rows[c.row]?.[c.col];
+        if (seen.has(k) || (here !== SECRET && here !== "O")) continue;
+        seen.add(k);
+        cells.add(k);
+        todo.push({ col: c.col + 1, row: c.row }, { col: c.col - 1, row: c.row }, { col: c.col, row: c.row + 1 }, { col: c.col, row: c.row - 1 });
+      }
+      rooms.push({ col, cells });
+    });
+  });
+  return rooms.sort((a, b) => a.col - b.col).map((r) => r.cells);
 }
 
 /** The run of walkway cells starting at `col`, and for a moving one, how far it can slide each way. */
@@ -140,7 +178,7 @@ function platformRun(line: string, col: number, row: number, gateCols: ReadonlyS
   while (line[col + length] === ch) length += 1;
   if (ch === "v") return { kind: "faller", col, row, length, from: col, to: col };
   // It slides through open air: ground, the edge, a gate's column or a | stops it.
-  const free = (c: number) => c >= 0 && c < line.length && !"#%oP|".includes(line[c] ?? "#") && !gateCols.has(c);
+  const free = (c: number) => c >= 0 && c < line.length && !"#%oP|tT".includes(line[c] ?? "#") && !gateCols.has(c);
   let from = col;
   while (free(from - 1)) from -= 1;
   let to = col;
@@ -189,7 +227,7 @@ export function podAt(level: Level, col: number, row: number): boolean {
   return level.rows[row]?.[col] === "P";
 }
 
-/** Solid ground (a supply pod too), or a closed gate. Outside the level's left and right edges counts as a wall; above and below are
+/** Solid ground (a supply pod, a tunnel's rock and a ceiling rail too), or a closed gate. Outside the level's left and right edges counts as a wall; above and below are
  *  open (below is a fall), except that a closed gate goes on up above the top row (PG2A: a double jump cannot go over
  *  it). */
 export function solidAt(level: Level, col: number, row: number): boolean {
@@ -197,7 +235,7 @@ export function solidAt(level: Level, col: number, row: number): boolean {
   if (row < 0) return level.closed.has(key(col, 0));
   if (row >= level.height) return false;
   const ch = level.rows[row]?.[col];
-  return ch === "#" || ch === "P" || (ch !== undefined && BREAKABLE.has(ch) && !level.broken.has(key(col, row))) || level.closed.has(key(col, row));
+  return ch === "#" || ch === "P" || ch === TUNNEL || ch === CEILING || (ch !== undefined && BREAKABLE.has(ch) && !level.broken.has(key(col, row))) || level.closed.has(key(col, row));
 }
 
 /** A platform the astronaut lands on from above and jumps up through from below. */

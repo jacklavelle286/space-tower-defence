@@ -4,7 +4,7 @@
 // are the battlefield's own walks (scope-platform-game.md §2: they read side-on).
 import { anim, CENTRE, COMMON_DIR, FEET, still, type ArtAsset } from "@scd/shared/map";
 import { ART } from "../../game/assets";
-import { BLASTERS, type PowerKind } from "./powers";
+import { POWERS, type PowerKind } from "./powers";
 
 const P = "/assets/platform";
 const M = "/assets/platform-moon";
@@ -60,6 +60,9 @@ export const MOON = {
   crumble: still("moon-crumble", M, CORNER, TILE),
   rock: still("moon-rock-cracked", M, CORNER, TILE),
   lowGravity: anim("low-gravity", M, 4, CORNER, TILE),
+  // PG4B's level pieces.
+  tunnel: still("moon-tunnel", M, CORNER, TILE),
+  rail: still("moon-rail", M, CORNER, TILE),
 } as const;
 
 export const PROPS = {
@@ -92,10 +95,13 @@ export const POWER_ART = {
   zap: anim("fx-zap", P, 4, CENTRE, [128, 128]),
   ice: still("ice-block", P, FEET, [64, 64]),
   trap: still("trap-bubble", P, CENTRE, [64, 64]),
+  // PG4B: what the astronaut wears with the rocket pack and the moon boots.
+  rocketPack: anim("rocket-pack", P, 2, CENTRE, [64, 64]),
+  boots: still("moon-boots", P, FEET, [64, 32]),
 } as const;
 
 export const CAPSULES: Readonly<Record<PowerKind, ArtAsset>> = Object.fromEntries(
-  BLASTERS.map((kind) => [kind, still(`capsule-${kind}`, P, CENTRE, [64, 64])]),
+  POWERS.map((kind) => [kind, still(`capsule-${kind}`, P, CENTRE, [64, 64])]),
 ) as Record<PowerKind, ArtAsset>;
 
 /** The aliens that patrol, taken in turn along a level (the battlefield's walks). */
