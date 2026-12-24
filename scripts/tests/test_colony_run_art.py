@@ -27,8 +27,8 @@ def test_the_scripts_made_the_committed_svgs():
 def test_every_platform_entry_is_drawn_and_rendered():
     # six astronauts x (run, jump, fall, bump), three layers, eleven tiles, nine props; PG2B: nine tiles, four props;
     # PG4A: the pod full and empty, six capsules, five shots, the burst, the ice block and the bubble; PG4B: six
-    # capsules, the rocket pack and the moon boots, the tunnel and the ceiling rail.
-    assert len(PLATFORM) == 86
+    # capsules, the rocket pack and the moon boots, the tunnel and the ceiling rail; PG4C: three capsules and the drone.
+    assert len(PLATFORM) == 90
     for entry in PLATFORM:
         for name in frames(entry):
             stem = Path(name).stem

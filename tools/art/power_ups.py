@@ -3,7 +3,7 @@
 capsules, the shots of the blasters (plasma ball, frost ball, bubble, orbit disc, comet), the burst a shot makes when
 it hits, and what a frozen or caught alien wears (the ice block, the bubble). PG4B adds the six moving power-ups'
 capsules, the rocket pack and the moon boots the astronaut wears, and two level pieces: the tunnel and the ceiling
-rail. Drawn as SVG in the house style
+rail. PG4C adds the three protections' capsules and the satellite buddy's drone. Drawn as SVG in the house style
 (art/STYLE.md), with moon_world.py's colours and helpers, and written to art/svg/worlds/, one SVG per frame.
 
 The suits are not redrawn: the game tints them in the power-up's colour (PD24). The burst is drawn pale, so the game
@@ -41,6 +41,7 @@ from moon_world import (
     WHITE,
     n,
     sparkle,
+    star_path,
     svg,
     with_comment,
 )
@@ -60,6 +61,10 @@ COLOURS = {
     "shrink": ("#FF9EE8", "#DB73C3"),
     "mega": ("#5FD39A", "#3DAE77"),
     "gravity": ("#6F8CFF", "#4C66DB"),
+    # PG4C's protections.
+    "star": ("#FFF07A", "#E0C640"),
+    "helmet": ("#A8F0FF", "#6CC8DE"),
+    "buddy": ("#FFA86B", "#DE7D40"),
 }
 
 
@@ -162,7 +167,43 @@ def gravity_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
     return [*arrow(cx - s * 0.45, cy + s, cy - s, s * 0.85, fill), *arrow(cx + s * 0.45, cy - s, cy + s, s * 0.85, fill)]
 
 
-MOVER_ICONS = {"rocket": rocket_icon, "boots": boots_icon, "dash": dash_icon, "shrink": shrink_icon, "mega": mega_icon,
+def star_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """A five-pointed star with a shine."""
+    return [f'<path d="{star_path(cx, cy, s * 1.05, s * 0.45)}" fill="{fill}" stroke-width="4"/>',
+            f'<path d="M{n(cx - s * 0.25)} {n(cy - s * 0.3)} L{n(cx - s * 0.05)} {n(cy - s * 0.6)}" fill="none" stroke="{WHITE}" stroke-width="3"/>']
+
+
+def helmet_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """A round glass bubble with a shine, on a collar."""
+    return [f'<circle cx="{n(cx)}" cy="{n(cy - s * 0.15)}" r="{n(s * 0.85)}" fill="{fill}" fill-opacity="0.75" stroke-width="4"/>',
+            f'<rect x="{n(cx - s * 0.7)}" y="{n(cy + s * 0.55)}" width="{n(s * 1.4)}" height="{n(s * 0.4)}" rx="3" fill="{METAL}" stroke-width="3"/>',
+            f'<path d="M{n(cx - s * 0.5)} {n(cy - s * 0.3)} Q{n(cx - s * 0.45)} {n(cy - s * 0.75)} {n(cx)} {n(cy - s * 0.8)}" fill="none" stroke="{WHITE}" stroke-width="3"/>']
+
+
+def buddy_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """A little satellite: a round body with two panels."""
+    return [f'<rect x="{n(cx - s * 1.1)}" y="{n(cy - s * 0.3)}" width="{n(s * 0.55)}" height="{n(s * 0.6)}" fill="{GLASS}" stroke-width="3"/>',
+            f'<rect x="{n(cx + s * 0.55)}" y="{n(cy - s * 0.3)}" width="{n(s * 0.55)}" height="{n(s * 0.6)}" fill="{GLASS}" stroke-width="3"/>',
+            f'<circle cx="{n(cx)}" cy="{n(cy)}" r="{n(s * 0.55)}" fill="{fill}" stroke-width="4"/>',
+            f'<path d="M{n(cx)} {n(cy - s * 0.55)} L{n(cx)} {n(cy - s)}" fill="none" stroke-width="3"/>']
+
+
+def drone(frame: int) -> str:
+    """The satellite buddy, 96 x 96, centred: an orange ball with two solar panels and an aerial, its light blinking.
+    Two frames."""
+    fill, shade = COLOURS["buddy"]
+    light = (GLOW, WHITE)[frame]
+    parts = [f'<rect x="6" y="38" width="22" height="22" fill="{GLASS}"/>', f'<rect x="68" y="38" width="22" height="22" fill="{GLASS}"/>',
+             '<path d="M17 38 V60 M79 38 V60" fill="none" stroke-width="3"/>',
+             '<path d="M28 49 H34 M62 49 H68" fill="none" stroke-width="5"/>',
+             f'<circle cx="48" cy="50" r="18" fill="{fill}"/>', f'<path d="M34 56 Q48 66 62 56" fill="none" stroke="{shade}" stroke-width="4"/>',
+             '<path d="M48 32 L48 16" fill="none" stroke-width="4"/>',
+             f'<circle cx="48" cy="14" r="{5 + frame}" fill="{light}" stroke-width="3"/>',
+             f'<circle cx="42" cy="46" r="5" fill="{GLASS}" stroke-width="3"/>']
+    return svg(96, 96, "", "  " + group(parts))
+
+
+MOVER_ICONS = {"star": star_icon, "helmet": helmet_icon, "buddy": buddy_icon, "rocket": rocket_icon, "boots": boots_icon, "dash": dash_icon, "shrink": shrink_icon, "mega": mega_icon,
                "gravity": gravity_icon}
 
 
@@ -388,6 +429,10 @@ def everything() -> dict[str, str]:
     for i in range(2):
         files[f"rocket-pack-{i + 1:02d}"] = with_comment(rocket_pack(i), f"The rocket pack worn (PG4B), frame {i + 1:02d} of 2: the flames flicker. Anchor centre.")
     files["moon-boots"] = with_comment(moon_boots(), "The moon boots worn (PG4B). Anchor bottom-centre.")
+    for kind, name in {"star": "star shield", "helmet": "bubble helmet", "buddy": "satellite buddy"}.items():
+        files[f"capsule-{kind}"] = with_comment(capsule(kind), f"Power-up capsule (PG4C): the {name}. Anchor centre.")
+    for i in range(2):
+        files[f"satellite-buddy-{i + 1:02d}"] = with_comment(drone(i), f"The satellite buddy (PG4C), frame {i + 1:02d} of 2: its light blinks. Anchor centre.")
     files["moon-tunnel"] = svg(T, T, "Moon tile, a tunnel only a shrunk astronaut fits (PG4B); repeats left and right. 128 x 128 (64 on screen). Anchor top-left.", tunnel())
     files["moon-rail"] = svg(T, T, "Moon tile, a ceiling rail for gravity boots (PG4B); repeats left and right. 128 x 128 (64 on screen). Anchor top-left.", ceiling_rail())
     return files

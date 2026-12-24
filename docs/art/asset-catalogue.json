@@ -12857,6 +12857,119 @@
       "appPath": "web/player/public/assets/platform-moon/moon-rail.png",
       "required": "core",
       "notes": "made by tools/art/power_ups.py (PG4B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "capsule-star",
+      "file": "capsule-star.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.star — Power-up capsule: the star shield",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-star.png",
+      "appPath": "web/player/public/assets/platform/capsule-star.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4C); touched, it gives the protection"
+    },
+    {
+      "id": "capsule-helmet",
+      "file": "capsule-helmet.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.helmet — Power-up capsule: the bubble helmet",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-helmet.png",
+      "appPath": "web/player/public/assets/platform/capsule-helmet.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4C); touched, it gives the protection"
+    },
+    {
+      "id": "capsule-buddy",
+      "file": "capsule-buddy.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.buddy — Power-up capsule: the satellite buddy",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-buddy.png",
+      "appPath": "web/player/public/assets/platform/capsule-buddy.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4C); touched, it gives the protection"
+    },
+    {
+      "id": "satellite-buddy",
+      "file": "satellite-buddy-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.satellite-buddy — The satellite buddy, circling the astronaut (its light blinks)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        96,
+        96
+      ],
+      "displaySize": [
+        48,
+        48
+      ],
+      "frames": 2,
+      "framePattern": "satellite-buddy-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/satellite-buddy-{nn}.png",
+      "appPath": "web/player/public/assets/platform/satellite-buddy-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4C); circles while the satellite buddy is held"
     }
   ]
 }
