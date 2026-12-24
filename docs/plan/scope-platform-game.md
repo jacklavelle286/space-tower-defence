@@ -275,7 +275,7 @@ power-ups in the genre's way of working, drawn in this game's own style. Three p
   way, and it goes back to its portal. Without pointing (the keyboard, or a remote not pointing at anything), a tap of
   fire lifts the nearest alien ahead within 6 tiles. B on a crystal still pulls the crystal in.
 
-**[PG4A as built; PROPOSAL until PG4A's gate]**
+**[PG4A as built; CONFIRMED by owner 2026-12-24 at PG4A's gate]**
 - **The capsule slides off** [CHANGED from "floats just above it until touched"]: bumped from below, it pops up, slides
   off the pod the way the astronaut faces and comes to rest on the ground just ahead, so a child runs into it rather
   than having to climb onto the pod. Zoomed onto, it is taken at once (the astronaut is standing on the pod).
@@ -289,7 +289,7 @@ power-ups in the genre's way of working, drawn in this game's own style. Three p
   bubble 4 and rising, 3 s to float away; orbit disc 5 tiles out at 10, back at 12; comet 6 across and 10 up; a thrown
   alien 12; the tractor beam reaches 6 tiles ahead and 3 up or down; a capsule slides at 2.2.
 
-**PG4B: moving power-ups** [PROPOSAL until PG4B starts]:
+**PG4B: moving power-ups** [CONFIRMED by owner 2026-12-24: "start PG4B now"; changes as built are marked below]:
 - **Rocket pack** (as a propeller): a shake of the remote (or X) blasts the astronaut 5 tiles straight up, spinning, so
   aliens on the way are hit; then holding jump floats down slowly. Once until landing.
 - **Moon boots**: jumps half as high again; landing from a jump sends a shockwave along the ground that flips every
@@ -303,6 +303,42 @@ power-ups in the genre's way of working, drawn in this game's own style. Three p
 - **Gravity boots**: a tap of fire turns gravity over, to run along a ceiling (a new level piece over some stretches),
   for up to 8 s or until tapped again.
 - World 1's levels gain the tunnels, secret rooms and ceilings these need, each still finishable without them.
+
+**[PG4B as built; PROPOSAL until PG4B's gate]**
+- **The rocket pack**: as above. A jump pressed straight after the blast does not cut it short, and there is no double
+  jump until the astronaut lands (the blast is the jump). A shake in the air after the blast is an ordinary spin.
+- **The moon boots**: as above (the double jump is half as high again too). The shockwave reaches aliens within 2 tiles
+  of the astronaut's middle that stand on the same ground (within 0.6 of a tile of its feet): one hit each, so a tough
+  alien flashes and stays. Walking off a ledge is no shockwave; only a landing from a jump is.
+- **The comet dash**: about 4 tiles in a quarter of a second, straight ahead with no fall, through aliens (one hit each,
+  once a dash, and no bump) and cracked rocks; a wall stops it. Once a second.
+- **The shrink ray**: half the size, the feet where they were; it falls a little slower (0.6 of the fastest fall).
+  [CHANGED: "runs on low gravity's haze" is not built: what it should do was not clear. The owner can say at the gate.]
+  A bump takes it, and the astronaut is its own size again once there is room (in a tunnel it stays small until it is
+  out).
+- **The mega suit**: three times the size, growing only where there is room (its 10 seconds start once grown). Every
+  alien it touches goes back to its portal and cracked rocks it touches break; crumbly floor does not, so it never drops
+  through the ground. Then it is gone, and the screen says "The mega suit wore off."
+- **The gravity boots**: as above. Upside down, the astronaut stands on the underside of anything solid (a rail, an
+  overhang, a pod); walkways that are jumped up through do not hold it, it cannot zoom down or jump on an alien, and
+  bounce pads do nothing. With nothing overhead it goes out of the top of the level, comes back the right way up and
+  falls back in. A bump (losing the boots) or 8 seconds turns it back.
+- **The level pieces** [CHANGED: each World 1 level is 12 columns wider, to make room]: a **tunnel** (`t`), rock with a
+  low burrow that only a shrunk astronaut fits (solid to aliens and shots); a **secret room** (`:`), drawn as rock until
+  an astronaut first steps into it ("A secret room!"); a **ceiling rail** (`T`), a girder under the sky. Each level has
+  a small hill with a tunnel in its foot into a secret room with an oxygen bubble (no pod inside, so nobody can grow in
+  a room and be stuck), and a 12-tile rail with two oxygen bubbles under it. The finishability test checks no room can
+  be reached without the shrink ray.
+- **World 1's pods** now hold every power-up: Level 1 adds the shrink ray, gravity boots and rocket pack (7 pods);
+  Level 2 the moon boots, shrink ray, comet dash, gravity boots and mega suit (9); Level 3 the rocket pack, comet dash,
+  shrink ray, gravity boots, moon boots and mega suit (11). A right answer at a crystal drops all twelve in turn, the
+  blasters first.
+- **The art**: the six capsules, the rocket pack (two frames, its flames flicker) and the moon boots worn, the tunnel and
+  the rail tiles. The scene draws the dash's streaks and the shockwave's ring, shows the astronaut at its size and upside
+  down, and covers a secret room with the ground's own tile.
+- **The numbers** [ASSUMPTION: to tune on the TV]: the rocket 5 tiles, its float 2.2 tiles a second; the boots 1.5 times
+  the jump, the shockwave 2 tiles; the dash 16 tiles a second for 0.25 s, resting 1 s; the shrink half size; the mega
+  suit 3 times for 10 s; gravity over 8 s at most.
 
 **PG4C: protections** [PROPOSAL until PG4C starts], held on top of a blaster or movement power-up:
 - **Star shield** (as a super star): 8 s in which nothing hurts, every alien touched goes back to its portal, and the
@@ -406,12 +442,14 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD23 | **A right answer at a crystal drops a power-up** | **[PROPOSAL]**, so the bonus questions are worth more |
 | PD24 | **Fire on a tap of the sprint button**; the rocket on the shake; suits recoloured, not redrawn | **[PROPOSAL]** |
 | PD25 | **Order**: PG4 (two players), then PG4A (power-ups, each astronaut holding their own), then PG3 (the boss) | **Yes** (owner: "now we need two players and a series of powerups") |
-| PD26 | **Three phases**: PG4A (pods, rules, the six blasters), PG4B (the moving ones and their level pieces), PG4C (the protections), each with its own gate, then PG3 (the boss) | **[PROPOSAL]**, so each gate is a size that can be checked on the TV |
+| PD26 | **Three phases**: PG4A (pods, rules, the six blasters), PG4B (the moving ones and their level pieces), PG4C (the protections), each with its own gate, then PG3 (the boss) | **Yes** (PG4A approved 2026-12-24) |
+| PD27 | **One release for PG4B and PG4C together**, after PG4C's gate, not one per phase [CHANGED from WD9's release per phase, for these two only] | **Yes** (owner 2026-12-24: "i will do a bigger release after all of these options") |
 
 ## 8. Phases (stage PG)
 
 Each phase is one gate, as before (build, run every local check, commit, push, CI green, gate summary, stop). Each
-phase that changes the player ships in a family release the owner dispatches (as WD9).
+phase that changes the player ships in a family release the owner dispatches (as WD9), except PG4B and PG4C, which
+ship together in one release after PG4C's gate (PD27).
 
 | Phase | What | Exit criteria | Size |
 |---|---|---|---|
