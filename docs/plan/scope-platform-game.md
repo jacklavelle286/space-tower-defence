@@ -304,7 +304,7 @@ power-ups in the genre's way of working, drawn in this game's own style. Three p
   for up to 8 s or until tapped again.
 - World 1's levels gain the tunnels, secret rooms and ceilings these need, each still finishable without them.
 
-**[PG4B as built; PROPOSAL until PG4B's gate]**
+**[PG4B as built; CONFIRMED by owner 2026-12-24 at PG4B's gate]**
 - **The rocket pack**: as above. A jump pressed straight after the blast does not cut it short, and there is no double
   jump until the astronaut lands (the blast is the jump). A shake in the air after the blast is an ordinary spin.
 - **The moon boots**: as above (the double jump is half as high again too). The shockwave reaches aliens within 2 tiles
@@ -340,12 +340,34 @@ power-ups in the genre's way of working, drawn in this game's own style. Three p
   the jump, the shockwave 2 tiles; the dash 16 tiles a second for 0.25 s, resting 1 s; the shrink half size; the mega
   suit 3 times for 10 s; gravity over 8 s at most.
 
-**PG4C: protections** [PROPOSAL until PG4C starts], held on top of a blaster or movement power-up:
+**PG4C: protections** [CONFIRMED by owner 2026-12-24: "start PG4C now"; changes as built are marked below], held on top of a blaster or movement power-up:
 - **Star shield** (as a super star): 8 s in which nothing hurts, every alien touched goes back to its portal, and the
   run is a little faster; the suit cycles through colours. Then it is gone.
 - **Bubble helmet**: takes one hit before the power-up and the hearts do, then pops.
 - **Satellite buddy**: a little drone that circles the astronaut for 20 s and zaps any alien within 2 tiles (one hit,
   once a second).
+
+**[PG4C as built; PROPOSAL until PG4C's gate]**
+- **Held on top**: one protection at a time, beside the blaster or movement power-up. A new protection replaces the
+  last; a new power-up leaves the protection alone. The bar shows a chip for each, and a screen reader hears "Holding
+  the plasma blaster and the bubble helmet". With no hearts left, the protection goes too. In two-player play each
+  astronaut has its own.
+- **The star shield**: as above, the run 1.2 times as fast. Aliens are sent home as the mega suit sends them (no
+  stomp, no bump). The suit cycles through four colours with a soft glow (one colour with reduced motion).
+- **The bubble helmet**: lasts until bumped. The bump still knocks the astronaut back and makes it flash, as any bump
+  does, but takes nothing else: "Pop! The bubble helmet took the bump. Your hearts are safe." An alien still there
+  when the flashing stops bumps again, and that one takes the power-up.
+- **The satellite buddy**: 20 s. Once a second it zaps the nearest alien whose middle is within 2.5 tiles of the
+  astronaut's middle [CHANGED from "within 2 tiles", ASSUMPTION: 2.5 tiles middle to middle leaves about 1.75 tiles
+  between them, so the zap comes before the alien is close enough to bump; to tune on the TV]. An orange beam and a
+  burst show each zap.
+- **Pods**: Level 1 adds the bubble helmet (8 pods); Level 2 the star shield and satellite buddy (11); Level 3 all
+  three (14). A right answer at a crystal drops all fifteen in turn: the blasters, the moving ones, then the
+  protections.
+- **The art**: the three capsules and the drone (two frames, its antenna light blinks). The scene draws the glow, the
+  helmet's bubble, the drone circling and its zap.
+- **The numbers** [ASSUMPTION: to tune on the TV]: the star 8 s and 1.2 times the run; the buddy 20 s, 2.5 tiles, once
+  a second.
 
 **The art** (PD24): PG4A the pod (full and empty) and its pop, the six capsules, the plasma ball, frost ball, bubble,
 orbit disc and comet and their pops, the ice block and the bubble round a caught alien; the tractor beam is drawn by
