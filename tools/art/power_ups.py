@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Colony Run's power-ups (PG4A, docs/plan/scope-platform-game.md §3.6): the supply pod (full and empty), the six
 capsules, the shots of the blasters (plasma ball, frost ball, bubble, orbit disc, comet), the burst a shot makes when
-it hits, and what a frozen or caught alien wears (the ice block, the bubble). Drawn as SVG in the house style
+it hits, and what a frozen or caught alien wears (the ice block, the bubble). PG4B adds the six moving power-ups'
+capsules, the rocket pack and the moon boots the astronaut wears, and two level pieces: the tunnel and the ceiling
+rail. Drawn as SVG in the house style
 (art/STYLE.md), with moon_world.py's colours and helpers, and written to art/svg/worlds/, one SVG per frame.
 
 The suits are not redrawn: the game tints them in the power-up's colour (PD24). The burst is drawn pale, so the game
@@ -25,11 +27,17 @@ from moon_world import (
     GLASS,
     GLOW,
     GOLD,
+    LAVENDER,
     METAL,
     METAL_HI,
     METAL_SHADE,
+    MID,
+    O,
     PLUM,
+    PURPLE,
+    RIM,
     ROOT,
+    T,
     WHITE,
     n,
     sparkle,
@@ -45,6 +53,13 @@ COLOURS = {
     "orbit": ("#8FEF6F", "#5FC248"),
     "comet": ("#FFC94A", "#E0A82E"),
     "tractor": ("#C79BFF", "#9A6EDB"),
+    # PG4B's moving power-ups.
+    "rocket": ("#FF5D73", "#D93D55"),
+    "boots": ("#B4B9D6", "#8A90B3"),
+    "dash": ("#FFE066", "#E0BD3A"),
+    "shrink": ("#FF9EE8", "#DB73C3"),
+    "mega": ("#5FD39A", "#3DAE77"),
+    "gravity": ("#6F8CFF", "#4C66DB"),
 }
 
 
@@ -82,6 +97,8 @@ def icon(kind: str, cx: float, cy: float, s: float) -> list[str]:
         tail = (f"M{n(cx + s * 0.2)} {n(cy - s * 0.5)} L{n(cx - s)} {n(cy - s * 0.9)} L{n(cx - s * 0.4)} {n(cy)} "
                 f"L{n(cx - s)} {n(cy + s * 0.9)} L{n(cx + s * 0.2)} {n(cy + s * 0.5)} Z")
         return [f'<path d="{tail}" fill="{GLOW}" stroke-width="4"/>', f'<circle cx="{n(cx + s * 0.35)}" cy="{n(cy)}" r="{n(s * 0.55)}" fill="{fill}" stroke-width="4"/>']
+    if kind in MOVER_ICONS:
+        return MOVER_ICONS[kind](cx, cy, s, fill)
     # The tractor beam: a magnet, its two poles white.
     w = s * 0.38
     d = (f"M{n(cx - s)} {n(cy - s)} L{n(cx - s)} {n(cy + s * 0.1)} A{n(s)} {n(s)} 0 0 0 {n(cx + s)} {n(cy + s * 0.1)} L{n(cx + s)} {n(cy - s)} "
@@ -90,6 +107,120 @@ def icon(kind: str, cx: float, cy: float, s: float) -> list[str]:
     return [f'<path d="{d}" fill="{fill}" stroke-width="4"/>',
             f'<rect x="{n(cx - s)}" y="{n(cy - s)}" width="{n(w * 2)}" height="{n(s * 0.4)}" fill="{WHITE}" stroke-width="4"/>',
             f'<rect x="{n(cx + s - w * 2)}" y="{n(cy - s)}" width="{n(w * 2)}" height="{n(s * 0.4)}" fill="{WHITE}" stroke-width="4"/>']
+
+
+def arrow(x: float, y0: float, y1: float, w: float, fill: str) -> list[str]:
+    """A fat arrow from y0 to y1 (pointing at y1), w across its head."""
+    way = 1 if y1 > y0 else -1
+    neck = y1 - way * w * 0.8
+    d = (f"M{n(x - w * 0.28)} {n(y0)} L{n(x - w * 0.28)} {n(neck)} L{n(x - w / 2)} {n(neck)} L{n(x)} {n(y1)} "
+         f"L{n(x + w / 2)} {n(neck)} L{n(x + w * 0.28)} {n(neck)} L{n(x + w * 0.28)} {n(y0)} Z")
+    return [f'<path d="{d}" fill="{fill}" stroke-width="4"/>']
+
+
+def rocket_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """A little rocket, nose up, its flame below."""
+    body = (f"M{n(cx)} {n(cy - s)} C{n(cx + s * 0.55)} {n(cy - s * 0.5)} {n(cx + s * 0.45)} {n(cy + s * 0.4)} {n(cx + s * 0.3)} {n(cy + s * 0.55)} "
+            f"L{n(cx - s * 0.3)} {n(cy + s * 0.55)} C{n(cx - s * 0.45)} {n(cy + s * 0.4)} {n(cx - s * 0.55)} {n(cy - s * 0.5)} {n(cx)} {n(cy - s)} Z")
+    flame = f"M{n(cx - s * 0.22)} {n(cy + s * 0.55)} L{n(cx)} {n(cy + s * 1.05)} L{n(cx + s * 0.22)} {n(cy + s * 0.55)} Z"
+    return [f'<path d="{flame}" fill="{GOLD}" stroke-width="3"/>', f'<path d="{body}" fill="{fill}" stroke-width="4"/>',
+            f'<circle cx="{n(cx)}" cy="{n(cy - s * 0.2)}" r="{n(s * 0.22)}" fill="{GLASS}" stroke-width="3"/>']
+
+
+def boots_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """A chunky moon boot with a spring under it."""
+    d = (f"M{n(cx - s * 0.6)} {n(cy - s)} L{n(cx + s * 0.05)} {n(cy - s)} L{n(cx + s * 0.05)} {n(cy - s * 0.1)} "
+         f"Q{n(cx + s)} {n(cy - s * 0.1)} {n(cx + s)} {n(cy + s * 0.35)} L{n(cx - s * 0.6)} {n(cy + s * 0.35)} Z")
+    spring = f"M{n(cx - s * 0.4)} {n(cy + s * 0.5)} l{n(s * 0.3)} {n(s * 0.25)} l{n(s * 0.3)} {n(-s * 0.25)} l{n(s * 0.3)} {n(s * 0.25)}"
+    return [f'<path d="{d}" fill="{fill}" stroke-width="4"/>', f'<path d="{spring}" fill="none" stroke-width="4"/>',
+            f'<path d="M{n(cx - s * 0.45)} {n(cy - s * 0.75)} L{n(cx - s * 0.1)} {n(cy - s * 0.75)}" fill="none" stroke="{WHITE}" stroke-width="3"/>']
+
+
+def dash_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """A star flying right, with three speed lines behind it."""
+    out = []
+    for dy, x0 in ((-0.45, -1.0), (0, -1.1), (0.45, -1.0)):
+        out.append(f'<path d="M{n(cx + s * x0)} {n(cy + s * dy)} L{n(cx - s * 0.15)} {n(cy + s * dy)}" fill="none" stroke-width="4"/>')
+    out.append(sparkle(cx + s * 0.4, cy, s * 0.65, fill))
+    return out
+
+
+def shrink_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """Two arrows pointing in at a small dot."""
+    return [*arrow(cx, cy - s * 1.05, cy - s * 0.25, s * 0.9, fill), *arrow(cx, cy + s * 1.05, cy + s * 0.25, s * 0.9, fill),
+            f'<circle cx="{n(cx)}" cy="{n(cy)}" r="{n(s * 0.16)}" fill="{fill}" stroke-width="3"/>']
+
+
+def mega_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """One big arrow up, over a bar."""
+    return [*arrow(cx, cy + s * 0.75, cy - s * 1.05, s * 1.5, fill),
+            f'<rect x="{n(cx - s)}" y="{n(cy + s * 0.7)}" width="{n(s * 2)}" height="{n(s * 0.35)}" rx="3" fill="{fill}" stroke-width="3"/>']
+
+
+def gravity_icon(cx: float, cy: float, s: float, fill: str) -> list[str]:
+    """An arrow up beside an arrow down: gravity turned over."""
+    return [*arrow(cx - s * 0.45, cy + s, cy - s, s * 0.85, fill), *arrow(cx + s * 0.45, cy - s, cy + s, s * 0.85, fill)]
+
+
+MOVER_ICONS = {"rocket": rocket_icon, "boots": boots_icon, "dash": dash_icon, "shrink": shrink_icon, "mega": mega_icon,
+               "gravity": gravity_icon}
+
+
+def rocket_pack(frame: int) -> str:
+    """The rocket pack the astronaut wears, 128 x 128, centred (the game puts it on the astronaut's back): two red
+    tanks on a strap, a flame under each that flickers. Two frames."""
+    fill, shade = COLOURS["rocket"]
+    k = (0, 8)[frame]
+    parts = []
+    for x in (40, 88):
+        parts.append(f'<path d="M{x - 10} 84 L{x} {112 + k} L{x + 10} 84 Z" fill="{GOLD}" stroke-width="4"/>')
+        parts.append(f'<path d="M{x - 5} 84 L{x} {100 + k // 2} L{x + 5} 84 Z" fill="{GLOW}" stroke="none"/>')
+        parts.append(f'<rect x="{x - 18}" y="20" width="36" height="66" rx="18" fill="{fill}"/>')
+        parts.append(f'<rect x="{x - 18}" y="64" width="36" height="10" fill="{shade}" stroke="none"/>')
+        parts.append(f'<path d="M{x - 9} 32 Q{x - 8} 26 {x - 2} 25" fill="none" stroke="{WHITE}" stroke-width="4"/>')
+    parts.append(f'<rect x="52" y="34" width="24" height="34" rx="6" fill="{METAL}"/>')
+    return svg(128, 128, "", "  " + group(parts))
+
+
+def moon_boots() -> str:
+    """The moon boots the astronaut wears, 128 x 64, anchor bottom-centre (at the astronaut's feet): two chunky grey
+    boots with springs under them."""
+    fill, shade = COLOURS["boots"]
+    parts = []
+    for x in (18, 70):
+        parts.append(f'<path d="M{x + 4} 50 l8 8 l8 -8 l8 8 l8 -8" fill="none" stroke-width="5"/>')
+        parts.append(f'<path d="M{x} 8 L{x + 26} 8 L{x + 26} 24 Q{x + 42} 24 {x + 42} 36 L{x + 42} 46 L{x} 46 Z" fill="{fill}"/>')
+        parts.append(f'<rect x="{x}" y="38" width="42" height="8" fill="{shade}" stroke="none"/>')
+        parts.append(f'<path d="M{x + 6} 16 L{x + 18} 16" fill="none" stroke="{WHITE}" stroke-width="3"/>')
+    return svg(128, 64, "", "  " + group(parts))
+
+
+def tunnel() -> str:
+    """A tunnel, one tile (anchor top-left): the Moon's rock with a low burrow along its bottom, dark inside, that only
+    a shrunk astronaut fits. Repeats left and right, so a run of them is one tunnel."""
+    parts = [f'<rect x="{-O}" y="{-O}" width="{T + 2 * O}" height="{T + 2 * O}" fill="{LAVENDER}" stroke="none"/>',
+             f'<ellipse cx="40" cy="30" rx="8" ry="5" fill="{MID}" opacity="0.7" stroke="none"/>',
+             f'<ellipse cx="98" cy="22" rx="6" ry="4" fill="{MID}" opacity="0.7" stroke="none"/>',
+             # The burrow: a dark band across the bottom with a rounded roof, open at both sides.
+             f'<path d="M{-O} {T + O} V64 Q{T / 2:g} 50 {T + O} 64 V{T + O} Z" fill="{PURPLE}" stroke="none"/>',
+             f'<path d="M{-O} {T + O} V76 Q{T / 2:g} 62 {T + O} 76 V{T + O} Z" fill="#2E2650" stroke="none"/>',
+             f'<path d="M{-O} 64 Q{T / 2:g} 50 {T + O} 64" fill="none" stroke="{PLUM}" stroke-width="{O}"/>',
+             f'<path d="M20 116 h10 M70 110 h8" fill="none" stroke="{RIM}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>']
+    return "  " + "\n  ".join(parts)
+
+
+def ceiling_rail() -> str:
+    """A ceiling rail, one tile (anchor top-left): a metal girder hung under the sky, its underside a grippy track for
+    gravity boots, with blue lights. Repeats left and right."""
+    fill, shade = COLOURS["gravity"]
+    parts = [f'<rect x="{-O}" y="10" width="{T + 2 * O}" height="76" fill="{METAL}" stroke="none"/>',
+             f'<rect x="{-O}" y="10" width="{T + 2 * O}" height="12" fill="{METAL_HI}" stroke="none"/>',
+             f'<path d="M0 22 L32 74 L64 22 L96 74 L128 22" fill="none" stroke="{METAL_SHADE}" stroke-width="8" stroke-linejoin="round"/>',
+             f'<rect x="{-O}" y="86" width="{T + 2 * O}" height="22" fill="{shade}" stroke="none"/>',
+             f'<path d="M{-O} 10 H{T + O} M{-O} 86 H{T + O} M{-O} 108 H{T + O}" fill="none" stroke="{PLUM}" stroke-width="{O}"/>']
+    for x in (32, 96):
+        parts.append(f'<circle cx="{x}" cy="97" r="6" fill="{fill}" stroke="{PLUM}" stroke-width="3"/><circle cx="{x - 2}" cy="95" r="2" fill="{WHITE}" stroke="none"/>')
+    return "  " + "\n  ".join(parts)
 
 
 def supply_pod(glow: float | None) -> str:
@@ -230,6 +361,8 @@ def trap_bubble() -> str:
 
 NAMES = {"plasma": "plasma blaster", "frost": "frost blaster", "bubble": "bubble blaster", "orbit": "orbit disc",
          "comet": "comet lobber", "tractor": "tractor beam"}
+MOVER_NAMES = {"rocket": "rocket pack", "boots": "moon boots", "dash": "comet dash", "shrink": "shrink ray",
+               "mega": "mega suit", "gravity": "gravity boots"}
 
 
 def everything() -> dict[str, str]:
@@ -250,6 +383,13 @@ def everything() -> dict[str, str]:
         files[f"shot-comet-{i + 1:02d}"] = with_comment(comet(i), f"The comet lobber's comet (PG4A), frame {i + 1:02d} of 2: the tail flickers. Anchor centre.")
     files["ice-block"] = with_comment(ice_block(), "A frozen alien's block of ice (PG4A). Anchor bottom-centre.")
     files["trap-bubble"] = with_comment(trap_bubble(), "A caught alien's bubble (PG4A). Anchor centre.")
+    for kind, name in MOVER_NAMES.items():
+        files[f"capsule-{kind}"] = with_comment(capsule(kind), f"Power-up capsule (PG4B): the {name}. Anchor centre.")
+    for i in range(2):
+        files[f"rocket-pack-{i + 1:02d}"] = with_comment(rocket_pack(i), f"The rocket pack worn (PG4B), frame {i + 1:02d} of 2: the flames flicker. Anchor centre.")
+    files["moon-boots"] = with_comment(moon_boots(), "The moon boots worn (PG4B). Anchor bottom-centre.")
+    files["moon-tunnel"] = svg(T, T, "Moon tile, a tunnel only a shrunk astronaut fits (PG4B); repeats left and right. 128 x 128 (64 on screen). Anchor top-left.", tunnel())
+    files["moon-rail"] = svg(T, T, "Moon tile, a ceiling rail for gravity boots (PG4B); repeats left and right. 128 x 128 (64 on screen). Anchor top-left.", ceiling_rail())
     return files
 
 

@@ -12576,6 +12576,287 @@
       "appPath": "web/player/public/assets/platform/trap-bubble.png",
       "required": "core",
       "notes": "made by tools/art/power_ups.py (PG4A); drawn round a caught alien"
+    },
+    {
+      "id": "capsule-rocket",
+      "file": "capsule-rocket.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.rocket — Power-up capsule: the rocket pack",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-rocket.png",
+      "appPath": "web/player/public/assets/platform/capsule-rocket.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-boots",
+      "file": "capsule-boots.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.boots — Power-up capsule: the moon boots",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-boots.png",
+      "appPath": "web/player/public/assets/platform/capsule-boots.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-dash",
+      "file": "capsule-dash.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.dash — Power-up capsule: the comet dash",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-dash.png",
+      "appPath": "web/player/public/assets/platform/capsule-dash.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-shrink",
+      "file": "capsule-shrink.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.shrink — Power-up capsule: the shrink ray",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-shrink.png",
+      "appPath": "web/player/public/assets/platform/capsule-shrink.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-mega",
+      "file": "capsule-mega.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.mega — Power-up capsule: the mega suit",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-mega.png",
+      "appPath": "web/player/public/assets/platform/capsule-mega.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); touched, it gives the power-up"
+    },
+    {
+      "id": "capsule-gravity",
+      "file": "capsule-gravity.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.capsule.gravity — Power-up capsule: the gravity boots",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/capsule-gravity.png",
+      "appPath": "web/player/public/assets/platform/capsule-gravity.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); touched, it gives the power-up"
+    },
+    {
+      "id": "rocket-pack",
+      "file": "rocket-pack-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.rocket-pack — The rocket pack, worn on the astronaut's back (its flames flicker)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 2,
+      "framePattern": "rocket-pack-{nn}.png",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/rocket-pack-{nn}.png",
+      "appPath": "web/player/public/assets/platform/rocket-pack-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); worn while the rocket pack is held"
+    },
+    {
+      "id": "moon-boots",
+      "file": "moon-boots.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon-boots — The moon boots, worn at the astronaut's feet",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        64
+      ],
+      "displaySize": [
+        64,
+        32
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform",
+      "rawPath": "art/source/worlds/moon-boots.png",
+      "appPath": "web/player/public/assets/platform/moon-boots.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); worn while the moon boots are held"
+    },
+    {
+      "id": "moon-tunnel",
+      "file": "moon-tunnel.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: a tunnel only a shrunk astronaut fits",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-tunnel.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-tunnel.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); one 64-pixel tile; anchor top-left (derived)"
+    },
+    {
+      "id": "moon-rail",
+      "file": "moon-rail.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.moon.tile — Moon tile: a ceiling rail for gravity boots",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-moon",
+      "rawPath": "art/source/worlds/moon-rail.png",
+      "appPath": "web/player/public/assets/platform-moon/moon-rail.png",
+      "required": "core",
+      "notes": "made by tools/art/power_ups.py (PG4B); one 64-pixel tile; anchor top-left (derived)"
     }
   ]
 }

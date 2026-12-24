@@ -1,6 +1,6 @@
 """PG1: Colony Run's art is made by scripts (tools/art/side_on.py, tools/art/moon_world.py, tools/art/power_ups.py). These
 tests keep the committed SVGs equal to what the scripts make, and every catalogue entry they back drawn and rendered
-(PG2B adds the level pieces, PG4A the power-ups)."""
+(PG2B adds the level pieces, PG4A and PG4B the power-ups)."""
 
 import json
 import subprocess
@@ -26,8 +26,9 @@ def test_the_scripts_made_the_committed_svgs():
 
 def test_every_platform_entry_is_drawn_and_rendered():
     # six astronauts x (run, jump, fall, bump), three layers, eleven tiles, nine props; PG2B: nine tiles, four props;
-    # PG4A: the pod full and empty, six capsules, five shots, the burst, the ice block and the bubble.
-    assert len(PLATFORM) == 76
+    # PG4A: the pod full and empty, six capsules, five shots, the burst, the ice block and the bubble; PG4B: six
+    # capsules, the rocket pack and the moon boots, the tunnel and the ceiling rail.
+    assert len(PLATFORM) == 86
     for entry in PLATFORM:
         for name in frames(entry):
             stem = Path(name).stem

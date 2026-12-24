@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64">
+  <!-- The moon boots worn (PG4B). Anchor bottom-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <g stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M22 50 l8 8 l8 -8 l8 8 l8 -8" fill="none" stroke-width="5"/><path d="M18 8 L44 8 L44 24 Q60 24 60 36 L60 46 L18 46 Z" fill="#B4B9D6"/><rect x="18" y="38" width="42" height="8" fill="#8A90B3" stroke="none"/><path d="M24 16 L36 16" fill="none" stroke="#FFFFFF" stroke-width="3"/><path d="M74 50 l8 8 l8 -8 l8 8 l8 -8" fill="none" stroke-width="5"/><path d="M70 8 L96 8 L96 24 Q112 24 112 36 L112 46 L70 46 Z" fill="#B4B9D6"/><rect x="70" y="38" width="42" height="8" fill="#8A90B3" stroke="none"/><path d="M76 16 L88 16" fill="none" stroke="#FFFFFF" stroke-width="3"/></g>
+</svg>
