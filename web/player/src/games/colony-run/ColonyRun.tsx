@@ -36,7 +36,7 @@ import { ASTRONAUTS, astronautArt, type AstronautId } from "./art";
 import { type Moves, NO_MOVES } from "./hero";
 import { anyMove, eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
 import { LEVELS } from "./levels";
-import { type BlasterKind, isPower, POWER_COLOURS, type PowerKind } from "./powers";
+import { type BlasterKind, isPower, POWER_COLOURS, type PowerKind, type ProtectionKind } from "./powers";
 import type { StageDeps, StageView } from "./scene";
 import { HEARTS, type PlayerIndex, World, type WorldEvent } from "./world";
 import "./colony-run.css";
@@ -93,6 +93,8 @@ interface ColonyRunTest {
   /** PG4B: player 1's size (its box's width, tiles) and which way its gravity pulls; stands it before the first
    *  tunnel (its column); the secret rooms found. */
   heroBox(): { w: number; gravity: number };
+  /** PG4C: the protection a player holds. */
+  guard(who?: PlayerIndex): ProtectionKind | null;
   nearTunnel(): number | null;
   secrets(): number;
 }
@@ -314,6 +316,16 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         buzz(RUMBLE.shockwave, who);
       } else if (e.kind === "rammed") sounds.play(e.gone ? "sfx-bubble-pop" : "sfx-hit-clonk");
       else if (e.kind === "wornOff") setSaid(named(COPY.colonyRun.megaOver));
+      // PG4C: the protections.
+      else if (e.kind === "guardUp") {
+        sounds.play("sfx-upgrade");
+        buzz(RUMBLE.powerUp, who);
+        setSaid(named(COPY.colonyRun.powerUpMover[e.guard] ?? COPY.colonyRun.powers[e.guard] ?? e.guard));
+      } else if (e.kind === "guardGone") {
+        sounds.play(e.guard === "helmet" ? "sfx-bubble-pop" : "sfx-leak");
+        if (e.guard === "helmet") buzz(RUMBLE.powerLost, who);
+        setSaid(named(COPY.colonyRun.guardGone[e.guard] ?? ""));
+      } else if (e.kind === "buddyZap") sounds.play(e.gone ? "sfx-bubble-pop" : "sfx-hit-clonk");
       else if (e.kind === "secret") {
         sounds.play("sfx-badge");
         setSaid(named(COPY.colonyRun.secret));
@@ -511,6 +523,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         return a === undefined || view.current === null ? null : view.current.toScreen(a.x + 0.4, a.y + 0.4);
       },
       heroBox: () => ({ w: world.hero.w, gravity: world.hero.gravity }),
+      guard: (who = 0) => world.players[who]?.guard ?? null,
       nearTunnel: () => world.nearTunnel(),
       secrets: () => world.secretsFound.filter(Boolean).length,
       alienToLift: () => {
@@ -582,7 +595,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
                 {who + 1}
               </span>
               <span className="visually-hidden">
-                {COPY.colonyRun.hud(names[who === 0 ? 0 : 1], COPY.colonyRun.stars(starsOf(who === 1)), COPY.colonyRun.hearts(p.hearts), p.power === null ? "" : COPY.colonyRun.holding(COPY.colonyRun.powers[p.power] ?? p.power))}
+                {COPY.colonyRun.hud(names[who === 0 ? 0 : 1], COPY.colonyRun.stars(starsOf(who === 1)), COPY.colonyRun.hearts(p.hearts), holdingWords(p.power, p.guard))}
               </span>
               <span aria-hidden="true">
                 {names[who === 0 ? 0 : 1]} <span className="colony-run-stars">★ {starsOf(who === 1)}</span> <HeartRow n={p.hearts} /> <PowerTag power={p.power} />
@@ -596,7 +609,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
               {COPY.colonyRun.stars(stars)}
             </p>
             <Hearts n={world.hearts} />
-            <PowerHeld power={world.players[0]?.power ?? null} />
+            <PowerHeld power={world.players[0]?.power ?? null} guard={world.players[0]?.guard ?? null} />
           </>
         )}
         {phase.kind === "question" ? (
@@ -887,15 +900,23 @@ function FinishScreen({ score, astronaut, guest, hasNext, onNext, onPlayAgain, o
 
 /** The hearts (PG2A): full ones and empty ones, and the count in words for a screen reader. */
 /** PG4A: the power-up held, as a chip in its colour (the bar, one player); read out as "Holding the …". */
-function PowerHeld({ power }: { power: PowerKind | null }) {
-  if (power === null) return null;
-  const name = COPY.colonyRun.powers[power] ?? power;
+function PowerHeld({ power, guard }: { power: PowerKind | null; guard: ProtectionKind | null }) {
+  if (power === null && guard === null) return null;
   return (
     <p className="colony-run-power">
-      <span className="visually-hidden">{COPY.colonyRun.holding(name)}</span>
+      <span className="visually-hidden">{holdingWords(power, guard)}</span>
       <PowerTag power={power} />
+      <PowerTag power={guard} />
     </p>
   );
+}
+
+/** "Holding the …" for a power-up, a protection (PG4C), or both; "" for neither. */
+function holdingWords(power: PowerKind | null, guard: ProtectionKind | null): string {
+  const name = (k: PowerKind) => COPY.colonyRun.powers[k] ?? k;
+  if (power !== null && guard !== null) return COPY.colonyRun.holdingBoth(name(power), name(guard));
+  const one = power ?? guard;
+  return one === null ? "" : COPY.colonyRun.holding(name(one));
 }
 
 /** The chip itself (the bar's text is read by the line it is in). */

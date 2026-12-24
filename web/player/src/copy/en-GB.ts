@@ -416,6 +416,10 @@ export const COPY = {
       shrink: "Shrink ray",
       mega: "Mega suit",
       gravity: "Gravity boots",
+      // PG4C: the protections.
+      star: "Star shield",
+      helmet: "Bubble helmet",
+      buddy: "Satellite buddy",
     } as Record<string, string>,
     // PG4B: what each moving power-up does, said when it is taken.
     powerUpMover: {
@@ -425,6 +429,15 @@ export const COPY = {
       shrink: "Shrink ray! You are tiny now: find a tunnel to a secret room.",
       mega: "Mega suit! You are huge for a little while: walk right through aliens and rocks.",
       gravity: "Gravity boots! Tap sprint to run on the ceiling, and again to come down.",
+      star: "Star shield! Nothing can hurt you for a little while: run into the aliens!",
+      helmet: "Bubble helmet! It takes the next bump for you.",
+      buddy: "Satellite buddy! It zaps aliens near you for a while.",
+    } as Record<string, string>,
+    // PG4C: a protection gone.
+    guardGone: {
+      star: "The star shield wore off.",
+      helmet: "Pop! The bubble helmet took the bump. Your hearts are safe.",
+      buddy: "The satellite buddy flew home.",
     } as Record<string, string>,
     megaOver: "The mega suit wore off.",
     secret: "A secret room!",
@@ -433,6 +446,8 @@ export const COPY = {
     powerLost: (power: string) => `The ${power.toLowerCase()} is gone. Your hearts are safe.`,
     powerDrop: "A power-up drops!",
     holding: (power: string) => `Holding the ${power.toLowerCase()}`,
+    // PG4C: the bar's words with a protection too.
+    holdingBoth: (power: string, guard: string) => `Holding the ${power.toLowerCase()} and the ${guard.toLowerCase()}`,
   },
   signOut: {
     // J9 / E.7.4 [CONFIRMED] warning; online-only variant per F §7 (no local database yet, Phase 57) [PROPOSAL]

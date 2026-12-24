@@ -98,6 +98,8 @@ export const POWER_ART = {
   // PG4B: what the astronaut wears with the rocket pack and the moon boots.
   rocketPack: anim("rocket-pack", P, 2, CENTRE, [64, 64]),
   boots: still("moon-boots", P, FEET, [64, 32]),
+  // PG4C: the satellite buddy.
+  buddy: anim("satellite-buddy", P, 2, CENTRE, [48, 48]),
 } as const;
 
 export const CAPSULES: Readonly<Record<PowerKind, ArtAsset>> = Object.fromEntries(

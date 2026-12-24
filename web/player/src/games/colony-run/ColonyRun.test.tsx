@@ -328,7 +328,7 @@ describe("Colony Run's power-ups (PG4A)", () => {
     setup();
     await start();
     const world = stages[0]!.world;
-    expect(world.pods.map((p) => p.kind)).toEqual(["plasma", "frost", "shrink", "gravity", "bubble", "rocket", "tractor"]);
+    expect(world.pods.map((p) => p.kind)).toEqual(["plasma", "frost", "shrink", "helmet", "gravity", "bubble", "rocket", "tractor"]);
     expect(world.underPod()).toBe(0);
   });
 });

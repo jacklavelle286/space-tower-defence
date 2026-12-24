@@ -206,6 +206,8 @@ html.tv .colony-run-playing .lp-backdrop > * {
 /* PG4A: the power-up held, a chip in its colour (dark text on the light colours: contrast over 4.5:1). */
 .colony-run-power {
   margin: 0;
+  display: flex;
+  gap: 0.3em;
 }
 
 .colony-run-power-tag {

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ALIEN_H, ALIEN_W, type Alien, CAUGHT_MS, frozen, FROZEN_MS, isHere } from "./aliens";
 import { HERO_H, HERO_W, type Moves, NO_MOVES } from "./hero";
 import { parseLevel } from "./level";
-import { MAX_OUT, ORBIT_REACH, POWERS, type PowerKind, TRACTOR_REACH } from "./powers";
+import { isProtection, MAX_OUT, ORBIT_REACH, POWERS, type PowerKind, TRACTOR_REACH } from "./powers";
 import { GRAB_RANGE, HEARTS, STEP, World, type WorldEvent } from "./world";
 
 const W = 40;
@@ -349,13 +349,15 @@ describe("the tractor beam (PG4A)", () => {
 });
 
 describe("right answers and two players (PG4A)", () => {
-  it("a right answer at a crystal drops every power-up in turn (PG4B: the moving ones after the blasters); the capsule lands on the astronaut", () => {
+  it("a right answer at a crystal drops every power-up in turn (PG4B: the moving ones after the blasters; PG4C: then the protections); the capsule lands on the astronaut", () => {
     const world = holding(null, row("S"));
     const given: (PowerKind | null)[] = [];
     for (let i = 0; i < POWERS.length + 1; i += 1) {
       given.push(world.dropPower(0));
       run(world, 0.8);
-      expect(world.players[0]?.power).toBe(given[i]);
+      const kind = given[i] ?? null;
+      const p = world.players[0];
+      expect(kind !== null && isProtection(kind) ? p?.guard : p?.power).toBe(kind);
     }
     expect(given).toEqual([...POWERS, POWERS[0]]);
   });

@@ -13,9 +13,12 @@ export type BlasterKind = (typeof BLASTERS)[number];
 /** The moving power-ups (PG4B), which change how the astronaut moves (hero.ts's gear). */
 export const MOVERS = ["rocket", "boots", "dash", "shrink", "mega", "gravity"] as const;
 export type MoverKind = (typeof MOVERS)[number];
+/** The protections (PG4C), held on top of a blaster or moving power-up. */
+export const PROTECTIONS = ["star", "helmet", "buddy"] as const;
+export type ProtectionKind = (typeof PROTECTIONS)[number];
 /** Every power-up, in the order a right answer at a crystal gives them. */
-export const POWERS = [...BLASTERS, ...MOVERS] as const;
-export type PowerKind = BlasterKind | MoverKind;
+export const POWERS = [...BLASTERS, ...MOVERS, ...PROTECTIONS] as const;
+export type PowerKind = BlasterKind | MoverKind | ProtectionKind;
 
 export function isPower(s: string): s is PowerKind {
   return (POWERS as readonly string[]).includes(s);
@@ -23,6 +26,10 @@ export function isPower(s: string): s is PowerKind {
 
 export function isBlaster(kind: PowerKind | null): kind is BlasterKind {
   return kind !== null && (BLASTERS as readonly string[]).includes(kind);
+}
+
+export function isProtection(kind: PowerKind | null): kind is ProtectionKind {
+  return kind !== null && (PROTECTIONS as readonly string[]).includes(kind);
 }
 
 export function isMover(kind: PowerKind | null): kind is MoverKind {
@@ -43,6 +50,9 @@ export const POWER_COLOURS: Readonly<Record<PowerKind, number>> = {
   shrink: 0xff9ee8,
   mega: 0x5fd39a,
   gravity: 0x6f8cff,
+  star: 0xfff07a,
+  helmet: 0xa8f0ff,
+  buddy: 0xffa86b,
 };
 
 /** How many of an astronaut's shots of each kind can be out at once (the tractor beam's is the alien thrown). */

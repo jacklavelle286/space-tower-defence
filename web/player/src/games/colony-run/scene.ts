@@ -52,6 +52,10 @@ const TOUGH_GROWTH = 0.15;
 const BURST_MS = 300;
 /** PG4B: a comet dash's streaks stay this long after it ends (ms), so they show. */
 const DASH_TRAIL_MS = 200;
+/** PG4C: the star shield's suit cycles through these colours, one each this long (ms); the buddy's zap shows this long. */
+const STAR_COLOURS = [0xfff07a, 0xff9ee8, 0x8fe3ff, 0x8fef6f] as const;
+const STAR_STEP_MS = 120;
+const ZAP_MS = 200;
 /** A bounce pad shows squashed, then sprung, this long after a bounce (ms). */
 const PAD_SQUASH_MS = 90;
 const PAD_SPRING_MS = 380;
@@ -165,6 +169,8 @@ interface Drawn {
   /** PG4B: the rocket pack and the moon boots it wears, made when first needed. */
   pack?: GameObjects.Image;
   boots?: GameObjects.Image;
+  /** PG4C: the satellite buddy circling it, made when first needed. */
+  buddy?: GameObjects.Image;
 }
 
 class LevelScene extends Scene {
@@ -179,6 +185,8 @@ class LevelScene extends Scene {
   /** The force fields above the gates (behind everything that moves), and the effects in front. */
   #fields: GameObjects.Graphics | null = null;
   #fx: GameObjects.Graphics | null = null;
+  /** PG4C: the satellite buddy's zaps, over the astronauts and the aliens. */
+  #zaps: GameObjects.Graphics | null = null;
   /** The bursts showing: where (tiles) and when they began (the level's clock). */
   #bursts: { x: number; y: number; at: number; size: number }[] = [];
   /** When each gate began opening and each crystal popped (scene time), for their animations. */
@@ -283,6 +291,7 @@ class LevelScene extends Scene {
       this.#traps.push(this.#place(POWER_ART.trap, 0, 0).setVisible(false));
     });
     this.#fx = this.add.graphics();
+    this.#zaps = this.add.graphics().setDepth(1.3);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, level.width * TILE, level.height * TILE);
@@ -476,8 +485,11 @@ class LevelScene extends Scene {
       .setAlpha(alpha);
     this.#drawGear(d, hero, midX, over ? hero.y * TILE : feetY, tall, alpha);
     // PG4A: the suit in the power-up's colour.
-    const power = world.players[who]?.power ?? null;
-    if (power === null) d.image.clearTint();
+    const player = world.players[who];
+    const power = player?.power ?? null;
+    const guard = player?.guard ?? null;
+    if (guard === "star") d.image.setTint(towardWhite(still ? STAR_COLOURS[0] : (STAR_COLOURS[Math.floor(clock / STAR_STEP_MS) % STAR_COLOURS.length] ?? STAR_COLOURS[0]), 0.3));
+    else if (power === null) d.image.clearTint();
     else d.image.setTint(towardWhite(POWER_COLOURS[power], 0.4));
     const colour = PLAYER_COLOURS[who === 0 ? 0 : 1];
     d.tag
@@ -490,6 +502,7 @@ class LevelScene extends Scene {
     const fx = this.#fx;
     if (fx === null) return;
     const midY = (hero.y + hero.h / 2) * TILE;
+    this.#drawGuard(d, guard, player?.buddyZap ?? null, midX, midY, over ? hero.y * TILE + tall * 0.28 : feetY - tall * 0.72, tall, alpha);
     if (spinning(hero, clock)) fx.lineStyle(4, FIELD, 0.7).strokeCircle(midX, midY, (hero.w / 2 + SPIN_REACH) * TILE);
     // A zoom down: speed lines above while it drops.
     if (pounding(hero) && hero.poundFrom !== null && clock - hero.poundFrom >= POUND_HANG_MS && !still) {
@@ -538,6 +551,40 @@ class LevelScene extends Scene {
         .setFlipX(hero.facing < 0)
         .setFlipY(over)
         .setAlpha(alpha);
+    }
+  }
+
+  /** PG4C: the star shield's glow, the bubble helmet round the head (at `headY`), and the satellite buddy circling,
+   *  with its zap. */
+  #drawGuard(
+    d: Drawn,
+    guard: string | null,
+    zap: { x: number; y: number; at: number } | null,
+    midX: number,
+    midY: number,
+    headY: number,
+    tall: number,
+    alpha: number,
+  ): void {
+    const { world, reducedMotion: still } = this.deps;
+    const fx = this.#fx;
+    const clock = world.clock;
+    if (fx === null) return;
+    if (guard === "star") fx.fillStyle(POWER_COLOURS.star, still ? 0.2 : 0.16 + 0.08 * Math.sin(clock / 80)).fillCircle(midX, midY, tall * 0.75);
+    if (guard === "helmet") {
+      fx.fillStyle(POWER_COLOURS.helmet, 0.18).fillCircle(midX, headY, tall * 0.4);
+      fx.lineStyle(4, POWER_COLOURS.helmet, 0.9 * alpha).strokeCircle(midX, headY, tall * 0.4);
+    }
+    if (guard === "buddy" && d.buddy === undefined) d.buddy = this.#imageFor(POWER_ART.buddy).setDepth(1.2);
+    if (d.buddy === undefined) return;
+    const turn = still ? 0 : clock / 500;
+    const bx = midX + Math.cos(turn) * TILE * 0.95;
+    const by = midY - tall * 0.55 + Math.sin(turn) * TILE * 0.3;
+    d.buddy.setVisible(guard === "buddy").setPosition(bx, by).setTexture(looped(POWER_ART.buddy, clock, 300, still)).setAlpha(alpha);
+    const zaps = this.#zaps;
+    if (guard === "buddy" && zap !== null && clock - zap.at < ZAP_MS && zaps !== null) {
+      zaps.lineStyle(6, POWER_COLOURS.buddy, 0.95).lineBetween(bx, by, zap.x * TILE, zap.y * TILE);
+      zaps.fillStyle(POWER_COLOURS.buddy, 0.7).fillCircle(zap.x * TILE, zap.y * TILE, TILE * 0.35);
     }
   }
 
@@ -629,6 +676,7 @@ class LevelScene extends Scene {
     const clock = world.clock;
     const fx = this.#fx;
     fx?.clear();
+    this.#zaps?.clear();
     this.#bursts = this.#bursts.filter((b) => clock - b.at < BURST_MS);
     world.players.forEach((player, i) => this.#drawHero(player.hero, i, player.returnedAt));
     this.#drawn.forEach((d, i) => {

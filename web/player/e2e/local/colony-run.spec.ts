@@ -33,6 +33,7 @@ type Hook = {
     heroBox(): { w: number; gravity: number };
     nearTunnel(): number | null;
     secrets(): number;
+    guard(who?: number): string | null;
   };
 };
 
@@ -668,4 +669,92 @@ test("Colony Run's moving power-ups by a fake remote: the stick through a tunnel
   await give(page, "boots");
   for (let k = 0; k < 20 && !(await saw("shockwave")); k += 1) await hold(page, ["a"], 0, 250);
   expect(await power(page)).toBe("boots");
+});
+
+// PG4C (scope §3.6): the protections, each given by the tests' hook. Runs into the aliens until `kind` happens: by the
+// keyboard's arrows, or by the Nunchuk's stick.
+const guard = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.guard());
+async function runIntoAliens(page: Page, done: () => Promise<boolean>, by: "keys" | "stick"): Promise<boolean> {
+  for (let tries = 0; tries < 120; tries += 1) {
+    let way: "left" | "right" | null = null;
+    let finished = false;
+    await expect.poll(async () => (finished = await done()) || (way = await besideAlien(page)) !== null, { timeout: 20_000 }).toBe(true);
+    if (finished) return true;
+    if (by === "stick") await hold(page, [], way === "left" ? -1 : 1, 100);
+    else {
+      const key = way === "left" ? "ArrowLeft" : "ArrowRight";
+      await page.keyboard.down(key);
+      await page.waitForTimeout(100);
+      await page.keyboard.up(key);
+    }
+  }
+  return done();
+}
+
+// PG4C by the keyboard: the star shield sends the aliens run into back to their portals and takes no hearts; the bubble
+// helmet, held on top of the plasma blaster, pops at a bump and keeps the blaster and the hearts; the satellite buddy
+// zaps an alien near the astronaut standing still. The bar names both things held.
+test("Colony Run's protections by keyboard: the star shield rams aliens, the bubble helmet takes a bump for the blaster, the satellite buddy zaps", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await page.addInitScript(() => localStorage.setItem("scd-wii", JSON.stringify({ enabled: true })));
+  await newPlayer(page, "Shield");
+  await tabTo(page, /Play Colony Run/u, 40);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.keyboard.press("Enter");
+  await levelRunning(page);
+  const saw = eventLog(page);
+
+  await give(page, "star");
+  await expect(page.locator(".colony-run-power")).toContainText("Star shield");
+  expect(await runIntoAliens(page, () => saw("rammed"), "keys")).toBe(true);
+  expect(await hearts(page)).toBe(3);
+  await axe(page, "a Colony Run level with a protection held", { exclude: "canvas" });
+
+  await give(page, null);
+  await give(page, "plasma");
+  await give(page, "helmet");
+  await expect(page.locator(".colony-run-power")).toContainText("Holding the plasma blaster and the bubble helmet");
+  await expect.poll(() => flashing(page), { timeout: 20_000 }).toBe(false);
+  // Straight after the pop (an alien still there bumps again once the flashing stops).
+  expect(await runIntoAliens(page, async () => (await guard(page)) === null, "keys")).toBe(true);
+  expect(await power(page)).toBe("plasma");
+  expect(await hearts(page)).toBe(3);
+
+  await give(page, "buddy");
+  expect(await runIntoAliens(page, () => saw("buddyZap"), "keys")).toBe(true);
+});
+
+// PG4C by a fake remote with a Nunchuk: the stick runs the star shield into aliens; the helmet, given on top of the frost
+// blaster, pops at a bump (and the remote buzzes); the satellite buddy zaps.
+test("Colony Run's protections by a fake remote: the stick runs the star shield into aliens, the helmet pops and buzzes, the buddy zaps", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await fakeWii(page);
+  await newPlayer(page, "Helmet");
+  await moveTo(page, /Play Colony Run/u);
+  await tap(page, "a");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await tap(page, "a");
+  await levelRunning(page);
+  const saw = eventLog(page);
+
+  await give(page, "star");
+  expect(await runIntoAliens(page, () => saw("rammed"), "stick")).toBe(true);
+  expect(await hearts(page)).toBe(3);
+
+  await give(page, null);
+  await give(page, "frost");
+  await give(page, "helmet");
+  await expect.poll(() => guard(page), { timeout: 20_000 }).toBe("helmet");
+  await expect.poll(() => flashing(page), { timeout: 20_000 }).toBe(false);
+  const before = await rumbles(page);
+  expect(await runIntoAliens(page, async () => (await guard(page)) === null, "stick")).toBe(true);
+  expect(await power(page)).toBe("frost");
+  expect(await rumbles(page)).toBeGreaterThan(before);
+  expect(await saw("guardGone")).toBe(true);
+  expect(await hearts(page)).toBe(3);
+
+  await give(page, "buddy");
+  await expect.poll(() => guard(page), { timeout: 20_000 }).toBe("buddy");
+  expect(await runIntoAliens(page, () => saw("buddyZap"), "stick")).toBe(true);
 });

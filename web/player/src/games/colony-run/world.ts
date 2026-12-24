@@ -31,6 +31,11 @@
 // the shrink ray makes it small, to fit the tunnels into the secret rooms; the mega suit makes it big for a while, and
 // it walks through aliens and cracked rocks. Losing the power-up puts all that back. A secret room shows itself the
 // first time an astronaut steps into it.
+//
+// PG4C (scope §3.6): the protections, held on top of the power-up (`guard`, one at a time). The star shield: for a
+// while nothing hurts, every alien touched goes back to its portal, and the run is faster. The bubble helmet takes the
+// next bump, before the power-up and the hearts, then pops. The satellite buddy circles for a while and zaps an alien
+// near enough, once a second.
 import { ALIEN_H, ALIEN_W, type Alien, alienAt, free, FROZEN_MS, frozen, hit, SPIN_REACH, stepAlien, touch, whoosh } from "./aliens";
 import { DEFAULT_FEEL, type Feel } from "./feel";
 import {
@@ -67,12 +72,14 @@ import {
   fire,
   isBlaster,
   isMover,
+  isProtection,
   MAX_OUT,
   overlapsAlien,
   type Pod,
   podsOf,
   POWERS,
   type PowerKind,
+  type ProtectionKind,
   SHOT_DAMAGE,
   type Shot,
   stepCapsule,
@@ -113,6 +120,12 @@ export const MEGA_MS = 10_000;
 export const FLIP_MS = 8000;
 export const SHOCK_REACH = 2;
 const SHOCK_UP = 0.6;
+/** PG4C [ASSUMPTION: to tune on the TV]: how long the star shield and the satellite buddy last (ms; the bubble helmet
+ *  lasts until it is bumped); the buddy zaps an alien whose middle is this near the astronaut's (tiles), once each
+ *  BUDDY_MS. */
+export const GUARD_MS: Readonly<Record<ProtectionKind, number>> = { star: 8000, helmet: Number.POSITIVE_INFINITY, buddy: 20_000 };
+export const BUDDY_REACH = 2.5;
+export const BUDDY_MS = 1000;
 
 /** Which astronaut: 0 is player 1 (the signed-in child), 1 player 2 (the guest). */
 export type PlayerIndex = 0 | 1;
@@ -140,6 +153,12 @@ export interface Player {
   megaUntil: number;
   flipUntil: number;
   readonly rammed: Set<number>;
+  /** PG4C: the protection held, until when it lasts, when the satellite buddy next zaps, and its last zap (where the
+   *  alien was, in tiles, and when; for the scene). */
+  guard: ProtectionKind | null;
+  guardUntil: number;
+  buddyNext: number;
+  buddyZap: { x: number; y: number; at: number } | null;
 }
 
 function playerAt(hero: Hero): Player {
@@ -157,6 +176,10 @@ function playerAt(hero: Hero): Player {
     megaUntil: 0,
     flipUntil: 0,
     rammed: new Set(),
+    guard: null,
+    guardUntil: 0,
+    buddyNext: 0,
+    buddyZap: null,
   };
 }
 
@@ -203,6 +226,10 @@ export type WorldEvent = (
   | { readonly kind: "rammed"; readonly gone: boolean }
   | { readonly kind: "wornOff"; readonly power: PowerKind }
   | { readonly kind: "secret"; readonly index: number }
+  /** PG4C: a protection taken, or gone (worn off, or the bubble helmet popped by a bump); an alien zapped by the
+   *  satellite buddy (`gone`: back to its portal). */
+  | { readonly kind: "guardUp" | "guardGone"; readonly guard: ProtectionKind }
+  | { readonly kind: "buddyZap"; readonly gone: boolean }
 ) & {
   /** Whose it was (PG4); 0 when not said. */
   readonly player?: PlayerIndex;
@@ -337,7 +364,7 @@ export class World {
    *  open. */
   step(moves: Moves, moves2: Moves = NO_MOVES): WorldEvent[] {
     if (this.still) return [];
-    const events: WorldEvent[] = [];
+    const events: WorldEvent[] = this.#told.splice(0);
     this.clock += STEP * 1000;
     for (const alien of this.aliens) stepAlien(alien, STEP, this.clock, this.level);
 
@@ -414,6 +441,8 @@ export class World {
   #stepPlayer(player: Player, who: PlayerIndex, moves: Moves, surfaces: Surface[], iced: readonly number[], say: (e: WorldEvent) => void): void {
     const hero = player.hero;
     this.#wear(player, say);
+    if (player.guard !== null && this.clock >= player.guardUntil) this.#unguard(player, say);
+    hero.fast = player.guard === "star";
     if (dashing(hero, this.clock)) this.#breakAhead(hero, say);
     const feetBefore = hero.y + hero.h;
     const safe = this.#safeFor(who);
@@ -467,12 +496,12 @@ export class World {
       say({ kind: "fellBack" });
     }
 
-    const mega = player.power === "mega" && player.megaUntil > 0;
+    const mega = (player.power === "mega" && player.megaUntil > 0) || player.guard === "star";
     const ramming = dashing(hero, this.clock);
     for (const [i, alien] of this.aliens.entries()) {
       const met = touch(hero, feetBefore, alien, this.clock);
       if (met !== null && mega) {
-        // The mega suit (PG4B): every alien it meets goes back to its portal.
+        // The mega suit (PG4B) and the star shield (PG4C): every alien met goes back to its portal.
         whoosh(alien, this.clock);
         say({ kind: "rammed", gone: true });
       } else if (met !== null && ramming) {
@@ -501,6 +530,11 @@ export class World {
         say({ kind: "spinHit", gone: hit(alien, 1, this.clock) });
       } else if (met === "bump") {
         bump(hero, alien.x + ALIEN_W / 2, this.clock);
+        // The bubble helmet takes it (PG4C), before the power-up and the hearts.
+        if (player.guard === "helmet") {
+          this.#unguard(player, say);
+          continue;
+        }
         // A power-up held goes before a heart does (PG4A).
         const power = player.power;
         if (power !== null) {
@@ -512,6 +546,7 @@ export class World {
         say({ kind: "bump" });
         if (player.hearts <= 0) {
           this.#losePower(player);
+          if (player.guard !== null) this.#unguard(player, say);
           this.#backToBeacon(player, who);
           say({ kind: "outOfHearts" });
           break;
@@ -519,14 +554,19 @@ export class World {
       }
     }
 
-    // A capsule touched gives its power-up (whoever touches it first, while two play).
+    // A capsule touched gives its power-up (whoever touches it first, while two play); a protection is held on top.
     for (const c of this.capsules) {
       if (!touchesCapsule(hero, c)) continue;
       c.taken = true;
+      if (isProtection(c.kind)) {
+        this.#guard(player, c.kind, say);
+        continue;
+      }
       this.#drop(player);
       player.power = c.kind;
       say({ kind: "powerUp", power: c.kind });
     }
+    this.#buddy(player, say);
 
     // The alien the tractor beam holds goes where the astronaut goes, just over its head.
     const lifted = player.lifting === null ? undefined : this.aliens[player.lifting];
@@ -685,6 +725,47 @@ export class World {
     say({ kind: "secret", index });
   }
 
+  /** A protection taken (PG4C): it replaces the one held. */
+  #guard(player: Player, guard: ProtectionKind, say: (e: WorldEvent) => void): void {
+    player.guard = guard;
+    player.guardUntil = this.clock + GUARD_MS[guard];
+    player.buddyNext = this.clock;
+    player.buddyZap = null;
+    say({ kind: "guardUp", guard });
+  }
+
+  /** The protection goes: worn off, popped by a bump, or with no hearts left. */
+  #unguard(player: Player, say: (e: WorldEvent) => void): void {
+    const guard = player.guard;
+    if (guard === null) return;
+    player.guard = null;
+    player.guardUntil = 0;
+    player.hero.fast = false;
+    say({ kind: "guardGone", guard });
+  }
+
+  /** The satellite buddy (PG4C) zaps the nearest alien near enough, once each BUDDY_MS. */
+  #buddy(player: Player, say: (e: WorldEvent) => void): void {
+    if (player.guard !== "buddy" || this.clock < player.buddyNext) return;
+    const hero = player.hero;
+    const mx = hero.x + hero.w / 2;
+    const my = hero.y + hero.h / 2;
+    let best: Alien | null = null;
+    let nearest = BUDDY_REACH;
+    for (const alien of this.aliens) {
+      if (!free(alien, this.clock)) continue;
+      const d = Math.hypot(alien.x + ALIEN_W / 2 - mx, alien.y + ALIEN_H / 2 - my);
+      if (d <= nearest) {
+        nearest = d;
+        best = alien;
+      }
+    }
+    if (best === null) return;
+    player.buddyZap = { x: best.x + ALIEN_W / 2, y: best.y + ALIEN_H / 2, at: this.clock };
+    player.buddyNext = this.clock + BUDDY_MS;
+    say({ kind: "buddyZap", gone: hit(best, 1, this.clock) });
+  }
+
   /** The power-up goes (a bump, or no hearts left), and any alien it held up goes back to its portal. */
   #losePower(player: Player): void {
     this.#drop(player);
@@ -713,6 +794,9 @@ export class World {
 
   /** A right answer at a crystal (PG4A): a capsule pops up over the astronaut's head, every power-up in turn (PG4B adds
    *  the moving ones after the blasters). Returns which. */
+  /** PG4C: what `give` did, told at the next step (the screen shows it then). */
+  #told: WorldEvent[] = [];
+
   dropPower(who: PlayerIndex = 0): PowerKind | null {
     const player = this.players[who];
     if (player === undefined) return null;
@@ -998,9 +1082,14 @@ export class World {
     return null;
   }
 
-  /** The tests' hook (PG4A): gives an astronaut a power-up. */
+  /** The tests' hook (PG4A): gives an astronaut a power-up (PG4C: a protection is held on top; null takes the
+   *  power-up, not the protection). */
   give(power: PowerKind | null, who: PlayerIndex = 0): void {
     const player = this.#player(who);
+    if (isProtection(power)) {
+      this.#guard(player, power, (e) => this.#told.push(who === 1 ? { ...e, player: 1 } : e));
+      return;
+    }
     this.#drop(player);
     player.power = power;
   }

@@ -49,6 +49,8 @@ export const SMALL = 0.5;
 export const MEGA = 3;
 /** Shrunk, the astronaut falls no faster than this share of the usual: a little float. */
 const SMALL_FALL = 0.6;
+/** The star shield's run, this many times the usual (PG4C) [ASSUMPTION]. */
+export const STAR_RUN = 1.2;
 
 /** Something that moves and holds up what lands on it (a moving or falling walkway, PG2B): its top edge, in tiles. */
 export interface Surface {
@@ -88,6 +90,8 @@ export interface Hero {
   /** The rocket pack used since the astronaut last landed; jumped since it last landed (the moon boots' shockwave). */
   rocketed: boolean;
   airJump: boolean;
+  /** Running a little faster (the star shield, PG4C). */
+  fast: boolean;
   /** Dashing until this time, and resting until this one (the `now` clock), else 0 (PG4B). */
   dashUntil: number;
   dashRest: number;
@@ -125,6 +129,7 @@ export function heroAt(col: number, row: number): Hero {
     gear: null,
     rocketed: false,
     airJump: false,
+    fast: false,
     dashUntil: 0,
     dashRest: 0,
     vx: 0,
@@ -363,7 +368,7 @@ export function stepHero(
   if (!bumped && hero.poundFrom === null) {
     const accel = feel.runAccel * (hero.onGround ? 1 : feel.airControl);
     const rate = direction === 0 ? accel * (hero.onGround ? 1.5 : 0.5) : accel;
-    hero.vx = approach(hero.vx, direction * feel.runSpeed * (moves.sprint === true ? SPRINT : 1), rate * dt);
+    hero.vx = approach(hero.vx, direction * feel.runSpeed * (moves.sprint === true ? SPRINT : 1) * (hero.fast ? STAR_RUN : 1), rate * dt);
   }
 
   // Up and down: the jump's timing (and a double jump in the air), then gravity (stronger on the way down).
