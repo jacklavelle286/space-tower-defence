@@ -765,7 +765,8 @@ test("Colony Run's protections by a fake remote: the stick runs the star shield 
 // PG3 (scope §3.2): World 1's boss. In Queen Bubbla's arena, the hook stands the astronaut by each shield crystal in
 // turn (the boss walks and hops meanwhile); touched with a jump or a walk, it asks its question, answered right; with
 // her bubble popped, the hook drops the astronaut onto her three times; then the airlock.
-const bossNow = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.boss());
+// null once the play has finished (the hook goes with the level).
+const bossNow = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest?.boss() ?? null);
 
 async function shieldsDown(page: Page, jump: () => Promise<void>, walk: () => Promise<void>, answerRight: (prompt: string) => Promise<void>): Promise<void> {
   const panel = page.getByRole("dialog");
@@ -787,12 +788,19 @@ async function shieldsDown(page: Page, jump: () => Promise<void>, walk: () => Pr
   }
 }
 
+/** Jumps on the boss until she is beaten; then the airlock (by the hook, unless the last bounce landed there). */
 async function jumpsOnBoss(page: Page): Promise<void> {
-  for (let k = 0; k < 30 && !(await bossNow(page))?.beaten; k += 1) {
-    await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.overBoss());
+  for (let k = 0; k < 30 && (await bossNow(page))?.beaten === false; k += 1) {
+    await page.evaluate(() => (window as unknown as Hook).colonyRunTest?.overBoss());
     await page.waitForTimeout(700);
   }
-  expect((await bossNow(page))?.beaten).toBe(true);
+  const now = await bossNow(page);
+  if (now !== null) {
+    expect(now.beaten).toBe(true);
+    await expect(page.locator(".colony-run-gates")).toHaveText("The boss is beaten: run to the airlock!");
+    await skipAhead(page);
+  }
+  await page.getByRole("heading", { name: "You reached the airlock!" }).waitFor();
 }
 
 test("Colony Run's boss by keyboard: Queen Bubbla's shield crystals answered, her bubble popped, three jumps on her, the airlock", async ({ page }) => {
@@ -831,9 +839,6 @@ test("Colony Run's boss by keyboard: Queen Bubbla's shield crystals answered, he
   );
   await expect(page.locator(".colony-run-gates")).toHaveText("The shield is down: jump on the boss! 3 jumps to win");
   await jumpsOnBoss(page);
-  await expect(page.locator(".colony-run-gates")).toHaveText("The boss is beaten: run to the airlock!");
-  await skipAhead(page);
-  await page.getByRole("heading", { name: "You reached the airlock!" }).waitFor();
   await expect(page.getByText("You earned 3 stars.")).toBeVisible();
 });
 
@@ -867,6 +872,4 @@ test("Colony Run's boss by a fake remote: the arena chosen with the remote, A ju
   const before = await rumbles(page);
   await jumpsOnBoss(page);
   expect(await rumbles(page)).toBeGreaterThan(before);
-  await skipAhead(page);
-  await page.getByRole("heading", { name: "You reached the airlock!" }).waitFor();
 });
