@@ -98,6 +98,23 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
   each right answer weakens the shield, using the boss's own states: Bubbla's bubble goes full, then thin, then
   none; Clank goes full, then cracked, then plates off. With the shield down, three jumps on the boss win. About 3
   questions per boss **[PROPOSAL]**.
+- **[PG3 as built; PROPOSAL, tried by the owner on prod at the end (PD28)]** World 1's boss is **Queen Bubbla**, in
+  her own arena after the three levels (a fourth choice on the start screen: "The boss: Queen Bubbla's crater"):
+  - **The arena**: one screen and a half wide, walled. The astronaut starts on a ledge with a beacon, two tiles high, which
+    her hop (1.2 tiles) cannot reach, so the start is safe. Two walkways, two oxygen bubbles and a pod (the bubble helmet).
+  - **Bubbla** walks to and fro on the floor (1.6 tiles a second), turning at the walls, and hops every 2.6 s, waving her
+    wand; she gets faster, and hops more often, with each jump on her. Touching her bumps, as an alien does (the
+    bubble helmet, then the power-up, then a heart); the star shield and the mega suit bounce off her.
+  - **Shield crystals** (the star crystal, pink): one floats at a time, in three places in turn. Touched, it asks a
+    question; when the question ends, **whatever the answer** (as a gate, PD10), her bubble weakens: full, thinner,
+    thin, then popped. The next crystal shows 2 s later. A right answer is a star, as at a gate. With two players the
+    crystals take turns (player 1's first), the ring in the player's colour. Jumping on her with the bubble up bounces
+    off it ("Her bubble is too strong. Touch a shield crystal…", said once).
+  - **With the bubble popped**, three jumps on her win (each 1.2 s apart: she flashes); the astronaut bounces high off her.
+    Beaten, she shrinks away and the airlock opens. The bar counts the questions, then the jumps.
+  - **Not built** [CHANGED]: the arena edge prop (§4, the walls are the Moon's rock instead); blasters, spins and zaps
+    do not hurt her (only jumps do, "three jumps on the boss win").
+  - **The numbers** [ASSUMPTION: to tune on the TV]: her speed, hop height and timing, the bounces, the 2 s gap.
 - **Which questions.** A deck from the registry, as in the other games, with any type the panel draws **except
   typed answers** (`TY`): this game is played from the sofa with remotes, and typing needs a keyboard (WR1 §4.1). That
   leaves multiple choice, picture select, number select, arrange and punctuate (`MC`, `PS`, `NS`, `AR`, `PU`; `OM`
@@ -465,7 +482,8 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD24 | **Fire on a tap of the sprint button**; the rocket on the shake; suits recoloured, not redrawn | **[PROPOSAL]** |
 | PD25 | **Order**: PG4 (two players), then PG4A (power-ups, each astronaut holding their own), then PG3 (the boss) | **Yes** (owner: "now we need two players and a series of powerups") |
 | PD26 | **Three phases**: PG4A (pods, rules, the six blasters), PG4B (the moving ones and their level pieces), PG4C (the protections), each with its own gate, then PG3 (the boss) | **Yes** (PG4A approved 2026-12-24) |
-| PD27 | **One release for PG4B and PG4C together**, after PG4C's gate, not one per phase [CHANGED from WD9's release per phase, for these two only] | **Yes** (owner 2026-12-24: "i will do a bigger release after all of these options") |
+| PD27 | **One release for PG4B and PG4C together**, after PG4C's gate, not one per phase [CHANGED from WD9's release per phase, for these two only] | **Yes** (owner 2026-12-24: "i will do a bigger release after all of these options"); then moved to the end by PD28 |
+| PD28 | **No TV checks between phases from PG3 on**: Claude builds phase after phase, each with its checks, CI and gate row; the owner tests everything on prod at the end, after one release they dispatch [CHANGED: replaces PD27's release after PG4C, and each phase's TV sheet] | **Yes** (owner 2026-12-24: "happy to just keep going without testing - will test all on prod at the end") |
 
 ## 8. Phases (stage PG)
 
