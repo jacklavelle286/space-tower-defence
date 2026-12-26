@@ -35,6 +35,7 @@ import type { PlayScore, PlayView } from "../types";
 import { ASTRONAUTS, astronautArt, type AstronautId } from "./art";
 import { type Moves, NO_MOVES } from "./hero";
 import { anyMove, eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
+import { beaten, type Boss, shieldUp } from "./boss";
 import { LEVELS } from "./levels";
 import { type BlasterKind, isPower, POWER_COLOURS, type PowerKind, type ProtectionKind } from "./powers";
 import type { StageDeps, StageView } from "./scene";
@@ -95,12 +96,17 @@ interface ColonyRunTest {
   heroBox(): { w: number; gravity: number };
   /** PG4C: the protection a player holds. */
   guard(who?: PlayerIndex): ProtectionKind | null;
+  /** PG3: the boss's shield and jumps left (null: no boss), whether beaten; stands player 1 by the shield crystal
+   *  showing (false: none showing); drops player 1 onto the boss's head. */
+  boss(): { shield: number; hits: number; beaten: boolean } | null;
+  toShield(): boolean;
+  overBoss(): void;
   nearTunnel(): number | null;
   secrets(): number;
 }
 
 /** How long the remote buzzes, ms (PG2A) [ASSUMPTION: to tune on the TV]. */
-const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120, powerUp: 90, powerLost: 260, shattered: 120, rocket: 180, shockwave: 140 } as const;
+const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120, powerUp: 90, powerLost: 260, shattered: 120, rocket: 180, shockwave: 140, bossHit: 200, bossBeaten: 600 } as const;
 
 /** PG4A: the sound each blaster makes when fired (the board's own sounds). */
 const FIRED_SOUND: Readonly<Record<BlasterKind, SoundId>> = {
@@ -176,7 +182,7 @@ interface Tried {
 
 type Phase =
   | { kind: "playing" }
-  | { kind: "question"; at: "gate" | "crystal"; index: number; itemId: string; player: PlayerIndex }
+  | { kind: "question"; at: "gate" | "crystal" | "shield"; index: number; itemId: string; player: PlayerIndex }
   | { kind: "paused" }
   | { kind: "finishing"; leaving: boolean }
   | { kind: "finish-failed"; leaving: boolean }
@@ -223,7 +229,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
   // The level being played: a World changes as it steps (the scene steps it), and a redraw shows what it says now.
   const info = LEVELS[choice.level] ?? LEVELS[0]!;
   const [world] = useState(() => {
-    const w = new World(info.level, undefined, info.pods);
+    const w = new World(info.level, undefined, info.pods, info.boss ?? undefined);
     if (choice.players === 2) w.join();
     return w;
   });
@@ -232,6 +238,8 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
   const keys = useRef(new Set<string>());
   /** What the level did, for the journeys' hook (development server only). */
   const seen = useRef<string[]>([]);
+  /** PG3: the shield's bounce explained once a play. */
+  const toldShield = useRef(false);
   const pads = useRef<[RemoteState | null, RemoteState | null]>([null, null]);
   const host = useRef<HTMLDivElement>(null);
   /** The stage's view, for the journeys' hook. */
@@ -242,7 +250,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
   /** Player 2 can play this level: chosen at the start, so the play has the guest's questions. */
   const guestHere = choice.players === 2;
 
-  const levelName = COPY.colonyRun.levelName(choice.level + 1, info.title);
+  const levelName = levelTitle(choice.level);
 
   async function close(leaving: boolean) {
     const outcome = await answers.send(true);
@@ -326,7 +334,21 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         if (e.guard === "helmet") buzz(RUMBLE.powerLost, who);
         setSaid(named(COPY.colonyRun.guardGone[e.guard] ?? ""));
       } else if (e.kind === "buddyZap") sounds.play(e.gone ? "sfx-bubble-pop" : "sfx-hit-clonk");
-      else if (e.kind === "secret") {
+      // PG3: the boss.
+      else if (e.kind === "bossShield") {
+        sounds.play("sfx-hit-clonk");
+        if (!toldShield.current) setSaid(COPY.colonyRun.bossShield);
+        toldShield.current = true;
+      } else if (e.kind === "bossBounce") sounds.play("sfx-click");
+      else if (e.kind === "bossHit") {
+        sounds.play("sfx-comet-burst");
+        buzz(RUMBLE.bossHit, who);
+        setSaid(named(COPY.colonyRun.bossHit(e.left)));
+      } else if (e.kind === "bossBeaten") {
+        sounds.play("sfx-wave-clear");
+        buzz(RUMBLE.bossBeaten, who);
+        setSaid(COPY.colonyRun.bossBeaten);
+      } else if (e.kind === "secret") {
         sounds.play("sfx-badge");
         setSaid(named(COPY.colonyRun.secret));
       }
@@ -341,13 +363,14 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         setSaid(COPY.colonyRun.beacon);
       } else if (e.kind === "fellBack") setSaid(named(COPY.colonyRun.backAtBeacon));
       else if (e.kind === "carried") setSaid(COPY.colonyRun.carried(names[who]));
-      else if (e.kind === "gate" || e.kind === "crystal") {
+      else if (e.kind === "gate" || e.kind === "crystal" || e.kind === "shield") {
         const itemId = questions.current[who].shift();
         if (itemId === undefined) {
           // No question left for it (a play holds enough for every gate and crystal; a guest's year may have fewer): it
-          // opens by itself.
+          // opens by itself (a shield crystal weakens the shield).
           if (e.kind === "gate") world.openGate(e.index);
-          else world.takeCrystal(e.index);
+          else if (e.kind === "crystal") world.takeCrystal(e.index);
+          else weakened(world.weakenShield());
           continue;
         }
         setPhase({ kind: "question", at: e.kind, index: e.index, itemId, player: who });
@@ -357,6 +380,13 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
       }
     }
     redraw((n) => n + 1);
+  }
+
+  /** PG3: the shield weaker (a shield crystal's question over), said. */
+  function weakened(e: WorldEvent | null) {
+    if (e?.kind !== "shieldWeaker") return;
+    sounds.play(e.left === 0 ? "sfx-bubble-pop" : "sfx-pop-stars");
+    setSaid(COPY.colonyRun.shieldWeaker(e.left));
   }
 
   /** PG4: player 2 joins (back) part-way, beside player 1, or leaves; only where the play has the guest's questions. */
@@ -524,6 +554,9 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
       },
       heroBox: () => ({ w: world.hero.w, gravity: world.hero.gravity }),
       guard: (who = 0) => world.players[who]?.guard ?? null,
+      boss: () => (world.boss === null ? null : { shield: world.boss.shield, hits: world.boss.hits, beaten: beaten(world.boss) }),
+      toShield: () => world.toShield(),
+      overBoss: () => world.overBoss(),
       nearTunnel: () => world.nearTunnel(),
       secrets: () => world.secretsFound.filter(Boolean).length,
       alienToLift: () => {
@@ -567,7 +600,10 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
     if (phase.kind !== "question") return;
     const right = tried[phase.itemId]?.status === "SUCCEEDED";
     const hearts = COPY.colonyRun.hearts(world.players[phase.player]?.hearts ?? 0);
-    if (phase.at === "gate") {
+    if (phase.at === "shield") {
+      weakened(world.weakenShield());
+      if (right) setSaid(`${COPY.colonyRun.starEarned} ${COPY.colonyRun.shieldWeaker(world.boss?.shield ?? 0)}`);
+    } else if (phase.at === "gate") {
       world.openGate(phase.index);
       sounds.play("sfx-wave-start");
       buzz(RUMBLE.gate, phase.player);
@@ -615,10 +651,10 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
         {phase.kind === "question" ? (
           <p className="colony-run-asks">
             {two ? `${COPY.colonyRun.whose(names[phase.player])}: ` : ""}
-            {phase.at === "gate" ? COPY.colonyRun.gate : COPY.colonyRun.crystal}
+            {phase.at === "gate" ? COPY.colonyRun.gate : phase.at === "shield" ? COPY.colonyRun.shieldQuestion : COPY.colonyRun.crystal}
           </p>
         ) : playing ? (
-          <p className="colony-run-gates">{COPY.colonyRun.gatesLeft(world.gatesLeft)}</p>
+          <p className="colony-run-gates">{world.boss === null ? COPY.colonyRun.gatesLeft(world.gatesLeft) : bossHud(world.boss)}</p>
         ) : null}
         {phase.kind === "playing" ? (
           <button type="button" className="btn btn-small colony-run-pause" tabIndex={-1} onClick={() => setPhase({ kind: "paused" })}>
@@ -840,7 +876,7 @@ export function ColonyRunStart({ deckTitle, choice, onChoose, onStart, onHome }:
               onClick={() => onChoose({ ...choice, level: at })}
               onKeyDown={(e) => arrows(e, at, LEVELS.length, (n) => onChoose({ ...choice, level: n }))}
             >
-              {COPY.colonyRun.levelName(at + 1, level.title)}
+              {levelTitle(at)}
             </button>
           ))}
         </div>
@@ -909,6 +945,18 @@ function PowerHeld({ power, guard }: { power: PowerKind | null; guard: Protectio
       <PowerTag power={guard} />
     </p>
   );
+}
+
+/** A level's name: "Level 2: …", or for the boss's arena (PG3) "The boss: …". */
+function levelTitle(at: number): string {
+  const level = LEVELS[at] ?? LEVELS[0]!;
+  return level.boss === null ? COPY.colonyRun.levelName(at + 1, level.title) : COPY.colonyRun.bossLevelName(level.title);
+}
+
+/** PG3: the bar in the boss's arena: the questions to weaken the shield, then the jumps to win, then the airlock. */
+function bossHud(boss: Boss): string {
+  if (beaten(boss)) return COPY.colonyRun.bossBeatenHud;
+  return shieldUp(boss) ? COPY.colonyRun.shieldLeft(boss.shield) : `${COPY.colonyRun.shieldLeft(0)} ${COPY.colonyRun.jumpsLeft(boss.hits)}`;
 }
 
 /** "Holding the …" for a power-up, a protection (PG4C), or both; "" for neither. */

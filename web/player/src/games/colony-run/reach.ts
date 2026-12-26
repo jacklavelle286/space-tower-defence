@@ -166,6 +166,10 @@ export function levelProblems(level: Level, feel: Feel = DEFAULT_FEEL): string[]
   level.crystals.forEach((c, i) => {
     if (intact.all !== null && !touched.has(cellKey(c))) problems.push(`crystal ${i + 1} (column ${c.col}) cannot be reached`);
   });
+  // PG3: every shield crystal in a boss's arena.
+  level.shields.forEach((c, i) => {
+    if (intact.all !== null && !touched.has(cellKey(c))) problems.push(`shield crystal ${i + 1} (column ${c.col}) cannot be reached`);
+  });
   return [...new Set(problems)];
 }
 

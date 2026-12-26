@@ -356,6 +356,8 @@ export const COPY = {
     astronauts: { nova: "Nova", pip: "Pip", juno: "Juno", orion: "Orion", mira: "Mira", sol: "Sol" } as Record<string, string>,
     chooseLevel: "Choose a level",
     levelName: (n: number, title: string) => `Level ${n}: ${title}`,
+    // PG3: the boss's arena, after the levels.
+    bossLevelName: (title: string) => `The boss: ${title}`,
     start: "Start",
     keys: "← → to run, Space to jump (hold it to jump higher, press it again in the air to jump again), Shift to sprint, X to spin, ↓ in the air to zoom down, Esc to pause. A remote on its own is held sideways: the + pad runs, 2 jumps, 1 sprints, shake it to spin, and the pad's down zooms down. With a Nunchuk: the stick runs, A jumps, C sprints, Z zooms down, and a shake spins. Point the remote at a star crystal and press B (or click it) to pull it in. Bump a supply pod from below for a power-up, then tap sprint to fire it.",
     stage: (level: string) => `${level}. Run with the arrow keys and jump with Space. Shift sprints, X spins and ↓ in the air zooms down. Walk into a gate to answer its question.`,
@@ -366,6 +368,16 @@ export const COPY = {
     carryOn: "Carry on",
     saveAndExit: "Save and exit",
     gate: "Open the gate",
+    // PG3: the boss.
+    shieldQuestion: "Shield crystal: answer to weaken the shield",
+    shieldLeft: (n: number) => (n === 0 ? "The shield is down: jump on the boss!" : `${n} ${n === 1 ? "question" : "questions"} to weaken the shield`),
+    jumpsLeft: (n: number) => `${n} ${n === 1 ? "jump" : "jumps"} to win`,
+    bossBeatenHud: "The boss is beaten: run to the airlock!",
+    shieldWeaker: (n: number) =>
+      n === 0 ? "Pop! Queen Bubbla's bubble is gone. Jump on her three times!" : `Her bubble is thinner! ${n} more ${n === 1 ? "question" : "questions"} to pop it.`,
+    bossShield: "Boing! Her bubble is too strong. Touch a shield crystal to answer a question.",
+    bossHit: (n: number) => `Got her! ${n} more ${n === 1 ? "jump" : "jumps"}.`,
+    bossBeaten: "You beat Queen Bubbla! The airlock is open: run to it!",
     crystal: "Star crystal: a bonus question",
     gateOpens: "The gate opens!",
     starEarned: "A star!",

@@ -106,10 +106,18 @@ export const CAPSULES: Readonly<Record<PowerKind, ArtAsset>> = Object.fromEntrie
   POWERS.map((kind) => [kind, still(`capsule-${kind}`, P, CENTRE, [64, 64])]),
 ) as Record<PowerKind, ArtAsset>;
 
+/** PG3: World 1's boss, Queen Bubbla: the battlefield's own walk, wand and bubble (full, then thin). */
+export const BOSS_ART = {
+  walk: ART.bubblaWalk,
+  wand: ART.bubblaWand,
+  bubbleFull: ART.bossBubbleFull,
+  bubbleThin: ART.bossBubbleThin,
+} as const;
+
 /** The aliens that patrol, taken in turn along a level (the battlefield's walks). */
 export const ALIEN_WALKS: readonly ArtAsset[] = [ART.blobWalk, ART.shellWalk, ART.guardWalk, ART.patchWalk, ART.slimeWalk];
 
 /** Every picture a level with this astronaut loads. */
 export function levelArt(id: AstronautId): ArtAsset[] {
-  return [...Object.values(astronautArt(id)), ...Object.values(MOON), ...Object.values(PROPS), ...ALIEN_WALKS, ...Object.values(POWER_ART), ...Object.values(CAPSULES)];
+  return [...Object.values(astronautArt(id)), ...Object.values(MOON), ...Object.values(PROPS), ...ALIEN_WALKS, ...Object.values(POWER_ART), ...Object.values(CAPSULES), ...Object.values(BOSS_ART)];
 }

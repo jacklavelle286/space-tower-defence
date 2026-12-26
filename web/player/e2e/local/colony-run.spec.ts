@@ -34,6 +34,9 @@ type Hook = {
     nearTunnel(): number | null;
     secrets(): number;
     guard(who?: number): string | null;
+    boss(): { shield: number; hits: number; beaten: boolean } | null;
+    toShield(): boolean;
+    overBoss(): void;
   };
 };
 
@@ -757,4 +760,113 @@ test("Colony Run's protections by a fake remote: the stick runs the star shield 
   await give(page, "buddy");
   await expect.poll(() => guard(page), { timeout: 20_000 }).toBe("buddy");
   expect(await runIntoAliens(page, () => saw("buddyZap"), "stick")).toBe(true);
+});
+
+// PG3 (scope §3.2): World 1's boss. In Queen Bubbla's arena, the hook stands the astronaut by each shield crystal in
+// turn (the boss walks and hops meanwhile); touched with a jump or a walk, it asks its question, answered right; with
+// her bubble popped, the hook drops the astronaut onto her three times; then the airlock.
+const bossNow = (page: Page) => page.evaluate(() => (window as unknown as Hook).colonyRunTest!.boss());
+
+async function shieldsDown(page: Page, jump: () => Promise<void>, walk: () => Promise<void>, answerRight: (prompt: string) => Promise<void>): Promise<void> {
+  const panel = page.getByRole("dialog");
+  for (let n = 0; n < 3; n += 1) {
+    for (let k = 0; k < 40 && !(await panel.isVisible()); k += 1) {
+      if (!(await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.toShield()))) {
+        await page.waitForTimeout(200);
+        continue;
+      }
+      await jump();
+      if (!(await panel.isVisible())) await walk();
+    }
+    await expect(page.locator(".colony-run-asks")).toHaveText("Shield crystal: answer to weaken the shield");
+    if (n === 0) await axe(page, "a Colony Run shield crystal's question", { exclude: "canvas" });
+    const prompt = (await panel.getByText(/^What is \d \+ \d\?$/u).textContent()) ?? "";
+    await answerRight(prompt);
+    await levelRunning(page);
+    await expect.poll(async () => (await bossNow(page))?.shield, { timeout: 20_000 }).toBe(2 - n);
+  }
+}
+
+async function jumpsOnBoss(page: Page): Promise<void> {
+  for (let k = 0; k < 30 && !(await bossNow(page))?.beaten; k += 1) {
+    await page.evaluate(() => (window as unknown as Hook).colonyRunTest!.overBoss());
+    await page.waitForTimeout(700);
+  }
+  expect((await bossNow(page))?.beaten).toBe(true);
+}
+
+test("Colony Run's boss by keyboard: Queen Bubbla's shield crystals answered, her bubble popped, three jumps on her, the airlock", async ({ page }) => {
+  test.setTimeout(4 * 60_000);
+  await page.addInitScript(() => localStorage.setItem("scd-wii", JSON.stringify({ enabled: true })));
+  await newPlayer(page, "Bossy");
+  await tabTo(page, /Play Colony Run/u, 40);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await tabTo(page, /^BUTTON Level 1: /u, 20);
+  for (let k = 0; k < 3; k += 1) await page.keyboard.press("ArrowRight");
+  expect(await focused(page)).toBe("BUTTON The boss: Queen Bubbla's crater");
+  await tabTo(page, /^BUTTON Start$/u, 10);
+  await page.keyboard.press("Enter");
+  await levelRunning(page);
+  await expect(page.locator(".colony-run-gates")).toHaveText("3 questions to weaken the shield");
+  await axe(page, "Colony Run's boss arena", { exclude: "canvas" });
+
+  const press = async (key: string, ms: number) => {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(ms);
+    await page.keyboard.up(key);
+  };
+  await shieldsDown(
+    page,
+    () => press("Space", 350),
+    () => press("ArrowRight", 200),
+    async (prompt) => {
+      await tabTo(page, /^BUTTON \d: /u);
+      await page.keyboard.press(right(prompt).key);
+      await tabTo(page, /Check/u, 6);
+      await page.keyboard.press("Enter");
+      await tabTo(page, /Continue/u, 6);
+      await page.keyboard.press("Enter");
+    },
+  );
+  await expect(page.locator(".colony-run-gates")).toHaveText("The shield is down: jump on the boss! 3 jumps to win");
+  await jumpsOnBoss(page);
+  await expect(page.locator(".colony-run-gates")).toHaveText("The boss is beaten: run to the airlock!");
+  await skipAhead(page);
+  await page.getByRole("heading", { name: "You reached the airlock!" }).waitFor();
+  await expect(page.getByText("You earned 3 stars.")).toBeVisible();
+});
+
+test("Colony Run's boss by a fake remote: the arena chosen with the remote, A jumps to the shield crystals, the stick walks, the answers by remote", async ({ page }) => {
+  test.setTimeout(6 * 60_000);
+  await fakeWii(page);
+  await newPlayer(page, "Queen");
+  await moveTo(page, /Play Colony Run/u);
+  await tap(page, "a");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await moveTo(page, /^BUTTON The boss: /u);
+  await tap(page, "a");
+  await moveTo(page, /^BUTTON Start$/u);
+  await tap(page, "a");
+  await levelRunning(page);
+  expect(await bossNow(page)).toEqual({ shield: 3, hits: 3, beaten: false });
+
+  await shieldsDown(
+    page,
+    () => hold(page, ["a"], 0, 350),
+    () => hold(page, [], 1, 200),
+    async (prompt) => {
+      await moveTo(page, new RegExp(`^BUTTON \\d: ${right(prompt).text}$`, "u"));
+      await tap(page, "a");
+      await moveTo(page, /Check/u);
+      await tap(page, "a");
+      await moveTo(page, /Continue/u);
+      await tap(page, "a");
+    },
+  );
+  const before = await rumbles(page);
+  await jumpsOnBoss(page);
+  expect(await rumbles(page)).toBeGreaterThan(before);
+  await skipAhead(page);
+  await page.getByRole("heading", { name: "You reached the airlock!" }).waitFor();
 });

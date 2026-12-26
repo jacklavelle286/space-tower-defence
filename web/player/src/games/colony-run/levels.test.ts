@@ -5,15 +5,19 @@ import { LIMITS } from "@scd/shared";
 import { describe, expect, it } from "vitest";
 import { openGate, parseLevel } from "./level";
 import { LEVELS } from "./levels";
+import { BOSS_HOP, SHIELD } from "./boss";
 import { POWERS } from "./powers";
 import { levelProblems, reach, standsAt } from "./reach";
+
+/** The levels with gates (the boss's arena has none: PG3). */
+const GATED = LEVELS.filter((l) => l.boss === null);
 
 describe("World 1's levels", () => {
   it.each(LEVELS.map((l) => [l.id, l] as const))("%s can be finished", (_id, info) => {
     expect(levelProblems(info.level)).toEqual([]);
   });
 
-  it.each(LEVELS.map((l) => [l.id, l] as const))("%s asks 4 to 6 gates and at most 3 crystals (PD11)", (_id, { level }) => {
+  it.each(GATED.map((l) => [l.id, l] as const))("%s asks 4 to 6 gates and at most 3 crystals (PD11)", (_id, { level }) => {
     expect(level.gates.length).toBeGreaterThanOrEqual(4);
     expect(level.gates.length).toBeLessThanOrEqual(6);
     expect(level.crystals.length).toBeLessThanOrEqual(3);
@@ -35,7 +39,7 @@ describe("World 1's levels", () => {
     expect(new Set(LEVELS.flatMap((l) => l.pods))).toEqual(new Set(POWERS));
   });
 
-  it.each(LEVELS.map((l) => [l.id, l] as const))("%s has a tunnel into a secret room, out of the way of the finish, and a ceiling rail (PG4B)", (_id, { level }) => {
+  it.each(GATED.map((l) => [l.id, l] as const))("%s has a tunnel into a secret room, out of the way of the finish, and a ceiling rail (PG4B)", (_id, { level }) => {
     expect(level.secrets.length).toBeGreaterThanOrEqual(1);
     expect(level.rows.some((r) => r.includes("t"))).toBe(true);
     expect(level.rows.some((r) => r.includes("TTTT"))).toBe(true);
@@ -44,6 +48,36 @@ describe("World 1's levels", () => {
     const touched = reach(open, open.start).touched;
     expect(touched.size).toBeGreaterThan(level.width);
     for (const room of level.secrets) for (const cell of room) expect(touched.has(cell), cell).toBe(false);
+  });
+});
+
+describe("World 1's boss arena (PG3)", () => {
+  const arena = LEVELS.at(-1)!;
+
+  it("is the last of World 1, Queen Bubbla's, with no gates, a shield crystal for each question, and an airlock", () => {
+    expect(arena.boss).toBe("bubbla");
+    expect(LEVELS.filter((l) => l.boss !== null)).toEqual([arena]);
+    const { level } = arena;
+    expect(level.gates).toEqual([]);
+    expect(level.crystals).toEqual([]);
+    expect(level.shields.length).toBe(SHIELD);
+    expect(level.end).not.toBeNull();
+    expect(level.boss).not.toBeNull();
+  });
+
+  it("starts the astronaut on a ledge too high for the boss's hop, so the start and the beacon are safe", () => {
+    const { level } = arena;
+    expect(level.start.col).toBeLessThan(level.boss!.col);
+    const ledge = level.start.row + 1;
+    const floor = level.boss!.row + 1;
+    expect(floor - ledge).toBeGreaterThan(BOSS_HOP);
+    expect(level.beacons.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("every shield crystal is reached from the start and from the floor", () => {
+    const { level } = arena;
+    const touched = reach(level, { col: level.boss!.col, row: level.boss!.row }).touched;
+    for (const c of level.shields) expect(touched.has(`${c.col},${c.row}`), `${c.col},${c.row}`).toBe(true);
   });
 });
 

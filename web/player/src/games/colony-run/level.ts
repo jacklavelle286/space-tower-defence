@@ -27,6 +27,11 @@
 //      to one shrunk by the shrink ray
 //   :  a secret room: open air drawn as rock until an astronaut first steps into it (the room is reached by a tunnel)
 //   T  a ceiling rail: solid like ground, for gravity boots to run along upside down
+//
+// PG3's boss arena (scope §3.2):
+//   X  where the boss starts, standing on the ground (the level file's `boss` says which)
+//   k  a shield crystal's place, floating: one shows at a time, in turn, while the boss's shield is up; touched, it asks
+//      a question, and the question's end weakens the shield
 
 export interface Cell {
   readonly col: number;
@@ -77,9 +82,12 @@ export interface Level {
   readonly pods: readonly Cell[];
   /** PG4B: the secret rooms, each its cells ("col,row"), left to right. */
   readonly secrets: readonly ReadonlySet<string>[];
+  /** PG3: where the boss starts (null: no boss), and the shield crystals' places, in the order they show. */
+  readonly boss: Cell | null;
+  readonly shields: readonly Cell[];
 }
 
-const KNOWN = /^[#\-.SaEG*B23^~%o=|vOPt:T]*$/u;
+const KNOWN = /^[#\-.SaEG*B23^~%o=|vOPt:TXk]*$/u;
 /** PG4B: a tunnel's cell, a secret room's, a ceiling rail's. */
 export const TUNNEL = "t";
 export const SECRET = ":";
@@ -108,6 +116,8 @@ export function parseLevel(rows: readonly string[]): Level {
   const platforms: PlatformRun[] = [];
   const lowGravity = new Set<string>();
   const pods: Cell[] = [];
+  let boss: Cell | null = null;
+  const shields: Cell[] = [];
   // A gate's column is a force field up to the sky: nothing slides through it.
   const gateCols = new Set(rows.flatMap((line) => [...line].flatMap((ch, col) => (ch === "G" ? [col] : []))));
   rows.forEach((line, row) => {
@@ -128,6 +138,10 @@ export function parseLevel(rows: readonly string[]): Level {
       else if (ch === "^") pads.push({ col, row });
       else if (ch === "O") bubbles.push({ col, row });
       else if (ch === "P") pods.push({ col, row });
+      else if (ch === "X") {
+        if (boss !== null) throw new Error("level: more than one boss");
+        boss = { col, row };
+      } else if (ch === "k") shields.push({ col, row });
       if (ch === "~" || (line[col - 1] === "~" && line[col + 1] === "~" && !"#%o".includes(ch))) lowGravity.add(key(col, row));
       if ((ch === "=" || ch === "v") && line[col - 1] !== ch) platforms.push(platformRun(line, col, row, gateCols));
     });
@@ -143,7 +157,9 @@ export function parseLevel(rows: readonly string[]): Level {
     }
   }
   const secrets = secretRooms(rows);
-  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed, pads, bubbles, platforms, lowGravity, broken: new Set(), pods, secrets };
+  if (boss !== null && shields.length === 0) throw new Error("level: a boss with no shield crystals (k)");
+  shields.sort((a, b) => a.col - b.col);
+  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed, pads, bubbles, platforms, lowGravity, broken: new Set(), pods, secrets, boss, shields };
 }
 
 /** The secret rooms (PG4B): each run of : cells joined side by side or up and down (an oxygen bubble among them is in

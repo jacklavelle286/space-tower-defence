@@ -37,6 +37,7 @@
 // next bump, before the power-up and the hearts, then pops. The satellite buddy circles for a while and zaps an alien
 // near enough, once a second.
 import { ALIEN_H, ALIEN_W, type Alien, alienAt, free, FROZEN_MS, frozen, hit, SPIN_REACH, stepAlien, touch, whoosh } from "./aliens";
+import { beaten, type Boss, bossAt, type BossKind, BOSS_W, HIT_BOUNCE, hitBoss, SHIELD_BOUNCE, shieldUp, stepBoss, touchBoss } from "./boss";
 import { DEFAULT_FEEL, type Feel } from "./feel";
 import {
   blocks,
@@ -230,13 +231,23 @@ export type WorldEvent = (
    *  satellite buddy (`gone`: back to its portal). */
   | { readonly kind: "guardUp" | "guardGone"; readonly guard: ProtectionKind }
   | { readonly kind: "buddyZap"; readonly gone: boolean }
+  /** PG3: the boss. A shield crystal touched (its question is asked); the shield weaker (`left`: questions still to
+   *  ask; 0, down); the astronaut bounced off the shield, or off the boss itself flashing or by the star shield or mega
+   *  suit; a jump on it that hit (`left`: jumps still to go); beaten (the airlock opens); a hop. */
+  | { readonly kind: "shield"; readonly index: number }
+  | { readonly kind: "shieldWeaker"; readonly left: number }
+  | { readonly kind: "bossShield" | "bossBounce" | "bossBeaten" | "bossHop" }
+  | { readonly kind: "bossHit"; readonly left: number }
 ) & {
   /** Whose it was (PG4); 0 when not said. */
   readonly player?: PlayerIndex;
 };
 
 /** What the level is waiting for: the question at a gate or a crystal, and whose it is (PG4). */
-export type Waiting = { readonly kind: "gate" | "crystal"; readonly index: number; readonly player: PlayerIndex } | null;
+export type Waiting = { readonly kind: "gate" | "crystal" | "shield"; readonly index: number; readonly player: PlayerIndex } | null;
+
+/** PG3: a shield crystal shows this long after the last one's question ends (ms) [ASSUMPTION]. */
+export const SHIELD_GAP_MS = 2000;
 
 export class World {
   level: Level;
@@ -266,14 +277,20 @@ export class World {
   lastShock: { x: number; y: number; at: number } | null = null;
   capsules: Capsule[] = [];
   shots: Shot[] = [];
+  /** PG3: the boss (null: no boss here); the shield crystals asked so far (the one showing is the next in turn), and
+   *  when the next shows. */
+  readonly boss: Boss | null;
+  shieldsAsked = 0;
+  shieldShowsAt = 0;
   #nextId = 1;
   /** Which blaster the next right answer at a crystal drops (they come in turn). */
   #nextDrop = 0;
   #checkpoint: { x: number; y: number };
   readonly #feel: Feel;
 
-  /** `pods`: what the level's supply pods hold, left to right (the level file's list). */
-  constructor(level: Level, feel: Feel = DEFAULT_FEEL, pods: readonly PowerKind[] = POWERS) {
+  /** `pods`: what the level's supply pods hold, left to right (the level file's list); `boss`: which boss stands at the
+   *  level's X (PG3). */
+  constructor(level: Level, feel: Feel = DEFAULT_FEEL, pods: readonly PowerKind[] = POWERS, boss: BossKind = "bubbla") {
     this.level = level;
     this.#feel = feel;
     const hero = heroAt(level.start.col, level.start.row);
@@ -287,6 +304,33 @@ export class World {
     this.bubbles = level.bubbles.map(bubbleAt);
     this.pods = podsOf(level.pods, pods);
     this.secretsFound = level.secrets.map(() => false);
+    this.boss = level.boss === null ? null : bossAt(boss, level.boss);
+  }
+
+  /** PG3: the shield crystal showing (its index in the level's list, and its place), if one is. */
+  get shieldCrystal(): { index: number; cell: Cell } | null {
+    const boss = this.boss;
+    const spots = this.level.shields;
+    if (boss === null || !shieldUp(boss) || spots.length === 0 || this.clock < this.shieldShowsAt) return null;
+    const index = this.shieldsAsked % spots.length;
+    return { index, cell: spots[index] as Cell };
+  }
+
+  /** PG3: whose question the next shield crystal is: with two astronauts they take turns (the first is player 1's). */
+  get shieldTurn(): PlayerIndex {
+    return this.twoPlayers && this.shieldsAsked % 2 === 1 ? 1 : 0;
+  }
+
+  /** PG3: a shield crystal's question is over (whatever the answer, as a gate's; or there was none): the shield is
+   *  weaker, and the next crystal shows a moment later. */
+  weakenShield(): WorldEvent | null {
+    const boss = this.boss;
+    if (boss === null || !shieldUp(boss)) return null;
+    boss.shield -= 1;
+    this.shieldsAsked += 1;
+    this.shieldShowsAt = this.clock + SHIELD_GAP_MS;
+    if (this.waiting?.kind === "shield") this.waiting = null;
+    return { kind: "shieldWeaker", left: boss.shield };
   }
 
   /** Player 1's astronaut. */
@@ -367,6 +411,7 @@ export class World {
     const events: WorldEvent[] = this.#told.splice(0);
     this.clock += STEP * 1000;
     for (const alien of this.aliens) stepAlien(alien, STEP, this.clock, this.level);
+    if (this.boss !== null && stepBoss(this.boss, STEP, this.clock, this.level).hopped) events.push({ kind: "bossHop" });
 
     // The walkways move first, carrying whoever stands on one (not into a wall).
     this.platforms.forEach((p, i) => {
@@ -426,7 +471,17 @@ export class World {
       events.push(whose({ kind: "crystal", index: crystal }, who as PlayerIndex));
       return events;
     }
-    const end = this.level.end;
+    // PG3: a shield crystal touched asks its question, of whoever's turn it is.
+    const shield = this.shieldCrystal;
+    if (shield !== null && this.players.some((p) => touchesCrystal(p.hero, shield.cell))) {
+      const turn = this.shieldTurn;
+      this.waiting = { kind: "shield", index: shield.index, player: turn };
+      for (const p of this.players) p.hero.vx = 0;
+      events.push(whose({ kind: "shield", index: shield.index }, turn));
+      return events;
+    }
+    // The airlock: shut until the boss is beaten, where there is one.
+    const end = this.boss === null || beaten(this.boss) ? this.level.end : null;
     const finisher = end === null ? -1 : this.players.findIndex((p) => touchesEnd(p.hero, end));
     if (finisher >= 0) {
       this.ended = true;
@@ -498,6 +553,7 @@ export class World {
 
     const mega = (player.power === "mega" && player.megaUntil > 0) || player.guard === "star";
     const ramming = dashing(hero, this.clock);
+    let out = false;
     for (const [i, alien] of this.aliens.entries()) {
       const met = touch(hero, feetBefore, alien, this.clock);
       if (met !== null && mega) {
@@ -528,30 +584,27 @@ export class World {
         }
       } else if (met === "spin") {
         say({ kind: "spinHit", gone: hit(alien, 1, this.clock) });
-      } else if (met === "bump") {
-        bump(hero, alien.x + ALIEN_W / 2, this.clock);
-        // The bubble helmet takes it (PG4C), before the power-up and the hearts.
-        if (player.guard === "helmet") {
-          this.#unguard(player, say);
-          continue;
-        }
-        // A power-up held goes before a heart does (PG4A).
-        const power = player.power;
-        if (power !== null) {
-          this.#losePower(player);
-          say({ kind: "powerLost", power });
-          continue;
-        }
-        player.hearts -= 1;
-        say({ kind: "bump" });
-        if (player.hearts <= 0) {
-          this.#losePower(player);
-          if (player.guard !== null) this.#unguard(player, say);
-          this.#backToBeacon(player, who);
-          say({ kind: "outOfHearts" });
-          break;
-        }
+      } else if (met === "bump" && this.#bumped(player, who, alien.x + ALIEN_W / 2, say)) {
+        out = true;
+        break;
       }
+    }
+    // PG3: the boss. Landed on, it bounces the astronaut off its shield, or takes a hit once the shield is down; touched
+    // any other way, it bumps (the star shield and the mega suit just bounce off it).
+    const boss = this.boss;
+    const metBoss = out || boss === null ? null : touchBoss(hero, feetBefore, boss, this.clock);
+    if (boss !== null && metBoss === "stomp") {
+      const struck = hitBoss(boss, this.clock);
+      hero.poundFrom = null;
+      hero.vy = -Math.sqrt(2 * this.#feel.gravity * (struck ? HIT_BOUNCE : SHIELD_BOUNCE));
+      hero.onGround = false;
+      if (struck) say(beaten(boss) ? { kind: "bossBeaten" } : { kind: "bossHit", left: boss.hits });
+      else say({ kind: shieldUp(boss) ? "bossShield" : "bossBounce" });
+    } else if (boss !== null && metBoss === "bump") {
+      if (mega) {
+        bump(hero, boss.x + BOSS_W / 2, this.clock);
+        say({ kind: "bossBounce" });
+      } else this.#bumped(player, who, boss.x + BOSS_W / 2, say);
     }
 
     // A capsule touched gives its power-up (whoever touches it first, while two play); a protection is held on top.
@@ -764,6 +817,30 @@ export class World {
     player.buddyZap = { x: best.x + ALIEN_W / 2, y: best.y + ALIEN_H / 2, at: this.clock };
     player.buddyNext = this.clock + BUDDY_MS;
     say({ kind: "buddyZap", gone: hit(best, 1, this.clock) });
+  }
+
+  /** A bump, from an alien or the boss (`fromX`: where from, to be knocked away): the bubble helmet takes it (PG4C),
+   *  else the power-up held (PG4A), else a heart. True when that was the last heart: back to the beacon. */
+  #bumped(player: Player, who: PlayerIndex, fromX: number, say: (e: WorldEvent) => void): boolean {
+    bump(player.hero, fromX, this.clock);
+    if (player.guard === "helmet") {
+      this.#unguard(player, say);
+      return false;
+    }
+    const power = player.power;
+    if (power !== null) {
+      this.#losePower(player);
+      say({ kind: "powerLost", power });
+      return false;
+    }
+    player.hearts -= 1;
+    say({ kind: "bump" });
+    if (player.hearts > 0) return false;
+    this.#losePower(player);
+    if (player.guard !== null) this.#unguard(player, say);
+    this.#backToBeacon(player, who);
+    say({ kind: "outOfHearts" });
+    return true;
   }
 
   /** The power-up goes (a bump, or no hearts left), and any alien it held up goes back to its portal. */
@@ -1092,6 +1169,35 @@ export class World {
     }
     this.#drop(player);
     player.power = power;
+  }
+
+  /** The tests' hook (PG3): stands player 1 by the shield crystal showing (false: none shows): beside it, facing it,
+   *  where it is at standing height, else on the ground under it, for a jump to reach it. */
+  toShield(): boolean {
+    const c = this.shieldCrystal;
+    if (c === null) return false;
+    const { col, row } = c.cell;
+    if (standsAt(this.level, col - 1, row)) this.placeAt(col - 1, row);
+    else {
+      let under = row + 1;
+      while (under < this.level.height && !standsAt(this.level, col, under)) under += 1;
+      this.placeAt(col, under);
+    }
+    this.hero.facing = 1;
+    return true;
+  }
+
+  /** The tests' hook (PG3): player 1 a little above the boss's head, falling onto it. */
+  overBoss(): void {
+    const boss = this.boss;
+    if (boss === null) return;
+    const hero = this.hero;
+    hero.x = boss.x + BOSS_W / 2 - hero.w / 2;
+    hero.y = boss.y - hero.h - 0.8;
+    hero.vx = 0;
+    hero.vy = 0;
+    hero.onGround = false;
+    hero.riding = null;
   }
 
   /** The tests' hook (PG2B): stands an astronaut in a cell, still. */

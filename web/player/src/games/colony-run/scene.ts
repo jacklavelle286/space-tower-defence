@@ -28,7 +28,8 @@ import { AUTO, Game, type GameObjects, Scale, Scene } from "phaser";
 import { assetUrl } from "@scd/shared/assets";
 import { type ArtAsset, frameKey, frameUrl } from "@scd/shared/map";
 import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, frozen, isHere, SPIN_REACH } from "./aliens";
-import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, CAPSULES, levelArt, MOON, POWER_ART, PROPS } from "./art";
+import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, BOSS_ART, CAPSULES, levelArt, MOON, POWER_ART, PROPS } from "./art";
+import { BEATEN_MS, BOSS_H, BOSS_W, gone as bossGone, hurt as bossHurt, SHIELD } from "./boss";
 import { framing, VIEW_ROWS } from "./camera";
 import { TILE } from "./feel";
 import { type Hero, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
@@ -52,6 +53,11 @@ const TOUGH_GROWTH = 0.15;
 const BURST_MS = 300;
 /** PG4B: a comet dash's streaks stay this long after it ends (ms), so they show. */
 const DASH_TRAIL_MS = 200;
+/** PG3: the boss drawn this big (px; its box is BOSS_W × BOSS_H tiles), its bubble, and the shield crystal's colour. */
+const BOSS_SIZE = 3.4 * TILE;
+const BUBBLE_SIZE = 3.6 * TILE;
+const BUBBLE_ALPHA = 0.6;
+const SHIELD_TINT = 0xff8ad8;
 /** PG4C: the star shield's suit cycles through these colours, one each this long (ms); the buddy's zap shows this long. */
 const STAR_COLOURS = [0xfff07a, 0xff9ee8, 0x8fe3ff, 0x8fef6f] as const;
 const STAR_STEP_MS = 120;
@@ -182,6 +188,10 @@ class LevelScene extends Scene {
   readonly #beacons: GameObjects.Image[] = [];
   readonly #crystals: GameObjects.Image[] = [];
   #airlock: GameObjects.Image | null = null;
+  /** PG3: the boss, its bubble, and the shield crystal showing. */
+  #boss: GameObjects.Image | null = null;
+  #bossBubble: GameObjects.Image | null = null;
+  #shield: GameObjects.Image | null = null;
   /** The force fields above the gates (behind everything that moves), and the effects in front. */
   #fields: GameObjects.Graphics | null = null;
   #fx: GameObjects.Graphics | null = null;
@@ -222,11 +232,14 @@ class LevelScene extends Scene {
   /** The camera's left edge, in screen pixels, for the layers behind. */
   scroll = (): number => (this.cameras?.main ? this.cameras.main.scrollX * this.cameras.main.zoom : 0);
 
-  /** Where the level's main ground line is on the screen (the start's row's floor), for the layers behind. */
+  /** Where the level's main ground line is on the screen (the start's row's floor, or the boss's), for the layers
+   *  behind. */
   ground = (): number | null => {
     const cam = this.cameras?.main;
     if (!cam) return null;
-    const row = this.deps.world.level.start.row + 1;
+    // In a boss's arena (PG3), the floor it walks, below the start's ledge.
+    const level = this.deps.world.level;
+    const row = (level.boss ?? level.start).row + 1;
     return (row * TILE - cam.worldView.y) * cam.zoom;
   };
 
@@ -283,6 +296,11 @@ class LevelScene extends Scene {
     for (const p of world.pods) this.#pods.push(this.#place(POWER_ART.pod, p.cell.col, p.cell.row));
     this.#podWas = world.pods.map((p) => p.full);
     for (const c of level.crystals) this.#crystals.push(this.#place(PROPS.crystal, c.col + 0.5, c.row + 0.5));
+    if (world.boss !== null) {
+      this.#shield = this.#place(PROPS.crystal, 0, 0).setTint(SHIELD_TINT).setVisible(false);
+      this.#boss = this.#place(BOSS_ART.walk, 0, 0).setDisplaySize(BOSS_SIZE, BOSS_SIZE);
+      this.#bossBubble = this.#place(BOSS_ART.bubbleFull, 0, 0).setDisplaySize(BUBBLE_SIZE, BUBBLE_SIZE).setAlpha(BUBBLE_ALPHA);
+    }
     for (const b of level.bubbles) this.#bubbles.push(this.#place(PROPS.bubble, b.col + 0.5, b.row + 0.5));
     this.#bubbleWas = world.bubbles.map(() => true);
     world.aliens.forEach((_, i) => {
@@ -417,6 +435,44 @@ class LevelScene extends Scene {
   }
 
   /** An image of `asset` at its display size, its anchor at (col, row) in tiles. */
+  /** PG3: the boss walks (waving the wand after a hop), facing the way it goes, flashing after a jump on it, and
+   *  shrinking away when beaten; its bubble over it, full, then thin, then fading, then gone; and the shield crystal
+   *  showing, bobbing. */
+  #drawBoss(now: number, still: boolean): void {
+    const { world } = this.deps;
+    const boss = world.boss;
+    const image = this.#boss;
+    const bubble = this.#bossBubble;
+    if (boss === null || image === null || bubble === null) return;
+    const clock = world.clock;
+    const midX = (boss.x + BOSS_W / 2) * TILE;
+    const feet = (boss.y + BOSS_H) * TILE;
+    const wand = clock < boss.wandUntil;
+    const art = wand ? BOSS_ART.wand : BOSS_ART.walk;
+    const t = boss.beatenAt === null ? 0 : Math.min(1, (clock - boss.beatenAt) / BEATEN_MS);
+    const flash = bossHurt(boss, clock) ? (still ? 0.6 : Math.floor(clock / 90) % 2 === 0 ? 0.35 : 1) : 1;
+    image
+      .setVisible(!bossGone(boss, clock))
+      .setTexture(looped(art, clock, wand ? 110 : 140, still))
+      .setDisplaySize(BOSS_SIZE * (1 - t * 0.9), BOSS_SIZE * (1 - t * 0.9))
+      .setPosition(midX, feet - (still ? 0 : t * TILE * 2))
+      .setFlipX(boss.facing < 0)
+      .setAlpha((1 - t) * flash);
+    // The bubble: full while it has 2 or more questions to go, thin with 1, gone once down.
+    const up = boss.shield > 0 && boss.beatenAt === null;
+    bubble.setVisible(up).setPosition(midX, feet - BOSS_SIZE * 0.45);
+    if (up) bubble.setTexture(frameKey(boss.shield >= SHIELD - 1 ? BOSS_ART.bubbleFull : BOSS_ART.bubbleThin, 1)).setAlpha(boss.shield === SHIELD - 1 ? BUBBLE_ALPHA * 0.85 : BUBBLE_ALPHA);
+    const shield = world.shieldCrystal;
+    const crystal = this.#shield;
+    if (crystal === null) return;
+    crystal.setVisible(shield !== null && world.waiting?.kind !== "shield");
+    if (shield === null) return;
+    const bob = still ? 0 : Math.sin(now / 300) * 4;
+    crystal.setTexture(looped(PROPS.crystal, now, 180, still)).setPosition((shield.cell.col + 0.5) * TILE, (shield.cell.row + 0.5) * TILE + bob);
+    // With two astronauts, the ring in the colour of whoever's turn it is (as a gate's badge).
+    if (world.twoPlayers && this.#fx !== null) this.#fx.lineStyle(4, PLAYER_COLOURS[world.shieldTurn], 0.9).strokeCircle((shield.cell.col + 0.5) * TILE, (shield.cell.row + 0.5) * TILE + bob, TILE * 0.6);
+  }
+
   #place(asset: ArtAsset, col: number, row: number): GameObjects.Image {
     return this.add
       .image(col * TILE, row * TILE, frameKey(asset, 1))
@@ -841,7 +897,9 @@ class LevelScene extends Scene {
       else image.setTexture(frameKey(PROPS.crystalPop, frame + 1)).setDisplaySize(PROPS.crystalPop.displaySize[0], PROPS.crystalPop.displaySize[1]);
     });
 
-    this.#airlock?.setTexture(frameKey(world.ended ? PROPS.airlockOpen : PROPS.airlockClosed, 1));
+    const open = world.ended || (world.boss !== null && world.boss.beatenAt !== null);
+    this.#airlock?.setTexture(frameKey(open ? PROPS.airlockOpen : PROPS.airlockClosed, 1));
+    this.#drawBoss(now, still);
 
     // The camera follows the astronaut a little ahead of where it faces, or frames both (PG4), zooming out as they
     // spread; eased so it does not jolt.

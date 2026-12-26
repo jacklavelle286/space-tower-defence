@@ -21,6 +21,7 @@ import type { CommandMap } from "../../wii/service";
 import { GameScreen } from "../GameScreen";
 import { homeGames, parseRegistry } from "../registry";
 import type { GameRemote } from "./ColonyRun";
+import { SHIELD } from "./boss";
 import { NO_MOVES } from "./hero";
 import type { StageDeps } from "./scene";
 
@@ -142,11 +143,12 @@ async function start(): Promise<void> {
 }
 
 describe("Colony Run", () => {
-  it("starts with the six astronauts and three levels to choose from, Start focused, and remembers the choice", async () => {
+  it("starts with the six astronauts, three levels and the boss's arena to choose from, Start focused, and remembers the choice", async () => {
     setup();
     const startButton = await screen.findByRole("button", { name: COPY.colonyRun.start });
     await waitFor(() => expect(document.activeElement).toBe(startButton));
-    expect(screen.getAllByRole("radio")).toHaveLength(2 + 6 + 3); // 1 or 2 players, the astronauts, the levels
+    expect(screen.getAllByRole("radio")).toHaveLength(2 + 6 + 4); // 1 or 2 players, the astronauts, the levels and the boss (PG3)
+    expect(screen.getByRole("radio", { name: COPY.colonyRun.bossLevelName("Queen Bubbla's crater") })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Pip" }));
     fireEvent.click(screen.getByRole("radio", { name: /^Level 2: / }));
     expect(screen.getByRole("radio", { name: "Pip" }).getAttribute("aria-checked")).toBe("true");
@@ -350,6 +352,36 @@ describe("My progress and Home's best", () => {
 });
 
 describe("Colony Run for two (PG4)", () => {
+  it("the boss's arena (PG3): a shield crystal asks a question and weakens the shield, right or not; the bar counts down", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("radio", { name: /^The boss: /u }));
+    await start();
+    const world = stages[0]!.world;
+    expect(world.boss?.kind).toBe("bubbla");
+    expect(screen.getByText(COPY.colonyRun.shieldLeft(SHIELD))).toBeTruthy();
+    for (let n = 0; n < SHIELD; n += 1) {
+      await act(async () => {
+        for (let i = 0; i < 300 && world.shieldCrystal === null; i += 1) world.step(NO_MOVES);
+        const c = world.shieldCrystal!;
+        world.placeAt(c.cell.col, c.cell.row);
+        stages[0]!.onEvents(world.step(NO_MOVES));
+      });
+      expect(await screen.findByText(COPY.colonyRun.shieldQuestion)).toBeTruthy();
+      expect(stages[0]!.running()).toBe(false);
+      // The second wrong three times: the shield still weakens (no fail state), with no star.
+      if (n === 1) {
+        for (let k = 0; k < 3; k += 1) {
+          await answer(false);
+          if (k < 2) await screen.findByRole("button", { name: PANEL_COPY.check });
+        }
+      } else await answer(true);
+      fireEvent.click(await screen.findByRole("button", { name: PANEL_COPY.continue }));
+      expect(world.boss!.shield).toBe(SHIELD - 1 - n);
+    }
+    expect(screen.getByText(`${COPY.colonyRun.shieldLeft(0)} ${COPY.colonyRun.jumpsLeft(3)}`)).toBeTruthy();
+    expect(screen.getByText(COPY.colonyRun.stars(2))).toBeTruthy();
+  });
+
   async function startTwo(remote: GameRemote = OFF) {
     const set = setup(remote);
     fireEvent.click(await screen.findByRole("radio", { name: "2 players" }));
