@@ -120,6 +120,22 @@ async function finishByKeys(page: Page): Promise<number> {
   return total;
 }
 
+/** PG4A: beside an alien, the plasma blaster fired by `fire`, until a shot hits one (true); the blaster given again
+ *  if a bump took it meanwhile. */
+async function zapOne(page: Page, saw: (kind: string) => Promise<boolean>, fire: () => Promise<void>): Promise<boolean> {
+  for (let tries = 0; tries < 5; tries += 1) {
+    if ((await power(page)) !== "plasma") await give(page, "plasma");
+    await expect.poll(() => flashing(page), { timeout: 20_000 }).toBe(false);
+    await expect.poll(() => besideAlien(page), { timeout: 20_000 }).not.toBeNull();
+    await fire();
+    for (let k = 0; k < 25; k += 1) {
+      if (await saw("zapped")) return true;
+      await page.waitForTimeout(200);
+    }
+  }
+  return false;
+}
+
 /** The level drawn and running (the hook is there while it runs). */
 async function levelRunning(page: Page): Promise<void> {
   await page.locator(".colony-run-stage canvas").first().waitFor();
@@ -505,10 +521,13 @@ test("Colony Run's power-ups by keyboard: a pod bumped, its capsule taken, Shift
   await expect(page.locator(".colony-run-power")).toContainText("Plasma blaster");
   await axe(page, "a Colony Run level with a power-up held", { exclude: "canvas" });
 
-  // Beside an alien, facing it: Shift fires, and the ball hits it.
-  await expect.poll(() => besideAlien(page), { timeout: 20_000 }).not.toBeNull();
-  await keyUntil(page, "ShiftLeft", saw, "fired");
-  await expect.poll(() => saw("zapped"), { timeout: 20_000 }).toBe(true);
+  // Beside an alien, facing it: Shift fires, and the ball hits it. (Tried again if the alien turned away first, or
+  // walked into the astronaut and took the blaster: CI's browsers are slow.)
+  expect(
+    await zapOne(page, saw, async () => {
+      await keyUntil(page, "ShiftLeft", saw, "fired");
+    }),
+  ).toBe(true);
 
   // Run into an alien: the power-up goes, the hearts stay.
   let lost = false;
@@ -547,9 +566,11 @@ test("Colony Run's power-ups by a fake remote: a pod bumped with A, C fires; the
   for (let k = 0; k < 20 && (await power(page)) === null; k += 1) await hold(page, [], 1, 150);
   expect(await power(page)).toBe("plasma");
   expect(await rumbles(page)).toBeGreaterThan(before);
-  await expect.poll(() => besideAlien(page), { timeout: 20_000 }).not.toBeNull();
-  for (let k = 0; k < 20 && !(await saw("fired")); k += 1) await hold(page, ["c"], 0, 120);
-  await expect.poll(() => saw("zapped"), { timeout: 20_000 }).toBe(true);
+  expect(
+    await zapOne(page, saw, async () => {
+      for (let k = 0; k < 20 && !(await saw("fired")); k += 1) await hold(page, ["c"], 0, 120);
+    }),
+  ).toBe(true);
 
   // The tractor beam: the nearest alien pointed at (aimed again each time, as it walks and the camera eases), B held a
   // moment, until it is lifted; then C throws it. (An alien that walks into the astronaut meanwhile takes the power-up,
