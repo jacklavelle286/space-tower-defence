@@ -64,6 +64,12 @@ async function newPlayer(page: Page, name: string): Promise<void> {
   await page.getByRole("heading", { name: new RegExp(`Hi, ${name}`, "u") }).waitFor();
 }
 
+/** The start screen moves the focus to Start just after it is drawn: wait for that before pressing keys, or a fast
+ * runner checks (or Tabs from) the page before the focus has moved. */
+async function startFocused(page: Page): Promise<void> {
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeFocused();
+}
+
 async function tabTo(page: Page, name: RegExp, most = 30): Promise<void> {
   for (let k = 0; k < most && !name.test(await focused(page)); k += 1) await page.keyboard.press("Tab");
   expect(await focused(page)).toMatch(name);
@@ -163,7 +169,7 @@ for (const motion of MOTIONS) {
     await page.keyboard.press("Enter");
 
     // The start screen: the six astronauts and three levels; Start has the focus.
-    await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+    await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
     expect(await focused(page)).toBe("BUTTON Start");
     await axe(page, "Colony Run's start screen");
     await tabTo(page, /^BUTTON Nova$/u, 10);
@@ -227,7 +233,7 @@ test("a Year 1 player runs a Colony Run level to the airlock with a fake remote 
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
 
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   expect(await focused(page)).toBe("BUTTON Start");
   await tap(page, "a");
 
@@ -271,7 +277,7 @@ test("Colony Run's moves and hearts by keyboard: sprint, double jump, spin, zoom
   await newPlayer(page, "Hearts");
   await tabTo(page, /Play Colony Run/u, 40);
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await page.keyboard.press("Enter");
   await levelRunning(page);
   await expect(page.locator(".colony-run-hearts")).toContainText("3 hearts");
@@ -336,7 +342,7 @@ test("Colony Run's moves by a fake remote and Nunchuk: C sprints, A twice, a sha
   await newPlayer(page, "Shaker");
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await tap(page, "a");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -384,7 +390,7 @@ test("Colony Run: a crystal pointed at with a fake remote and pulled in with B a
   await newPlayer(page, "Grabber");
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await tap(page, "a");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -444,7 +450,7 @@ test("Colony Run for two: two fake remotes, gates in turn, each answered by its 
   await tap(page, "a");
 
   // The start screen: two players, player 2's astronaut (Pip, as player 1 is Nova) and school year (Reception).
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await moveTo(page, /^BUTTON 2 players$/u);
   await tap(page, "a");
   await page.getByRole("heading", { name: "Player 2's astronaut" }).waitFor();
@@ -510,7 +516,7 @@ test("Colony Run's power-ups by keyboard: a pod bumped, its capsule taken, Shift
   await newPlayer(page, "Blaster");
   await tabTo(page, /Play Colony Run/u, 40);
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await page.keyboard.press("Enter");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -557,7 +563,7 @@ test("Colony Run's power-ups by a fake remote: a pod bumped with A, C fires; the
   await newPlayer(page, "Beamer");
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await tap(page, "a");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -623,7 +629,7 @@ test("Colony Run's moving power-ups by keyboard: shrunk through a tunnel to a se
   await newPlayer(page, "Rocket");
   await tabTo(page, /Play Colony Run/u, 40);
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await page.keyboard.press("Enter");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -668,7 +674,7 @@ test("Colony Run's moving power-ups by a fake remote: the stick through a tunnel
   await newPlayer(page, "Flipper");
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await tap(page, "a");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -726,7 +732,7 @@ test("Colony Run's protections by keyboard: the star shield rams aliens, the bub
   await newPlayer(page, "Shield");
   await tabTo(page, /Play Colony Run/u, 40);
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await page.keyboard.press("Enter");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -759,7 +765,7 @@ test("Colony Run's protections by a fake remote: the stick runs the star shield 
   await newPlayer(page, "Helmet");
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await tap(page, "a");
   await levelRunning(page);
   const saw = eventLog(page);
@@ -832,7 +838,7 @@ test("Colony Run's boss by keyboard: Queen Bubbla's shield crystals answered, he
   await newPlayer(page, "Bossy");
   await tabTo(page, /Play Colony Run/u, 40);
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await tabTo(page, /^BUTTON Level 1: /u, 20);
   for (let k = 0; k < 3; k += 1) await page.keyboard.press("ArrowRight");
   expect(await focused(page)).toBe("BUTTON The boss: Queen Bubbla's crater");
@@ -871,7 +877,7 @@ test("Colony Run's boss by a fake remote: the arena chosen with the remote, A ju
   await newPlayer(page, "Queen");
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await moveTo(page, /^BUTTON The boss: /u);
   await tap(page, "a");
   await moveTo(page, /^BUTTON Start$/u);
@@ -911,7 +917,7 @@ test("Colony Run's ice moon by keyboard: World 2 chosen, an icicle falls on the 
   await newPlayer(page, "Frosty");
   await tabTo(page, /Play Colony Run/u, 40);
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await tabTo(page, /^BUTTON World 1: the Moon$/u, 20);
   await page.keyboard.press("ArrowRight");
   expect(await focused(page)).toBe("BUTTON World 2: the ice moon");
@@ -936,7 +942,7 @@ test("Colony Run's ice moon by keyboard: World 2 chosen, an icicle falls on the 
 
   // Clank's arena: his armour knocked off by three questions, then three jumps on him.
   await page.getByRole("button", { name: "Play again" }).click();
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await page.getByRole("radio", { name: "The boss: Clank's ice rink" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await levelRunning(page);
@@ -968,7 +974,7 @@ test("Colony Run's Mars by a fake remote: World 3 chosen with the remote, a geys
   await newPlayer(page, "Rusty");
   await moveTo(page, /Play Colony Run/u);
   await tap(page, "a");
-  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor(); await startFocused(page);
   await moveTo(page, /^BUTTON World 3: Mars$/u);
   await tap(page, "a");
   await moveTo(page, /^BUTTON The boss: The Great Glorp's volcano$/u);
