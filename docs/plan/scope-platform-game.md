@@ -115,6 +115,38 @@ From reading `family` on 2026-12-11 **[VERIFIED by reading the code and `docs/ar
   - **Not built** [CHANGED]: the arena edge prop (§4, the walls are the Moon's rock instead); blasters, spins and zaps
     do not hurt her (only jumps do, "three jumps on the boss win").
   - **The numbers** [ASSUMPTION: to tune on the TV]: her speed, hop height and timing, the bounces, the 2 s gap.
+- **[PG6 and PG7 as built; PROPOSAL, tried by the owner on prod at the end (PD28, PD29)]** Worlds 2 and 3, the places
+  and bosses the owner chose (PD30, PD31). The start screen asks "Choose a world" (World 1: the Moon, World 2: the ice
+  moon, World 3: Mars), then that world's three levels and its boss's arena. After a world's arena, **Next level** goes
+  on to the next world's first level. Each level's file says its world; the saved choice is still one number.
+  - **World 2, the ice moon** (`levels/ice-{1,2,3,boss}.json`): its own sky (a ringed planet), snowy peaks, ice
+    spikes, and ice-blue ground, crumbly floor, cracked rock and tunnel (`tools/art/worlds.py`, which draws the Moon's
+    ground in the world's colours; the colony's metal walkways, rails and pods are the same in every world). Two new
+    pieces:
+    - **Slippery ice** (`i`): solid like ground, but the astronaut gets going and stops at about a fifth of the usual
+      rate, so it slides on past where it let go.
+    - **Icicles** (`y`), hanging under a ledge: an astronaut passing beneath (within a tile each side, 7 rows below)
+      shakes one loose; it shakes for 0.5 s, falls, and bumps whoever it lands on (as an alien: the helmet, then the
+      power-up, then a heart; not the star shield or the mega suit), then smashes and grows back 4 s later.
+    - **Clank** guards the ice moon, in "Clank's ice rink" (as Queen Bubbla's crater, with a slippery floor). He is
+      bigger (2.8 tiles wide) and slower (1.2 tiles a second), and **does not hop**: every 3.6 s he shakes (0.7 s, "he's
+      going to charge!", said once) and charges across at 4.5 tiles a second until a wall stops him. His shield is his
+      armour: full, then cracked, then off, his plates falling at each question.
+  - **World 3, Mars** (`levels/mars-{1,2,3,boss}.json`): a sky with a small sun and two moons, red mesas, rocks, and
+    red ground. One new piece:
+    - **Lava geysers** (`g`), standing on the ground: quiet for 2.4 s, a rumble for 0.6 s, then an eruption for 0.8 s
+      that throws an astronaut on or just over it 6 tiles up; each geyser goes 1.3 s after the one before. They can
+      reach a crystal, but every level can be finished without them.
+    - **The Great Glorp** guards Mars, in "The Great Glorp's volcano": quicker (1.8 tiles a second), hops higher (1.5
+      tiles; the start's ledge is still 2 high), and charges too (every 4.8 s, at 4). His shield is his armour, then
+      his bubble (full, then thin), then he is bare and pink, as when he charges.
+  - **Each world's pods** hold every power-up across its levels (the arena's pod, the bubble helmet).
+  - **The bosses' words** are their own ("Got him!", "Clank's armour is off", "The Great Glorp's bubble is gone").
+  - **The loading words** are "Getting the world ready…" (they said the Moon).
+  - **Not built** [CHANGED]: no new aliens or props per world (the same aliens, gates, beacons and airlock everywhere);
+    no world-specific music. The shrink ray's "low gravity's haze" question (PG4B) is still open.
+  - **The numbers** [ASSUMPTION: to tune on the TV]: the grip on ice, the icicles' and geysers' timings and heights,
+    Clank's and the Glorp's speeds and charges.
 - **Which questions.** A deck from the registry, as in the other games, with any type the panel draws **except
   typed answers** (`TY`): this game is played from the sofa with remotes, and typing needs a keyboard (WR1 §4.1). That
   leaves multiple choice, picture select, number select, arrange and punctuate (`MC`, `PS`, `NS`, `AR`, `PU`; `OM`
@@ -463,7 +495,7 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD5 | **Which astronauts first** | **All six** (Nova, Pip, Juno, Orion, Mira and Sol) at suit level 1, drawn in PG1; each child picks any of them on the start screen. **[CHANGED by owner, 2026-12-12: all six at suit level 1 in PG1, so the children can pick any of them]** (was: the children choose two; the other four in PG8) |
 | PD6 | **Player 2's record**: a guest with a chosen school year, answers not recorded | **Yes for now.** The other way is a second sign-in on the same screen so both children's answers count. That is a large change (two sessions and leases at once) and could be a later phase if you want it |
 | PD7 | **The art in the catalogue**, not the picture library (§4) | **Yes**: animated frames and tile sets need atlases, and Draw with Claude makes single pictures |
-| PD8 | **How big**: 3 worlds of 3 levels and a boss | **Yes, but built one world at a time.** World 1 first and played with the children before Worlds 2 and 3 are drawn |
+| PD8 | **How big**: 3 worlds of 3 levels and a boss | **Yes, but built one world at a time.** World 1 first and played with the children before Worlds 2 and 3 are drawn (changed by PD29: all three built first) |
 | PD9 | **Levels written in the repo**, checked by a finishability test; no admin level designer in this stage | **Yes** |
 | PD10 | **No fail state**: no lives and no timer, a bump instead of damage, and craters return you to the last beacon | **Yes**, as D4 for the other games |
 | PD11 | **Questions per level**: 4 to 6 gates, optional crystals, about 3 at a boss; no typed answers | **Yes** |
@@ -484,6 +516,9 @@ packed into atlases, as the battlefield's is, so it lives in the catalogue, not 
 | PD26 | **Three phases**: PG4A (pods, rules, the six blasters), PG4B (the moving ones and their level pieces), PG4C (the protections), each with its own gate, then PG3 (the boss) | **Yes** (PG4A approved 2026-12-24) |
 | PD27 | **One release for PG4B and PG4C together**, after PG4C's gate, not one per phase [CHANGED from WD9's release per phase, for these two only] | **Yes** (owner 2026-12-24: "i will do a bigger release after all of these options"); then moved to the end by PD28 |
 | PD28 | **No TV checks between phases from PG3 on**: Claude builds phase after phase, each with its checks, CI and gate row; the owner tests everything on prod at the end, after one release they dispatch [CHANGED: replaces PD27's release after PG4C, and each phase's TV sheet] | **Yes** (owner 2026-12-24: "happy to just keep going without testing - will test all on prod at the end") |
+| PD29 | **Worlds 2 and 3 built now, before the children's playtest of World 1 (PG5)**; everything tested together at the end [CHANGED from PD8's "World 1 first and played with the children before Worlds 2 and 3 are drawn"] | **Yes** (owner 2026-12-27: "build worlds 2 and 3 now, test all at the end") |
+| PD30 | **The places**: World 2 an ice moon (slippery ice, icicles), World 3 Mars (lava geysers that throw you up) | **Yes** (owner 2026-12-27, from three choices) |
+| PD31 | **The bosses**: Clank for World 2 (his armour full, cracked, off), the Great Glorp for World 3 (armoured, bubbled, bare) | **Yes** (owner 2026-12-27, from three choices) |
 
 ## 8. Phases (stage PG)
 

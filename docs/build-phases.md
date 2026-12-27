@@ -4183,6 +4183,20 @@ crystal weakens it; with it popped, three jumps on her win, and the airlock open
 | Owner actions | None before the end (PD28): try the boss on prod after the one release |
 | Exit criteria | The boss beaten by keyboard and by the fake remote in Playwright; the arena finishable with every shield crystal reachable; axe clean |
 
+### Phases PG6 and PG7 — Colony Run: Worlds 2 and 3
+
+**Goal.** The ice moon and Mars, each with three levels and a boss's arena, built before the children's playtest of
+World 1 (PD29, changing PD8), and tested with everything else at the end (PD28). The places and bosses are the
+owner's choice (PD30, PD31; scope §3.2).
+
+| Field | Detail |
+|---|---|
+| In scope | The world choice on the start screen; each world's sky, layers and ground (`tools/art/worlds.py`); slippery ice and icicles (PG6) and lava geysers (PG7) as level pieces; six levels and two arenas; Clank (no hop: a shake, then a charge) and the Great Glorp (hops and charges), each with its own size, pictures and words; each world's pods holding every power-up |
+| Files | `tools/art/worlds.py`, `art/svg/worlds/`, `web/player/public/assets/platform-{ice,mars}/`, `docs/art/asset-catalogue.json`; `web/player/src/games/colony-run/{art,boss,hero,level,levels,pieces,scene,tiles,world,ColonyRun}.ts(x)` and tests (the new `worlds.test.ts`); `levels/{ice,mars}-*.json`; `web/player/src/copy/en-GB.ts`; `web/player/e2e/local/colony-run.spec.ts` |
+| Depends on | PG3 (2026-12-24); the owner's choices 2026-12-27 |
+| Owner actions | None before the end (PD28): try both worlds on prod after the one release |
+| Exit criteria | Every new level and arena finishable; an icicle falls on the astronaut (keyboard) and a geyser throws it (fake remote) in Playwright; Clank and the Glorp beaten; axe clean |
+
 | Phase | In scope | Exit criteria |
 |---|---|---|
 | PG0 | ADR-0065; these entries in detail; a dev-only feel check (`platform-test.html`, never in the build): a grey-box level and a placeholder astronaut that runs and jumps by keyboard and by a remote held sideways; a second remote synced to the DolphinBar and shown on the test page | The owner, on the TV, says the run and jump feel right (the numbers kept); two remotes read at once, or the answer recorded |
@@ -4196,7 +4210,8 @@ crystal weakens it; with it popped, three jumps on her win, and the airlock open
 | PG4B | Power-ups, moving (scope §3.6): rocket pack, moon boots, comet dash, shrink ray, mega suit, gravity boots; tunnels, secret rooms and ceilings in World 1's levels; their art | Each unit tested and used by keyboard and by the fake remote; the levels finishable without any |
 | PG4C | Power-ups, protections (scope §3.6): star shield, bubble helmet, satellite buddy | Each unit tested and used in Playwright |
 | PG5 | Playtest of World 1 on the TV with the children | The playtest notes answered |
-| PG6–PG7 | Worlds 2 and 3 | As PG2 and PG3 for each |
+| PG6 | World 2, the ice moon (PD30): its art, three levels with slippery ice and icicles, and Clank's arena (PD31); the world chosen on the start screen | Played by keyboard and by the fake remote, the icicle and Clank in Playwright; each level finishable |
+| PG7 | World 3, Mars (PD30): its art, three levels with lava geysers, and the Great Glorp's arena (PD31) | As PG6, the geyser and the Glorp |
 | PG8 | Suit levels 2 and 3 side-on, if the children want them (PD5 changed 2026-12-12) | The gallery approved; each one played |
 
 ---
