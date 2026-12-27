@@ -981,7 +981,8 @@ test("Colony Run's Mars by a fake remote: World 3 chosen with the remote, a geys
   const saw = eventLog(page);
   const geyser = first(marsBoss.rows, "g");
   let thrown = false;
-  for (let k = 0; k < 10 && !thrown; k += 1) {
+  // Up to 24 seconds: an eruption comes every 3.8 seconds of game time, which runs slower than the clock on a slow runner.
+  for (let k = 0; k < 30 && !thrown; k += 1) {
     await page.evaluate(([col, row]) => (window as unknown as Hook).colonyRunTest!.placeAt(col!, row!), [geyser.col, geyser.row]);
     await page.waitForTimeout(800);
     thrown = await saw("geyser");
