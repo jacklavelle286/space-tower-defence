@@ -2,7 +2,7 @@
 // without a browser and PG2's finishability test can use the same rules. Phaser only draws the result. A step is
 // short (the caller steps at 120 a second), so nothing moves far enough in one step to pass through a tile.
 import { type Feel, jumpSpeed } from "./feel";
-import { type Cell, type Level, lowGravityAt, oneWayAt, padAt, solidAt, TUNNEL } from "./level";
+import { type Cell, type Level, lowGravityAt, oneWayAt, padAt, slipperyAt, solidAt, TUNNEL } from "./level";
 
 /** The astronaut's box, in tiles: a little narrower than a tile, so gaps one tile wide can be dropped into. */
 export const HERO_W = 0.7;
@@ -10,6 +10,8 @@ export const HERO_H = 0.95;
 /** How hard a bump from an alien pushes back, tiles a second, and how long the astronaut flashes (no harm). */
 export const BUMP_SPEED = 7;
 export const BUMP_MS = 900;
+/** PG6: on slippery ice the astronaut speeds up and slows down at this share of the usual rate [ASSUMPTION]. */
+export const ICE_GRIP = 0.18;
 
 // PG2A's moves (scope §3.5) [ASSUMPTION: the numbers, to tune on the television as PG0's were].
 /** Sprinting, the top speed is this many times the run. */
@@ -366,7 +368,9 @@ export function stepHero(
 
   // Across: speed up towards the stick's way; stop a little quicker than starting, so a child can stop on a ledge.
   if (!bumped && hero.poundFrom === null) {
-    const accel = feel.runAccel * (hero.onGround ? 1 : feel.airControl);
+    // On slippery ice (PG6) it is slow to get going and slower to stop: it slides.
+    const grip = hero.onGround && onIce(hero, level) ? ICE_GRIP : 1;
+    const accel = feel.runAccel * (hero.onGround ? 1 : feel.airControl) * grip;
     const rate = direction === 0 ? accel * (hero.onGround ? 1.5 : 0.5) : accel;
     hero.vx = approach(hero.vx, direction * feel.runSpeed * (moves.sprint === true ? SPRINT : 1) * (hero.fast ? STAR_RUN : 1), rate * dt);
   }
@@ -564,6 +568,15 @@ function moveDown(hero: Hero, dy: number, level: Level, surfaces: readonly Surfa
     hero.riding = riding;
   }
   return [];
+}
+
+/** PG6: standing on slippery ice (any of the cells under the feet), the right way up. */
+function onIce(hero: Hero, level: Level): boolean {
+  if (hero.gravity !== 1) return false;
+  const row = Math.round(hero.y + hero.h);
+  const [left, right] = span(hero.x, hero.w);
+  for (let col = left; col <= right; col += 1) if (slipperyAt(level, col, row)) return true;
+  return false;
 }
 
 /** Standing in a bounce pad's cell. */

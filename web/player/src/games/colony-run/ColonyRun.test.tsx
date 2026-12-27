@@ -143,11 +143,13 @@ async function start(): Promise<void> {
 }
 
 describe("Colony Run", () => {
-  it("starts with the six astronauts, three levels and the boss's arena to choose from, Start focused, and remembers the choice", async () => {
+  it("starts with the six astronauts, three worlds, and the world's three levels and boss's arena to choose from, Start focused, and remembers the choice", async () => {
     setup();
     const startButton = await screen.findByRole("button", { name: COPY.colonyRun.start });
     await waitFor(() => expect(document.activeElement).toBe(startButton));
-    expect(screen.getAllByRole("radio")).toHaveLength(2 + 6 + 4); // 1 or 2 players, the astronauts, the levels and the boss (PG3)
+    // 1 or 2 players, the astronauts, the worlds (PG6, PG7), the levels and the boss (PG3)
+    expect(screen.getAllByRole("radio")).toHaveLength(2 + 6 + 3 + 4);
+    expect(screen.getByRole("radio", { name: COPY.colonyRun.worlds.moon! }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: COPY.colonyRun.bossLevelName("Queen Bubbla's crater") })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Pip" }));
     fireEvent.click(screen.getByRole("radio", { name: /^Level 2: / }));
@@ -158,6 +160,23 @@ describe("Colony Run", () => {
     expect(stages[0]!.world.level.width).toBe(182); // World 1's second level (PG4B made it 12 wider)
     expect(stages[0]!.world.twoPlayers).toBe(false);
     expect(JSON.parse(localStorage.getItem("scd-colony-run")!)).toEqual({ astronaut: "pip", level: 1, players: 1, astronaut2: "nova", guestYear: 0 });
+  });
+
+  it("World 2 and World 3 each show their own three levels and boss, and a level is played in its world (PG6, PG7)", async () => {
+    setup();
+    const startButton = await screen.findByRole("button", { name: COPY.colonyRun.start });
+    fireEvent.click(screen.getByRole("radio", { name: COPY.colonyRun.worlds.ice! }));
+    expect(screen.getByRole("radio", { name: COPY.colonyRun.bossLevelName("Clank's ice rink") })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: COPY.colonyRun.bossLevelName("Queen Bubbla's crater") })).toBeNull();
+    expect(screen.getByRole("radio", { name: /^Level 1: / }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: COPY.colonyRun.worlds.mars! }));
+    expect(screen.getByRole("radio", { name: COPY.colonyRun.bossLevelName("The Great Glorp's volcano") })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /^Level 2: / }));
+    fireEvent.click(startButton);
+    await waitFor(() => expect(stages).toHaveLength(1));
+    expect(stages[0]!.place).toBe("mars");
+    expect(stages[0]!.world.level.geysers.length).toBeGreaterThan(0);
+    expect(JSON.parse(localStorage.getItem("scd-colony-run")!).level).toBe(9);
   });
 
   it("plays a level: each gate asks a question and opens after it, right or not; the stars are the right answers", async () => {

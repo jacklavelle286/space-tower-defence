@@ -28,13 +28,13 @@ import { AUTO, Game, type GameObjects, Scale, Scene } from "phaser";
 import { assetUrl } from "@scd/shared/assets";
 import { type ArtAsset, frameKey, frameUrl } from "@scd/shared/map";
 import { ALIEN_AWAY_MS, ALIEN_H, ALIEN_W, frozen, isHere, SPIN_REACH } from "./aliens";
-import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, BOSS_ART, CAPSULES, levelArt, MOON, POWER_ART, PROPS } from "./art";
-import { BEATEN_MS, BOSS_H, BOSS_W, gone as bossGone, hurt as bossHurt, SHIELD } from "./boss";
+import { ALIEN_WALKS, astronautArt, type AstronautArt, type AstronautId, BOSS_ART, bossLook, CAPSULES, levelArt, MOON, PIECES, type Place, POWER_ART, PROPS, WORLD_ART, type WorldArt } from "./art";
+import { BEATEN_MS, gone as bossGone, hurt as bossHurt, SHIELD } from "./boss";
 import { framing, VIEW_ROWS } from "./camera";
 import { TILE } from "./feel";
 import { type Hero, HERO_W, type Moves, POUND_HANG_MS, pounding, SPIN_MS, spinning } from "./hero";
 import { GATE_HEIGHT, key as cellKey } from "./level";
-import { bubbleHere, shaking } from "./pieces";
+import { bubbleHere, geyserPhase, shaking } from "./pieces";
 import { POWER_COLOURS, type PowerKind } from "./powers";
 import { tileFor, walkwayTiles } from "./tiles";
 import { type PlayerIndex, SHOCK_REACH, STEP, type World, type WorldEvent } from "./world";
@@ -53,7 +53,7 @@ const TOUGH_GROWTH = 0.15;
 const BURST_MS = 300;
 /** PG4B: a comet dash's streaks stay this long after it ends (ms), so they show. */
 const DASH_TRAIL_MS = 200;
-/** PG3: the boss drawn this big (px; its box is BOSS_W × BOSS_H tiles), its bubble, and the shield crystal's colour. */
+/** PG3: the boss drawn this big (px; its box is its MOVES size), its bubble, and the shield crystal's colour. */
 const BOSS_SIZE = 3.4 * TILE;
 const BUBBLE_SIZE = 3.6 * TILE;
 const BUBBLE_ALPHA = 0.6;
@@ -94,6 +94,8 @@ export interface StageDeps {
   readonly running: () => boolean;
   readonly onEvents: (events: readonly WorldEvent[]) => void;
   readonly reducedMotion: boolean;
+  /** PG6, PG7: the world's place, for its pictures (the Moon, if not given). */
+  readonly place?: Place;
   /** Every picture is loaded and the level drawn. */
   readonly onReady?: () => void;
   /** Given the stage's view once it is drawn (the journeys' hook uses it). */
@@ -112,6 +114,11 @@ function loadAll(scene: Scene, assets: readonly ArtAsset[]): void {
 /** Frame `n` of an animation, round and round every `ms` per frame; frame 1 when still. */
 const looped = (asset: ArtAsset, clock: number, ms: number, still = false) => frameKey(asset, still ? 1 : (Math.floor(clock / ms) % asset.frames) + 1);
 
+/** Clank's plates are seen falling this long (ms). */
+const PLATES_MS = 800;
+
+
+
 /** The Moon's three layers behind the level (its own camera, never zoomed). The hills and the near layer are each a
  *  row of copies of their picture side by side, moved along and round as the level scrolls (a tiled sprite would wrap
  *  the picture's bottom edge onto its top, a faint line). */
@@ -128,8 +135,9 @@ class BackdropScene extends Scene {
   }
 
   create(): void {
-    this.#sky = this.add.image(0, 0, MOON.sky.id).setOrigin(0, 0);
-    this.#rows.push({ asset: MOON.hills, factor: HILLS, lift: 0.08, copies: [] }, { asset: MOON.near, factor: NEAR, lift: 0.12, copies: [] });
+    const art = WORLD_ART[this.deps.place ?? "moon"];
+    this.#sky = this.add.image(0, 0, art.sky.id).setOrigin(0, 0);
+    this.#rows.push({ asset: art.hills, factor: HILLS, lift: 0.08, copies: [] }, { asset: art.near, factor: NEAR, lift: 0.12, copies: [] });
     this.#layout();
     this.scale.on("resize", this.#layout, this);
   }
@@ -224,9 +232,16 @@ class LevelScene extends Scene {
   // PG4B: each secret room's cover (drawn as rock until found), and the last shockwave drawn.
   readonly #covers: GameObjects.Image[][] = [];
   #shockAt = Number.NEGATIVE_INFINITY;
+  // PG6, PG7: the world's art, its icicles and geysers, and when Clank's last plates fell (scene time).
+  readonly #art: WorldArt;
+  readonly #icicles: GameObjects.Image[] = [];
+  readonly #geysers: GameObjects.Image[] = [];
+  #platesAt = Number.NEGATIVE_INFINITY;
+  #shieldWas = SHIELD;
 
   constructor(private readonly deps: StageDeps) {
     super({ key: "level" });
+    this.#art = WORLD_ART[deps.place ?? "moon"];
   }
 
   /** The camera's left edge, in screen pixels, for the layers behind. */
@@ -245,7 +260,7 @@ class LevelScene extends Scene {
 
   preload(): void {
     const [one, two] = this.deps.astronauts;
-    loadAll(this, levelArt(one));
+    loadAll(this, levelArt(one, this.deps.place ?? "moon"));
     if (two !== one) loadAll(this, Object.values(astronautArt(two)));
   }
 
@@ -261,11 +276,11 @@ class LevelScene extends Scene {
     }
     for (let row = 0; row < level.height; row += 1) {
       for (let col = 0; col < level.width; col += 1) {
-        const tile = tileFor(level, col, row);
+        const tile = tileFor(level, col, row, this.#art);
         // A pixel over each side, so no seam shows between tiles at any zoom.
         if (tile === null) continue;
         const image = this.add.image(col * TILE - 0.5, row * TILE - 0.5, tile.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1);
-        if (tile === MOON.crumble || tile === MOON.rock) this.#breakables.set(cellKey(col, row), image);
+        if (tile === this.#art.crumble || tile === this.#art.rock) this.#breakables.set(cellKey(col, row), image);
       }
     }
     // PG4B: a secret room is drawn as rock until it is found.
@@ -273,7 +288,7 @@ class LevelScene extends Scene {
       this.#covers.push(
         [...room].map((cell) => {
           const [col, row] = cell.split(",").map(Number) as [number, number];
-          const fill = (col * 7 + row * 3) % 5 === 0 ? MOON.groundFill2 : MOON.groundFill;
+          const fill = (col * 7 + row * 3) % 5 === 0 ? this.#art.groundFill2 : this.#art.groundFill;
           return this.add.image(col * TILE - 0.5, row * TILE - 0.5, fill.id).setOrigin(0, 0).setDisplaySize(TILE + 1, TILE + 1).setDepth(2);
         }),
       );
@@ -302,6 +317,8 @@ class LevelScene extends Scene {
       this.#bossBubble = this.#place(BOSS_ART.bubbleFull, 0, 0).setDisplaySize(BUBBLE_SIZE, BUBBLE_SIZE).setAlpha(BUBBLE_ALPHA);
     }
     for (const b of level.bubbles) this.#bubbles.push(this.#place(PROPS.bubble, b.col + 0.5, b.row + 0.5));
+    for (const ic of level.icicles) this.#icicles.push(this.#place(PIECES.icicle, ic.col + 0.5, ic.row));
+    for (const g of level.geysers) this.#geysers.push(this.#place(PIECES.geyser, g.col + 0.5, g.row + 1));
     this.#bubbleWas = world.bubbles.map(() => true);
     world.aliens.forEach((_, i) => {
       this.#aliens.push(this.#place(ALIEN_WALKS[i % ALIEN_WALKS.length] as ArtAsset, 0, 0));
@@ -445,21 +462,27 @@ class LevelScene extends Scene {
     const bubble = this.#bossBubble;
     if (boss === null || image === null || bubble === null) return;
     const clock = world.clock;
-    const midX = (boss.x + BOSS_W / 2) * TILE;
-    const feet = (boss.y + BOSS_H) * TILE;
+    const midX = (boss.x + boss.w / 2) * TILE;
+    const feet = (boss.y + boss.h) * TILE;
     const wand = clock < boss.wandUntil;
-    const art = wand ? BOSS_ART.wand : BOSS_ART.walk;
+    // Clank's plates fall each time a question takes his shield down a step (PG6).
+    if (boss.shield < this.#shieldWas) this.#platesAt = now;
+    this.#shieldWas = boss.shield;
+    const art = bossLook(boss.kind, boss.shield, wand, boss.mode === "charge", now - this.#platesAt < PLATES_MS);
+    const shake = boss.mode === "warn" && !still ? Math.sin(now / 18) * 5 : 0;
     const t = boss.beatenAt === null ? 0 : Math.min(1, (clock - boss.beatenAt) / BEATEN_MS);
     const flash = bossHurt(boss, clock) ? (still ? 0.6 : Math.floor(clock / 90) % 2 === 0 ? 0.35 : 1) : 1;
     image
       .setVisible(!bossGone(boss, clock))
       .setTexture(looped(art, clock, wand ? 110 : 140, still))
       .setDisplaySize(BOSS_SIZE * (1 - t * 0.9), BOSS_SIZE * (1 - t * 0.9))
-      .setPosition(midX, feet - (still ? 0 : t * TILE * 2))
+      .setPosition(midX + shake, feet - (still ? 0 : t * TILE * 2))
       .setFlipX(boss.facing < 0)
       .setAlpha((1 - t) * flash);
-    // The bubble: full while it has 2 or more questions to go, thin with 1, gone once down.
-    const up = boss.shield > 0 && boss.beatenAt === null;
+    // The bubble (Queen Bubbla's, and the Glorp's once his armour is off): full while it has 2 or more questions to go,
+    // thin with 1, gone once down. Clank has his armour instead.
+    const bubbled = boss.kind === "bubbla" || (boss.kind === "glorp" && boss.shield < SHIELD);
+    const up = bubbled && boss.shield > 0 && boss.beatenAt === null;
     bubble.setVisible(up).setPosition(midX, feet - BOSS_SIZE * 0.45);
     if (up) bubble.setTexture(frameKey(boss.shield >= SHIELD - 1 ? BOSS_ART.bubbleFull : BOSS_ART.bubbleThin, 1)).setAlpha(boss.shield === SHIELD - 1 ? BUBBLE_ALPHA * 0.85 : BUBBLE_ALPHA);
     const shield = world.shieldCrystal;
@@ -858,6 +881,24 @@ class LevelScene extends Scene {
       if (!here && this.#bubbleWas[i] === true) this.#pop(PROPS.bubblePop, x, y);
       this.#bubbleWas[i] = here;
       image.setVisible(here).setPosition(x, y).setTexture(looped(PROPS.bubble, now, 200, still));
+    });
+    // PG6: an icicle shakes (between its two frames), falls, and is gone a while once smashed (with a burst).
+    world.icicles.forEach((ic, i) => {
+      const image = this.#icicles[i];
+      if (image === undefined) return;
+      const shakes = ic.mode === "shake";
+      const jiggle = shakes && !still ? Math.sin(now / 20) * 3 : 0;
+      if (ic.mode === "away" && image.visible) this.#bursts.push({ x: (ic.cell.col + 0.5) * TILE, y: (ic.y + 0.9) * TILE, at: clock, size: 0.6 });
+      image
+        .setVisible(ic.mode !== "away")
+        .setPosition((ic.cell.col + 0.5) * TILE + jiggle, ic.y * TILE)
+        .setTexture(frameKey(PIECES.icicle, shakes && (clock - ic.since) % 200 > 100 ? 2 : 1));
+    });
+    // PG7: a geyser quiet, rumbling, or erupting (its last two frames, in turn).
+    world.level.geysers.forEach((_, i) => {
+      const phase = geyserPhase(i, clock);
+      const frame = phase === "quiet" ? 1 : phase === "rumble" ? 2 : still ? 3 : 3 + (Math.floor(now / 120) % 2);
+      this.#geysers[i]?.setTexture(frameKey(PIECES.geyser, frame));
     });
     this.#pops = this.#pops.filter((pop) => {
       const frame = Math.floor((now - pop.at) / POP_MS);

@@ -37,7 +37,7 @@
 // next bump, before the power-up and the hearts, then pops. The satellite buddy circles for a while and zaps an alien
 // near enough, once a second.
 import { ALIEN_H, ALIEN_W, type Alien, alienAt, free, FROZEN_MS, frozen, hit, SPIN_REACH, stepAlien, touch, whoosh } from "./aliens";
-import { beaten, type Boss, bossAt, type BossKind, BOSS_W, HIT_BOUNCE, hitBoss, SHIELD_BOUNCE, shieldUp, stepBoss, touchBoss } from "./boss";
+import { beaten, type Boss, bossAt, type BossKind, HIT_BOUNCE, hitBoss, SHIELD_BOUNCE, shieldUp, stepBoss, touchBoss } from "./boss";
 import { DEFAULT_FEEL, type Feel } from "./feel";
 import {
   blocks,
@@ -64,8 +64,27 @@ import {
   stepHero,
   type Surface,
 } from "./hero";
-import { breakableAt, breakCells, type Cell, key, type Level, openGate, podAt, standable } from "./level";
-import { type Bubble, bubbleAt, bubbleHere, BUBBLE_BACK_MS, type Platform, platformAt, stepPlatform, surfaceOf, touchesBubble } from "./pieces";
+import { breakableAt, breakCells, type Cell, key, type Level, openGate, podAt, solidAt, standable } from "./level";
+import {
+  type Bubble,
+  bubbleAt,
+  bubbleHere,
+  BUBBLE_BACK_MS,
+  geyserPhase,
+  GEYSER_HEIGHT,
+  type Icicle,
+  icicleAt,
+  icicleBox,
+  overGeyser,
+  type Platform,
+  platformAt,
+  smash,
+  stepIcicle,
+  stepPlatform,
+  surfaceOf,
+  touchesBubble,
+  underIcicle,
+} from "./pieces";
 import {
   type Capsule,
   CAPSULE_POP,
@@ -233,10 +252,13 @@ export type WorldEvent = (
   | { readonly kind: "buddyZap"; readonly gone: boolean }
   /** PG3: the boss. A shield crystal touched (its question is asked); the shield weaker (`left`: questions still to
    *  ask; 0, down); the astronaut bounced off the shield, or off the boss itself flashing or by the star shield or mega
-   *  suit; a jump on it that hit (`left`: jumps still to go); beaten (the airlock opens); a hop. */
+   *  suit; a jump on it that hit (`left`: jumps still to go); beaten (the airlock opens); a hop; the shake before a
+   *  charge (PG6), and the charge. */
   | { readonly kind: "shield"; readonly index: number }
   | { readonly kind: "shieldWeaker"; readonly left: number }
-  | { readonly kind: "bossShield" | "bossBounce" | "bossBeaten" | "bossHop" }
+  | { readonly kind: "bossShield" | "bossBounce" | "bossBeaten" | "bossHop" | "bossWarn" | "bossCharge" }
+  /** PG6: an icicle let go, or smashed (on the ground or an astronaut); PG7: a geyser threw an astronaut up. */
+  | { readonly kind: "icicleFell" | "icicleSmashed" | "geyser" }
   | { readonly kind: "bossHit"; readonly left: number }
 ) & {
   /** Whose it was (PG4); 0 when not said. */
@@ -267,6 +289,8 @@ export class World {
    *  crystal being pulled in (and by whom). */
   readonly platforms: Platform[];
   readonly bubbles: Bubble[];
+  /** PG6: the icicles. */
+  readonly icicles: Icicle[];
   lastBounce: { col: number; row: number; at: number } | null = null;
   pulling: { index: number; from: number; player: PlayerIndex } | null = null;
   /** PG4A: the supply pods, the capsules out, and the shots flying. */
@@ -302,6 +326,7 @@ export class World {
     this.beaconsLit = level.beacons.map(() => false);
     this.platforms = level.platforms.map(platformAt);
     this.bubbles = level.bubbles.map(bubbleAt);
+    this.icicles = level.icicles.map(icicleAt);
     this.pods = podsOf(level.pods, pods);
     this.secretsFound = level.secrets.map(() => false);
     this.boss = level.boss === null ? null : bossAt(boss, level.boss);
@@ -411,7 +436,12 @@ export class World {
     const events: WorldEvent[] = this.#told.splice(0);
     this.clock += STEP * 1000;
     for (const alien of this.aliens) stepAlien(alien, STEP, this.clock, this.level);
-    if (this.boss !== null && stepBoss(this.boss, STEP, this.clock, this.level).hopped) events.push({ kind: "bossHop" });
+    if (this.boss !== null) {
+      const b = stepBoss(this.boss, STEP, this.clock, this.level);
+      if (b.hopped) events.push({ kind: "bossHop" });
+      if (b.warned) events.push({ kind: "bossWarn" });
+      if (b.charged) events.push({ kind: "bossCharge" });
+    }
 
     // The walkways move first, carrying whoever stands on one (not into a wall).
     this.platforms.forEach((p, i) => {
@@ -422,6 +452,13 @@ export class World {
         hero.y += p.dy;
       }
     });
+    // The icicles (PG6): one shakes once an astronaut passes under it, then falls.
+    for (const ic of this.icicles) {
+      const shaken = this.players.some(({ hero }) => underIcicle(hero, ic));
+      const happened = stepIcicle(ic, STEP, this.clock, shaken, (col, row) => solidAt(this.level, col, row), this.level.height);
+      if (happened === "fell") events.push({ kind: "icicleFell" });
+      if (happened === "smashed") events.push({ kind: "icicleSmashed" });
+    }
     // A frozen alien is a block of ice to stand on (PG4A), after the walkways among the surfaces.
     const iced = this.aliens.flatMap((a, i) => (frozen(a, this.clock) ? [i] : []));
     const surfaces: Surface[] = [...this.platforms.map(surfaceOf), ...iced.map((i) => iceOf(this.aliens[i] as Alien))];
@@ -602,10 +639,26 @@ export class World {
       else say({ kind: shieldUp(boss) ? "bossShield" : "bossBounce" });
     } else if (boss !== null && metBoss === "bump") {
       if (mega) {
-        bump(hero, boss.x + BOSS_W / 2, this.clock);
+        bump(hero, boss.x + boss.w / 2, this.clock);
         say({ kind: "bossBounce" });
-      } else this.#bumped(player, who, boss.x + BOSS_W / 2, say);
+      } else this.#bumped(player, who, boss.x + boss.w / 2, say);
     }
+    // PG6: a falling icicle smashes on whoever it lands on, and bumps them (not the mega suit or the star shield).
+    for (const ic of this.icicles) {
+      if (out || ic.mode !== "fall" || !overlap(hero, icicleBox(ic))) continue;
+      smash(ic, this.clock);
+      say({ kind: "icicleSmashed" });
+      if (!mega && this.clock >= hero.bumpedUntil) out = this.#bumped(player, who, ic.cell.col + 0.5, say);
+    }
+    // PG7: an erupting geyser throws whoever stands on or over it high up (once each eruption: it is going up).
+    this.level.geysers.forEach((cell, i) => {
+      if (out || hero.gravity !== 1 || geyserPhase(i, this.clock) !== "erupt" || !overGeyser(hero, cell) || hero.vy < 0) return;
+      hero.vy = -Math.sqrt(2 * this.#feel.gravity * GEYSER_HEIGHT);
+      hero.onGround = false;
+      hero.poundFrom = null;
+      hero.doubled = false;
+      say({ kind: "geyser" });
+    });
 
     // A capsule touched gives its power-up (whoever touches it first, while two play); a protection is held on top.
     for (const c of this.capsules) {
@@ -1192,7 +1245,7 @@ export class World {
     const boss = this.boss;
     if (boss === null) return;
     const hero = this.hero;
-    hero.x = boss.x + BOSS_W / 2 - hero.w / 2;
+    hero.x = boss.x + boss.w / 2 - hero.w / 2;
     hero.y = boss.y - hero.h - 0.8;
     hero.vx = 0;
     hero.vy = 0;
@@ -1244,4 +1297,9 @@ export function touchesCrystal(hero: Hero, crystal: Cell): boolean {
  *  level). */
 export function touchesEnd(hero: Hero, end: Cell): boolean {
   return hero.x + hero.w / 2 >= end.col + 0.3;
+}
+
+/** Two boxes (x, y, w, h in tiles) overlap. */
+function overlap(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }

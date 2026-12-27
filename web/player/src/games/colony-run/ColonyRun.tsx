@@ -32,7 +32,7 @@ import { ItemPanel } from "../ItemPanel";
 import { judged, panelOfItem } from "../panelItem";
 import type { PlayAnswers } from "../playSession";
 import type { PlayScore, PlayView } from "../types";
-import { ASTRONAUTS, astronautArt, type AstronautId } from "./art";
+import { ASTRONAUTS, astronautArt, type AstronautId, type Place, PLACES } from "./art";
 import { type Moves, NO_MOVES } from "./hero";
 import { anyMove, eitherMoves, KEYS, keyMoves, remoteMoves } from "./input";
 import { beaten, type Boss, shieldUp } from "./boss";
@@ -106,7 +106,7 @@ interface ColonyRunTest {
 }
 
 /** How long the remote buzzes, ms (PG2A) [ASSUMPTION: to tune on the TV]. */
-const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120, powerUp: 90, powerLost: 260, shattered: 120, rocket: 180, shockwave: 140, bossHit: 200, bossBeaten: 600 } as const;
+const RUMBLE = { hit: 220, outOfHearts: 550, stomp: 70, gate: 160, broke: 120, powerUp: 90, powerLost: 260, shattered: 120, rocket: 180, shockwave: 140, bossHit: 200, bossBeaten: 600, charge: 300, geyser: 150 } as const;
 
 /** PG4A: the sound each blaster makes when fired (the board's own sounds). */
 const FIRED_SOUND: Readonly<Record<BlasterKind, SoundId>> = {
@@ -238,8 +238,10 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
   const keys = useRef(new Set<string>());
   /** What the level did, for the journeys' hook (development server only). */
   const seen = useRef<string[]>([]);
-  /** PG3: the shield's bounce explained once a play. */
+  /** PG3: the shield's bounce explained once a play; PG6: a charge's shake, too. */
   const toldShield = useRef(false);
+  const toldCharge = useRef(false);
+  const lines = COPY.colonyRun.bosses[info.boss ?? "bubbla"];
   const pads = useRef<[RemoteState | null, RemoteState | null]>([null, null]);
   const host = useRef<HTMLDivElement>(null);
   /** The stage's view, for the journeys' hook. */
@@ -337,17 +339,30 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
       // PG3: the boss.
       else if (e.kind === "bossShield") {
         sounds.play("sfx-hit-clonk");
-        if (!toldShield.current) setSaid(COPY.colonyRun.bossShield);
+        if (!toldShield.current) setSaid(lines.shield);
         toldShield.current = true;
       } else if (e.kind === "bossBounce") sounds.play("sfx-click");
       else if (e.kind === "bossHit") {
         sounds.play("sfx-comet-burst");
         buzz(RUMBLE.bossHit, who);
-        setSaid(named(COPY.colonyRun.bossHit(e.left)));
+        setSaid(named(lines.hit(e.left)));
       } else if (e.kind === "bossBeaten") {
         sounds.play("sfx-wave-clear");
         buzz(RUMBLE.bossBeaten, who);
-        setSaid(COPY.colonyRun.bossBeaten);
+        setSaid(lines.beaten);
+      } else if (e.kind === "bossWarn") {
+        sounds.play("sfx-boss-arrive");
+        if (!toldCharge.current && lines.warn !== "") setSaid(lines.warn);
+        toldCharge.current = true;
+      } else if (e.kind === "bossCharge") {
+        sounds.play("sfx-comet-burst");
+        buzz(RUMBLE.charge, 0);
+        if (world.twoPlayers) buzz(RUMBLE.charge, 1);
+      } else if (e.kind === "icicleFell") sounds.play("sfx-frost-pulse");
+      else if (e.kind === "icicleSmashed") sounds.play("sfx-juno");
+      else if (e.kind === "geyser") {
+        sounds.play("sfx-leak");
+        buzz(RUMBLE.geyser, who);
       } else if (e.kind === "secret") {
         sounds.play("sfx-badge");
         setSaid(named(COPY.colonyRun.secret));
@@ -385,8 +400,8 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
   /** PG3: the shield weaker (a shield crystal's question over), said. */
   function weakened(e: WorldEvent | null) {
     if (e?.kind !== "shieldWeaker") return;
-    sounds.play(e.left === 0 ? "sfx-bubble-pop" : "sfx-pop-stars");
-    setSaid(COPY.colonyRun.shieldWeaker(e.left));
+    sounds.play(info.boss === "clank" ? "sfx-boss-phase" : e.left === 0 ? "sfx-bubble-pop" : "sfx-pop-stars");
+    setSaid(lines.weaker(e.left));
   }
 
   /** PG4: player 2 joins (back) part-way, beside player 1, or leaves; only where the play has the guest's questions. */
@@ -432,11 +447,12 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
       running: () => phaseRef.current.kind === "playing",
       onEvents,
       reducedMotion: reducedMotion(),
+      place: info.place,
       expose: (v) => {
         view.current = v;
       },
     });
-  }, [playing, world, astronauts, stage, moves, pointOf, onEvents]);
+  }, [playing, world, astronauts, stage, moves, pointOf, onEvents, info.place]);
 
   // The keyboard while the level runs: held keys move (player 2's too), Esc or P pauses. A question's panel keeps its
   // own keys. Player 2 who has left comes back with a press of their keys.
@@ -602,7 +618,7 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
     const hearts = COPY.colonyRun.hearts(world.players[phase.player]?.hearts ?? 0);
     if (phase.at === "shield") {
       weakened(world.weakenShield());
-      if (right) setSaid(`${COPY.colonyRun.starEarned} ${COPY.colonyRun.shieldWeaker(world.boss?.shield ?? 0)}`);
+      if (right) setSaid(`${COPY.colonyRun.starEarned} ${lines.weaker(world.boss?.shield ?? 0)}`);
     } else if (phase.at === "gate") {
       world.openGate(phase.index);
       sounds.play("sfx-wave-start");
@@ -808,6 +824,9 @@ export function ColonyRunStart({ deckTitle, choice, onChoose, onStart, onHome }:
   const start = useRef<HTMLButtonElement>(null);
   useEffect(() => start.current?.focus(), []);
   const two = choice.players === 2;
+  // PG6, PG7: the world chosen (the chosen level's), and its levels.
+  const world = (LEVELS[choice.level] ?? LEVELS[0]!).place;
+  const here = levelsOf(world);
   const pickOne = (a: AstronautId) => onChoose({ ...choice, astronaut: a, astronaut2: choice.astronaut2 === a ? (ASTRONAUTS.find((b) => b !== a) ?? "pip") : choice.astronaut2 });
   return (
     <main className="screen colony-run colony-run-start">
@@ -863,18 +882,35 @@ export function ColonyRunStart({ deckTitle, choice, onChoose, onStart, onHome }:
             <p className="colony-run-keys">{COPY.colonyRun.guestNote}</p>
           </>
         ) : null}
+        <h2 id="colony-run-worlds">{COPY.colonyRun.chooseWorld}</h2>
+        <div className="colony-run-levels" role="radiogroup" aria-labelledby="colony-run-worlds">
+          {PLACES.map((place, at) => (
+            <button
+              key={place}
+              type="button"
+              role="radio"
+              aria-checked={world === place}
+              tabIndex={world === place ? 0 : -1}
+              className="btn btn-big colony-run-level-choice"
+              onClick={() => onChoose({ ...choice, level: firstOf(place) })}
+              onKeyDown={(e) => arrows(e, at, PLACES.length, (n) => onChoose({ ...choice, level: firstOf(PLACES[n] ?? "moon") }))}
+            >
+              {COPY.colonyRun.worlds[place] ?? place}
+            </button>
+          ))}
+        </div>
         <h2 id="colony-run-levels">{COPY.colonyRun.chooseLevel}</h2>
         <div className="colony-run-levels" role="radiogroup" aria-labelledby="colony-run-levels">
-          {LEVELS.map((level, at) => (
+          {here.map((at, n) => (
             <button
-              key={level.id}
+              key={LEVELS[at]?.id ?? at}
               type="button"
               role="radio"
               aria-checked={choice.level === at}
               tabIndex={choice.level === at ? 0 : -1}
               className="btn btn-big colony-run-level-choice"
               onClick={() => onChoose({ ...choice, level: at })}
-              onKeyDown={(e) => arrows(e, at, LEVELS.length, (n) => onChoose({ ...choice, level: n }))}
+              onKeyDown={(e) => arrows(e, n, here.length, (m) => onChoose({ ...choice, level: here[m] ?? at }))}
             >
               {levelTitle(at)}
             </button>
@@ -947,10 +983,20 @@ function PowerHeld({ power, guard }: { power: PowerKind | null; guard: Protectio
   );
 }
 
-/** A level's name: "Level 2: …", or for the boss's arena (PG3) "The boss: …". */
+/** A level's name: "Level 2: …" (counted in its world), or for a boss's arena (PG3) "The boss: …". */
 function levelTitle(at: number): string {
   const level = LEVELS[at] ?? LEVELS[0]!;
-  return level.boss === null ? COPY.colonyRun.levelName(at + 1, level.title) : COPY.colonyRun.bossLevelName(level.title);
+  const n = levelsOf(level.place).indexOf(at) + 1;
+  return level.boss === null ? COPY.colonyRun.levelName(n, level.title) : COPY.colonyRun.bossLevelName(level.title);
+}
+
+/** PG6, PG7: a world's levels (their places in LEVELS), in order, and its first. */
+function levelsOf(place: Place): number[] {
+  return LEVELS.flatMap((l, at) => (l.place === place ? [at] : []));
+}
+
+function firstOf(place: Place): number {
+  return levelsOf(place)[0] ?? 0;
 }
 
 /** PG3: the bar in the boss's arena: the questions to weaken the shield, then the jumps to win, then the airlock. */

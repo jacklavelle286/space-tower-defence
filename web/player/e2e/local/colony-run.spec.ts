@@ -8,6 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { COLONY_ACTIVITIES } from "../../src/dev/fakePlays";
 import { axe, focused, MOTIONS, missingRing } from "./a11y";
 import { aim, fakeWii, hold, moveTo, reading, rumbles, shake, tap, tap2 } from "./fakeWii";
+import ice1 from "../../src/games/colony-run/levels/ice-1.json" with { type: "json" };
+import marsBoss from "../../src/games/colony-run/levels/mars-boss.json" with { type: "json" };
 
 type Hook = {
   colonyRunTest?: {
@@ -893,4 +895,111 @@ test("Colony Run's boss by a fake remote: the arena chosen with the remote, A ju
   const before = await rumbles(page);
   await jumpsOnBoss(page);
   expect(await rumbles(page)).toBeGreaterThan(before);
+});
+
+// PG6 and PG7 (the owner's choice, PD30, PD31): the ice moon and Mars, each chosen on the start screen. On the ice
+// moon, an icicle shaken loose over the astronaut falls on it; on Mars, a geyser throws it up; each world's boss beaten.
+/** Where a level's first piece `ch` is (its column and row), from its file. */
+function first(rows: readonly string[], ch: string): { col: number; row: number } {
+  const row = rows.findIndex((r) => r.includes(ch));
+  return { col: rows[row]!.indexOf(ch), row };
+}
+
+test("Colony Run's ice moon by keyboard: World 2 chosen, an icicle falls on the astronaut, the level finished; then Clank beaten", async ({ page }) => {
+  test.setTimeout(6 * 60_000);
+  await page.addInitScript(() => localStorage.setItem("scd-wii", JSON.stringify({ enabled: true })));
+  await newPlayer(page, "Frosty");
+  await tabTo(page, /Play Colony Run/u, 40);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await tabTo(page, /^BUTTON World 1: the Moon$/u, 20);
+  await page.keyboard.press("ArrowRight");
+  expect(await focused(page)).toBe("BUTTON World 2: the ice moon");
+  await expect(page.getByRole("radio", { name: "The boss: Clank's ice rink" })).toBeVisible();
+  await axe(page, "Colony Run's start, World 2 chosen", { exclude: "canvas" });
+  await tabTo(page, /^BUTTON Start$/u, 10);
+  await page.keyboard.press("Enter");
+  await levelRunning(page);
+  await expect(page.locator(".colony-run-level")).toHaveText("Level 1: Slippery steps");
+
+  const saw = eventLog(page);
+  const icicle = first(ice1.rows, "y");
+  let smashed = false;
+  for (let k = 0; k < 5 && !smashed; k += 1) {
+    await page.evaluate(([col]) => (window as unknown as Hook).colonyRunTest!.placeAt(col!, 11), [icicle.col]);
+    await page.waitForTimeout(1500);
+    smashed = await saw("icicleSmashed");
+  }
+  expect(smashed).toBe(true);
+  await finishByKeys(page);
+  await expect(page.getByRole("button", { name: "Next level" })).toBeVisible();
+
+  // Clank's arena: his armour knocked off by three questions, then three jumps on him.
+  await page.getByRole("button", { name: "Play again" }).click();
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await page.getByRole("radio", { name: "The boss: Clank's ice rink" }).click();
+  await page.getByRole("button", { name: "Start" }).click();
+  await levelRunning(page);
+  await expect(page.locator(".colony-run-gates")).toHaveText("3 questions to weaken the shield");
+  const press = async (key: string, ms: number) => {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(ms);
+    await page.keyboard.up(key);
+  };
+  await shieldsDown(
+    page,
+    () => press("Space", 350),
+    () => press("ArrowRight", 200),
+    async (prompt) => {
+      await tabTo(page, /^BUTTON \d: /u);
+      await page.keyboard.press(right(prompt).key);
+      await tabTo(page, /Check/u, 6);
+      await page.keyboard.press("Enter");
+      await tabTo(page, /Continue/u, 6);
+      await page.keyboard.press("Enter");
+    },
+  );
+  await jumpsOnBoss(page);
+});
+
+test("Colony Run's Mars by a fake remote: World 3 chosen with the remote, a geyser throws the astronaut up; the Great Glorp beaten", async ({ page }) => {
+  test.setTimeout(6 * 60_000);
+  await fakeWii(page);
+  await newPlayer(page, "Rusty");
+  await moveTo(page, /Play Colony Run/u);
+  await tap(page, "a");
+  await page.getByRole("heading", { name: "Choose your astronaut" }).waitFor();
+  await moveTo(page, /^BUTTON World 3: Mars$/u);
+  await tap(page, "a");
+  await moveTo(page, /^BUTTON The boss: The Great Glorp's volcano$/u);
+  await tap(page, "a");
+  await moveTo(page, /^BUTTON Start$/u);
+  await tap(page, "a");
+  await levelRunning(page);
+  expect(await bossNow(page)).toEqual({ shield: 3, hits: 3, beaten: false });
+
+  const saw = eventLog(page);
+  const geyser = first(marsBoss.rows, "g");
+  let thrown = false;
+  for (let k = 0; k < 10 && !thrown; k += 1) {
+    await page.evaluate(([col, row]) => (window as unknown as Hook).colonyRunTest!.placeAt(col!, row!), [geyser.col, geyser.row]);
+    await page.waitForTimeout(800);
+    thrown = await saw("geyser");
+  }
+  expect(thrown).toBe(true);
+
+  await shieldsDown(
+    page,
+    () => hold(page, ["a"], 0, 350),
+    () => hold(page, [], 1, 200),
+    async (prompt) => {
+      await moveTo(page, new RegExp(`^BUTTON \\d: ${right(prompt).text}$`, "u"));
+      await tap(page, "a");
+      await moveTo(page, /Check/u);
+      await tap(page, "a");
+      await moveTo(page, /Continue/u);
+      await tap(page, "a");
+    },
+  );
+  await jumpsOnBoss(page);
 });

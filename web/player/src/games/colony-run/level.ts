@@ -32,6 +32,13 @@
 //   X  where the boss starts, standing on the ground (the level file's `boss` says which)
 //   k  a shield crystal's place, floating: one shows at a time, in turn, while the boss's shield is up; touched, it asks
 //      a question, and the question's end weakens the shield
+//
+// PG6's and PG7's world pieces (the owner's choice, PD30):
+//   i  slippery ice (the ice moon): solid like ground, but the astronaut slides on it, slow to start and to stop
+//   y  an icicle (the ice moon), hanging under ground or a rail: an astronaut passing under it shakes it loose, and it
+//      falls; it bumps whoever it lands on, then grows back
+//   g  a lava geyser (Mars), standing on the ground: quiet, then a rumble, then it erupts, in turn, and an eruption
+//      throws an astronaut standing on or over it high in the air
 
 export interface Cell {
   readonly col: number;
@@ -85,13 +92,18 @@ export interface Level {
   /** PG3: where the boss starts (null: no boss), and the shield crystals' places, in the order they show. */
   readonly boss: Cell | null;
   readonly shields: readonly Cell[];
+  /** PG6: the icicles; PG7: the lava geysers; left to right. */
+  readonly icicles: readonly Cell[];
+  readonly geysers: readonly Cell[];
 }
 
-const KNOWN = /^[#\-.SaEG*B23^~%o=|vOPt:TXk]*$/u;
+const KNOWN = /^[#\-.SaEG*B23^~%o=|vOPt:TXkiyg]*$/u;
 /** PG4B: a tunnel's cell, a secret room's, a ceiling rail's. */
 export const TUNNEL = "t";
 export const SECRET = ":";
 export const CEILING = "T";
+/** PG6: slippery ice, solid like ground. */
+export const SLIPPERY = "i";
 export const key = (col: number, row: number) => `${col},${row}`;
 
 /** Ground a zoom down (or, for a rock, a spin) breaks. */
@@ -118,6 +130,8 @@ export function parseLevel(rows: readonly string[]): Level {
   const pods: Cell[] = [];
   let boss: Cell | null = null;
   const shields: Cell[] = [];
+  const icicles: Cell[] = [];
+  const geysers: Cell[] = [];
   // A gate's column is a force field up to the sky: nothing slides through it.
   const gateCols = new Set(rows.flatMap((line) => [...line].flatMap((ch, col) => (ch === "G" ? [col] : []))));
   rows.forEach((line, row) => {
@@ -142,6 +156,8 @@ export function parseLevel(rows: readonly string[]): Level {
         if (boss !== null) throw new Error("level: more than one boss");
         boss = { col, row };
       } else if (ch === "k") shields.push({ col, row });
+      else if (ch === "y") icicles.push({ col, row });
+      else if (ch === "g") geysers.push({ col, row });
       if (ch === "~" || (line[col - 1] === "~" && line[col + 1] === "~" && !"#%o".includes(ch))) lowGravity.add(key(col, row));
       if ((ch === "=" || ch === "v") && line[col - 1] !== ch) platforms.push(platformRun(line, col, row, gateCols));
     });
@@ -159,7 +175,7 @@ export function parseLevel(rows: readonly string[]): Level {
   const secrets = secretRooms(rows);
   if (boss !== null && shields.length === 0) throw new Error("level: a boss with no shield crystals (k)");
   shields.sort((a, b) => a.col - b.col);
-  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed, pads, bubbles, platforms, lowGravity, broken: new Set(), pods, secrets, boss, shields };
+  return { width, height: rows.length, rows, start, aliens, end, gates, crystals, beacons, closed, pads, bubbles, platforms, lowGravity, broken: new Set(), pods, secrets, boss, shields, icicles, geysers };
 }
 
 /** The secret rooms (PG4B): each run of : cells joined side by side or up and down (an oxygen bubble among them is in
@@ -251,7 +267,12 @@ export function solidAt(level: Level, col: number, row: number): boolean {
   if (row < 0) return level.closed.has(key(col, 0));
   if (row >= level.height) return false;
   const ch = level.rows[row]?.[col];
-  return ch === "#" || ch === "P" || ch === TUNNEL || ch === CEILING || (ch !== undefined && BREAKABLE.has(ch) && !level.broken.has(key(col, row))) || level.closed.has(key(col, row));
+  return ch === "#" || ch === SLIPPERY || ch === "P" || ch === TUNNEL || ch === CEILING || (ch !== undefined && BREAKABLE.has(ch) && !level.broken.has(key(col, row))) || level.closed.has(key(col, row));
+}
+
+/** PG6: slippery ice here. */
+export function slipperyAt(level: Level, col: number, row: number): boolean {
+  return level.rows[row]?.[col] === SLIPPERY;
 }
 
 /** A platform the astronaut lands on from above and jumps up through from below. */

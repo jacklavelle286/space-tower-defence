@@ -101,3 +101,108 @@ export function touchesBubble(box: { x: number; y: number; w: number; h: number 
   const cy = b.cell.row + 0.5;
   return box.x - BUBBLE_REACH < cx && box.x + box.w + BUBBLE_REACH > cx && box.y - BUBBLE_REACH < cy && box.y + box.h + BUBBLE_REACH > cy;
 }
+
+// PG6, PG7: the ice moon's icicles and Mars's lava geysers (the owner's choice, PD30). [ASSUMPTION: the numbers, to
+// tune on the television.]
+/** An icicle shakes this long once an astronaut passes under it (ms), falls with this pull (tiles a second per
+ *  second), and grows back this long after it shattered (ms). It feels an astronaut this far to each side of its
+ *  column and this many rows below it (tiles). */
+export const ICICLE_SHAKE_MS = 500;
+const ICICLE_PULL = 30;
+export const ICICLE_BACK_MS = 4000;
+const ICICLE_SIDE = 1;
+const ICICLE_BELOW = 7;
+/** An icicle's box inside its cell (tiles). */
+export const ICICLE_W = 0.4;
+export const ICICLE_H = 0.9;
+
+export type IcicleMode = "hang" | "shake" | "fall" | "away";
+
+export interface Icicle {
+  readonly cell: Cell;
+  mode: IcicleMode;
+  /** Its top, in tiles (its cell's top while it hangs). */
+  y: number;
+  vy: number;
+  /** When it began to shake, or shattered (the `now` clock). */
+  since: number;
+}
+
+export function icicleAt(cell: Cell): Icicle {
+  return { cell, mode: "hang", y: cell.row, vy: 0, since: 0 };
+}
+
+export function icicleBox(ic: Icicle): { x: number; y: number; w: number; h: number } {
+  return { x: ic.cell.col + 0.5 - ICICLE_W / 2, y: ic.y, w: ICICLE_W, h: ICICLE_H };
+}
+
+/** A box (an astronaut's) under a hanging icicle, near enough to shake it loose. */
+export function underIcicle(box: { x: number; y: number; w: number; h: number }, ic: Icicle): boolean {
+  const mid = ic.cell.col + 0.5;
+  return box.x < mid + ICICLE_SIDE && box.x + box.w > mid - ICICLE_SIDE && box.y >= ic.cell.row + 0.5 && box.y <= ic.cell.row + ICICLE_BELOW;
+}
+
+/** One step of an icicle: shake, fall, shatter on what it lands on (`solid`), grow back. "fell" as it lets go,
+ *  "smashed" as it lands, "back" as it grows back. */
+export function stepIcicle(ic: Icicle, dt: number, now: number, shaken: boolean, solid: (col: number, row: number) => boolean, levelHeight: number): "fell" | "smashed" | "back" | null {
+  if (ic.mode === "hang") {
+    if (shaken) {
+      ic.mode = "shake";
+      ic.since = now;
+    }
+    return null;
+  }
+  if (ic.mode === "shake") {
+    if (now - ic.since < ICICLE_SHAKE_MS) return null;
+    ic.mode = "fall";
+    ic.vy = 0;
+    return "fell";
+  }
+  if (ic.mode === "fall") {
+    ic.vy += ICICLE_PULL * dt;
+    ic.y += ic.vy * dt;
+    const tip = ic.y + ICICLE_H;
+    if (solid(ic.cell.col, Math.floor(tip)) || ic.y > levelHeight) {
+      smash(ic, now);
+      return "smashed";
+    }
+    return null;
+  }
+  if (now - ic.since < ICICLE_BACK_MS) return null;
+  ic.mode = "hang";
+  ic.y = ic.cell.row;
+  return "back";
+}
+
+/** The icicle breaks (on the ground, or on an astronaut) and is gone a while. */
+export function smash(ic: Icicle, now: number): void {
+  ic.mode = "away";
+  ic.since = now;
+  ic.vy = 0;
+}
+
+/** A geyser is quiet, rumbles, then erupts, round and round (ms); each geyser starts its turn this much later than the
+ *  one before it, so a row of them takes turns. An eruption throws an astronaut this high (tiles). */
+export const GEYSER_QUIET_MS = 2400;
+export const GEYSER_RUMBLE_MS = 600;
+export const GEYSER_ERUPT_MS = 800;
+const GEYSER_TURN = GEYSER_QUIET_MS + GEYSER_RUMBLE_MS + GEYSER_ERUPT_MS;
+const GEYSER_STAGGER_MS = 1300;
+export const GEYSER_HEIGHT = 6;
+/** An eruption reaches this high above the geyser's cell (tiles). */
+const GEYSER_REACH = 2.5;
+
+export type GeyserPhase = "quiet" | "rumble" | "erupt";
+
+/** The `index`th geyser's phase at `now`. */
+export function geyserPhase(index: number, now: number): GeyserPhase {
+  const t = (((now - index * GEYSER_STAGGER_MS) % GEYSER_TURN) + GEYSER_TURN) % GEYSER_TURN;
+  if (t < GEYSER_QUIET_MS) return "quiet";
+  return t < GEYSER_QUIET_MS + GEYSER_RUMBLE_MS ? "rumble" : "erupt";
+}
+
+/** A box (an astronaut's) in a geyser's spout: over its cell, and no higher than the eruption reaches. */
+export function overGeyser(box: { x: number; y: number; w: number; h: number }, cell: Cell): boolean {
+  const feet = box.y + box.h;
+  return box.x < cell.col + 0.85 && box.x + box.w > cell.col + 0.15 && feet > cell.row - GEYSER_REACH && feet <= cell.row + 1.05;
+}

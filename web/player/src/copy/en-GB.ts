@@ -355,6 +355,9 @@ export const COPY = {
     chooseAstronaut: "Choose your astronaut",
     astronauts: { nova: "Nova", pip: "Pip", juno: "Juno", orion: "Orion", mira: "Mira", sol: "Sol" } as Record<string, string>,
     chooseLevel: "Choose a level",
+    // PG6, PG7: the three worlds (the owner's choice, PD30).
+    chooseWorld: "Choose a world",
+    worlds: { moon: "World 1: the Moon", ice: "World 2: the ice moon", mars: "World 3: Mars" } as Record<string, string>,
     levelName: (n: number, title: string) => `Level ${n}: ${title}`,
     // PG3: the boss's arena, after the levels.
     bossLevelName: (title: string) => `The boss: ${title}`,
@@ -373,11 +376,37 @@ export const COPY = {
     shieldLeft: (n: number) => (n === 0 ? "The shield is down: jump on the boss!" : `${n} ${n === 1 ? "question" : "questions"} to weaken the shield`),
     jumpsLeft: (n: number) => `${n} ${n === 1 ? "jump" : "jumps"} to win`,
     bossBeatenHud: "The boss is beaten: run to the airlock!",
-    shieldWeaker: (n: number) =>
-      n === 0 ? "Pop! Queen Bubbla's bubble is gone. Jump on her three times!" : `Her bubble is thinner! ${n} more ${n === 1 ? "question" : "questions"} to pop it.`,
-    bossShield: "Boing! Her bubble is too strong. Touch a shield crystal to answer a question.",
-    bossHit: (n: number) => `Got her! ${n} more ${n === 1 ? "jump" : "jumps"}.`,
-    bossBeaten: "You beat Queen Bubbla! The airlock is open: run to it!",
+    // Each boss's own words (PG6: Clank; PG7: the Great Glorp, his armour first, then his bubble).
+    bosses: {
+      bubbla: {
+        weaker: (n: number) =>
+          n === 0 ? "Pop! Queen Bubbla's bubble is gone. Jump on her three times!" : `Her bubble is thinner! ${n} more ${n === 1 ? "question" : "questions"} to pop it.`,
+        shield: "Boing! Her bubble is too strong. Touch a shield crystal to answer a question.",
+        hit: (n: number) => `Got her! ${n} more ${n === 1 ? "jump" : "jumps"}.`,
+        beaten: "You beat Queen Bubbla! The airlock is open: run to it!",
+        warn: "",
+      },
+      clank: {
+        weaker: (n: number) =>
+          n === 0 ? "Clatter! Clank's armour is off. Jump on him three times!" : `Crack! His armour is breaking. ${n} more ${n === 1 ? "question" : "questions"} to knock it off.`,
+        shield: "Clonk! His armour is too strong. Touch a shield crystal to answer a question.",
+        hit: (n: number) => `Got him! ${n} more ${n === 1 ? "jump" : "jumps"}.`,
+        beaten: "You beat Clank! The airlock is open: run to it!",
+        warn: "Clank is shaking: he's going to charge! Jump out of the way.",
+      },
+      glorp: {
+        weaker: (n: number) =>
+          n === 0
+            ? "Pop! The Great Glorp's bubble is gone. Jump on him three times!"
+            : n === 2
+              ? "His armour is off, but now he's in a bubble! 2 more questions to pop it."
+              : "His bubble is thinner! 1 more question to pop it.",
+        shield: "Boing! He's too well guarded. Touch a shield crystal to answer a question.",
+        hit: (n: number) => `Got him! ${n} more ${n === 1 ? "jump" : "jumps"}.`,
+        beaten: "You beat the Great Glorp! The airlock is open: run to it!",
+        warn: "The Great Glorp is shaking: he's going to charge! Jump out of the way.",
+      },
+    },
     crystal: "Star crystal: a bonus question",
     gateOpens: "The gate opens!",
     starEarned: "A star!",
@@ -395,7 +424,7 @@ export const COPY = {
     playAgain: "Play again",
     saveFailed: "We couldn't save the end of the game. Please check the internet and try again.",
     homeAnyway: "Home without saving",
-    loading: "Getting the Moon ready…",
+    loading: "Getting the world ready…",
     // PG4: two players (scope §3.3) [PROPOSAL]
     choosePlayers: "How many astronauts?",
     players: (n: number) => (n === 1 ? "1 player" : "2 players"),

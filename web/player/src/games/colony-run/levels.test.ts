@@ -5,14 +5,15 @@ import { LIMITS } from "@scd/shared";
 import { describe, expect, it } from "vitest";
 import { openGate, parseLevel } from "./level";
 import { LEVELS } from "./levels";
-import { BOSS_HOP, SHIELD } from "./boss";
+import { MOVES, SHIELD } from "./boss";
+import { PLACES } from "./art";
 import { POWERS } from "./powers";
 import { levelProblems, reach, standsAt } from "./reach";
 
 /** The levels with gates (the boss's arena has none: PG3). */
 const GATED = LEVELS.filter((l) => l.boss === null);
 
-describe("World 1's levels", () => {
+describe("the worlds' levels", () => {
   it.each(LEVELS.map((l) => [l.id, l] as const))("%s can be finished", (_id, info) => {
     expect(levelProblems(info.level)).toEqual([]);
   });
@@ -35,8 +36,23 @@ describe("World 1's levels", () => {
     }
   });
 
-  it("World 1's pods hold every power-up at least once (PG4A's blasters, PG4B's moving ones)", () => {
-    expect(new Set(LEVELS.flatMap((l) => l.pods))).toEqual(new Set(POWERS));
+  it.each(PLACES.map((p) => [p] as const))("%s's pods hold every power-up at least once (PG4A, PG4B, PG4C; PG6, PG7)", (place) => {
+    expect(new Set(LEVELS.filter((l) => l.place === place).flatMap((l) => l.pods))).toEqual(new Set(POWERS));
+  });
+
+  it("has three worlds in order, each three levels with gates and then its boss's arena (PG6, PG7)", () => {
+    expect(LEVELS.map((l) => [l.place, l.boss])).toEqual(
+      PLACES.flatMap((place, i) => [[place, null], [place, null], [place, null], [place, (["bubbla", "clank", "glorp"] as const)[i]]]),
+    );
+    expect(LEVELS.map((l) => l.world)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
+  });
+
+  it("puts each world's own pieces in its levels: slippery ice and icicles on the ice moon, geysers on Mars", () => {
+    const has = (place: string, ch: string) => LEVELS.filter((l) => l.place === place && l.boss === null).every((l) => l.level.rows.some((r) => r.includes(ch)));
+    expect(has("ice", "i") && has("ice", "y")).toBe(true);
+    expect(has("mars", "g")).toBe(true);
+    for (const l of LEVELS) if (l.place !== "ice") expect(l.level.icicles).toEqual([]);
+    for (const l of LEVELS) if (l.place !== "mars") expect(l.level.geysers).toEqual([]);
   });
 
   it.each(GATED.map((l) => [l.id, l] as const))("%s has a tunnel into a secret room, out of the way of the finish, and a ceiling rail (PG4B)", (_id, { level }) => {
@@ -51,12 +67,9 @@ describe("World 1's levels", () => {
   });
 });
 
-describe("World 1's boss arena (PG3)", () => {
-  const arena = LEVELS.at(-1)!;
-
-  it("is the last of World 1, Queen Bubbla's, with no gates, a shield crystal for each question, and an airlock", () => {
-    expect(arena.boss).toBe("bubbla");
-    expect(LEVELS.filter((l) => l.boss !== null)).toEqual([arena]);
+describe.each(LEVELS.filter((l) => l.boss !== null).map((l) => [l.id, l] as const))("the boss arena %s (PG3, PG6, PG7)", (_id, arena) => {
+  it("is the last of its world, with no gates, a shield crystal for each question, and an airlock", () => {
+    expect(LEVELS.filter((l) => l.place === arena.place).at(-1)).toBe(arena);
     const { level } = arena;
     expect(level.gates).toEqual([]);
     expect(level.crystals).toEqual([]);
@@ -70,7 +83,7 @@ describe("World 1's boss arena (PG3)", () => {
     expect(level.start.col).toBeLessThan(level.boss!.col);
     const ledge = level.start.row + 1;
     const floor = level.boss!.row + 1;
-    expect(floor - ledge).toBeGreaterThan(BOSS_HOP);
+    expect(floor - ledge).toBeGreaterThan(MOVES[arena.boss!].hop);
     expect(level.beacons.length).toBeGreaterThanOrEqual(1);
   });
 

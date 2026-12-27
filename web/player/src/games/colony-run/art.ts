@@ -4,10 +4,13 @@
 // are the battlefield's own walks (scope-platform-game.md §2: they read side-on).
 import { anim, CENTRE, COMMON_DIR, FEET, still, type ArtAsset } from "@scd/shared/map";
 import { ART } from "../../game/assets";
+import { type BossKind, SHIELD } from "./boss";
 import { POWERS, type PowerKind } from "./powers";
 
 const P = "/assets/platform";
 const M = "/assets/platform-moon";
+const I = "/assets/platform-ice";
+const R = "/assets/platform-mars";
 const TILE = [64, 64] as const;
 const CORNER = [0, 0] as const;
 
@@ -65,6 +68,43 @@ export const MOON = {
   rail: still("moon-rail", M, CORNER, TILE),
 } as const;
 
+/** PG6, PG7: the three worlds' places, in order. */
+export const PLACES = ["moon", "ice", "mars"] as const;
+export type Place = (typeof PLACES)[number];
+export type WorldArt = typeof MOON;
+
+/** A world's own layers and ground (worlds.py draws the Moon's ground in its colours); the colony's metal and the
+ *  low-gravity haze are the Moon's. */
+function worldArt(name: "ice" | "mars", dir: string): WorldArt {
+  return {
+    ...MOON,
+    sky: still(`${name}-sky`, dir, CORNER, [1920, 1056]),
+    hills: still(`${name}-hills`, dir, [0, 1], [1920, 560]),
+    near: still(`${name}-near`, dir, [0, 1], [1920, 360]),
+    groundTop: still(`${name}-ground-top`, dir, CORNER, TILE),
+    groundTop2: still(`${name}-ground-top-2`, dir, CORNER, TILE),
+    groundTopLeft: still(`${name}-ground-top-left`, dir, CORNER, TILE),
+    groundTopRight: still(`${name}-ground-top-right`, dir, CORNER, TILE),
+    groundFill: still(`${name}-ground-fill`, dir, CORNER, TILE),
+    groundFill2: still(`${name}-ground-fill-2`, dir, CORNER, TILE),
+    groundFillLeft: still(`${name}-ground-fill-left`, dir, CORNER, TILE),
+    groundFillRight: still(`${name}-ground-fill-right`, dir, CORNER, TILE),
+    crumble: still(`${name}-crumble`, dir, CORNER, TILE),
+    rock: still(`${name}-rock-cracked`, dir, CORNER, TILE),
+    tunnel: still(`${name}-tunnel`, dir, CORNER, TILE),
+  };
+}
+
+export const WORLD_ART: Readonly<Record<Place, WorldArt>> = { moon: MOON, ice: worldArt("ice", I), mars: worldArt("mars", R) };
+
+/** PG6: the ice moon's pieces (slippery ice; an icicle hanging, then shaking); PG7: Mars's lava geyser (quiet,
+ *  rumbling, erupting twice). */
+export const PIECES = {
+  slippery: still("ice-slippery", I, CORNER, TILE),
+  icicle: anim("icicle", I, 2, [0.5, 0], TILE),
+  geyser: anim("geyser", R, 4, FEET, [64, 192]),
+} as const;
+
 export const PROPS = {
   gateClosed: anim("gate-closed", P, 4, FEET, [64, 256]),
   gateOpening: anim("gate-opening", P, 4, FEET, [64, 256]),
@@ -106,18 +146,53 @@ export const CAPSULES: Readonly<Record<PowerKind, ArtAsset>> = Object.fromEntrie
   POWERS.map((kind) => [kind, still(`capsule-${kind}`, P, CENTRE, [64, 64])]),
 ) as Record<PowerKind, ArtAsset>;
 
-/** PG3: World 1's boss, Queen Bubbla: the battlefield's own walk, wand and bubble (full, then thin). */
+/** PG3: the bosses, the battlefield's own pictures: Queen Bubbla's walk, wand and bubble (full, then thin); PG6:
+ *  Clank's walk with his armour full, cracked and off, and his plates falling; PG7: the Great Glorp armoured, bubbled
+ *  (in the bubble), and bare and pink for his charges. */
 export const BOSS_ART = {
   walk: ART.bubblaWalk,
   wand: ART.bubblaWand,
   bubbleFull: ART.bossBubbleFull,
   bubbleThin: ART.bossBubbleThin,
+  clankFull: ART.clankFull,
+  clankCracked: ART.clankCracked,
+  clankOff: ART.clankOff,
+  clankPlatesFall: ART.clankPlatesFall,
+  glorpArmoured: ART.glorpArmoured,
+  glorpBubbled: ART.glorpBubbled,
+  glorpDash: ART.glorpDash,
 } as const;
 
 /** The aliens that patrol, taken in turn along a level (the battlefield's walks). */
 export const ALIEN_WALKS: readonly ArtAsset[] = [ART.blobWalk, ART.shellWalk, ART.guardWalk, ART.patchWalk, ART.slimeWalk];
 
 /** Every picture a level with this astronaut loads. */
-export function levelArt(id: AstronautId): ArtAsset[] {
-  return [...Object.values(astronautArt(id)), ...Object.values(MOON), ...Object.values(PROPS), ...ALIEN_WALKS, ...Object.values(POWER_ART), ...Object.values(CAPSULES), ...Object.values(BOSS_ART)];
+/** What a level of `place` loads (every world's, with none given). */
+export function levelArt(id: AstronautId, place?: Place): ArtAsset[] {
+  const worlds = place === undefined ? PLACES.map((p) => WORLD_ART[p]) : [WORLD_ART[place]];
+  return [
+    ...Object.values(astronautArt(id)),
+    ...new Set(worlds.flatMap((w) => Object.values(w))),
+    ...Object.values(PIECES),
+    ...Object.values(PROPS),
+    ...ALIEN_WALKS,
+    ...Object.values(POWER_ART),
+    ...Object.values(CAPSULES),
+    ...Object.values(BOSS_ART),
+  ];
+}
+
+/** A boss's picture for its shield (questions still to go): Queen Bubbla walks or waves her wand; Clank's armour is
+ *  full, then cracked, then off (his plates falling as each goes, PG6); the Great Glorp is armoured, then in his
+ *  bubble, then bare and pink, as when he charges (PG7). */
+export function bossLook(kind: BossKind, shield: number, wand: boolean, charging: boolean, platesFalling: boolean): ArtAsset {
+  if (kind === "clank") {
+    if (platesFalling) return BOSS_ART.clankPlatesFall;
+    return shield >= SHIELD ? BOSS_ART.clankFull : shield > 0 ? BOSS_ART.clankCracked : BOSS_ART.clankOff;
+  }
+  if (kind === "glorp") {
+    if (charging || shield === 0) return BOSS_ART.glorpDash;
+    return shield >= SHIELD ? BOSS_ART.glorpArmoured : BOSS_ART.glorpBubbled;
+  }
+  return wand ? BOSS_ART.wand : BOSS_ART.walk;
 }
