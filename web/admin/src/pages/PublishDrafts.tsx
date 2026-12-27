@@ -7,13 +7,19 @@
 // Changes the per-activity review (C22.3, D §D8.4): R27 wants the seven checklist lines and a preview solved on the
 // exact draft revision; here the one "I have checked these" tick stands for both, for every ticked draft. The owner
 // asked for it (2026-12-05); the editor's own Publish still works activity by activity.
+//
+// UX3 (scope-ui-navigation §5.1): each draft is shown in the child's own panel with its right answer under it
+// (ChildView), the list filters by subject, school year and type, and the publish bar, with how many are ticked,
+// stays at the bottom of the screen while the list scrolls. Not built: a filter for "made by AI or by hand", as a
+// draft does not record which (both are saved the same way, draftSave.ts).
 import { bandName, topicById } from "@scd/shared";
 import { useEffect, useMemo, useState } from "react";
 import { describeError, type AdminApi, type Definition } from "../api";
 import { subjectName } from "../editor/identity";
 import { PUBLISH_CHECKLIST, tickAll } from "../review";
 import { hrefOf } from "../routes";
-import { DraftView } from "./DraftPage";
+import { words } from "../activityList";
+import { ChildView } from "./ChildView";
 import { Loading } from "@scd/shared/spinner";
 import { PageHeader } from "../ui/PageHeader";
 import { WhyButton } from "../ui/WhyButton";
@@ -50,6 +56,8 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
   /** Drafts not shown because they have no question written yet (or could not be read). */
   const [unwritten, setUnwritten] = useState(0);
   const [band, setBand] = useState<number | "all">("all");
+  const [subject, setSubject] = useState("all");
+  const [kind, setKind] = useState("all");
   const [checked, setChecked] = useState(false);
   const [running, setRunning] = useState(false);
   useUnsavedGuard(running); // the run carries on, but leaving loses which ones published and which failed
@@ -89,9 +97,21 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
     };
   }, [api]);
 
-  const shown = useMemo(() => (rows ?? []).filter((r) => band === "all" || Number(r.definition.minAge) === band), [rows, band]);
+  const shown = useMemo(
+    () =>
+      (rows ?? []).filter(
+        (r) =>
+          (band === "all" || Number(r.definition.minAge) === band) &&
+          (subject === "all" || String(r.definition.subject) === subject) &&
+          (kind === "all" || String(r.definition.interactionType) === kind),
+      ),
+    [rows, band, subject, kind],
+  );
   const ticked = shown.filter((r) => r.ticked && r.outcome?.kind !== "published");
+  const open = shown.filter((r) => r.outcome?.kind !== "published");
   const bands = [...new Set((rows ?? []).map((r) => Number(r.definition.minAge)))].sort((a, b) => a - b);
+  const subjects = [...new Set((rows ?? []).map((r) => String(r.definition.subject)))].sort();
+  const kinds = [...new Set((rows ?? []).map((r) => String(r.definition.interactionType)))].sort();
 
   const update = (activityId: string, change: Partial<Row>) =>
     setRows((current) => (current ?? []).map((r) => (r.activityId === activityId ? { ...r, ...change } : r)));
@@ -155,6 +175,28 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
           </p>
           <div className="grid">
             <span className="field">
+              <label htmlFor="publish-subject">Subject</label>
+              <select id="publish-subject" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                <option value="all">All subjects</option>
+                {subjects.map((s) => (
+                  <option key={s} value={s}>
+                    {subjectName(s)}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="field">
+              <label htmlFor="publish-type">Type</label>
+              <select id="publish-type" value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="all">All types</option>
+                {kinds.map((k) => (
+                  <option key={k} value={k}>
+                    {words(k)}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="field">
               <label htmlFor="publish-band">School year</label>
               <select id="publish-band" value={band} onChange={(e) => setBand(e.target.value === "all" ? "all" : Number(e.target.value))}>
                 <option value="all">All years</option>
@@ -192,7 +234,10 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
                       · {subjectName(String(row.definition.subject))} · {topic?.title ?? String(row.definition.topicId)}
                     </span>
                   </label>
-                  <DraftView draft={row.definition} />
+                  <p>
+                    <strong>{String(row.definition.title)}</strong> <span className="muted">· {bandName(Number(row.definition.minAge))} · {words(String(row.definition.interactionType))}</span>
+                  </p>
+                  <ChildView draft={row.definition} />
                   {row.outcome !== undefined && (
                     <p className={row.outcome.kind === "published" ? "ok" : "error"} role={row.outcome.kind === "published" ? undefined : "alert"}>
                       {row.outcome.text}
@@ -202,15 +247,19 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
               );
             })}
           </ol>
-          <fieldset disabled={running || ticked.length === 0}>
-            <legend>Publish</legend>
+          {shown.length === 0 && <p className="muted">No draft matches these filters.</p>}
+          <fieldset className="publish-bar" disabled={running || ticked.length === 0}>
+            <legend className="visually-hidden">Publish</legend>
+            <p className="publish-count" aria-live="polite">
+              {ticked.length} of {open.length} shown ticked
+            </p>
             <label className="check">
               <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> I have read the {ticked.length} ticked
               question{ticked.length === 1 ? "" : "s"}: each has exactly one right answer, matching the key, in wording that suits the year, with nothing
               personal, branded or frightening.
             </label>
-            <p>
-              <WhyButton type="button" className="primary" why={checked ? null : "Tick the box above first."} onClick={() => void publishAll()}>
+            <p className="publish-go">
+              <WhyButton type="button" className="primary" why={checked ? null : "Tick the box first."} onClick={() => void publishAll()}>
                 Validate and publish {ticked.length}
               </WhyButton>
               {/* A run checks and publishes one draft after another: it can take a while. */}
@@ -223,7 +272,7 @@ export function PublishDrafts({ api }: { readonly api: AdminApi }) {
             </p>
           </fieldset>
           {(published > 0 || failed > 0) && (
-            <p role="status">
+            <p className="publish-summary" role="status">
               {published} published{failed > 0 ? `, ${failed} not published (see the notes above)` : ""}.
             </p>
           )}

@@ -183,3 +183,48 @@ test("every old address lands on its new page and tab; each tab is axe clean (UX
   await expect(page).toHaveURL(/#pictures\/library\/drafts$/u);
   await expect(page.getByLabel("Show")).toHaveValue("DRAFT");
 });
+
+test("Review and publish: every type drawn as the child sees it; the publish bar stays on screen (UX3)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${APP}#publish-drafts`);
+  await settled(page);
+  const cards = page.locator("ol.drafts > li");
+  const count = await cards.count();
+  expect(count, "the development drafts, one of each type").toBeGreaterThanOrEqual(11);
+  for (let i = 0; i < count; i += 1) {
+    const card = cards.nth(i);
+    await expect(card.locator(".review-stage section.lp"), `card ${i + 1}: the child's panel`).toBeVisible();
+    await expect(card.locator("figcaption"), `card ${i + 1}: the right answer`).toHaveText(/^Right (answer|answers|picture|number|word|spelling|order|shares|sorting|sentence): \S/u);
+  }
+  const bar = page.locator(".publish-bar");
+  for (const at of ["top", "middle", "bottom"] as const) {
+    await page.evaluate((where) => {
+      const h = document.documentElement.scrollHeight;
+      window.scrollTo(0, where === "top" ? 0 : where === "middle" ? h / 2 : h);
+    }, at);
+    const box = await bar.boundingBox();
+    expect(box, `the bar at the ${at}`).not.toBeNull();
+    expect(box!.y + box!.height, `the bar's bottom is on screen at the ${at}`).toBeLessThanOrEqual(800 + 1);
+    expect(box!.y, `the bar's top is on screen at the ${at}`).toBeGreaterThanOrEqual(0);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: "test-results/ux3-review.png" });
+  await axe(page, "admin: Review and publish (UX3)");
+});
+
+test("All questions keeps its search in the address; Back from a question returns to it (UX3)", async ({ page }) => {
+  await page.goto(`${APP}#activities`);
+  await settled(page);
+  await page.getByLabel("Search").fill("ma-91");
+  await expect(page).toHaveURL(/#activities\?search=ma-91$/u);
+  const rows = page.locator("table.activities tbody tr");
+  const shown = await rows.count();
+  expect(shown).toBeGreaterThan(0);
+  await rows.first().locator("td").nth(1).click(); // the title, not the link
+  await expect(page).toHaveURL(/#activities\/ma-91/u);
+  await settled(page);
+  await page.goBack();
+  await settled(page);
+  await expect(page.getByLabel("Search")).toHaveValue("ma-91");
+  await expect(rows).toHaveCount(shown);
+});

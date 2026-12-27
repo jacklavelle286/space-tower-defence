@@ -6,6 +6,10 @@
 // (R80's `madeForMe`: decks from topics with at least 12 such questions for a year, every approved picture of its
 // kinds, default options). The page edits a working copy; Save draft (R81) keeps it, Publish (R82) turns the saved
 // draft into the next registry version, which Home reads.
+//
+// UX3: each game is a card: its name and a status chip (On, Off, or Not in the draft), what it draws, its decks and
+// their topics in one line, then Preview and Edit (the options, decks and pictures), each folded away until opened.
+// Not built: a "Testers only" chip, as a game is on or off for everyone (the registry has no testers setting).
 import { useEffect, useMemo, useState } from "react";
 import {
   ApiError,
@@ -236,7 +240,12 @@ function GameSection({
 
   return (
     <section className="game" aria-labelledby={headingId}>
-      <h2 id={headingId}>{name}</h2>
+      <h2>
+        <span id={headingId}>{name}</span>{" "}
+        <span className={`state game-chip game-chip-${entry === null ? "out" : entry.enabled ? "on" : "off"}`}>
+          {entry === null ? "Not in the draft" : entry.enabled ? "On" : "Off"}
+        </span>
+      </h2>
       <p className="muted">
         Draws {drawsWords}
         {rule.countTypes !== undefined ? ", only questions whose answer fits on a card (a short word or a number), never two with the same answer" : ""}. A
@@ -289,10 +298,18 @@ function GameSection({
             <input type="checkbox" checked={entry.enabled} onChange={(e) => onChange({ ...entry, enabled: e.target.checked })} /> On Home
             (children can play it)
           </label>
-          <Options rule={rule} entry={entry} onChange={onChange} />
-          <Decks rule={rule} entry={entry} view={view} topics={topics} minimum={minimum} onChange={onChange} />
-          <Pictures rule={rule} entry={entry} view={view} onChange={onChange} />
+          <p className="game-decks-line">
+            {entry.decks.length === 0
+              ? "No decks yet."
+              : entry.decks.map((d) => `${d.title} (${d.topics.map((t) => topics.get(t)?.title ?? t).join(", ")})`).join("; ")}
+          </p>
           <Preview rule={rule} entry={entry} topics={topics} wanted={wanted} />
+          <details className="game-edit">
+            <summary>Edit</summary>
+            <Options rule={rule} entry={entry} onChange={onChange} />
+            <Decks rule={rule} entry={entry} view={view} topics={topics} minimum={minimum} onChange={onChange} />
+            <Pictures rule={rule} entry={entry} view={view} onChange={onChange} />
+          </details>
         </>
       )}
     </section>

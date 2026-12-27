@@ -89,6 +89,38 @@ export function emptyTopics(band: BankBand, subject: string): Topic[] {
   );
 }
 
+/** One row of the summary (UX3): a school year and subject that is short of something. */
+export type Shortfall = {
+  readonly ageBand: number;
+  readonly subject: string;
+  /** Topics holding enough questions, and how many need to. */
+  readonly topicsWithEnough: number;
+  readonly topicsNeeded: number;
+  /** Questions still needed for its normal and meteor slots, summed (0 when those counts are met). */
+  readonly questionsNeeded: number;
+  /** The year's topics in the subject with no published question yet. */
+  readonly empty: readonly Topic[];
+};
+
+/** The summary table "Topics that need more questions" (UX3): every school year and subject short of a target, in
+ * year order. Every number is the server's (R30); only the topic names come from the registry. */
+export function shortfalls(bands: readonly BankBand[]): Shortfall[] {
+  return bands.flatMap((band) =>
+    band.subjects
+      .map((s) => ({
+        ageBand: band.ageBand,
+        subject: s.subject,
+        topicsWithEnough: s.topicsWithEnough,
+        topicsNeeded: s.topicsNeeded,
+        questionsNeeded: band.needs.reduce((sum, n) => sum + (n.what === "UNITS" && n.subject === s.subject ? n.more : 0), 0),
+        empty: emptyTopics(band, s.subject),
+        ok: s.ok,
+      }))
+      .filter((row) => !row.ok || row.questionsNeeded > 0)
+      .map(({ ok: _ok, ...row }) => row),
+  );
+}
+
 /** "Count objects to 10, Add within 10 and 3 more": at most `shown` names. */
 export function topicNames(topics: readonly Topic[], shown = 4): string {
   const names = topics.slice(0, shown).map((t) => t.title);

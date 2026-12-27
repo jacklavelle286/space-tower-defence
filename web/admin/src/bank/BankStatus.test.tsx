@@ -96,3 +96,19 @@ describe("bank status page", () => {
     expect((await screen.findByRole("alert")).className).toBe("error");
   });
 });
+
+describe("bank status summary (UX3)", () => {
+  it("lists first each school year and subject that is short, with the detail folded away", async () => {
+    render(<BankStatus api={fake.api} />);
+    const table = await screen.findByRole("table", { name: "Topics that need more questions" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.length).toBeGreaterThan(0);
+    const first = within(rows[0]!).getAllByRole("cell").map((c) => c.textContent);
+    expect(first[0]).toBe("Reception");
+    expect(first[1]).toBe("maths");
+    expect(within(table).queryByText("Year 1")).toBeNull(); // Year 1 is ready
+    const detail = document.querySelector("details.bank-detail");
+    expect(detail?.hasAttribute("open")).toBe(false);
+    expect(detail?.querySelector("summary")?.textContent).toBe("Every count, by school year");
+  });
+});

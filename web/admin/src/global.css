@@ -1768,3 +1768,68 @@ button.library-item .thumb.empty.library-draft {
   margin: 0 0 var(--space-2);
   padding-left: 1.2em;
 }
+
+/* UX3: Review and publish. Each draft drawn in the child's panel, at its own height (not the editor's 640px stage),
+   and the publish bar kept on screen at the bottom while the list scrolls. */
+.review-child {
+  margin: var(--space-2) 0;
+}
+
+.review-stage {
+  min-height: 0;
+  max-width: 760px;
+}
+
+.review-stage .lp-backdrop {
+  position: static;
+}
+
+.review-child figcaption {
+  margin-top: var(--space-2);
+}
+
+.publish-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: var(--card);
+  border: var(--outline);
+  border-radius: var(--radius-l);
+  box-shadow: 0 -4px 12px rgb(20 22 51 / 15%);
+}
+
+.publish-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.publish-bar .check {
+  flex: 1 1 360px;
+  font-size: 0.9rem;
+}
+
+.publish-count,
+.publish-go {
+  margin: 0;
+}
+
+.publish-count {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* UX3: All questions. A whole row opens its question. */
+.row-link {
+  cursor: pointer;
+}
+
+.row-link:hover td {
+  background: #fff0c4;
+}
+
+.list-search input {
+  width: min(100%, 420px);
+}

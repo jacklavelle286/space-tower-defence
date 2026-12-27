@@ -113,6 +113,28 @@ old hash routes redirect to the new page and tab).
 - **Level editor**: real tabs, a "Saved" / "Not saved" chip by the title, the problems list folded into a count that
   opens a side panel, and the toolbar grouped (Draw, Waves, Test, Publish).
 
+**Workflows as built (UX3, 2026-12-27).**
+- **Review and publish** (`web/admin/src/pages/PublishDrafts.tsx`, `ChildView.tsx`): each draft is drawn in the
+  child's own panel, pictures included, with "Right picture: …", "Right order: …", "Right sentence: …" and so on by
+  type under it. With many on one page the panels are pictures, not something to answer: they are `inert` (no focus,
+  clicks or typing; screen readers get the question's words beside it instead), and a phonics question's sound is
+  played in the editor's Preview and solve, not here. Filters: subject, school year, type. The publish bar, with
+  "n of m shown ticked", stays at the bottom of the screen. **Not built: "made by AI or by hand"**, because a draft
+  does not record it (both are saved the same way); recording it needs a new field in the activity contract and API
+  **[PROPOSAL: add it when the owner wants the filter]**.
+- **All questions**: a search box over the ID, title, topic (code and name) and subject; a click anywhere on a row
+  opens the question (the ID stays the link, for the keyboard and a new tab); the filters and sort are kept in the
+  address (`#activities?subject=maths&search=add`) as well as for the tab, so Back returns to the same view and a
+  filtered list can be bookmarked. **Bulk actions: none added**: the only bulk action the API has is publishing,
+  which is Review and publish.
+- **Question bank**: a first table, "Topics that need more questions", one row per school year and subject that is
+  short (topics with enough questions against the target, more questions needed, topics with none yet); every count
+  by school year is folded beneath it.
+- **Versions**: plain column names ("Where it came from", "Wave sets, and who can start them") and one line per
+  action above the table, which each button is described by.
+- **Games**: each game a card with a chip (On, Off, Not in the draft), what it draws, its decks and their topics in
+  one line, then Preview and Edit, each folded. **No "Testers only" chip**: a game is on or off for everyone.
+
 ### 5.2 Player
 
 **A top bar on every screen except during play (P3, P4).** Big picture buttons: Home (house), My progress (star),

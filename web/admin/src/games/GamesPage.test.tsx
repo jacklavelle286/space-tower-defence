@@ -24,6 +24,7 @@ describe("GamesPage", () => {
     const flashcards = await section("Mission Flashcards");
     expect(within(flashcards).getByText(/Draws multiple choice, pick a picture, pick a number, typed answers/u)).toBeTruthy();
     expect(within(flashcards).getByText("Not in the draft.")).toBeTruthy();
+    expect(flashcards.querySelector(".game-chip")?.textContent).toBe("Not in the draft"); // UX3's chip
 
     fireEvent.click(within(flashcards).getByRole("button", { name: "Make it for me" }));
     const decks = within(flashcards).getByRole("table", { name: "Decks" });
@@ -32,7 +33,11 @@ describe("GamesPage", () => {
     expect((within(flashcards).getByRole("checkbox", { name: /Moon base/u }) as HTMLInputElement).checked).toBe(true);
     expect(within(flashcards).getByText(/No approved cards yet: draw or upload one on the Pictures page\./u)).toBeTruthy();
 
+    expect(flashcards.querySelector(".game-chip")?.textContent).toBe("Off");
+    expect(flashcards.querySelector(".game-decks-line")?.textContent).toMatch(/Add within 10/u);
+    expect(flashcards.querySelector("details.game-edit > summary")?.textContent).toBe("Edit");
     fireEvent.click(within(flashcards).getByRole("checkbox", { name: /On Home/u }));
+    expect(flashcards.querySelector(".game-chip")?.textContent).toBe("On");
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText("Draft saved (revision 1).")).toBeTruthy();
     expect(fake.gamesDraft?.games).toEqual([

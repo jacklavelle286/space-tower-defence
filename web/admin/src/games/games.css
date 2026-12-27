@@ -99,3 +99,29 @@
   padding: 0.75rem;
   min-height: 4rem;
 }
+
+/* UX3: each game a card, with a status chip; Preview and Edit fold away. */
+.games-page .game-chip {
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.games-page .game-chip-on {
+  background: #d7f2dc;
+}
+
+.games-page .game-chip-off,
+.games-page .game-chip-out {
+  background: #ece6da;
+}
+
+.games-page .game-edit,
+.games-page .game-preview {
+  margin: 0.5rem 0;
+}
+
+.games-page .game-edit > summary,
+.games-page .game-preview > summary {
+  cursor: pointer;
+  font-weight: 600;
+}

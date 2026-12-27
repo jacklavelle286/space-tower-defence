@@ -4,6 +4,9 @@
 // started on). Per wave set: Retire (no new games; started ones carry on) and Mark invalid (no new games; a started
 // one can only be ended, recorded as given up, never as a loss). Testers are the accounts that see preview versions;
 // a child's tester code is in their Settings. Compare shows what changed between any two versions.
+//
+// UX3: plain column names, and what each action does in one line above the table; each button is described by its
+// line (aria-describedby), so a screen reader hears it too.
 import { useCallback, useEffect, useState } from "react";
 import { describeError, ApiError, type AdminApi, type GameData, type WaveSetState } from "../../api";
 import { ConfirmDialog } from "../../ConfirmDialog";
@@ -25,6 +28,14 @@ const STATE_TEXT: Record<WaveSetState, string> = {
   retired: "Retired: no new games",
   invalid: "Invalid: started games can only end",
 };
+
+/** What each action does, in one line (UX3). The buttons point at these by id. */
+export const ACTION_HELP = [
+  { id: "versions-why-live", action: "Make live", text: "new games start on this version within about a minute; saved games stay on the version they started on." },
+  { id: "versions-why-retire", action: "Retire", text: "hide this wave set from new games; saved games still finish." },
+  { id: "versions-why-open", action: "Open again", text: "let new games start on a retired wave set again." },
+  { id: "versions-why-invalid", action: "Mark invalid", text: "no new games, and a game already started can only be ended (recorded as given up, never as a loss). It cannot be undone here." },
+] as const;
 
 type Pending =
   | { kind: "live"; version: string; rollback: boolean }
@@ -129,12 +140,20 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
         </p>
       )}
 
+      <dl className="versions-help" aria-label="What the buttons do">
+        {ACTION_HELP.map((h) => (
+          <div key={h.id}>
+            <dt>{h.action}:</dt> <dd id={h.id}>{h.text}</dd>
+          </div>
+        ))}
+      </dl>
+
       <table className="versions-table">
         <thead>
           <tr>
             <th scope="col">Version</th>
-            <th scope="col">Made</th>
-            <th scope="col">Wave sets</th>
+            <th scope="col">Where it came from</th>
+            <th scope="col">Wave sets, and who can start them</th>
             <th scope="col">
               <span className="visually-hidden">Actions</span>
             </th>
@@ -148,7 +167,7 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
                 {v.live && <span className="badge"> live</span>}
               </th>
               <td>
-                {v.source === "portal" ? `level ${v.levelId ?? "?"}, ${who(v.by)}` : "a release"}
+                {v.source === "portal" ? `published from map ${v.levelId ?? "?"} here, ${who(v.by)}` : "a release"}
                 <br />
                 <span className="muted">{v.writtenAt}</span>
               </td>
@@ -158,17 +177,17 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
                     <li key={ws.waveSetId}>
                       <strong>{ws.name}</strong> ({ws.mode === "CAMPAIGN" ? "campaign" : "challenge"}): {STATE_TEXT[ws.state]}{" "}
                       {(ws.state === "published" || ws.state === "preview") && (
-                        <button type="button" disabled={busy} onClick={() => setPending({ kind: "state", version: v.campaignVersion, waveSetId: ws.waveSetId, name: ws.name, state: "retired" })}>
+                        <button type="button" aria-describedby="versions-why-retire" disabled={busy} onClick={() => setPending({ kind: "state", version: v.campaignVersion, waveSetId: ws.waveSetId, name: ws.name, state: "retired" })}>
                           Retire
                         </button>
                       )}
                       {ws.state === "retired" && (
-                        <button type="button" disabled={busy} onClick={() => setPending({ kind: "state", version: v.campaignVersion, waveSetId: ws.waveSetId, name: ws.name, state: "published" })}>
+                        <button type="button" aria-describedby="versions-why-open" disabled={busy} onClick={() => setPending({ kind: "state", version: v.campaignVersion, waveSetId: ws.waveSetId, name: ws.name, state: "published" })}>
                           Open again
                         </button>
                       )}
                       {ws.state !== "invalid" && (
-                        <button type="button" disabled={busy} onClick={() => setPending({ kind: "state", version: v.campaignVersion, waveSetId: ws.waveSetId, name: ws.name, state: "invalid" })}>
+                        <button type="button" aria-describedby="versions-why-invalid" disabled={busy} onClick={() => setPending({ kind: "state", version: v.campaignVersion, waveSetId: ws.waveSetId, name: ws.name, state: "invalid" })}>
                           Mark invalid
                         </button>
                       )}
@@ -178,7 +197,7 @@ export function VersionsPage({ api }: { api: Pick<AdminApi, "getGameData" | "get
               </td>
               <td>
                 {!v.live && (
-                  <button type="button" disabled={busy} onClick={() => setPending({ kind: "live", version: v.campaignVersion, rollback: liveIndex !== -1 && i > liveIndex })}>
+                  <button type="button" aria-describedby="versions-why-live" disabled={busy} onClick={() => setPending({ kind: "live", version: v.campaignVersion, rollback: liveIndex !== -1 && i > liveIndex })}>
                     Make live
                   </button>
                 )}

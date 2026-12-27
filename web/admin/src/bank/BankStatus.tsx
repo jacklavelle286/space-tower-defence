@@ -13,6 +13,7 @@ import {
   modeSentence,
   needSentence,
   plural,
+  shortfalls,
   SLOT_WORD,
   topicNames,
 } from "./status";
@@ -23,6 +24,9 @@ import { PageHeader } from "../ui/PageHeader";
 // against the thresholds (R30), whether the age is ready, and plainly what to add. Read-only: one request, one
 // Refresh button. Every number is the server's (shared/selection), so this page and the selector always agree.
 // The Counted column counts selection units (a big template is 2), which is what the thresholds are in.
+//
+// UX3: a summary first, "Topics that need more questions": one row per school year and subject that is short, with
+// the topics that have none yet. The full counts for each year are folded away beneath it.
 
 type Props = { readonly api: AdminApi };
 
@@ -95,9 +99,55 @@ export function BankStatus({ api }: Props) {
           nothing left to play.
         </p>
       )}
-      {status?.ageBands.map((band) => (
-        <AgeBand key={band.ageBand} band={band} status={status} />
-      ))}
+      {status !== null && <Summary status={status} />}
+      {status !== null && (
+        <details className="bank-detail">
+          <summary>Every count, by school year</summary>
+          {status.ageBands.map((band) => (
+            <AgeBand key={band.ageBand} band={band} status={status} />
+          ))}
+        </details>
+      )}
+    </section>
+  );
+}
+
+function Summary({ status }: { readonly status: Status }) {
+  const rows = shortfalls(status.ageBands);
+  const unitsPerTopic = status.rules.unitsPerTopic;
+  return (
+    <section aria-labelledby="bank-summary-heading">
+      <h3 id="bank-summary-heading">Topics that need more questions</h3>
+      {rows.length === 0 ? (
+        <p className="ok">Every school year has enough questions.</p>
+      ) : (
+        <div className="table-scroll">
+          <table aria-label="Topics that need more questions">
+            <thead>
+              <tr>
+                <th scope="col">School year</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Topics with {unitsPerTopic} or more questions</th>
+                <th scope="col">More questions needed</th>
+                <th scope="col">Topics with none yet</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={`${row.ageBand}-${row.subject}`}>
+                  <td>{bandName(row.ageBand)}</td>
+                  <td>{row.subject}</td>
+                  <td className={row.topicsWithEnough >= row.topicsNeeded ? "ok" : "error"}>
+                    {row.topicsWithEnough} of {row.topicsNeeded}
+                  </td>
+                  <td>{row.questionsNeeded === 0 ? "none" : row.questionsNeeded}</td>
+                  <td>{row.empty.length === 0 ? "—" : topicNames(row.empty)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

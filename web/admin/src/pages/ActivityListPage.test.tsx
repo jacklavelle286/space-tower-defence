@@ -42,7 +42,10 @@ const shownIds = () =>
     .queryAllByRole("link")
     .map((a) => a.textContent);
 
-beforeEach(() => window.sessionStorage.clear());
+beforeEach(() => {
+  window.sessionStorage.clear();
+  window.history.replaceState(null, "", "#activities"); // UX3: the filters are in the address too
+});
 afterEach(cleanup);
 
 describe("Activity list", () => {
@@ -156,5 +159,35 @@ describe("Activity list", () => {
     fireEvent.change(screen.getByLabelText("Filter ID: contains"), { target: { value: "zz" } });
     expect(screen.getByText("No question matches these filters.")).toBeTruthy();
     expect(screen.getByLabelText("Filter ID: contains")).toBeTruthy();
+  });
+});
+
+describe("All questions: search, whole rows, filters in the address (UX3)", () => {
+  it("the search box finds by any word of the ID, title or topic", async () => {
+    render(<ActivityListPage api={api} />);
+    await screen.findByText("Showing 3 of 3.");
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: ITEMS[1]!.title.split(" ")[0]!.toUpperCase() } });
+    expect(screen.getByText(/^Showing [12] of 3\.$/u)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "no-such-word" } });
+    expect(screen.getByText("Showing 0 of 3.")).toBeTruthy();
+  });
+
+  it("keeps the filters in the address, and a page opened at that address shows them", async () => {
+    render(<ActivityListPage api={api} />);
+    await screen.findByText("Showing 3 of 3.");
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "zzz" } });
+    expect(window.location.hash).toBe("#activities?search=zzz");
+    cleanup();
+    window.sessionStorage.clear();
+    render(<ActivityListPage api={api} />);
+    expect((await screen.findByLabelText<HTMLInputElement>("Search")).value).toBe("zzz");
+  });
+
+  it("a click anywhere on a row opens its question", async () => {
+    render(<ActivityListPage api={api} />);
+    await screen.findByText("Showing 3 of 3.");
+    const id = ITEMS[0]!.activityId;
+    fireEvent.click(screen.getByText(ITEMS[0]!.title));
+    expect(window.location.hash).toBe(`#activities/${id}`);
   });
 });

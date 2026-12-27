@@ -42,7 +42,7 @@ describe("VersionsPage", () => {
   it("lists versions newest first with the live one marked and where each came from", async () => {
     await open();
     expect(rowOf(REPO_BASE.version).textContent).toMatch(/live/u);
-    expect(rowOf("luna-1-a1").textContent).toMatch(/level zigzag, operator a6c2b2b4/u);
+    expect(rowOf("luna-1-a1").textContent).toMatch(/published from map zigzag here, operator a6c2b2b4/u);
     expect(rowOf("luna-1-a1").textContent).toMatch(/Testers only/u);
   });
 
@@ -67,7 +67,7 @@ describe("VersionsPage", () => {
     await open();
     const row = rowOf("luna-1-a1");
     act(() => within(row).getAllByRole("button", { name: "Mark invalid" })[0]!.click());
-    expect(screen.getByText(/recorded as given up, never as a loss/u)).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByText(/recorded as given up, never as a loss/u)).toBeTruthy();
     await act(async () => screen.getAllByRole("button", { name: "Mark invalid" }).at(-1)!.click());
     expect(fake.callsNamed("setWaveSetState")[0]?.args[0]).toMatchObject({ campaignVersion: "luna-1-a1", state: "invalid" });
   });

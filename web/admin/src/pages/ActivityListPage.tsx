@@ -8,6 +8,8 @@ import {
   agesLabel,
   facetValues,
   filterActivities,
+  fromQuery,
+  toQuery,
   isEmpty,
   loadListState,
   nextSort,
@@ -20,7 +22,7 @@ import {
   type SortKey,
 } from "../activityList";
 import { describeError, type ActivitySummary, type AdminApi } from "../api";
-import { hrefOf } from "../routes";
+import { hrefOf, splitQuery } from "../routes";
 import { Loading } from "@scd/shared/spinner";
 import { PageHeader } from "../ui/PageHeader";
 
@@ -28,6 +30,10 @@ import { PageHeader } from "../ui/PageHeader";
 // so the list works with the keyboard (Tab to a link, Enter) and a row can be opened in a new tab. Every column has a
 // filter in the row under the headers, and every header sorts (click again to reverse). Filters and sort are kept for
 // the tab in sessionStorage, so opening an activity and coming back keeps them.
+//
+// UX3: a search box over the ID, title, topic and subject; the whole row opens the question (the ID stays the link,
+// for the keyboard and a new tab); and the filters are kept in the address too (`#activities?subject=maths`), so Back
+// returns to the same view and a filtered list can be bookmarked or sent.
 //
 // Not here yet: "New activity" (the editor, Phase 39), the current version as "v3" and the "draft has changes" flag
 // (R22 returns the published version's ID only, and no draft revision; Phase 36 can add both to the header).
@@ -37,7 +43,7 @@ type Props = { readonly api: AdminApi };
 export function ActivityListPage({ api }: Props) {
   const [items, setItems] = useState<ActivitySummary[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [saved] = useState(loadListState);
+  const [saved] = useState(() => fromQuery(splitQuery(window.location.hash)[1]) ?? loadListState());
   const [filter, setFilter] = useState<ListFilter>(saved.filter);
   const [sort, setSort] = useState<Sort>(saved.sort);
 
@@ -48,7 +54,13 @@ export function ActivityListPage({ api }: Props) {
     );
   }, [api]);
 
-  useEffect(() => saveListState(filter, sort), [filter, sort]);
+  useEffect(() => {
+    saveListState(filter, sort);
+    // The address follows the filters without a new history entry, so Back still goes to the page before.
+    const query = toQuery(filter, sort);
+    const own = hrefOf({ page: "activities" }) + (query === "" ? "" : `?${query}`);
+    if (window.location.hash !== own) window.history.replaceState(window.history.state, "", own);
+  }, [filter, sort]);
 
   const shown = useMemo(() => filterActivities(items ?? [], filter, sort), [items, filter, sort]);
   const set = (patch: Partial<ListFilter>) => setFilter({ ...filter, ...patch });
@@ -114,7 +126,7 @@ export function ActivityListPage({ api }: Props) {
       <PageHeader
         headingId="activities-heading"
         title="All questions"
-        intro="Every question, published or still a draft. Click a question's ID to open it. Filter or sort by any column; your filters stay when you come back."
+        intro="Every question, published or still a draft. Click a question to open it. Search, or filter and sort by any column; your filters stay when you come back."
         actions={
           <>
             <a className="button primary" href={hrefOf({ page: "add", tab: "write" })}>
@@ -141,6 +153,16 @@ export function ActivityListPage({ api }: Props) {
         <p className="muted">No questions yet. Write one, or draft some with AI.</p>
       ) : (
         <>
+          <p className="field list-search">
+            <label htmlFor="activities-search">Search</label>
+            <input
+              id="activities-search"
+              type="search"
+              placeholder="An ID, a word of the title, a topic"
+              value={filter.search}
+              onChange={(e) => set({ search: e.target.value })}
+            />
+          </p>
           <div className="list-tools">
             <p className="muted" aria-live="polite">
               Showing {shown.length} of {items.length}.
@@ -177,7 +199,15 @@ export function ActivityListPage({ api }: Props) {
               </thead>
               <tbody>
                 {shown.map((item) => (
-                  <tr key={item.activityId}>
+                  <tr
+                    key={item.activityId}
+                    className="row-link"
+                    onClick={(e) => {
+                      // The whole row opens the question; the link itself (and a Ctrl- or middle-click on it) works as a link.
+                      if ((e.target as HTMLElement).closest("a") !== null) return;
+                      window.location.hash = hrefOf({ page: "activity", id: item.activityId });
+                    }}
+                  >
                     <td>
                       <a href={hrefOf({ page: "activity", id: item.activityId })}>{item.activityId}</a>
                     </td>

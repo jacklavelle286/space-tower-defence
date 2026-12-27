@@ -7,6 +7,9 @@
 // Aliens, Bosses and Astronauts the tabs of Characters. Every older address still opens its page and tab
 // (`#new-activity`, `#draft-questions`, `#aliens`, `#bosses`, `#astronauts`, `#planets`), and the address bar is then
 // rewritten to the new one (canonicalHash).
+//
+// UX3: All questions keeps its filters in the address (`#activities?subject=maths&q=add`), so Back from a question
+// returns to the same view. Only that page keeps a query; the list page reads and writes it (activityList.ts).
 
 export type Route =
   | { readonly page: "home" }
@@ -38,8 +41,14 @@ export type CharacterTab = (typeof CHARACTER_TABS)[number];
 /** Key IDs (spine S9.5). Anything else in the address is ignored rather than passed to the API. */
 const ID = /^[a-z0-9-]{1,40}$/u;
 
+/** The address without its query, and the query (after "?"), or "" when there is none. */
+export function splitQuery(hash: string): [string, string] {
+  const at = hash.indexOf("?");
+  return at === -1 ? [hash, ""] : [hash.slice(0, at), hash.slice(at + 1)];
+}
+
 export function parseRoute(hash: string): Route {
-  const [page = "", id, more] = hash.replace(/^#/u, "").split("/");
+  const [page = "", id, more] = splitQuery(hash)[0].replace(/^#/u, "").split("/");
   const goodId = id !== undefined && ID.test(id) ? id : null;
   switch (page) {
     case "home":
@@ -85,7 +94,9 @@ export function parseRoute(hash: string): Route {
  * empty hash), or null when it is already the page's own. The app replaces the address with it, without a new history
  * entry, so a bookmark or a note with an old link still works and the bar then shows where the operator is. */
 export function canonicalHash(hash: string): string | null {
-  const own = hrefOf(parseRoute(hash));
+  const [path, query] = splitQuery(hash);
+  const route = parseRoute(path);
+  const own = hrefOf(route) + (route.page === "activities" && query !== "" ? `?${query}` : "");
   const given = hash.startsWith("#") ? hash : `#${hash}`;
   return given === own ? null : own;
 }

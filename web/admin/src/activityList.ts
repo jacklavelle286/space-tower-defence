@@ -4,10 +4,12 @@
 // Every column has one filter (owner request, 2026-11-16): "contains" text for the free-text columns, a dropdown built
 // from the values present for the coded columns, and "last N days" for Updated.
 
-import { bandRangeName } from "@scd/shared";
+import { bandRangeName, topicById } from "@scd/shared";
 import type { ActivitySummary } from "./api";
 
 export type ListFilter = {
+  /** UX3: one search box over the ID, title, topic (its code and its name) and subject, ignoring case. */
+  readonly search: string;
   /** "contains", ignoring case and surrounding spaces. */
   readonly activityId: string;
   readonly title: string;
@@ -26,6 +28,7 @@ export type ListFilter = {
 };
 
 export const NO_FILTER: ListFilter = {
+  search: "",
   activityId: "",
   title: "",
   topicId: "",
@@ -81,7 +84,18 @@ function contains(value: string | null, needle: string): boolean {
 }
 
 /** True when the item passes every filter. `now` is milliseconds since the epoch (the page passes Date.now()). */
+/** The search box: every word typed is somewhere in the ID, title, topic or subject. */
+export function found(item: ActivitySummary, search: string): boolean {
+  const haystack = [item.activityId, item.title, item.topicId, topicById(item.topicId)?.title ?? "", item.subject].join(" ").toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/u)
+    .filter((w) => w !== "")
+    .every((w) => haystack.includes(w));
+}
+
 export function matches(item: ActivitySummary, filter: ListFilter, now: number): boolean {
+  if (!found(item, filter.search)) return false;
   if (!TEXT_FILTERS.every((key) => contains(item[key], filter[key]))) return false;
   if (!FACETS.every((key) => filter[key] === "" || item[key] === filter[key])) return false;
   if (filter.age !== "") {
@@ -189,6 +203,35 @@ export function loadListState(): { filter: ListFilter; sort: Sort } {
   } catch {
     return fallback;
   }
+}
+
+/** UX3: the filters and sort as the address's query (only what is set), "" for none and the default sort. */
+export function toQuery(filter: ListFilter, sort: Sort): string {
+  const params = new URLSearchParams();
+  for (const key of Object.keys(NO_FILTER) as (keyof ListFilter)[]) {
+    if (filter[key] !== "") params.set(key, filter[key]);
+  }
+  if (sort.key !== DEFAULT_SORT.key || sort.dir !== DEFAULT_SORT.dir) params.set("sort", `${sort.key}.${sort.dir}`);
+  return params.toString();
+}
+
+/** The filters and sort the address's query names, or null when it names none. Unknown keys are ignored. */
+export function fromQuery(query: string): { filter: ListFilter; sort: Sort } | null {
+  if (query === "") return null;
+  const params = new URLSearchParams(query);
+  const merged: Record<string, string> = { ...NO_FILTER };
+  let any = false;
+  for (const key of Object.keys(NO_FILTER)) {
+    const value = params.get(key);
+    if (value !== null) {
+      merged[key] = value;
+      any = true;
+    }
+  }
+  const [key = "", dir = ""] = (params.get("sort") ?? "").split(".");
+  const sortOk = SORT_KEYS.includes(key) && (dir === "asc" || dir === "desc");
+  if (!any && !sortOk) return null;
+  return { filter: merged as ListFilter, sort: sortOk ? ({ key, dir } as Sort) : DEFAULT_SORT };
 }
 
 export function saveListState(filter: ListFilter, sort: Sort): void {

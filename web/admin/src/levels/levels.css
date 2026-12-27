@@ -277,3 +277,22 @@
   cursor: pointer;
   font-weight: 600;
 }
+
+/* UX3: what each Versions action does, one line each. */
+.versions-help {
+  margin: 0 0 var(--space-3);
+}
+
+.versions-help > div {
+  margin: 2px 0;
+}
+
+.versions-help dt {
+  display: inline;
+  font-weight: 700;
+}
+
+.versions-help dd {
+  display: inline;
+  margin: 0;
+}

@@ -98,3 +98,12 @@ describe("hash routes", () => {
     expect(NAV.filter((g) => g.heading !== null).map((g) => g.heading)).toEqual(["Questions", "Pictures and sound", "Tower defence", "Mini games"]);
   });
 });
+
+describe("All questions' filters in the address (UX3)", () => {
+  it("keeps the query on All questions, and only there", () => {
+    expect(parseRoute("#activities?subject=maths")).toEqual({ page: "activities" });
+    expect(canonicalHash("#activities?subject=maths&search=add")).toBeNull();
+    expect(canonicalHash("#bank?x=1")).toBe("#bank");
+    expect(parseRoute("#activities/ph-0102?x=1")).toEqual({ page: "activity", id: "ph-0102" });
+  });
+});
