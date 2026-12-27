@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 384" width="128" height="384">
+  <!-- Lava geyser (PG7), frame 04 of 4: erupting. Anchor bottom-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <path d="M12 384 Q20 338 46 332 H82 Q108 338 116 384 Z" fill="#8E3B25" stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="334" rx="22" ry="8" fill="#FF7A2E" stroke="#2A1E3D" stroke-width="4"/>
+  <path d="M24 364 Q30 346 44 342" fill="none" stroke="#C66A45" stroke-width="5" stroke-linecap="round"/>
+  <path d="M42 332 Q22 204 36 84 Q56 24 76 84 Q90 204 86 332 Z" fill="#FF7A2E" stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round" opacity="0.92"/>
+  <path d="M54 324 Q40 204 52 94" fill="none" stroke="#FFD15C" stroke-width="10" stroke-linecap="round"/>
+  <path d="M30 154 Q32.8 161.2 40 164 Q32.8 166.8 30 174 Q27.2 166.8 20 164 Q27.2 161.2 30 154 Z" fill="#FFD15C" opacity="0.9" stroke="none"/>
+  <path d="M104 124 Q106.8 131.2 114 134 Q106.8 136.8 104 144 Q101.2 136.8 94 134 Q101.2 131.2 104 124 Z" fill="#FFD15C" opacity="0.9" stroke="none"/>
+  <path d="M16 54 Q18.8 61.2 26 64 Q18.8 66.8 16 74 Q13.2 66.8 6 64 Q13.2 61.2 16 54 Z" fill="#FFD15C" opacity="0.9" stroke="none"/>
+  <path d="M100 224 Q102.8 231.2 110 234 Q102.8 236.8 100 244 Q97.2 236.8 90 234 Q97.2 231.2 100 224 Z" fill="#FFD15C" opacity="0.9" stroke="none"/>
+</svg>

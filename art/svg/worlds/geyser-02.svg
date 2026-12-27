@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 384" width="128" height="384">
+  <!-- Lava geyser (PG7), frame 02 of 4: rumbling, the warning. Anchor bottom-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <path d="M12 384 Q20 338 46 332 H82 Q108 338 116 384 Z" fill="#8E3B25" stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="334" rx="22" ry="8" fill="#FF7A2E" stroke="#2A1E3D" stroke-width="4"/>
+  <path d="M24 364 Q30 346 44 342" fill="none" stroke="#C66A45" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="50" cy="304" r="14" fill="#E8C9B8" stroke="#2A1E3D" stroke-width="4" opacity="0.9"/>
+  <circle cx="78" cy="288" r="11" fill="#E8C9B8" stroke="#2A1E3D" stroke-width="4" opacity="0.9"/>
+  <circle cx="60" cy="266" r="9" fill="#E8C9B8" stroke="#2A1E3D" stroke-width="4" opacity="0.9"/>
+</svg>

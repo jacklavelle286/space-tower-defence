@@ -12970,6 +12970,876 @@
       "appPath": "web/player/public/assets/platform/satellite-buddy-{nn}.png",
       "required": "core",
       "notes": "made by tools/art/power_ups.py (PG4C); circles while the satellite buddy is held"
+    },
+    {
+      "id": "ice-sky",
+      "file": "ice-sky.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.layer — Ice moon, far layer: the sky",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        2112
+      ],
+      "displaySize": [
+        1920,
+        1056
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "none",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-sky.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-sky.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); opaque; repeats across its width; scrolls slowest"
+    },
+    {
+      "id": "ice-hills",
+      "file": "ice-hills.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.layer — Ice moon, middle layer: the hills",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        1120
+      ],
+      "displaySize": [
+        1920,
+        560
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-hills.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-hills.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); repeats across its width"
+    },
+    {
+      "id": "ice-near",
+      "file": "ice-near.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.layer — Ice moon, near layer, just behind the play",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        720
+      ],
+      "displaySize": [
+        1920,
+        360
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-near.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-near.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); repeats across its width; scrolls fastest of the three"
+    },
+    {
+      "id": "ice-ground-top",
+      "file": "ice-ground-top.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, top",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-top.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-top.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-ground-top-left",
+      "file": "ice-ground-top-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, top, left end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-top-left.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-top-left.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-ground-top-right",
+      "file": "ice-ground-top-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, top, right end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-top-right.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-top-right.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-ground-top-2",
+      "file": "ice-ground-top-2.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, top, second variant",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-top-2.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-top-2.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-ground-fill",
+      "file": "ice-ground-fill.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, inside",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-fill.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-fill.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-ground-fill-2",
+      "file": "ice-ground-fill-2.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, inside, second variant",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-fill-2.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-fill-2.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-ground-fill-left",
+      "file": "ice-ground-fill-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, inside, left edge (crater wall)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-fill-left.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-fill-left.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-ground-fill-right",
+      "file": "ice-ground-fill-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: ground, inside, right edge (crater wall)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-ground-fill-right.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-ground-fill-right.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-crumble",
+      "file": "ice-crumble.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: crumbly floor (a zoom down breaks it)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-crumble.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-crumble.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-rock-cracked",
+      "file": "ice-rock-cracked.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: cracked rock (a zoom down or a spin breaks it)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-rock-cracked.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-rock-cracked.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-tunnel",
+      "file": "ice-tunnel.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: a tunnel only a shrunk astronaut fits",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-tunnel.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-tunnel.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); the Moon's drawing in Ice moon's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-sky",
+      "file": "mars-sky.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.layer — Mars, far layer: the sky",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        2112
+      ],
+      "displaySize": [
+        1920,
+        1056
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "none",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-sky.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-sky.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); opaque; repeats across its width; scrolls slowest"
+    },
+    {
+      "id": "mars-hills",
+      "file": "mars-hills.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.layer — Mars, middle layer: the hills",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        1120
+      ],
+      "displaySize": [
+        1920,
+        560
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-hills.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-hills.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); repeats across its width"
+    },
+    {
+      "id": "mars-near",
+      "file": "mars-near.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.layer — Mars, near layer, just behind the play",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        3840,
+        720
+      ],
+      "displaySize": [
+        1920,
+        360
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-near.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-near.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); repeats across its width; scrolls fastest of the three"
+    },
+    {
+      "id": "mars-ground-top",
+      "file": "mars-ground-top.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, top",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-top.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-top.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-ground-top-left",
+      "file": "mars-ground-top-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, top, left end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-top-left.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-top-left.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-ground-top-right",
+      "file": "mars-ground-top-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, top, right end",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-top-right.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-top-right.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-ground-top-2",
+      "file": "mars-ground-top-2.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, top, second variant",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-top-2.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-top-2.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-ground-fill",
+      "file": "mars-ground-fill.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, inside",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-fill.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-fill.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-ground-fill-2",
+      "file": "mars-ground-fill-2.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, inside, second variant",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-fill-2.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-fill-2.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-ground-fill-left",
+      "file": "mars-ground-fill-left.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, inside, left edge (crater wall)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-fill-left.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-fill-left.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-ground-fill-right",
+      "file": "mars-ground-fill-right.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: ground, inside, right edge (crater wall)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-ground-fill-right.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-ground-fill-right.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-crumble",
+      "file": "mars-crumble.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: crumbly floor (a zoom down breaks it)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-crumble.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-crumble.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-rock-cracked",
+      "file": "mars-rock-cracked.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: cracked rock (a zoom down or a spin breaks it)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-rock-cracked.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-rock-cracked.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "mars-tunnel",
+      "file": "mars-tunnel.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.mars.tile — Mars tile: a tunnel only a shrunk astronaut fits",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/mars-tunnel.png",
+      "appPath": "web/player/public/assets/platform-mars/mars-tunnel.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); the Moon's drawing in Mars's colours; one 64-pixel tile; anchor top-left"
+    },
+    {
+      "id": "ice-slippery",
+      "file": "ice-slippery.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.ice.tile — Ice moon tile: slippery ice",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/ice-slippery.png",
+      "appPath": "web/player/public/assets/platform-ice/ice-slippery.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); one 64-pixel tile; the astronaut slides on it"
+    },
+    {
+      "id": "icicle",
+      "file": "icicle-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.icicle — Icicle (hanging, shaking)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        128
+      ],
+      "displaySize": [
+        64,
+        64
+      ],
+      "frames": 2,
+      "framePattern": "icicle-{nn}.png",
+      "anchor": [
+        0.5,
+        0.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-ice",
+      "rawPath": "art/source/worlds/icicle-{nn}.png",
+      "appPath": "web/player/public/assets/platform-ice/icicle-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG6); one tile; hangs from the ceiling above; falls when an astronaut passes under"
+    },
+    {
+      "id": "geyser",
+      "file": "geyser-01.png",
+      "family": "worlds",
+      "conversation": null,
+      "card": "colony-run.geyser — Lava geyser (quiet, rumbling, erupting)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        128,
+        384
+      ],
+      "displaySize": [
+        64,
+        192
+      ],
+      "frames": 4,
+      "framePattern": "geyser-{nn}.png",
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "transparency": "alpha",
+      "atlas": "atlas-platform-mars",
+      "rawPath": "art/source/worlds/geyser-{nn}.png",
+      "appPath": "web/player/public/assets/platform-mars/geyser-{nn}.png",
+      "required": "core",
+      "notes": "made by tools/art/worlds.py (PG7); one tile wide, three tall; stands on the ground; erupts in turn, throwing an astronaut high"
     }
   ]
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Ice moon tile, slippery ice (PG6): the astronaut slides on it; repeats left and right. 128 x 128 (64 on screen). Anchor top-left. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <rect x="-5" y="2.5" width="138" height="133" fill="#7FC6EA" stroke="none"/>
+  <rect x="-5" y="2.5" width="138" height="40" fill="#CFF2FF" stroke="none"/>
+  <path d="M-5 42 Q32 50 64 42 T133 42" fill="none" stroke="#F4FDFF" stroke-width="4" opacity="0.8"/>
+  <path d="M14 14 H58 M76 22 H112" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M30 70 L46 96 M84 60 L96 80" stroke="#F4FDFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <path d="M-5 2.5 H133" fill="none" stroke="#2A1E3D" stroke-width="5"/>
+</svg>

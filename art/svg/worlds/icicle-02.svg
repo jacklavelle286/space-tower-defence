@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Icicle (PG6), frame 02 of 2: shaking, about to fall. Anchor top-centre. Made by tools/art/moon_world.py; do not edit by hand. See art/STYLE.md. -->
+  <path d="M24 0 L116 0 L92 30 L76 118 L58 34 Z" fill="#CFF2FF" stroke="#2A1E3D" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M46 8 L66 58" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M90 10 L78 40" stroke="#7FC6EA" stroke-width="5" stroke-linecap="round"/>
+  <path d="M8 20 L0 26 M120 20 L128 26 M10 46 L2 52 M118 46 L126 52" stroke="#2A1E3D" stroke-width="4" stroke-linecap="round"/>
+</svg>
