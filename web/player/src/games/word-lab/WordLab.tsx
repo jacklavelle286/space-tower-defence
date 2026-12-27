@@ -319,7 +319,7 @@ function SpellWord({ item, activity, aliens, attempts, status, playId, clips, on
 
       {!ended ? (
         <>
-          <div className="word-lab-field" role="group" aria-label={COPY.wordLab.field}>
+          <div className="word-lab-field" data-remote-edge="" role="group" aria-label={COPY.wordLab.field}>
             {left.map((tile, at) => (
               <button
                 key={tile.id}

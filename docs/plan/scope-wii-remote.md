@@ -180,6 +180,25 @@ Code: `web/player/src/wii/pointer.ts` (the maths) and `drive.ts` (the page).
   scrolled out of sight goes to the first control in sight (or the last, scrolling up), so A never presses something
   unseen. After Z is let go, the stick moves the highlight again only once it has come back to the middle.
 
+### 4.3 The mini games, the learning panel and the signs (WR3)
+
+Code: `web/player/src/wii/drive.ts`, `RemoteSign.tsx`; markers in the games and `web/shared/src/learning/`.
+- **Grids and rows hand the stick on.** Alien Match's cards and Word Lab's letters move by the arrow keys inside
+  their grid (their own keyboard rule). At the grid's edge, where the key does nothing, the stick now goes on to the
+  nearest control that way (Check, Hint, Home), so the remote never gets stuck in a grid (`data-remote-edge`).
+  PUNCTUATE's gaps and put-in-order's spaces and tiles are rows: left and right go along the row, **up and down
+  leave it** (`data-remote-edge="row"`).
+- **The keypad.** Rocket Countdown's and the typed answers' number keys and Delete keep the text box's focus for
+  the keyboard (tabindex -1), so the stick could not reach them; they are now stops for the remote
+  (`data-remote-stop`), and a key pressed by A leaves the highlight on the key, not back in the box.
+- **The signs.** A pill at the top of every screen, read out by screen readers (a status), only while Wii Remote
+  mode is on: "The Wii Remote is asleep. Press a button on it to wake it."; "The Wii Remote isn't connected. Press 1
+  and 2 on it together, or sync it to the DolphinBar again." (only once one has been connected); "The Wii Remote's
+  batteries are nearly empty. Put new ones in soon." It goes when the remote is back or has new batteries.
+- **A remote that drops out pauses the play.** If the remote goes to sleep or is lost during a wave, the
+  battlefield pauses (as Esc does), and Colony Run pauses; the child carries on with Resume once it is back.
+  The mini games have no clock to stop, so they wait.
+
 ## 5. One-off set-up on the PC (the owner runs it)
 
 These change the PC, not the project, so the owner runs them; Claude writes them into the repo and explains each line.
@@ -232,9 +251,13 @@ battlefield (every pad), the learning panel and Settings takes the highlight whe
 started and answered by pointing and A; a Comet Burst is aimed where the remote points.
 
 **WR1's twins.** The two battlefield journeys (the two-wave game with an activity, and the boss wave with the
-powers) have remote twins. The five mini-game journeys (Mission Flashcards, Alien Match, Rocket Countdown, Word Lab
-spell, punctuate and fix) get theirs in WR3, which builds the mini games' remote details; until then the stick and A
-work on their buttons but not on every game's own controls.
+powers) have remote twins.
+
+**WR3's twins.** The mini games by the fake remote alone (`e2e/local/minigames-remote.spec.ts`): Mission
+Flashcards, Alien Match, Rocket Countdown (its keypad), Word Lab spell and Word Lab punctuate (a gap, a mark, and a
+wrong one taken out), each to its end screen and Home; and the sign shown and gone as the remote sleeps, wakes and
+runs low. Word Lab's fix uses the same letters as spell and has no twin of its own; put-in-order's rows are checked
+by a unit test, not a journey (no journey reaches a put-in-order question).
 
 ## 8. How it is tested
 

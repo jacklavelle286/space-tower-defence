@@ -106,6 +106,12 @@ export const COPY = {
       asleep: "The remote is asleep. Press a button on it. If it doesn't wake, sync it to the DolphinBar again.",
       batteryLow: "Its batteries are nearly empty.",
     },
+    // WR3: the sign on every screen.
+    sign: {
+      asleep: "The Wii Remote is asleep. Press a button on it to wake it.",
+      gone: "The Wii Remote isn't connected. Press 1 and 2 on it together, or sync it to the DolphinBar again.",
+      battery: "The Wii Remote's batteries are nearly empty. Put new ones in soon.",
+    },
     keysHeading: "Wii Remote",
     keys: [
       ["Point", "Move the highlight to what you point at"],

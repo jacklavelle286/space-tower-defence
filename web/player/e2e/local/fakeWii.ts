@@ -24,10 +24,14 @@ function install(options?: { second?: boolean }): void {
     let ir = new Array<number>(10).fill(0xff); // the camera's basic IR bytes: no spots until the test points
     let accel = [0x80, 0x80, 0x80 + 26]; // the remote's motion, X Y Z: at rest, gravity's 1 g (PG2A's shake changes it)
     let buzzes = 0; // rumble turned on (report 0x10, bit 0), PG2A
+    let asleep = false; // WR3: switched off or out of reach: nothing sent, nothing answered
+    let low = false; // WR3: the batteries nearly empty (the status report's flag)
     let timer: ReturnType<typeof setInterval> | null = null;
     let streamed = 0; // data reports sent since the app asked for them
     const listeners = new Set<(e: unknown) => void>();
     const ff = (n: number) => new Array<number>(n).fill(0xff);
+    /** The status report's bytes: the buttons, the flags (Nunchuk, camera, light 1; batteries low), the battery level. */
+    const status = () => [core[0] ?? 0, core[1] ?? 0, 0x02 | 0x08 | 0x10 | (low ? 0x01 : 0), 0, 0, low ? 0x0c : 0x6f];
     const device = {
       opened: false,
       vendorId: 0x057e,
@@ -42,10 +46,11 @@ function install(options?: { second?: boolean }): void {
         timer = null;
       },
       async sendReport(id: number, sent?: BufferSource) {
+        if (asleep) return;
         const first = sent === undefined ? 0 : new Uint8Array(sent instanceof ArrayBuffer ? sent : sent.buffer)[0] ?? 0;
         if (id === 0x10 && (first & 0x01) === 1) buzzes += 1;
         if (id === 0x16) emit(0x22, [core[0] ?? 0, core[1] ?? 0, 0x16, 0]);
-        if (id === 0x15) emit(0x20, [core[0] ?? 0, core[1] ?? 0, 0x02 | 0x08 | 0x10, 0, 0, 0x6f]); // Nunchuk, camera on, light 1
+        if (id === 0x15) emit(0x20, status()); // Nunchuk, camera on, light 1
         if (id === 0x17) emit(0x21, [core[0] ?? 0, core[1] ?? 0, 0x50, 0x00, 0xfa, 0x00, 0x00, 0xa4, 0x20, 0x00, 0x00, ...new Array<number>(10).fill(0)]);
         if (id === 0x12 && timer === null) {
           streamed = 0;
@@ -208,6 +213,20 @@ function install(options?: { second?: boolean }): void {
         await wait(ms);
         accel = [0x80, 0x80, 0x80 + 26];
         await wait(30);
+      },
+      /** WR3: the remote goes to sleep (its reports stop, and it answers nothing) until `wake`. */
+      sleep() {
+        asleep = true;
+        if (timer !== null) clearInterval(timer);
+        timer = null;
+      },
+      wake() {
+        asleep = false;
+      },
+      /** WR3: the batteries nearly empty, or new ones in: the remote says so in a status report, as the real one does. */
+      battery(nearlyEmpty: boolean) {
+        low = nearlyEmpty;
+        emit(0x20, status());
       },
       /** How many times the app has turned the rumble on (PG2A). */
       rumbles: () => buzzes,
@@ -462,4 +481,17 @@ export async function pointWalk(page: Page, screen: string): Promise<string[]> {
   expect(noRing, `controls on ${screen} with no visible highlight when pointed at`).toEqual([]);
   expect(count, `controls on ${screen}`).toBeGreaterThan(0);
   return names;
+}
+
+/** WR3: the fake remote goes to sleep (or out of reach), wakes, or reports its batteries nearly empty. */
+export async function sleepRemote(page: Page, asleep: boolean): Promise<void> {
+  await page.evaluate((on) => {
+    const fake = (window as unknown as { fakeWii: { sleep(): void; wake(): void } }).fakeWii;
+    if (on) fake.sleep();
+    else fake.wake();
+  }, asleep);
+}
+
+export async function lowBattery(page: Page, low: boolean): Promise<void> {
+  await page.evaluate((on) => (window as unknown as { fakeWii: { battery(l: boolean): void } }).fakeWii.battery(on), low);
 }

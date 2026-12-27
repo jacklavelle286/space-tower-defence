@@ -233,7 +233,7 @@ export function ArrangeArea({ step, labelledBy, value, disabled, onChange }: Arr
   return (
     <div className="lp-arrange" role="group" aria-labelledby={labelledBy}>
       {step.orderLabel !== undefined ? <p className="lp-order-label">{step.orderLabel}</p> : null}
-      <div className="lp-spaces" role="group" aria-label={COPY.spacesLabel}>
+      <div className="lp-spaces" data-remote-edge="row" role="group" aria-label={COPY.spacesLabel}>
         {spaces.map((id, index) => {
           const tile = tileById(id);
           const isLifted = lifted?.at === index;
@@ -257,7 +257,7 @@ export function ArrangeArea({ step, labelledBy, value, disabled, onChange }: Arr
           );
         })}
       </div>
-      <div className="lp-tiles" role="group" aria-label={COPY.tilesLabel}>
+      <div className="lp-tiles" data-remote-edge="row" role="group" aria-label={COPY.tilesLabel}>
         {step.tiles.map((tile) => {
           const isPlaced = placed.has(tile.id);
           return (

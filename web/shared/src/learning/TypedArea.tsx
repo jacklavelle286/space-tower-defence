@@ -6,7 +6,8 @@
 // - The keypad shows lower-case letters in the reading font: early readers learn lower case first, which is why typed
 //   words are not used at age 5 at all (D-7: letter tiles, ArrangeArea, instead).
 // - The keypad keys are not tab stops (typing is their keyboard equivalent) and do not take focus from the box, so a
-//   press of Enter after a keypad key is still Check.
+//   press of Enter after a keypad key is still Check. The Wii Remote's stick does stop on them (WR3, data-remote-stop),
+//   and a key pressed by the remote keeps the highlight, for the next.
 // - inputMode "none": a tablet shows the keypad here rather than its own keyboard, whose keys are capitals. [ASSUMPTION]
 // What may be typed is filtered as it is typed (digits only; letters, apostrophes, spaces and hyphens); the
 // canonicaliser still does the real normalising at Check.
@@ -63,6 +64,12 @@ export function TypedArea({ step, labelledBy, value, disabled, onChange, onSubmi
     return true;
   });
 
+  /** After a keypad key: back to the box (so Enter checks), unless the key itself has the highlight (the Wii Remote
+   *  presses it there, WR3: it stays, for the next key). */
+  function keepOrBack(key: HTMLElement) {
+    if (key.ownerDocument.activeElement !== key) input.current?.focus();
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -98,11 +105,12 @@ export function TypedArea({ step, labelledBy, value, disabled, onChange, onSubmi
             type="button"
             className="lp-key lp-reading"
             tabIndex={-1}
+            data-remote-stop=""
             aria-disabled={disabled ? true : undefined}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
+            onClick={(e) => {
               set(text + key);
-              input.current?.focus();
+              keepOrBack(e.currentTarget);
             }}
           >
             {key}
@@ -112,12 +120,13 @@ export function TypedArea({ step, labelledBy, value, disabled, onChange, onSubmi
           type="button"
           className="lp-key lp-key-delete"
           tabIndex={-1}
+          data-remote-stop=""
           aria-label={COPY.deleteKey}
           aria-disabled={disabled ? true : undefined}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
+          onClick={(e) => {
             set(text.slice(0, -1));
-            input.current?.focus();
+            keepOrBack(e.currentTarget);
           }}
         >
           <span aria-hidden="true">⌫</span>

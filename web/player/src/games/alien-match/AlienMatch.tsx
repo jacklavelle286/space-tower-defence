@@ -143,7 +143,7 @@ export function AlienMatch({ play, deckTitle, cardBack, answers, clips, onHome, 
           <p className="alien-match-said" role="status" aria-live="polite">
             {said}
           </p>
-          <div className="alien-match-grid" role="group" aria-label={COPY.alienMatch.grid} style={{ gridTemplateColumns: `repeat(${COLUMNS}, 1fr)` }}>
+          <div className="alien-match-grid" data-remote-edge="" role="group" aria-label={COPY.alienMatch.grid} style={{ gridTemplateColumns: `repeat(${COLUMNS}, 1fr)` }}>
             {board.cards.map((card, index) => {
               const item = items.get(card.itemId);
               if (item === undefined) return null;

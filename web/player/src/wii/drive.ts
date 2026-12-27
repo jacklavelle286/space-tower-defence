@@ -50,11 +50,20 @@ function focused(doc: Document): HTMLElement | null {
 export function candidates(root: ParentNode, { pointing = false } = {}): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (el) =>
-      (pointing || el.getAttribute("tabindex") !== "-1" || isChoice(el)) &&
+      (pointing || el.getAttribute("tabindex") !== "-1" || isChoice(el) || el.hasAttribute(REMOTE_STOP)) &&
       el.getClientRects().length > 0 &&
       el.closest("[inert],[hidden],[aria-hidden='true']") === null,
   );
 }
+
+/** WR3: a control kept out of the Tab order that the stick still stops on (the typed answer's keypad keys, whose
+ *  keyboard way is typing). */
+export const REMOTE_STOP = "data-remote-stop";
+/** WR3: a grid or row whose own arrow keys stop at its ends (Alien Match's cards, Word Lab's letters, PUNCTUATE's
+ *  gaps, put in order's tiles): an arrow there that moved nothing lets the stick go on to the nearest control that way,
+ *  so the remote is never stuck in it. A one-line row ("row": the gaps, the tiles and spaces, whose up and down keys
+ *  step along it, some of them round and round) takes only left and right; the stick's up and down leave it. */
+export const REMOTE_EDGE = "data-remote-edge";
 
 function isChoice(el: Element): boolean {
   return el.getAttribute("role") === "radio";
@@ -77,9 +86,29 @@ function move(direction: Direction, doc: Document): void {
     from.dispatchEvent(new Event("change", { bubbles: true }));
     return;
   }
-  if (!(from !== null && isChoice(from)) && key(ARROW[direction], doc)) return;
+  const edge = from?.closest(`[${REMOTE_EDGE}]`) ?? null;
+  if (edge?.getAttribute(REMOTE_EDGE) === "row" && (direction === "up" || direction === "down")) {
+    byPosition(from, direction, doc);
+    return;
+  }
+  if (!(from !== null && isChoice(from)) && key(ARROW[direction], doc)) {
+    // At a grid's end its arrow moves nothing: once the page has done what the key asked, go on by position.
+    if (from !== null && edge !== null) {
+      (doc.defaultView ?? window).setTimeout(() => {
+        if (focused(doc) === from && from.isConnected) byPosition(from, direction, doc);
+      }, 0);
+    }
+    return;
+  }
+  byPosition(from, direction, doc);
+}
+
+/** Moves the highlight from `from` to the nearest control in `direction` (or onto the first, from nothing). */
+function byPosition(from: HTMLElement | null, direction: Direction, doc: Document): void {
   const all = candidates(scope(doc));
-  if (from === null || !all.includes(from)) {
+  // A grid's cell out of the Tab order (its arrows reached it) still counts as where the highlight is.
+  const inGrid = from !== null && from.closest(`[${REMOTE_EDGE}]`) !== null && scope(doc).contains(from);
+  if (from === null || (!all.includes(from) && !inGrid)) {
     // Nothing highlighted yet (or the highlight is outside the open dialog): start on the first control.
     highlight(all[0]);
     return;

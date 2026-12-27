@@ -92,7 +92,7 @@ export function PunctuateArea({ step, labelledBy, value, disabled, onChange }: P
 
   return (
     <div className="lp-punctuate" role="group" aria-labelledby={labelledBy}>
-      <p className="lp-reading lp-sentence" role="group" aria-label={COPY.sentenceLabel}>
+      <p className="lp-reading lp-sentence" data-remote-edge="row" role="group" aria-label={COPY.sentenceLabel}>
         {step.words.map((word, index) => {
           const mark = marks[index] ?? null;
           return (

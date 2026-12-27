@@ -27,7 +27,8 @@ import { sounds } from "../../sound/board";
 import type { SoundId } from "../../sound/recipes";
 import type { RemoteCommand } from "../../wii/controls";
 import type { RemoteState } from "../../wii/remote";
-import type { CommandMap } from "../../wii/service";
+import { useRemoteDropped } from "../../wii/RemoteSign";
+import type { CommandMap, RemoteService } from "../../wii/service";
 import { ItemPanel } from "../ItemPanel";
 import { judged, panelOfItem } from "../panelItem";
 import type { PlayAnswers } from "../playSession";
@@ -60,6 +61,9 @@ export interface GameRemote {
   readonly secondPoint: { x: number; y: number } | null;
   /** Which remote works the page (player 2's question gives it player 2's). */
   setDriver(player: 1 | 2): void;
+  /** WR3: its status, to pause the level when it goes to sleep or out of reach. */
+  readonly status?: RemoteService["status"];
+  subscribe?: RemoteService["subscribe"];
 }
 
 /** The journeys' hook (development server only; scope §9). `seen` gives what the level did since last asked. */
@@ -269,6 +273,10 @@ export function ColonyRun({ play, choice, deckTitle: _deckTitle, answers, clips,
   }
 
   const buzz = (ms: number, who: PlayerIndex) => remote.rumble(ms, who === 0 ? 1 : 2);
+  // WR3: a remote that sleeps or goes out of reach pauses the level (the sign says what to do).
+  useRemoteDropped(remote.subscribe === undefined || remote.status === undefined ? undefined : (remote as Pick<RemoteService, "subscribe" | "status">), () => {
+    if (phaseRef.current.kind === "playing") setPhase({ kind: "paused" });
+  });
 
   // What the level does: sounds, words for a screen reader, and a question at a gate or crystal.
   function handle(events: readonly WorldEvent[]) {

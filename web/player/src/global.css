@@ -40,6 +40,30 @@ html.tv .screen {
 
 /* The remote's cursor (WR2; wii/drive.ts): drawn over everything, never in the way of the mouse, and gone when the
    remote points away. It is outside the zoomed screens, so it keeps its size. */
+/* WR3: the remote's sign (asleep, not connected, batteries low): a pill at the top of the screen, over everything,
+   never in the way of a press. */
+.wii-sign {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  margin: 0;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  background: #fff4c2;
+  color: #2b2040;
+  border: 3px solid #2b2040;
+  font-size: 1.15rem;
+  max-width: min(90vw, 44rem);
+  text-align: center;
+  pointer-events: none;
+}
+
+.wii-sign[hidden] {
+  display: none;
+}
+
 .wii-cursor {
   position: fixed;
   top: 0;

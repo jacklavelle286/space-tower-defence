@@ -1,7 +1,7 @@
 // Wii Remote twins of the keyboard journeys (WR1; scope §7, §8): the same player, screens and battle as
 // keyboard.spec.ts and battle.spec.ts, played by a fake remote with a Nunchuk (fakeWii.ts) with Wii Remote mode on.
 // The grown-up sets up the profile with the keyboard (a name needs typing); from Home on, only the remote. The mini
-// games' twins come with their remote details in WR3. Whether Chrome plays sound when only the remote has been used is
+// games' twins are in minigames-remote.spec.ts (WR3). Whether Chrome plays sound when only the remote has been used is
 // not shown here: Playwright's page scripts (which press the fake remote) count as a press on the page. The owner
 // checks it on the television. Run: cd web/player && npx playwright test -c playwright.local.config.ts
 import { expect, test, type Page } from "@playwright/test";

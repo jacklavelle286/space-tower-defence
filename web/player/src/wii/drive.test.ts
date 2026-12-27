@@ -307,3 +307,56 @@ describe("Z and the stick scroll (WR2)", () => {
     expect(window.scrollBy).not.toHaveBeenCalled();
   });
 });
+
+describe("the mini games' grids and rows (WR3)", () => {
+  /** A row of three cards, one tab stop, whose arrows stop at the ends (as Alien Match's grid). */
+  function grid(edge: string) {
+    document.body.innerHTML = `
+      <div data-remote-edge="${edge}">
+        <button id="c0" data-box="0 0" tabindex="0">0</button><button id="c1" data-box="120 0" tabindex="-1">1</button>
+        <button id="c2" data-box="240 0" tabindex="-1">2</button>
+      </div>
+      <button id="after" data-box="400 0">After</button><button id="below" data-box="0 100">Below</button>`;
+    const cards = [0, 1, 2].map((n) => document.getElementById(`c${n}`) as HTMLButtonElement);
+    for (const [n, card] of cards.entries()) {
+      card.addEventListener("keydown", (e) => {
+        if (!e.key.startsWith("Arrow")) return;
+        e.preventDefault();
+        const next = e.key === "ArrowRight" || e.key === "ArrowDown" ? Math.min(2, n + 1) : Math.max(0, n - 1);
+        cards[next]?.focus();
+      });
+    }
+    cards[0]?.focus();
+  }
+
+  it("inside, the grid's own arrows move; at its end, the stick goes on to the next control", async () => {
+    vi.useFakeTimers();
+    grid("");
+    move("right");
+    move("right");
+    vi.runAllTimers();
+    expect(focusedId()).toBe("c2");
+    move("right"); // the grid's arrow moves nothing at its end
+    vi.runAllTimers();
+    expect(focusedId()).toBe("after");
+    vi.useRealTimers();
+  });
+
+  it("a one-line row takes left and right only: up and down leave it", () => {
+    grid("row");
+    move("down");
+    expect(focusedId()).toBe("below");
+  });
+
+  it("the stick stops on a keypad key kept out of the Tab order (data-remote-stop)", () => {
+    document.body.innerHTML = `
+      <button id="box" data-box="0 0">Box</button>
+      <button id="k1" data-box="0 100" tabindex="-1" data-remote-stop="">1</button>
+      <button id="skip" data-box="0 200" tabindex="-1">Not a stop</button>`;
+    (document.getElementById("box") as HTMLButtonElement).focus();
+    move("down");
+    expect(focusedId()).toBe("k1");
+    move("down");
+    expect(focusedId()).toBe("k1");
+  });
+});

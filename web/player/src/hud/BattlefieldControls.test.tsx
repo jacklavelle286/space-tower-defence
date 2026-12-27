@@ -9,6 +9,7 @@ import { useHud } from "../battlefield/useBridge";
 import type { GameBridge } from "../game/GameBridge";
 import { BattlefieldControls } from "./BattlefieldControls";
 import { bridgeWith } from "./testing";
+import type { RemoteService, RemoteStatus } from "../wii/service";
 
 beforeAll(() => {
   // jsdom has no ResizeObserver; the pad layer only uses it to follow the canvas size.
@@ -20,13 +21,13 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-function Controls({ bridge }: { bridge: GameBridge }) {
+function Controls({ bridge, remote }: { bridge: GameBridge; remote?: Pick<RemoteService, "subscribe" | "status"> }) {
   const hud = useHud(bridge);
   // The pad layer sits over the stage's canvas, as on the real page.
   return (
     <div className="bf-stage">
       <canvas />
-      <BattlefieldControls bridge={bridge} hud={hud} active />
+      <BattlefieldControls bridge={bridge} hud={hud} active {...(remote === undefined ? {} : { remote })} />
     </div>
   );
 }
@@ -38,6 +39,26 @@ function tick(bridge: GameBridge, frames: number): void {
 }
 
 describe("BattlefieldControls", () => {
+  it("WR3: the wave pauses when the Wii Remote goes to sleep", () => {
+    const listeners = new Set<() => void>();
+    const remote = {
+      status: { kind: "connected", batteryLow: false, nunchuk: true } as RemoteStatus,
+      subscribe: (l: () => void) => {
+        listeners.add(l);
+        return () => listeners.delete(l);
+      },
+    };
+    const bridge = bridgeWith(500);
+    render(<Controls bridge={bridge} remote={remote} />);
+    act(() => bridge.startWave());
+    expect(bridge.paused).toBe(false);
+    act(() => {
+      remote.status = { kind: "asleep" };
+      for (const l of listeners) l();
+    });
+    expect(bridge.paused).toBe(true);
+  });
+
   it("J chooses Juno and focus jumps to the first open pad; Enter places it there", () => {
     const bridge = bridgeWith(500);
     render(<Controls bridge={bridge} />);

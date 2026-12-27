@@ -4030,6 +4030,9 @@ Order: WR1 started 2026-12-11, before UX3 (owner: "approved, start WR1 now"). WR
 | WR2 | Pointing: the camera's spots to a steady cursor; point and A on every screen and on the battlefield's pads | A pointed press reaches every button and pad in the journeys; the cursor holds still when the remote does (approved 2026-12-11; stillness checked by the owner by eye) |
 | WR3 | The mini games' and learning panel's remote details; the disconnect and low-battery signs; a playtest on the television | The playtest notes answered |
 
+WR3 started 2026-12-27 after PG7, then UX3 (owner: "start WR3 and UX3 now"). Its playtest is with the end test on
+prod (owner, 2026-12-24: "test all on prod at the end"), so the gate is reviewed then.
+
 WR2 also gained scrolling by holding Z and pushing the stick up or down (owner, 2026-12-11).
 
 ## Stage PG — A one- or two-player platform game with the questions woven in (owner 2026-12-11, family only)

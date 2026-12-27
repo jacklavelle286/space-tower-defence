@@ -8,6 +8,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canStartWave, type GameBridge, type HudState } from "../game/GameBridge";
 import { PadPanel } from "../battlefield/PadPanel";
 import { REMOTE_BUTTON_EVENT } from "../wii/controls";
+import { remoteMode } from "../wii/remoteMode";
+import { useRemoteDropped } from "../wii/RemoteSign";
+import type { RemoteService } from "../wii/service";
 import { keyAction, type KeyAction, REMOTE_BATTLE_MAP, remoteAction, type RemoteBattleButton } from "./battlefieldKeys";
 import { KeysDialog, SendHomeDialog } from "./Dialogs";
 import { FOCUS_FIRST_PAD, PadButtons } from "./PadButtons";
@@ -34,11 +37,14 @@ export function BattlefieldControls({
   bridge,
   hud,
   active,
+  remote = remoteMode,
 }: {
   bridge: GameBridge;
   hud: HudState;
   /** The board is in play (not behind the learning panel or an end screen). */
   active: boolean;
+  /** WR3: the Wii Remote; the wave pauses when it goes to sleep or out of reach. */
+  remote?: Pick<RemoteService, "subscribe" | "status">;
 }) {
   const [sendHome, setSendHome] = useState<SendHome | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
@@ -47,6 +53,10 @@ export function BattlefieldControls({
   const pauseForDialog = () => {
     if (bridge.battle?.status === "IN_WAVE") bridge.pause(); // C2.1: an open dialog pauses the wave
   };
+  // WR3: a remote that sleeps or goes out of reach pauses the wave, as a dialog does (the sign says what to do).
+  useRemoteDropped(remote, () => {
+    if (bridge.battle?.status === "IN_WAVE" && !bridge.paused) bridge.pause();
+  });
   const openSendHome = () => {
     const selection = bridge.selection();
     if (selection?.tower == null || selection.sellRefund === null) return;

@@ -66,6 +66,7 @@ export class RemoteService {
   #enabled: boolean;
   #bar: BarPlace;
   #status: RemoteStatus;
+  #seen = false;
   #pointing = false;
   readonly #pointer = new Pointer();
   #remote: RemoteLike | null = null;
@@ -129,6 +130,11 @@ export class RemoteService {
 
   get status(): RemoteStatus {
     return this.#status;
+  }
+
+  /** WR3: a remote has been connected since the page opened (so "waiting" now means it went away). */
+  get seen(): boolean {
+    return this.#seen;
   }
 
   /** For useSyncExternalStore. */
@@ -406,6 +412,7 @@ export class RemoteService {
 
   #set(status: RemoteStatus): void {
     if (status.kind === this.#status.kind && status.kind !== "connected") return;
+    if (status.kind === "connected") this.#seen = true;
     this.#status = status;
     for (const l of this.#listeners) l();
   }
