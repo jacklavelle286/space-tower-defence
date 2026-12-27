@@ -228,3 +228,25 @@ test("All questions keeps its search in the address; Back from a question return
   await expect(page.getByLabel("Search")).toHaveValue("ma-91");
   await expect(rows).toHaveCount(shown);
 });
+
+test("the map editor: real tabs by arrow keys, the saved chip, the problems panel by keyboard; axe clean (UX4)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await editableCopy(page);
+  await expect(page.locator(".save-chip")).toHaveText(/^(Saved|Not saved)$/u);
+  await page.getByRole("tab", { name: "Map" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Waves" })).toHaveAttribute("aria-selected", "true");
+  expect(await focused(page)).toMatch(/Waves/u);
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Map" })).toHaveAttribute("aria-selected", "true");
+  const count = page.locator(".problems-count");
+  await count.focus();
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("complementary", { name: "Problems" });
+  await expect(panel).toBeVisible();
+  await page.screenshot({ path: "test-results/ux4-editor.png" });
+  await axe(page, "admin: map editor with the problems panel (UX4)");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(count).toBeFocused();
+});

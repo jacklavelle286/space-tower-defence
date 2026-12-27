@@ -77,7 +77,7 @@
 .level-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.75rem;
   align-items: center;
 }
 
@@ -104,15 +104,102 @@
 }
 
 /* Waves and wave sets tabs (Gate M, LD4). */
+/* UX4: real tabs. A row of tabs over a rule, the open one joined to the panel below; the problems count on the right. */
+.level-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  border-bottom: 2px solid var(--line, #c9bfa9);
+}
+
 .level-tabs {
   display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.5rem 0;
+  gap: 0.25rem;
+}
+
+.level-tabs [role="tab"] {
+  border-radius: 10px 10px 0 0;
+  border-bottom: none;
+  margin-bottom: -2px;
+  background: transparent;
+  font-weight: 600;
 }
 
 .level-tabs [role="tab"][aria-selected="true"] {
-  outline: 3px solid var(--focus, #f0a500);
+  background: var(--card, #fff6e0);
+  border: 2px solid var(--line, #c9bfa9);
+  border-bottom: 2px solid var(--card, #fff6e0);
+}
+
+.level-status {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.problems-count {
+  margin-bottom: 0.35rem;
+}
+
+.problems-count-bad {
+  border-color: var(--error, #b3261e);
+  color: var(--error, #b3261e);
+}
+
+/* The problems panel: on the right of the window, over the work, until closed. */
+.level-problems-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  width: min(380px, 92vw);
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  background: var(--card, #fff6e0);
+  border-left: 2px solid var(--line, #c9bfa9);
+  box-shadow: -6px 0 18px rgb(20 22 51 / 20%);
+}
+
+.level-problems-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.level-problems-head h3 {
+  margin: 0;
+}
+
+/* UX4: the saved state by the title. */
+.save-chip {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.save-chip-saved {
+  background: #d7f2dc;
+}
+
+.save-chip-not {
+  background: #ffe2b8;
+}
+
+/* UX4: the toolbar in groups. */
+.level-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--line, #c9bfa9);
+}
+
+.level-toolbar-group:last-child {
+  border-right: none;
 }
 
 .wave-row,

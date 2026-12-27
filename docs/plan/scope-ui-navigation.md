@@ -135,6 +135,19 @@ old hash routes redirect to the new page and tab).
 - **Games**: each game a card with a chip (On, Off, Not in the draft), what it draws, its decks and their topics in
   one line, then Preview and Edit, each folded. **No "Testers only" chip**: a game is on or off for everyone.
 
+**The level editor as built (UX4, 2026-12-27).** `web/admin/src/levels/LevelEditor.tsx`.
+- **Real tabs**: drawn as tabs joined to the panel; only the open tab is a Tab stop, and the arrow keys, Home and End
+  move between them and open them. The tabs keep their names (Map, Waves, Wave sets, Test, Publish), so the journeys
+  are unchanged; they are the "Draw, Waves, Test, Publish" grouping the proposal named.
+- **Saved state**: a "Saved" or "Not saved" chip by the title.
+- **Problems**: a count beside the tabs ("No problems", "2 problems, 16 warnings") opens a panel on the right of the
+  window from any tab; "Go to cell" opens the map with the cursor there; Close or Escape shuts it and gives the focus
+  back. The route line (length, turns, waypoints, pads) stays under the tabs.
+- **The toolbar** is in three groups: Level (the name), Edit (Undo, Redo), Save (Save, the main button, and Download
+  level file); the map's own tool group is named Draw.
+- **Not changed, flagged:** some warnings end in a plan reference such as "(C11)", from the game's rule texts
+  (`@scd/game-core`); the UX1 test does not catch it (no full stop in it). A sweep of those texts is for UX7.
+
 ### 5.2 Player
 
 **A top bar on every screen except during play (P3, P4).** Big picture buttons: Home (house), My progress (star),

@@ -84,6 +84,11 @@ import { WhyButton } from "../ui/WhyButton";
 // saves. Problems come from game-core's design rules and update on every edit; a problem with a cell jumps there.
 // Unsaved edits survive a reload in this tab (sessionStorage, as the activity editor); a second tab on the same level
 // is warned (BroadcastChannel); a save someone else beat is a conflict screen, not a silent overwrite.
+//
+// UX4 (scope-ui-navigation §5.1, finding A8): the parts are real tabs (arrow keys, Home and End move between them;
+// only the open one is a Tab stop); a "Saved" / "Not saved" chip sits by the title; the problems and warnings are a
+// count beside the tabs that opens a side panel (from any tab; "Go to cell" opens the map there); the toolbar is in
+// groups (Level, Edit, Save).
 
 type Props = {
   readonly api: AdminApi;
@@ -133,6 +138,35 @@ function forgetUnsaved(levelId: string): void {
   } catch {
     // nothing to forget
   }
+}
+
+const TABS = [
+  ["map", "Map"],
+  ["waves", "Waves"],
+  ["sets", "Wave sets"],
+  ["test", "Test"],
+  ["publish", "Publish"],
+] as const;
+type TabId = (typeof TABS)[number][0];
+
+/** The tab an arrow, Home or End key goes to from `current`, or null for any other key (UX4: real tabs). */
+export function tabForKey(current: TabId, key: string): TabId | null {
+  const ids = TABS.map(([id]) => id);
+  const at = ids.indexOf(current);
+  const next =
+    key === "ArrowRight" ? (at + 1) % ids.length : key === "ArrowLeft" ? (at - 1 + ids.length) % ids.length : key === "Home" ? 0 : key === "End" ? ids.length - 1 : null;
+  return next === null ? null : (ids[next] ?? null);
+}
+
+/** "2 problems, 1 warning", or "No problems". */
+export function problemCount(problems: readonly LevelProblem[]): string {
+  const blocking = problems.filter((p) => p.severity !== "warn").length;
+  const warnings = problems.length - blocking;
+  if (problems.length === 0) return "No problems";
+  const parts = [];
+  if (blocking > 0) parts.push(`${blocking} problem${blocking === 1 ? "" : "s"}`);
+  if (warnings > 0) parts.push(`${warnings} warning${warnings === 1 ? "" : "s"}`);
+  return parts.join(", ");
 }
 
 /** "Route 38 tiles (Moonbeam 40), 7 turns, 9 of 16 waypoints, 0 problems". */
@@ -238,7 +272,17 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showCoverage, setShowCoverage] = useState(false);
-  const [tab, setTab] = useState<"map" | "waves" | "sets" | "test" | "publish">("map");
+  const [tab, setTab] = useState<TabId>("map");
+  const [problemsOpen, setProblemsOpen] = useState(false);
+  const problemsButton = useRef<HTMLButtonElement>(null);
+  const problemsHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (problemsOpen) problemsHeading.current?.focus();
+  }, [problemsOpen]);
+  const closeProblems = () => {
+    setProblemsOpen(false);
+    problemsButton.current?.focus();
+  };
   const [pictures, setPictures] = useState<{
     backgrounds: PictureSummary[];
     decorations: PictureSummary[];
@@ -511,7 +555,8 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
         back={{ href: hrefOf({ page: "levels" }), label: "Maps" }}
         title={
           <>
-            {level.name} <small>{level.levelId}</small>
+            {level.name} <small>{level.levelId}</small>{" "}
+            <span className={`state save-chip ${dirty ? "save-chip-not" : "save-chip-saved"}`}>{dirty ? "Not saved" : "Saved"}</span>
           </>
         }
         intro={
@@ -546,23 +591,18 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
           them a conflict.
         </p>
       )}
-      <div className="level-toolbar" role="toolbar" aria-label="Level">
-        <label>
-          Name{" "}
-          <input
-            value={level.name}
-            maxLength={60}
-            onChange={(e) => dispatch({ type: "rename", name: e.target.value })}
-          />
-        </label>
-        <WhyButton
-          type="button"
-          onClick={() => void save()}
-          disabled={busy} why={dirty ? null : "No changes to save."}
-          aria-keyshortcuts="Control+S"
-        >
-          Save
-        </WhyButton>
+      <div className="level-toolbar">
+        <div className="level-toolbar-group" role="group" aria-label="Level">
+          <label>
+            Name{" "}
+            <input
+              value={level.name}
+              maxLength={60}
+              onChange={(e) => dispatch({ type: "rename", name: e.target.value })}
+            />
+          </label>
+        </div>
+        <div className="level-toolbar-group" role="group" aria-label="Edit">
         <button
           type="button"
           onClick={() => dispatch({ type: "undo" })}
@@ -579,9 +619,21 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
         >
           Redo
         </button>
+        </div>
+        <div className="level-toolbar-group" role="group" aria-label="Save">
+        <WhyButton
+          type="button"
+          className="primary"
+          onClick={() => void save()}
+          disabled={busy} why={dirty ? null : "No changes to save."}
+          aria-keyshortcuts="Control+S"
+        >
+          Save
+        </WhyButton>
         <button type="button" onClick={download}>
           Download level file
         </button>
+        </div>
       </div>
       <div role="status" aria-live="polite">
         {message !== null && <p>{message}</p>}
@@ -616,30 +668,92 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
         </div>
       )}
 
-      <div className="level-tabs" role="tablist" aria-label="Level parts">
-        {(
-          [
-            ["map", "Map"],
-            ["waves", "Waves"],
-            ["sets", "Wave sets"],
-            ["test", "Test"],
-            ["publish", "Publish"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`level-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls="level-panel"
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="muted">{statusLine(level, problems)}</span>
+      <div className="level-tabs-row">
+        <div className="level-tabs" role="tablist" aria-label="Level parts">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`level-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls="level-panel"
+              tabIndex={tab === id ? 0 : -1}
+              onClick={() => setTab(id)}
+              onKeyDown={(e) => {
+                const next = tabForKey(tab, e.key);
+                if (next === null) return;
+                e.preventDefault();
+                setTab(next);
+                document.getElementById(`level-tab-${next}`)?.focus();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button
+          ref={problemsButton}
+          type="button"
+          className={`problems-count ${problems.some((p) => p.severity !== "warn") ? "problems-count-bad" : problems.length > 0 ? "problems-count-warn" : "problems-count-none"}`}
+          aria-expanded={problemsOpen}
+          aria-controls="level-problems-panel"
+          onClick={() => (problemsOpen ? closeProblems() : setProblemsOpen(true))}
+        >
+          {problemCount(problems)}
+        </button>
       </div>
+      <p className="muted level-status">{statusLine(level, problems)}</p>
+
+      {problemsOpen && (
+        <aside
+          id="level-problems-panel"
+          className="level-problems-panel"
+          aria-labelledby="level-problems-heading"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              closeProblems();
+            }
+          }}
+        >
+          <div className="level-problems-head">
+            <h3 id="level-problems-heading" tabIndex={-1} ref={problemsHeading}>
+              Problems
+            </h3>
+            <button type="button" onClick={closeProblems}>
+              Close
+            </button>
+          </div>
+          <p className="muted">A problem stops publishing; a warning does not. Each updates as you edit.</p>
+          {problems.length === 0 ? (
+            <p>None.</p>
+          ) : (
+            <ul className="level-problems">
+              {problems.map((p, i) => (
+                <li key={i} className={`severity-${p.severity}`}>
+                  <span className="visually-hidden">{p.severity === "warn" ? "Warning" : "Problem"}: </span>
+                  {problemText(p)}{" "}
+                  {p.at !== undefined && (
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => {
+                        dispatch({ type: "cursor", cell: p.at ?? [0, 0] });
+                        setTab("map");
+                        // The map is drawn on the next render when another tab was open.
+                        window.setTimeout(() => canvas.current?.focus(), 0);
+                      }}
+                    >
+                      Go to cell {p.at[0]},{p.at[1]}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+      )}
 
       {tab !== "map" && (
         <div
@@ -711,7 +825,7 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
           role="tabpanel"
           aria-labelledby="level-tab-map"
         >
-          <div className="level-tools" role="group" aria-label="Tool">
+          <div className="level-tools" role="group" aria-label="Draw">
             {TOOLS.map((t) => (
               <button
                 key={t.id}
@@ -949,33 +1063,6 @@ export function LevelEditor({ api, levelId, makeWorker, maker }: Props) {
               onMake={(map) => dispatch({ type: "generated", map })}
             />
 
-            <h3>Problems</h3>
-            {problems.length === 0 ? (
-              <p>None.</p>
-            ) : (
-              <ul className="level-problems">
-                {problems.map((p, i) => (
-                  <li key={i} className={`severity-${p.severity}`}>
-                    <span className="visually-hidden">
-                      {p.severity === "warn" ? "Warning" : "Problem"}:{" "}
-                    </span>
-                    {problemText(p)}{" "}
-                    {p.at !== undefined && (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => {
-                          dispatch({ type: "cursor", cell: p.at ?? [0, 0] });
-                          canvas.current?.focus();
-                        }}
-                      >
-                        Go to cell {p.at[0]},{p.at[1]}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
           </aside>
         </div>
       )}

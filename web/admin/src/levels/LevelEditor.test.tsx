@@ -119,6 +119,7 @@ describe("LevelEditor", () => {
     times(canvas, "ArrowLeft", 19);
     press(canvas, "ArrowUp"); // (0, 4): beside the portal, inside its picture
     press(canvas, "Enter");
+    fireEvent.click(screen.getByRole("button", { name: /problem/u, expanded: false })); // UX4: the count opens the panel
     const go = screen.getAllByRole("button", { name: /Go to cell 0,4/ })[0];
     if (go === undefined) throw new Error("no problem with a cell");
     times(canvas, "ArrowRight", 5);
@@ -219,4 +220,46 @@ describe("LevelEditor", () => {
     const pads = new Map((saved?.map.pads ?? []).map((p) => [p.id, p]));
     for (const set of sets) for (const p of set.presetPlacements) expect(pads.get(p.padId)?.opensAfterWave ?? 99).toBeLessThan(set.padsOpenAsForWave);
   }, 60_000);
+});
+
+describe("the map editor tidied (UX4)", () => {
+  it("real tabs: only the open tab is a Tab stop; arrows, Home and End move and open", async () => {
+    await open();
+    const map = screen.getByRole("tab", { name: "Map" });
+    expect(map.tabIndex).toBe(0);
+    expect(screen.getByRole("tab", { name: "Waves" }).tabIndex).toBe(-1);
+    press(map, "ArrowRight");
+    const waves = screen.getByRole("tab", { name: "Waves" });
+    expect(waves.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(waves);
+    press(waves, "End");
+    expect(screen.getByRole("tab", { name: "Publish" }).getAttribute("aria-selected")).toBe("true");
+    press(screen.getByRole("tab", { name: "Publish" }), "ArrowRight");
+    expect(screen.getByRole("tab", { name: "Map" }).getAttribute("aria-selected")).toBe("true"); // round again
+  });
+
+  it("the chip says Saved, then Not saved after an edit", async () => {
+    const canvas = await open();
+    expect(document.querySelector(".save-chip")?.textContent).toBe("Saved");
+    press(canvas, "Enter");
+    expect(document.querySelector(".save-chip")?.textContent).toBe("Not saved");
+  });
+
+  it("the problems count opens a side panel from any tab; Go to cell opens the map; Escape closes it", async () => {
+    const canvas = await open();
+    press(canvas, "Enter");
+    fireEvent.click(screen.getByRole("tab", { name: "Waves" }));
+    const count = screen.getByRole("button", { name: /problem/u, expanded: false });
+    fireEvent.click(count);
+    const panel = screen.getByRole("complementary", { name: "Problems" });
+    expect(document.activeElement?.id).toBe("level-problems-heading");
+    const go = within(panel).queryAllByRole("button", { name: /Go to cell/u })[0];
+    if (go !== undefined) {
+      fireEvent.click(go);
+      expect(screen.getByRole("tab", { name: "Map" }).getAttribute("aria-selected")).toBe("true");
+    }
+    fireEvent.keyDown(panel, { key: "Escape" });
+    expect(screen.queryByRole("complementary", { name: "Problems" })).toBeNull();
+    expect(document.activeElement).toBe(count);
+  });
 });
