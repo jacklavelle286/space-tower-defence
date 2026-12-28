@@ -19,6 +19,7 @@ import { Loading } from "@scd/shared/spinner";
 import { PageHeader } from "../ui/PageHeader";
 import { WhyButton } from "../ui/WhyButton";
 import { useUnsavedGuard } from "../ui/unsaved";
+import { withoutPlanCodes } from "../plainText";
 
 const TYPES = [
   { value: "MULTIPLE_CHOICE", label: "Multiple choice (four options)" },
@@ -158,7 +159,7 @@ export function DraftPage({ api, newJobId = () => crypto.randomUUID(), pollMs = 
               ))}
             </select>
             <small className="muted" id="draft-topic-hint">
-              {topic === null ? "Topics for the year, by subject." : `${topic.description} (${topic.curriculum.join("; ")})`}
+              {topic === null ? "Topics for the year, by subject." : `${topic.description} (${topic.curriculum.map(withoutPlanCodes).join("; ")})`}
             </small>
           </span>
         </div>

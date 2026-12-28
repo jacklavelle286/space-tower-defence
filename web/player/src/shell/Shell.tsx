@@ -342,7 +342,7 @@ export function Shell({ services }: { services: Services }) {
               element={
                 me ? (
                   <Framed me={me}>
-                    <Settings api={s.api} queue={s.queue} onReset={(type) => void afterReset(type)} testerCode={s.ownerSub} />
+                    <Settings api={s.api} queue={s.queue} onReset={(type) => void afterReset(type)} testerCode={s.ownerSub} me={me} />
                   </Framed>
                 ) : (
                   <Navigate to="/setup" replace />

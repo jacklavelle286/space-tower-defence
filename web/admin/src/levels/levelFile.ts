@@ -278,7 +278,7 @@ function impactProblems(level: LevelFile): LevelProblem[] {
     const sets = users.get(w.wave);
     if (sets !== undefined) out.push({ field, rule: "impact", severity: "warn", message: `Wave ${w.wave} changed: the challenges ${sets.join(", ")} play it too.` });
     const boss = w.groups.some((g) => isBoss(currentRuleset(), g.type));
-    if ((w.wave >= 41 && w.wave <= 49) || boss) out.push({ field, rule: "impact", severity: "warn", message: `Wave ${w.wave} changed: endless waves are built from it (C11).` });
+    if ((w.wave >= 41 && w.wave <= 49) || boss) out.push({ field, rule: "impact", severity: "warn", message: `Wave ${w.wave} changed: endless waves are built from it.` });
   });
   return out;
 }

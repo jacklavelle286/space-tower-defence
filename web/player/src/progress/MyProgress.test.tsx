@@ -3,7 +3,7 @@ import type { Progress } from "@scd/shared";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PlayerApi } from "../api/playerApi";
-import { badgeShelf, MyProgress, SUBJECT_ICONS, subjectTotals } from "./MyProgress";
+import { badgeShelf, earnedFirst, MyProgress, SUBJECT_ICONS, subjectTotals } from "./MyProgress";
 
 afterEach(cleanup);
 
@@ -71,9 +71,26 @@ describe("MyProgress (Phase 43, D4 P12)", () => {
   it("says so when there is nothing yet, and when it cannot load", async () => {
     render(<MyProgress api={api({ summaries: [], planets: {}, badges: {} })} onBack={() => {}} />);
     expect(await screen.findByText("Nothing here yet. Play a game to start!")).toBeTruthy();
+    // UX7: the Maths and Spelling cards still show, each not started yet.
+    expect(screen.getByRole("heading", { name: "Maths" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Spelling" })).toBeTruthy();
+    expect(screen.getAllByText("Not started yet.")).toHaveLength(2);
     cleanup();
     render(<MyProgress api={api(null)} onBack={() => {}} />);
     expect(await screen.findByText(/couldn't load your progress/)).toBeTruthy();
+  });
+});
+
+describe("UX7 polish", () => {
+  it("puts the earned badges first, each group in the shelf's order", () => {
+    const shelf = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
+    expect(earnedFirst(shelf, ["c", "a"]).map((b) => b.id)).toEqual(["a", "c", "b", "d"]);
+  });
+
+  it("gives each game played its picture", async () => {
+    render(<MyProgress api={api({ ...PROGRESS, games: [{ gameId: "flashcards", plays: 1, bestScore: 3, lastPlayedAt: "2026-12-08T10:00:00Z" }] })} onBack={() => {}} />);
+    const game = await screen.findByRole("heading", { name: "Mission Flashcards" });
+    expect(game.querySelector("img")?.getAttribute("src")).toBe("/assets/ui/tile-flashcards.svg");
   });
 });
 

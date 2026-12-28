@@ -31,6 +31,19 @@ function openGrownUps(holdMs = 3000): void {
   }
 }
 
+describe("About me (UX7)", () => {
+  it("shows the child's picture, name and school year first, and says where the year is changed", () => {
+    const queue = { getSnapshot: () => ({ pending: 0 }), subscribe: () => () => {} } as never;
+    render(<Settings api={{ postReset: vi.fn() } as never} queue={queue} onReset={() => {}} me={{ nickname: "Star", avatarId: "avatar-01", schoolYear: 1 }} />);
+    const about = screen.getByRole("region", { name: "About me" });
+    expect(about.querySelector("img")?.getAttribute("src")).toBe("/assets/ui/avatar-01.png");
+    expect(about.textContent).toContain("Star");
+    expect(about.textContent).toContain("School year: Year 1");
+    expect(about.textContent).toContain("Change your school year on Home.");
+    expect(screen.getAllByRole("heading", { level: 2 })[0]?.textContent).toBe("About me");
+  });
+});
+
 describe("For grown-ups behind a 3-second hold (UX5)", () => {
   function bare() {
     const queue = { getSnapshot: () => ({ pending: 0 }), subscribe: () => () => {} } as never;

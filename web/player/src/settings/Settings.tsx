@@ -7,10 +7,12 @@
 // UX5 (scope-ui-navigation §5.2, UD7): the child's things (sound, the Wii Remote) are on show; the resets and the
 // tester code are in "For grown-ups", which opens only after its button is held for 3 seconds (HoldButton). The top
 // bar takes the child Home, so the page has no Home button of its own when the shell gives no onBack.
+// UX7: "About me" first: the child's picture, name and school year (the year is changed on Home).
 import { sounds } from "../sound/board";
 import { WiiSettingsPanel } from "./WiiSettingsPanel";
 import { HoldButton } from "./HoldButton";
-import { escapeOrTrap, ReturnFocus } from "@scd/shared";
+import { escapeOrTrap, ReturnFocus, yearName, type Me } from "@scd/shared";
+import { assetUrl } from "@scd/shared/assets";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PlayerApi, ResetType } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
@@ -23,6 +25,7 @@ export function Settings({
   onBack,
   onReset,
   testerCode,
+  me,
 }: {
   api: Pick<PlayerApi, "postReset">;
   queue: Pick<SyncQueue, "getSnapshot" | "subscribe">;
@@ -33,6 +36,8 @@ export function Settings({
   /** The account's ID (its Cognito sub: opaque, not personal data), which the level designer lists as a tester to
    *  share preview levels with this account (Gate M, LD7). */
   testerCode?: string;
+  /** UX7: the child's picture, name and school year, shown first. */
+  me?: Pick<Me, "nickname" | "avatarId" | "schoolYear">;
 }) {
   const online = useOnline();
   const pending = useSyncExternalStore(queue.subscribe, () => queue.getSnapshot().pending);
@@ -77,6 +82,19 @@ export function Settings({
           </button>
         ) : null}
       </header>
+      {me !== undefined ? (
+        <section className="panel about-me" aria-labelledby="about-me-heading">
+          <h2 id="about-me-heading">{COPY.settings.aboutMe}</h2>
+          <div className="about-me-row">
+            <img src={assetUrl(`/assets/ui/${me.avatarId}.png`)} alt={COPY.avatars[me.avatarId] ?? ""} width={96} height={96} />
+            <div>
+              <p className="about-me-name">{me.nickname}</p>
+              <p>{me.schoolYear != null ? COPY.home.schoolYear(yearName(me.schoolYear)) : COPY.home.schoolYearUnset}</p>
+              <p className="about-me-hint">{COPY.settings.aboutMeHint}</p>
+            </div>
+          </div>
+        </section>
+      ) : null}
       <SoundSettingsPanel />
       <WiiSettingsPanel />
       {!grownUps ? (

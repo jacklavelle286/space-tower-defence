@@ -140,6 +140,9 @@ export const COPY = {
   },
   settings: {
     // Phase 66 (D10.10 [PROPOSAL]): the combat sounds' volume and mute, kept on this computer.
+    // UX7: the child's own things first.
+    aboutMe: "About me",
+    aboutMeHint: "Change your school year on Home.",
     soundHeading: "Sound",
     soundVolume: "Sound effects volume",
     soundOn: "Sound effects on",
@@ -214,6 +217,7 @@ export const COPY = {
     stars: (n: number) => `Stars: ${n}`,
     practising: (n: number) => `Still practising: ${n}`,
     nothingYet: "Nothing here yet. Play a game to start!",
+    notStarted: "Not started yet.", // UX7: a subject card before its first question
     showTopics: "Show topics",
     hideTopics: "Hide topics",
     planetsHeading: "Maps", // ADR-0043: maps instead of planets

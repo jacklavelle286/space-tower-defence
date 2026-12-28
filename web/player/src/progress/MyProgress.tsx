@@ -13,6 +13,7 @@ import type { PlayerApi } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
 import { assetUrl } from "@scd/shared/assets";
 import { Loading } from "@scd/shared/spinner";
+import { GAME_PICTURES } from "../games/pictures";
 import { SUBJECT_ICONS } from "./subjectIcons";
 
 const SUBJECTS = ["maths", "phonics", "spelling", "grammar"] as const;
@@ -24,6 +25,11 @@ export interface SubjectTotals {
   readonly done: number;
   readonly stars: number;
   readonly practising: number;
+}
+
+/** UX7: the badges earned first, each group in the shelf's own order. */
+export function earnedFirst<B extends { readonly id: string }>(shelf: readonly B[], earned: readonly string[]): B[] {
+  return [...shelf.filter((b) => earned.includes(b.id)), ...shelf.filter((b) => !earned.includes(b.id))];
 }
 
 export function subjectTotals(summaries: readonly TopicSummary[], subject: string): SubjectTotals {
@@ -93,7 +99,7 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
         </p>
       ) : null}
       {progress !== null && summaries.length === 0 ? <p>{COPY.progress.nothingYet}</p> : null}
-      {progress !== null && summaries.length > 0 ? (
+      {progress !== null ? (
         <section className="progress-subjects">
           {SUBJECTS.filter((s) => ALWAYS_SHOWN.includes(s) || summaries.some((x) => x.subject === s)).map((subject) => {
             const totals = subjectTotals(summaries, subject);
@@ -105,10 +111,13 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
                   {SUBJECT_ICONS[subject] !== null ? <img src={assetUrl(SUBJECT_ICONS[subject])} alt="" /> : null}
                   {COPY.progress.subjects[subject]}
                 </h2>
-                <p>
-                  {COPY.progress.done(totals.done)} · {COPY.progress.stars(totals.stars)}
-                </p>
+                {topics.length > 0 ? (
+                  <p>
+                    {COPY.progress.done(totals.done)} · {COPY.progress.stars(totals.stars)}
+                  </p>
+                ) : null}
                 {totals.practising > 0 ? <p>{COPY.progress.practising(totals.practising)}</p> : null}
+                {topics.length === 0 ? <p className="progress-empty">{COPY.progress.notStarted}</p> : null}
                 {topics.length > 0 ? (
                   <button type="button" className="btn btn-small" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : subject)}>
                     {expanded ? COPY.progress.hideTopics : COPY.progress.showTopics}
@@ -129,13 +138,16 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
         </section>
       ) : null}
       {games.length > 0 ? (
-        <section aria-labelledby="progress-games">
+        <section className="panel progress-section" aria-labelledby="progress-games">
           <h2 id="progress-games">{COPY.progress.gamesHeading}</h2>
           <p>{COPY.progress.gamesFeedTopics}</p>
           <ul className="progress-subjects progress-games">
             {games.map((game) => (
-              <li key={game.gameId} className="panel progress-card">
-                <h3 className="progress-subject">{COPY.playGames.names[game.gameId] ?? game.gameId}</h3>
+              <li key={game.gameId} className="progress-card progress-game">
+                <h3 className="progress-subject">
+                  {GAME_PICTURES[game.gameId] !== undefined ? <img src={assetUrl(GAME_PICTURES[game.gameId] ?? "")} alt="" width={56} height={56} /> : null}
+                  {COPY.playGames.names[game.gameId] ?? game.gameId}
+                </h3>
                 <p>
                   {COPY.progress.gamePlays(game.plays)} · {COPY.playGames.best(game.bestScore, game.gameId)}
                 </p>
@@ -145,7 +157,7 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
         </section>
       ) : null}
       {bests.length > 0 ? (
-        <section aria-labelledby="progress-planets">
+        <section className="panel progress-section" aria-labelledby="progress-planets">
           <h2 id="progress-planets">{COPY.progress.planetsHeading}</h2>
           <ul className="progress-topics">
             {bests.map(([planetId, p]) => (
@@ -160,7 +172,7 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
         <section aria-labelledby="progress-badges">
           <h2 id="progress-badges">{COPY.progress.badgesHeading}</h2>
           <ul className="badge-shelf">
-            {badgeShelf(badges, planets?.planets ?? []).map(
+            {earnedFirst(badgeShelf(badges, planets?.planets ?? []), badges).map(
               (badge) => {
                 const have = badges.includes(badge.id);
                 return (

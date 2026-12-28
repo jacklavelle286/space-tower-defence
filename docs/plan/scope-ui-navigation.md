@@ -205,6 +205,18 @@ chance and which needs no reading or sums.
   (`e2e/local/home-tiles.spec.ts`, at desktop and phone sizes, axe clean). Colony Run is on Home only in Wii Remote
   mode (PD1), so the journey without the remote does not reach it.
 
+**My progress, Settings and the plain-words sweep as built (UX7, 2026-12-28).**
+- **My progress**: the Maths and Spelling cards show from the start ("Not started yet." until their first
+  question); the games played and the maps' bests are panels like Home's, each game with its tile picture; the
+  badges earned come first on the shelf.
+- **Settings**: "About me" first: the child's picture, name and school year, with "Change your school year on Home."
+  (the year is changed on Home, as before).
+- **Plain words**: the admin's plain-words test now also catches a bracketed code such as "(C11)" or "(S12)". The
+  map editor's "endless waves are built from it (C11)" lost its code; the topic list's curriculum lines, generated
+  from the plan, keep theirs in the contract and the admin shows them without (`web/admin/src/plainText.ts`).
+- **The playtest and the owner's run-through** are in
+  [docs/validation/ux7-playtest.md](../validation/ux7-playtest.md), for the end test on prod.
+
 ## 6. Decisions for the owner (one recommendation each)
 
 | # | Decision | Recommendation |
