@@ -52,7 +52,7 @@ for (const motion of MOTIONS) {
 
     // Home: the games row under the maps.
     await page.getByRole("heading", { name: /Hi, Cards/u }).waitFor();
-    await page.getByRole("heading", { name: "Games" }).waitFor();
+    await page.getByRole("heading", { name: "Mini games" }).waitFor();
     await expect(page.getByRole("listitem").filter({ hasText: "Mission Flashcards" }).getByText("Not played yet")).toBeVisible();
     await axe(page, "Home with the games row");
     await tabTo(page, /Play Mission Flashcards/u);

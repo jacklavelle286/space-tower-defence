@@ -413,11 +413,85 @@ body {
   margin: 0 0 8px;
 }
 
-.map-challenges {
+/* UX6 (scope §5.2): the big adventure's map tiles are large, Play big under the name. */
+.maps .map-card-body h3 {
+  font-size: 30px;
+}
+
+.maps .map-card-body .btn-go {
+  min-width: 200px;
+}
+
+/* UX6: picture tiles: the challenges, Saved games; a picture with its name under it, the whole tile one press. */
+.challenges {
+  margin-top: 20px;
+}
+
+.challenges h2 {
+  margin: 0 0 8px;
+}
+
+.tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 14px;
+}
+
+.tiles + .tiles {
+  margin-top: 14px;
+}
+
+.tiles-map {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 168px;
+  padding: 12px 10px;
+  border: 3px solid var(--plum);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--plum);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tile:hover:not(:disabled) {
+  background: #fff9e6;
+}
+
+.tile:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tile-picture {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.saved-tile {
+  margin-top: 20px;
+}
+
+.saved-tile .tile-picture {
+  width: 64px;
+  height: 64px;
+}
+
+@media (width < 560px) {
+  .tile {
+    width: calc(50% - 7px);
+  }
 }
 
 .home-bottom {
@@ -546,6 +620,10 @@ body {
   margin-top: 20px;
 }
 
+.game-row h2 {
+  margin: 0 0 8px;
+}
+
 .game-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
@@ -568,6 +646,22 @@ body {
 .game-card h3,
 .game-card p {
   margin: 0;
+}
+
+/* UX6: each game's picture above its name; it plays too. */
+.game-picture {
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.game-picture img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
 }
 
 .game-blurb,
@@ -593,14 +687,28 @@ body {
   align-self: flex-start;
 }
 
+/* UX6: the decks under their subjects (Maths, Phonics, Spelling, Grammar), the subjects scrolling together. */
+.deck-groups {
+  min-height: 0;
+  margin: 8px 0;
+  padding: 6px; /* room for the focus ring inside the scrolling list */
+  overflow-y: auto;
+}
+
+.deck-subject h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+  font-size: 24px;
+}
+
 .deck-choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 10px;
-  min-height: 0;
-  margin: 12px 0;
-  padding: 6px; /* room for the focus ring inside the scrolling list */
-  overflow-y: auto;
+  margin: 0 0 12px;
+  padding: 0;
   list-style: none;
 }
 

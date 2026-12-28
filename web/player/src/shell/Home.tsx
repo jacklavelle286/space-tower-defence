@@ -79,6 +79,13 @@ export function mapCards(planets: Planets | null): MapCard[] {
     .filter((card) => card.play !== null || card.more.length > 0);
 }
 
+/** UX6: a challenge's picture tile (the challenge art, `ui/challenge-*.png`); a challenge without its own picture gets
+ *  the wave icon. */
+const CHALLENGE_ART: readonly string[] = ["blob-parade", "bubble-trouble", "wobble-rematch"];
+export function challengePicture(waveSetId: string): string {
+  return CHALLENGE_ART.includes(waveSetId) ? `/assets/ui/challenge-${waveSetId}.png` : "/assets/ui/icon-wave.svg";
+}
+
 /** The line Home shows when a game did not start (D7.3). */
 function problemLine(outcome: CreateOutcome): string {
   switch (outcome.kind) {
@@ -267,7 +274,7 @@ export function Home({
       ) : null}
       {cards.length > 0 ? (
         <section className="panel maps" aria-labelledby="maps-heading">
-          <h2 id="maps-heading">{COPY.home.planetsHeading}</h2>
+          <h2 id="maps-heading">{COPY.home.adventureHeading}</h2>
           <ul className="map-cards">
             {cards.map((card) => {
               const headingId = `map-${card.planetId}`;
@@ -293,19 +300,6 @@ export function Home({
                         <p className="reason">{reasonLine(card.play.set.reason) ?? COPY.home.comingLater}</p>
                       )
                     ) : null}
-                    {card.more.some((c) => c.set.available) ? (
-                      <div className="map-challenges" role="group" aria-label={COPY.home.challengesOn(card.name)}>
-                        {card.more
-                          .filter((c) => c.set.available)
-                          .map((c) => (
-                            <button key={choiceKey(c.choice)} type="button" className="btn btn-small" disabled={!online || busy} onClick={() => press(c.choice)}>
-                              {starting === choiceKey(c.choice) && <Spinner gap />}
-                              {c.set.name}
-                              {c.set.preview === true ? <span className="preview-tag"> {COPY.home.preview}</span> : null}
-                            </button>
-                          ))}
-                      </div>
-                    ) : null}
                   </div>
                 </li>
               );
@@ -314,16 +308,45 @@ export function Home({
         </section>
       ) : null}
 
+      {cards.some((card) => card.more.some((c) => c.set.available)) ? (
+        <section className="panel challenges" aria-labelledby="challenges-heading">
+          <h2 id="challenges-heading">{COPY.home.challengesHeading}</h2>
+          {cards
+            .filter((card) => card.more.some((c) => c.set.available))
+            .map((card) => (
+              <div key={card.planetId} className="tiles challenge-tiles" role="group" aria-label={COPY.home.challengesOn(card.name)}>
+                {cards.length > 1 ? <p className="tiles-map">{card.name}</p> : null}
+                {card.more
+                  .filter((c) => c.set.available)
+                  .map((c) => (
+                    <button key={choiceKey(c.choice)} type="button" className="tile" disabled={!online || busy} onClick={() => press(c.choice)}>
+                      <img className="tile-picture" src={assetUrl(challengePicture(c.set.waveSetId))} alt="" width={96} height={96} />
+                      <span className="tile-name">
+                        {starting === choiceKey(c.choice) && <Spinner gap />}
+                        {c.set.name}
+                        {c.set.preview === true ? <span className="preview-tag"> {COPY.home.preview}</span> : null}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            ))}
+        </section>
+      ) : null}
+
       {games !== undefined && api.getProgress !== undefined ? (
         <GameRow schoolYear={me.schoolYear} loadGames={games.load} getProgress={api.getProgress} onPlay={games.onPlay} disabled={!online || busy} />
       ) : null}
 
-      <section className="home-actions">
-        {onSavedGames !== undefined ? (
-          <button type="button" className="btn btn-small" onClick={onSavedGames}>
-            {COPY.home.savedGames}
+      {onSavedGames !== undefined && me.runs.length > 0 ? (
+        <div className="tiles saved-tile">
+          <button type="button" className="tile" onClick={onSavedGames}>
+            <img className="tile-picture" src={assetUrl("/assets/ui/icon-sync-saved.svg")} alt="" width={64} height={64} />
+            <span className="tile-name">{COPY.home.savedGames}</span>
           </button>
-        ) : null}
+        </div>
+      ) : null}
+
+      <section className="home-actions">
         {onMyProgress !== undefined ? (
           <button type="button" className="btn btn-small" onClick={onMyProgress}>
             {COPY.home.myProgress}

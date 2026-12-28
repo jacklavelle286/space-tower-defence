@@ -189,6 +189,22 @@ chance and which needs no reading or sums.
   the button filling as it is held. A click or a quick Enter opens nothing. "Hide the grown-ups' settings" closes it.
   **[ASSUMPTION]** By the Wii Remote, A is a press, not a hold, so the grown-up uses the mouse or keyboard for it.
 
+**Player Home as built (UX6, 2026-12-28).**
+- **The order**: Continue (when there is a saved game), then **The big adventure** (one large tile per map: its
+  picture, its name and a big Play), then **Challenges** (one picture tile per challenge, grouped per map as
+  "Challenges on <map>", the map's name over them when there are several), then **Mini games** (was "Games"), then
+  **Saved games** as a picture tile, shown only when the child has any games saved.
+- **The pictures**: a challenge uses its `ui/challenge-<id>.png`, or the wave icon when it has none. The games:
+  Mission Flashcards and Word Lab have new tiles drawn for this phase (`art/svg/ui-icons/tile-flashcards.svg`,
+  `tile-word-lab.svg`); Alien Match uses the blob alien, Rocket Countdown `activity/obj-rocket.png`, Colony Run Nova
+  running side-on. A game's picture plays too (the same press as Play); it is hidden from screen readers and from Tab,
+  which have Play, but the Wii Remote's pointer can land on it.
+- **The deck chooser**: the decks under their subjects (Maths, Phonics, Spelling, Grammar, then "More" for a deck
+  whose topic names none), each subject's icon beside it (Grammar has none drawn yet).
+- **One press**: every map's Play, every challenge and every game's Play is one Tab stop and one press from Home
+  (`e2e/local/home-tiles.spec.ts`, at desktop and phone sizes, axe clean). Colony Run is on Home only in Wii Remote
+  mode (PD1), so the journey without the remote does not reach it.
+
 ## 6. Decisions for the owner (one recommendation each)
 
 | # | Decision | Recommendation |

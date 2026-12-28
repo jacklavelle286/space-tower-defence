@@ -67,6 +67,9 @@ export const COPY = {
     playMap: (map: string) => `Play ${map}`,
     challengesOn: (map: string) => `Challenges on ${map}`,
     planetsHeading: "Maps", // ADR-0043: maps instead of planets
+    // UX6 (scope-ui-navigation §5.2): Home's sections, big adventure first, then challenges and mini games as tiles.
+    adventureHeading: "The big adventure",
+    challengesHeading: "Challenges",
     comingLater: "Coming later",
     ageOutOfRange: "Choose your school year to play.", // D7.3 AGE_OUT_OF_RANGE; YG1: no school year set
     bankNotReady: "Questions for this year are still being made. Please come back soon.", // D7.3 BANK_NOT_READY
@@ -249,7 +252,8 @@ export const COPY = {
   },
   // Stage MG, MG3 [PROPOSAL]: the games beside the maps (Home's row, the game screens). Names as in the portal.
   playGames: {
-    heading: "Games",
+    heading: "Mini games", // UX6: was "Games"
+    otherDecks: "More", // UX6: a deck whose topic names no subject we know
     names: {
       flashcards: "Mission Flashcards",
       "alien-match": "Alien Match",

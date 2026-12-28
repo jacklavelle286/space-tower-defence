@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- tile-word-lab: Word Lab: three letter blocks (red, gold, blue) in a row with a spark above. Single frame. Anchor centre (32,32).
+       Light from the top-left. See art/STYLE.md. Drawn for Home's mini-game tiles (UX6). -->
+
+<g id="word-lab" stroke="#2A1E3D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <clipPath id="block0-clip"><path d="M7.0 26 H18.0 Q21.0 26 21.0 29 V45 Q21.0 48 18.0 48 H7.0 Q4.0 48 4.0 45 V29 Q4.0 26 7.0 26 Z"/></clipPath>
+  <g id="block0-fill" clip-path="url(#block0-clip)" stroke="none">
+    <path d="M7.0 26 H18.0 Q21.0 26 21.0 29 V45 Q21.0 48 18.0 48 H7.0 Q4.0 48 4.0 45 V29 Q4.0 26 7.0 26 Z" fill="#B52D28"/>
+    <path d="M7.0 26 H18.0 Q21.0 26 21.0 29 V45 Q21.0 48 18.0 48 H7.0 Q4.0 48 4.0 45 V29 Q4.0 26 7.0 26 Z" fill="#E2403A" transform="translate(-3 -3)"/>
+  </g>
+  <path d="M7.5 30 V35" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.8"/>
+  <path id="block0-outline" d="M7.0 26 H18.0 Q21.0 26 21.0 29 V45 Q21.0 48 18.0 48 H7.0 Q4.0 48 4.0 45 V29 Q4.0 26 7.0 26 Z" fill="none"/>
+  <path d="M15.2 37.5 A4 4 0 1 1 15.2 37.4 M15.2 33.5 V42" fill="none" stroke="#2A1E3D" stroke-width="3"/>
+  <clipPath id="block1-clip"><path d="M26.5 26 H37.5 Q40.5 26 40.5 29 V45 Q40.5 48 37.5 48 H26.5 Q23.5 48 23.5 45 V29 Q23.5 26 26.5 26 Z"/></clipPath>
+  <g id="block1-fill" clip-path="url(#block1-clip)" stroke="none">
+    <path d="M26.5 26 H37.5 Q40.5 26 40.5 29 V45 Q40.5 48 37.5 48 H26.5 Q23.5 48 23.5 45 V29 Q23.5 26 26.5 26 Z" fill="#E0AE1F"/>
+    <path d="M26.5 26 H37.5 Q40.5 26 40.5 29 V45 Q40.5 48 37.5 48 H26.5 Q23.5 48 23.5 45 V29 Q23.5 26 26.5 26 Z" fill="#FFD86B" transform="translate(-3 -3)"/>
+  </g>
+  <path d="M27.0 30 V35" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.8"/>
+  <path id="block1-outline" d="M26.5 26 H37.5 Q40.5 26 40.5 29 V45 Q40.5 48 37.5 48 H26.5 Q23.5 48 23.5 45 V29 Q23.5 26 26.5 26 Z" fill="none"/>
+  <path d="M31.5 30 V40 Q31.5 42 34 42 M28 33.5 H35" fill="none" stroke="#2A1E3D" stroke-width="3"/>
+  <clipPath id="block2-clip"><path d="M46.0 26 H57.0 Q60.0 26 60.0 29 V45 Q60.0 48 57.0 48 H46.0 Q43.0 48 43.0 45 V29 Q43.0 26 46.0 26 Z"/></clipPath>
+  <g id="block2-fill" clip-path="url(#block2-clip)" stroke="none">
+    <path d="M46.0 26 H57.0 Q60.0 26 60.0 29 V45 Q60.0 48 57.0 48 H46.0 Q43.0 48 43.0 45 V29 Q43.0 26 46.0 26 Z" fill="#3A8FC9"/>
+    <path d="M46.0 26 H57.0 Q60.0 26 60.0 29 V45 Q60.0 48 57.0 48 H46.0 Q43.0 48 43.0 45 V29 Q43.0 26 46.0 26 Z" fill="#5BB8F0" transform="translate(-3 -3)"/>
+  </g>
+  <path d="M46.5 30 V35" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.8"/>
+  <path id="block2-outline" d="M46.0 26 H57.0 Q60.0 26 60.0 29 V45 Q60.0 48 57.0 48 H46.0 Q43.0 48 43.0 45 V29 Q43.0 26 46.0 26 Z" fill="none"/>
+  <path d="M53.5 34.5 A4.2 4.2 0 1 0 53.5 40.5" fill="none" stroke="#2A1E3D" stroke-width="3"/>
+  <path d="M32 8 Q33 14 38 15 Q33 16 32 22 Q31 16 26 15 Q31 14 32 8 Z" fill="#FFD86B" stroke-width="2.5"/>
+</g>
+</svg>

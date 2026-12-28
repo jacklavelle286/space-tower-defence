@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COPY } from "../copy/en-GB";
 import { DEV_REGISTRY } from "../dev/fakePlays";
-import { GameRow } from "./GameRow";
+import { decksBySubject, deckSubject, GAME_PICTURES, GameRow } from "./GameRow";
 import { parseRegistry, type GamesRegistry } from "./registry";
 
 afterEach(cleanup);
@@ -46,6 +46,44 @@ describe("the games row", () => {
     expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Adding to 10", "More adding", "Back"]);
     fireEvent.click(within(dialog).getByRole("button", { name: "More adding" }));
     expect(onPlay).toHaveBeenCalledWith("flashcards", "more-adding");
+  });
+
+  it("UX6: each game has its picture, and the picture plays too (hidden from screen readers, which have Play)", async () => {
+    const onPlay = renderRow(0);
+    const card = await screen.findByRole("listitem", { name: "Mission Flashcards" });
+    const picture = card.querySelector<HTMLButtonElement>("button.game-picture");
+    expect(picture?.getAttribute("aria-hidden")).toBe("true");
+    expect(picture?.tabIndex).toBe(-1);
+    expect(picture?.querySelector("img")?.getAttribute("src")).toBe(GAME_PICTURES["flashcards"]);
+    fireEvent.click(picture!);
+    expect(onPlay).toHaveBeenCalledWith("flashcards", "adding");
+    // Every game the player knows has a picture.
+    expect(Object.keys(GAME_PICTURES).sort()).toEqual(["alien-match", "colony-run", "flashcards", "rocket-countdown", "word-lab"]);
+  });
+
+  it("UX6: the deck chooser puts the decks under their subjects, Maths first, each with its icon", async () => {
+    expect(deckSubject({ topics: ["spelling-cvc-build"] })).toBe("spelling");
+    expect(deckSubject({ topics: ["grammar-sentence-punctuation"] })).toBe("grammar");
+    expect(deckSubject({ topics: ["art-colours"] })).toBeNull();
+    expect(deckSubject({ topics: [] })).toBeNull();
+    const groups = decksBySubject([
+      { id: "a", topics: ["spelling-x"] },
+      { id: "b", topics: ["art-y"] },
+      { id: "c", topics: ["maths-z"] },
+      { id: "d", topics: ["spelling-w"] },
+    ]);
+    expect(groups.map((g) => [g.subject, g.decks.map((d) => d.id)])).toEqual([
+      ["maths", ["c"]],
+      ["spelling", ["a", "d"]],
+      [null, ["b"]],
+    ]);
+    renderRow(1, undefined, { summaries: [], planets: {}, badges: {} });
+    fireEvent.click(await screen.findByRole("button", { name: "Play Mission Flashcards" }));
+    const dialog = screen.getByRole("dialog", { name: "Mission Flashcards: choose a deck" });
+    const maths = within(dialog).getByRole("region", { name: "Maths" });
+    expect(maths.querySelector("h3 img")?.getAttribute("src")).toBe("/assets/ui/icon-maths.svg");
+    expect(within(maths).getAllByRole("button").map((b) => b.textContent)).toEqual(["Adding to 10", "More adding"]);
+    expect(document.activeElement?.textContent).toBe("Adding to 10");
   });
 
   it("shows nothing when no game is published, or none is on for the year", async () => {

@@ -13,17 +13,12 @@ import type { PlayerApi } from "../api/playerApi";
 import { COPY } from "../copy/en-GB";
 import { assetUrl } from "@scd/shared/assets";
 import { Loading } from "@scd/shared/spinner";
+import { SUBJECT_ICONS } from "./subjectIcons";
 
 const SUBJECTS = ["maths", "phonics", "spelling", "grammar"] as const;
 /** YG2: phonics stops at Year 2 and grammar starts at Year 3, so their cards show only once the child has played them. */
 const ALWAYS_SHOWN: readonly string[] = ["maths", "spelling"];
-/** Phase 66a: each subject's drawn icon beside its name (D10.8). Grammar (a later school year) has none drawn yet. */
-export const SUBJECT_ICONS: Readonly<Record<(typeof SUBJECTS)[number], string | null>> = {
-  maths: "/assets/ui/icon-maths.svg",
-  phonics: "/assets/ui/icon-phonics.svg",
-  spelling: "/assets/ui/icon-spelling.svg",
-  grammar: null,
-};
+export { SUBJECT_ICONS };
 
 export interface SubjectTotals {
   readonly done: number;

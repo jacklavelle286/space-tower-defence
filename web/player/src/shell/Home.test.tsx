@@ -40,22 +40,39 @@ const FULL: Planets = {
 };
 const ONE: Planets = { ageBand: 6, planets: [{ ...FULL.planets[0]!, waveSets: [set("first-contact", "CHALLENGE", "First Contact", 2)] }] };
 
-function renderHome(planets: Planets) {
+function renderHome(planets: Planets, me: Me = ME, onSavedGames?: () => void) {
   const onNewGame = vi.fn(async () => ({ kind: "ok" as const }));
   const queue = new SyncQueue({ transport: { sendOps: async () => ({ kind: "network", reason: "failed" }) } as never, protocolVersion: PROTOCOL_VERSION });
   render(
     <Home
-      me={ME}
+      me={me}
       api={{ getPlanets: async () => ({ kind: "ok", status: 200, body: planets }) }}
       queue={queue}
       onSignOut={() => {}}
       onSignInAgain={() => {}}
       onContinue={() => {}}
       onNewGame={onNewGame as never}
+      {...(onSavedGames !== undefined ? { onSavedGames } : {})}
     />,
   );
   return onNewGame;
 }
+
+describe("Saved games on Home (UX6)", () => {
+  it("is a picture tile, shown only when there are saved games", async () => {
+    const onSaved = vi.fn();
+    renderHome(ONE, ME, onSaved);
+    await screen.findByRole("button", { name: "First Contact" });
+    expect(screen.queryByRole("button", { name: "Saved games" })).toBeNull();
+    cleanup();
+    const run = { runId: "r1", planetId: "luna-1", waveSetId: "campaign", mode: "CAMPAIGN" as const, status: "COMPLETED", stage: "AUTHORED", wave: 3, finalWave: 50, highestCompletedWave: 2, lastPlayedAt: "", createdAt: "", revision: 1, playable: false };
+    renderHome(ONE, { ...ME, runs: [run] } as Me, onSaved);
+    const tile = await screen.findByRole("button", { name: "Saved games" });
+    expect(tile.querySelector("img")?.getAttribute("alt")).toBe("");
+    await act(async () => tile.click());
+    expect(onSaved).toHaveBeenCalled();
+  });
+});
 
 describe("Home maps (LD23)", () => {
   it("orders the campaign first, then the challenges; a card's Play is the live adventure, before a tester's preview", () => {
@@ -67,15 +84,22 @@ describe("Home maps (LD23)", () => {
     expect(card?.more.map((c) => c.choice.campaignVersion ?? c.choice.waveSetId)).toEqual(["luna-1-a3", "first-contact", "blob-parade"]);
   });
 
-  it("one card per map: its name, Play for the adventure, its challenges as small buttons", async () => {
+  it("one big tile per map under The big adventure: its name and Play; the challenges as picture tiles under Challenges (UX6)", async () => {
     const fire = { planetId: "fire-planet-2", name: "Fire Planet", unlocked: true, waveSets: [set("campaign", "CAMPAIGN", "Big Trek", 50), set("fire-clank", "CHALLENGE", "Captain Clank", 4)] };
     const onNewGame = renderHome({ ageBand: 6, planets: [FULL.planets[0]!, fire] });
-    expect(await screen.findByRole("heading", { name: "Maps" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "The big adventure" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Challenges" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Moonbeam Colony" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Fire Planet" })).toBeTruthy();
     expect(screen.queryByText(/New game/u)).toBeNull();
     const moonChallenges = screen.getByRole("group", { name: "Challenges on Moonbeam Colony" });
     expect([...moonChallenges.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["First Contact", "Blob Parade"]);
+    // Each challenge's picture: its own art, or the wave icon when it has none.
+    expect([...moonChallenges.querySelectorAll("button img")].map((i) => i.getAttribute("src"))).toEqual([
+      "/assets/ui/icon-wave.svg",
+      "/assets/ui/challenge-blob-parade.png",
+    ]);
+    expect(screen.getByRole("group", { name: "Challenges on Fire Planet" })).toBeTruthy();
     await act(async () => screen.getByRole("button", { name: "Play Fire Planet" }).click());
     expect(onNewGame).toHaveBeenCalledWith({ planetId: "fire-planet-2", waveSetId: "campaign" }, expect.anything());
     await act(async () => screen.getByRole("button", { name: "Blob Parade" }).click());

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- tile-flashcards: Mission Flashcards: a cream card with dots and a plus in front of a violet starred card. Single frame. Anchor centre (32,32).
+       Light from the top-left. See art/STYLE.md. Drawn for Home's mini-game tiles (UX6). -->
+
+<g id="flashcards" stroke="#2A1E3D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="rotate(8 37 25)">
+  <clipPath id="back-clip"><path d="M25 5 H49 Q54 5 54 10 V40 Q54 45 49 45 H25 Q20 45 20 40 V10 Q20 5 25 5 Z"/></clipPath>
+  <g id="back-fill" clip-path="url(#back-clip)" stroke="none">
+    <path d="M25 5 H49 Q54 5 54 10 V40 Q54 45 49 45 H25 Q20 45 20 40 V10 Q20 5 25 5 Z" fill="#5B3F99"/>
+    <path d="M25 5 H49 Q54 5 54 10 V40 Q54 45 49 45 H25 Q20 45 20 40 V10 Q20 5 25 5 Z" fill="#7B5CC4" transform="translate(-3 -3)"/>
+  </g>
+
+  <path id="back-outline" d="M25 5 H49 Q54 5 54 10 V40 Q54 45 49 45 H25 Q20 45 20 40 V10 Q20 5 25 5 Z" fill="none"/>
+  <path d="M45 8 L46.6 11.6 L50.5 11.9 L47.5 14.4 L48.5 18.2 L45 16.1 L41.5 18.2 L42.5 14.4 L39.5 11.9 L43.4 11.6 Z" fill="#FFD86B" stroke-width="2.5"/>
+  </g>
+  <clipPath id="front-clip"><path d="M15 16 H41 Q46 16 46 21 V53 Q46 58 41 58 H15 Q10 58 10 53 V21 Q10 16 15 16 Z"/></clipPath>
+  <g id="front-fill" clip-path="url(#front-clip)" stroke="none">
+    <path d="M15 16 H41 Q46 16 46 21 V53 Q46 58 41 58 H15 Q10 58 10 53 V21 Q10 16 15 16 Z" fill="#E6D9B5"/>
+    <path d="M15 16 H41 Q46 16 46 21 V53 Q46 58 41 58 H15 Q10 58 10 53 V21 Q10 16 15 16 Z" fill="#FFF4D6" transform="translate(-3 -3)"/>
+  </g>
+  <path id="front-highlight" d="M15 22 V30" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
+  <path id="front-outline" d="M15 16 H41 Q46 16 46 21 V53 Q46 58 41 58 H15 Q10 58 10 53 V21 Q10 16 15 16 Z" fill="none"/>
+  <circle cx="18" cy="31" r="2.8" fill="#2E4A9E" stroke="none"/>
+  <circle cx="18" cy="39" r="2.8" fill="#2E4A9E" stroke="none"/>
+  <circle cx="38" cy="28" r="2.8" fill="#E2403A" stroke="none"/>
+  <circle cx="38" cy="36" r="2.8" fill="#E2403A" stroke="none"/>
+  <circle cx="38" cy="44" r="2.8" fill="#E2403A" stroke="none"/>
+  <path d="M24 35 H32 M28 31 V39" fill="none" stroke="#2A1E3D" stroke-width="3"/>
+</g>
+</svg>

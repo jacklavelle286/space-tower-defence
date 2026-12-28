@@ -5752,6 +5752,62 @@
       "notes": "Claude-drawn SVG for the player's top bar (UX5, scope-ui-navigation §5.2): a cog; authorSize 2x, raster fallback only"
     },
     {
+      "id": "tile-flashcards",
+      "file": "tile-flashcards.svg",
+      "family": "ui-icons",
+      "conversation": null,
+      "card": "UX6 Home tile (Mission Flashcards)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        64,
+        64
+      ],
+      "displaySize": [
+        96,
+        96
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "ui",
+      "rawPath": "art/source/ui-icons/tile-flashcards.svg",
+      "appPath": "web/player/public/assets/ui/tile-flashcards.svg",
+      "required": "UX6",
+      "notes": "Claude-drawn SVG for Home's mini-game tiles (UX6, scope-ui-navigation §5.2): two cards; shown at 96, raster fallback only"
+    },
+    {
+      "id": "tile-word-lab",
+      "file": "tile-word-lab.svg",
+      "family": "ui-icons",
+      "conversation": null,
+      "card": "UX6 Home tile (Word Lab)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        64,
+        64
+      ],
+      "displaySize": [
+        96,
+        96
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "ui",
+      "rawPath": "art/source/ui-icons/tile-word-lab.svg",
+      "appPath": "web/player/public/assets/ui/tile-word-lab.svg",
+      "required": "UX6",
+      "notes": "Claude-drawn SVG for Home's mini-game tiles (UX6, scope-ui-navigation §5.2): three letter blocks; shown at 96, raster fallback only"
+    },
+    {
       "id": "icon-progress",
       "file": "icon-progress.svg",
       "family": "ui-icons",
