@@ -5724,6 +5724,90 @@
       "notes": "owner-created SVG; authorSize derived (2x, raster fallback only); XS per D10.8"
     },
     {
+      "id": "icon-settings",
+      "file": "icon-settings.svg",
+      "family": "ui-icons",
+      "conversation": null,
+      "card": "UX5 top bar (cog)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        64,
+        64
+      ],
+      "displaySize": [
+        32,
+        32
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "ui",
+      "rawPath": "art/source/ui-icons/icon-settings.svg",
+      "appPath": "web/player/public/assets/ui/icon-settings.svg",
+      "required": "UX5",
+      "notes": "Claude-drawn SVG for the player's top bar (UX5, scope-ui-navigation §5.2): a cog; authorSize 2x, raster fallback only"
+    },
+    {
+      "id": "icon-progress",
+      "file": "icon-progress.svg",
+      "family": "ui-icons",
+      "conversation": null,
+      "card": "UX5 top bar (star)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        64,
+        64
+      ],
+      "displaySize": [
+        32,
+        32
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "ui",
+      "rawPath": "art/source/ui-icons/icon-progress.svg",
+      "appPath": "web/player/public/assets/ui/icon-progress.svg",
+      "required": "UX5",
+      "notes": "Claude-drawn SVG for the player's top bar (UX5, scope-ui-navigation §5.2): a star; authorSize 2x, raster fallback only"
+    },
+    {
+      "id": "icon-home",
+      "file": "icon-home.svg",
+      "family": "ui-icons",
+      "conversation": null,
+      "card": "UX5 top bar (house)",
+      "source": "drawn-svg",
+      "canvas": null,
+      "authorSize": [
+        64,
+        64
+      ],
+      "displaySize": [
+        32,
+        32
+      ],
+      "frames": 1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "transparency": "alpha",
+      "atlas": "ui",
+      "rawPath": "art/source/ui-icons/icon-home.svg",
+      "appPath": "web/player/public/assets/ui/icon-home.svg",
+      "required": "UX5",
+      "notes": "Claude-drawn SVG for the player's top bar (UX5, scope-ui-navigation §5.2): a house; authorSize 2x, raster fallback only"
+    },
+    {
       "id": "icon-play",
       "file": "icon-play.svg",
       "family": "ui-icons",

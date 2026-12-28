@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- icon-progress: My progress: a gold five-pointed star. Single frame. Anchor centre (32,32).
+       Light from the top-left. See art/STYLE.md. Drawn for the player's top bar (UX5). -->
+
+<g id="progress" stroke="#2A1E3D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <clipPath id="star-clip"><path d="M32.0 8.5 L38.5 24.6 L55.8 25.8 L42.5 36.9 L46.7 53.7 L32.0 44.5 L17.3 53.7 L21.5 36.9 L8.2 25.8 L25.5 24.6 Z"/></clipPath>
+  <g id="star-fill" clip-path="url(#star-clip)" stroke="none">
+    <path d="M32.0 8.5 L38.5 24.6 L55.8 25.8 L42.5 36.9 L46.7 53.7 L32.0 44.5 L17.3 53.7 L21.5 36.9 L8.2 25.8 L25.5 24.6 Z" fill="#E0AE1F"/>
+    <path d="M32.0 8.5 L38.5 24.6 L55.8 25.8 L42.5 36.9 L46.7 53.7 L32.0 44.5 L17.3 53.7 L21.5 36.9 L8.2 25.8 L25.5 24.6 Z" fill="#FFD86B" transform="translate(-3 -3)"/>
+  </g>
+  <path id="star-highlight" d="M23 26 L28.5 25.5" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
+  <path id="star-outline" d="M32.0 8.5 L38.5 24.6 L55.8 25.8 L42.5 36.9 L46.7 53.7 L32.0 44.5 L17.3 53.7 L21.5 36.9 L8.2 25.8 L25.5 24.6 Z" fill="none"/>
+</g>
+</svg>

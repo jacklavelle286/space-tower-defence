@@ -51,7 +51,8 @@ export function SavedGames({
   onContinue: (runId: string) => void;
   /** Open the game with its Give up / Finish confirmation showing. */
   onEnd: (runId: string) => void;
-  onBack: () => void;
+  /** A Home button of the page's own; the top bar's Home is used when there is none (UX5). */
+  onBack?: () => void;
   now?: () => Date;
 }) {
   const online = useOnline();
@@ -98,9 +99,11 @@ export function SavedGames({
     <main className="screen games">
       <header className="games-top">
         <h1>{COPY.games.heading}</h1>
-        <button type="button" className="btn btn-small" onClick={onBack}>
-          {COPY.games.back}
-        </button>
+        {onBack !== undefined ? (
+          <button type="button" className="btn btn-small" onClick={onBack}>
+            {COPY.games.back}
+          </button>
+        ) : null}
       </header>
       <div className="games-tabs" role="tablist">
         {(["open", "done"] as const).map((t) => (

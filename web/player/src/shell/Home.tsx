@@ -118,6 +118,7 @@ export function Home({
   onSavedGames,
   onMyProgress,
   onSettings,
+  topBar,
   onNewGame,
   onSchoolYear,
   games,
@@ -135,6 +136,8 @@ export function Home({
   onMyProgress?: () => void;
   /** Opens P13 Settings (Phase 55). */
   onSettings?: () => void;
+  /** UX5: the shell's top bar shows the avatar, and its Home, My progress and Settings. */
+  topBar?: boolean;
   /** Creates the run; on `ok` the caller has already moved to the run screen. */
   onNewGame: (choice: GameChoice, options: { runId?: string; takeover?: boolean }) => Promise<CreateOutcome>;
   /** YG1: saves the school year (R4); true when saved. Without it Home shows the year but cannot change it. */
@@ -217,7 +220,9 @@ export function Home({
   return (
     <main className="screen home">
       <header className="home-top">
-        <img className="home-avatar" src={assetUrl(`/assets/ui/${me.avatarId}.png`)} alt={COPY.avatars[me.avatarId] ?? ""} width={72} height={72} />
+        {topBar !== true ? (
+          <img className="home-avatar" src={assetUrl(`/assets/ui/${me.avatarId}.png`)} alt={COPY.avatars[me.avatarId] ?? ""} width={72} height={72} />
+        ) : null}
         <h1 className="home-greeting">{COPY.home.greeting(me.nickname)}</h1>
         <SyncChip queue={queue} onSignIn={onSignInAgain} />
       </header>

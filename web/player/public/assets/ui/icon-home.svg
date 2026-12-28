@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- icon-home: Home: a cream house with a red roof and a navy door. Single frame. Anchor centre (32,32).
+       Light from the top-left. See art/STYLE.md. Drawn for the player's top bar (UX5). -->
+
+<g id="home" stroke="#2A1E3D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <clipPath id="walls-clip"><path d="M16 30 H48 V51 Q48 54 45 54 H19 Q16 54 16 51 Z"/></clipPath>
+  <g id="walls-fill" clip-path="url(#walls-clip)" stroke="none">
+    <path d="M16 30 H48 V51 Q48 54 45 54 H19 Q16 54 16 51 Z" fill="#E6D9B5"/>
+    <path d="M16 30 H48 V51 Q48 54 45 54 H19 Q16 54 16 51 Z" fill="#FFF4D6" transform="translate(-3 -3)"/>
+  </g>
+  <path id="walls-highlight" d="M20 35 V45" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
+  <path id="walls-outline" d="M16 30 H48 V51 Q48 54 45 54 H19 Q16 54 16 51 Z" fill="none"/>
+  <clipPath id="roof-clip"><path d="M9 32 Q7 30 9.5 28 L29.5 11.5 Q32 9.5 34.5 11.5 L54.5 28 Q57 30 55 32 Z"/></clipPath>
+  <g id="roof-fill" clip-path="url(#roof-clip)" stroke="none">
+    <path d="M9 32 Q7 30 9.5 28 L29.5 11.5 Q32 9.5 34.5 11.5 L54.5 28 Q57 30 55 32 Z" fill="#B52D28"/>
+    <path d="M9 32 Q7 30 9.5 28 L29.5 11.5 Q32 9.5 34.5 11.5 L54.5 28 Q57 30 55 32 Z" fill="#E2403A" transform="translate(-3 -3)"/>
+  </g>
+  <path id="roof-highlight" d="M16 26 L29 15.5" fill="none" stroke="#F28480" stroke-width="3" opacity="0.9"/>
+  <path id="roof-outline" d="M9 32 Q7 30 9.5 28 L29.5 11.5 Q32 9.5 34.5 11.5 L54.5 28 Q57 30 55 32 Z" fill="none"/>
+  <clipPath id="door-clip"><path d="M27 54 V43 Q27 39 32 39 Q37 39 37 43 V54 Z"/></clipPath>
+  <g id="door-fill" clip-path="url(#door-clip)" stroke="none">
+    <path d="M27 54 V43 Q27 39 32 39 Q37 39 37 43 V54 Z" fill="#22377A"/>
+    <path d="M27 54 V43 Q27 39 32 39 Q37 39 37 43 V54 Z" fill="#2E4A9E" transform="translate(-3 -3)"/>
+  </g>
+
+  <path id="door-outline" d="M27 54 V43 Q27 39 32 39 Q37 39 37 43 V54 Z" fill="none"/>
+</g>
+</svg>

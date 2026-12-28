@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- icon-settings: Settings: a metal-grey cog with eight teeth and a dark hub. Single frame. Anchor centre (32,32).
+       Light from the top-left. See art/STYLE.md. Drawn for the player's top bar (UX5). -->
+
+<g id="settings" stroke="#2A1E3D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <clipPath id="cog-clip"><path d="M32.0 13.0 L37.1 6.5 L41.9 8.0 L42.6 16.2 L45.4 18.6 L53.6 17.6 L56.0 22.1 L50.6 28.3 L51.0 32.0 L57.5 37.1 L56.0 41.9 L47.8 42.6 L45.4 45.4 L46.4 53.6 L41.9 56.0 L35.7 50.6 L32.0 51.0 L26.9 57.5 L22.1 56.0 L21.4 47.8 L18.6 45.4 L10.4 46.4 L8.0 41.9 L13.4 35.7 L13.0 32.0 L6.5 26.9 L8.0 22.1 L16.2 21.4 L18.6 18.6 L17.6 10.4 L22.1 8.0 L28.3 13.4 Z"/></clipPath>
+  <g id="cog-fill" clip-path="url(#cog-clip)" stroke="none">
+    <path d="M32.0 13.0 L37.1 6.5 L41.9 8.0 L42.6 16.2 L45.4 18.6 L53.6 17.6 L56.0 22.1 L50.6 28.3 L51.0 32.0 L57.5 37.1 L56.0 41.9 L47.8 42.6 L45.4 45.4 L46.4 53.6 L41.9 56.0 L35.7 50.6 L32.0 51.0 L26.9 57.5 L22.1 56.0 L21.4 47.8 L18.6 45.4 L10.4 46.4 L8.0 41.9 L13.4 35.7 L13.0 32.0 L6.5 26.9 L8.0 22.1 L16.2 21.4 L18.6 18.6 L17.6 10.4 L22.1 8.0 L28.3 13.4 Z" fill="#7F89A6"/>
+    <path d="M32.0 13.0 L37.1 6.5 L41.9 8.0 L42.6 16.2 L45.4 18.6 L53.6 17.6 L56.0 22.1 L50.6 28.3 L51.0 32.0 L57.5 37.1 L56.0 41.9 L47.8 42.6 L45.4 45.4 L46.4 53.6 L41.9 56.0 L35.7 50.6 L32.0 51.0 L26.9 57.5 L22.1 56.0 L21.4 47.8 L18.6 45.4 L10.4 46.4 L8.0 41.9 L13.4 35.7 L13.0 32.0 L6.5 26.9 L8.0 22.1 L16.2 21.4 L18.6 18.6 L17.6 10.4 L22.1 8.0 L28.3 13.4 Z" fill="#A7B0C8" transform="translate(-3 -3)"/>
+  </g>
+  <path id="cog-highlight" d="M19 22 Q23 16 30 15" fill="none" stroke="#C9D0E2" stroke-width="3" opacity="0.95"/>
+  <path id="cog-outline" d="M32.0 13.0 L37.1 6.5 L41.9 8.0 L42.6 16.2 L45.4 18.6 L53.6 17.6 L56.0 22.1 L50.6 28.3 L51.0 32.0 L57.5 37.1 L56.0 41.9 L47.8 42.6 L45.4 45.4 L46.4 53.6 L41.9 56.0 L35.7 50.6 L32.0 51.0 L26.9 57.5 L22.1 56.0 L21.4 47.8 L18.6 45.4 L10.4 46.4 L8.0 41.9 L13.4 35.7 L13.0 32.0 L6.5 26.9 L8.0 22.1 L16.2 21.4 L18.6 18.6 L17.6 10.4 L22.1 8.0 L28.3 13.4 Z" fill="none"/>
+  <circle id="cog-hub" cx="32" cy="32" r="7.5" fill="#23295E"/>
+</g>
+</svg>

@@ -738,3 +738,84 @@ body {
   display: block;
   margin: 0 auto 8px;
 }
+
+/* --- UX5: the top bar on every screen but play, and one centred column under it. --- */
+.framed {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 16px 0;
+}
+
+.framed > .screen {
+  min-height: auto;
+  max-width: none;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.top-bar-places {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-bar-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 112px;
+  padding: 6px 12px 8px;
+  font: inherit;
+  font-size: 18px;
+  color: var(--cream);
+  background: var(--night-blue);
+  border: 4px solid var(--plum);
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.top-bar-button[aria-current="page"] {
+  background: var(--cream);
+  color: var(--plum);
+}
+
+.top-bar-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 22px;
+}
+
+.top-bar-avatar {
+  border-radius: 999px;
+}
+
+/* UX5 (UD7): "For grown-ups" fills while it is held. */
+.hold-button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: linear-gradient(90deg, var(--gold, #ffd23f) var(--held, 0%), var(--cream) var(--held, 0%));
+}
+
+.hold-hint {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.grown-ups {
+  margin-top: 16px;
+}

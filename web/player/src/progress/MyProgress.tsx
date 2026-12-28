@@ -58,7 +58,7 @@ export function badgeShelf(earned: readonly string[], planets: readonly { planet
   return [...known, ...extra.map((id) => ({ id, name: id.startsWith("campaign-") ? COPY.progress.planetHero(id.slice("campaign-".length)) : id, rule: "", art: id.startsWith("campaign-") ? "campaign-luna-1" : id }))];
 }
 
-export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress" | "getPlanets">; onBack: () => void }) {
+export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress" | "getPlanets">; onBack?: () => void }) {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [planets, setPlanets] = useState<Planets | null>(null);
   const [failed, setFailed] = useState(false);
@@ -85,9 +85,11 @@ export function MyProgress({ api, onBack }: { api: Pick<PlayerApi, "getProgress"
     <main className="screen progress">
       <header className="games-top">
         <h1>{COPY.progress.heading}</h1>
-        <button type="button" className="btn btn-small" onClick={onBack}>
-          {COPY.progress.back}
-        </button>
+        {onBack !== undefined ? (
+          <button type="button" className="btn btn-small" onClick={onBack}>
+            {COPY.progress.back}
+          </button>
+        ) : null}
       </header>
       {failed ? <p className="notice">{COPY.progress.failed}</p> : null}
       {progress === null && !failed ? (

@@ -3,8 +3,13 @@
 // then sends confirm = type (spine S8.2). A reset needs a connection and an empty queue. The whole-profile reset may
 // discard unsent progress after saying so; afterwards the device's local database goes and Profile setup opens.
 // "Give up current game" is on Saved games (an ABANDON op, not a reset).
+//
+// UX5 (scope-ui-navigation §5.2, UD7): the child's things (sound, the Wii Remote) are on show; the resets and the
+// tester code are in "For grown-ups", which opens only after its button is held for 3 seconds (HoldButton). The top
+// bar takes the child Home, so the page has no Home button of its own when the shell gives no onBack.
 import { sounds } from "../sound/board";
 import { WiiSettingsPanel } from "./WiiSettingsPanel";
+import { HoldButton } from "./HoldButton";
 import { escapeOrTrap, ReturnFocus } from "@scd/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PlayerApi, ResetType } from "../api/playerApi";
@@ -21,7 +26,8 @@ export function Settings({
 }: {
   api: Pick<PlayerApi, "postReset">;
   queue: Pick<SyncQueue, "getSnapshot" | "subscribe">;
-  onBack: () => void;
+  /** A Home button of the page's own; the top bar's Home is used when there is none (UX5). */
+  onBack?: () => void;
   /** Called after a reset has finished (the shell refreshes the profile, or starts again after WHOLE_PROFILE). */
   onReset: (type: ResetType) => void;
   /** The account's ID (its Cognito sub: opaque, not personal data), which the level designer lists as a tester to
@@ -34,6 +40,11 @@ export function Settings({
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [grownUps, setGrownUps] = useState(false);
+  const grownUpsHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (grownUps) grownUpsHeading.current?.focus();
+  }, [grownUps]);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open !== null) field.current?.focus();
@@ -60,12 +71,28 @@ export function Settings({
     <main className="screen settings">
       <header className="games-top">
         <h1>{COPY.settings.heading}</h1>
-        <button type="button" className="btn btn-small" onClick={onBack}>
-          {COPY.settings.back}
-        </button>
+        {onBack !== undefined ? (
+          <button type="button" className="btn btn-small" onClick={onBack}>
+            {COPY.settings.back}
+          </button>
+        ) : null}
       </header>
       <SoundSettingsPanel />
       <WiiSettingsPanel />
+      {!grownUps ? (
+        <p className="grown-ups-gate">
+          <HoldButton label={COPY.settings.grownUps} hint={COPY.settings.grownUpsHint} holding={COPY.settings.grownUpsHolding} onHeld={() => setGrownUps(true)} />
+        </p>
+      ) : (
+        <section className="grown-ups" aria-labelledby="grown-ups-heading">
+          <div className="games-top">
+            <h2 id="grown-ups-heading" tabIndex={-1} ref={grownUpsHeading}>
+              {COPY.settings.grownUps}
+            </h2>
+            <button type="button" className="btn btn-small" onClick={() => setGrownUps(false)}>
+              {COPY.settings.grownUpsHide}
+            </button>
+          </div>
       <section className="panel" aria-labelledby="resets-heading">
         <h2 id="resets-heading">{COPY.settings.resetsHeading}</h2>
         <div className="settings-resets">
@@ -95,6 +122,8 @@ export function Settings({
           </p>
         </section>
       ) : null}
+        </section>
+      )}
       {chosen !== undefined ? (
         <div className="dialog-backdrop">
           <div className="panel dialog" role="alertdialog" aria-modal="true" aria-labelledby="reset-heading" onKeyDown={escapeOrTrap(() => setOpen(null))}>

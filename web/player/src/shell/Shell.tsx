@@ -1,7 +1,7 @@
 import { type ApiClient, createApiClient, type Me, type ProfileInput, escapeOrTrap, ReturnFocus, tokenSub } from "@scd/shared";
 import { Spinner } from "@scd/shared/spinner";
 import { ClipPlayer, htmlAudioOutput, idbClipStore, localDbName, memoryClipStore, openLocalDb } from "@scd/shared/audio";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { createPlayerApi, type PlayerApi, type ResetType } from "../api/playerApi";
 import { startIdentityGuard, type IdentityGuard, type LostReason } from "../auth/identityGuard";
@@ -21,6 +21,7 @@ import { SavedGames } from "./SavedGames";
 import { Home, type GameChoice } from "./Home";
 import { Landing } from "./Landing";
 import { ProfileSetup } from "./ProfileSetup";
+import { TopBar } from "./TopBar";
 import type { Services } from "./services";
 
 // The Phase 14 local slice (Phaser) loads only when its route is opened, and only exists in development builds and the
@@ -315,6 +316,7 @@ export function Shell({ services }: { services: Services }) {
               path="/home"
               element={
                 me ? (
+                  <Framed me={me}>
                   <Home
                     me={me}
                     api={s.api}
@@ -323,13 +325,13 @@ export function Shell({ services }: { services: Services }) {
                     onSignInAgain={() => signIn("sign-in")}
                     onContinue={(runId) => navigate(`/play/${runId}`)}
                     onSavedGames={() => navigate("/games")}
-                    onMyProgress={() => navigate("/progress")}
-                    onSettings={() => navigate("/settings")}
                     onNewGame={newGame}
                     onSchoolYear={saveSchoolYear}
                     games={games}
                     practice={services.localPractice}
+                    topBar
                   />
+                  </Framed>
                 ) : (
                   <Navigate to="/setup" replace />
                 )
@@ -339,13 +341,9 @@ export function Shell({ services }: { services: Services }) {
               path="/settings"
               element={
                 me ? (
-                  <Settings
-                    api={s.api}
-                    queue={s.queue}
-                    onBack={() => navigate("/home")}
-                    onReset={(type) => void afterReset(type)}
-                    testerCode={s.ownerSub}
-                  />
+                  <Framed me={me}>
+                    <Settings api={s.api} queue={s.queue} onReset={(type) => void afterReset(type)} testerCode={s.ownerSub} />
+                  </Framed>
                 ) : (
                   <Navigate to="/setup" replace />
                 )
@@ -353,18 +351,23 @@ export function Shell({ services }: { services: Services }) {
             />
             <Route
               path="/progress"
-              element={me ? <MyProgress api={s.api} onBack={() => navigate("/home")} /> : <Navigate to="/setup" replace />}
+              element={
+                me ? (
+                  <Framed me={me}>
+                    <MyProgress api={s.api} />
+                  </Framed>
+                ) : (
+                  <Navigate to="/setup" replace />
+                )
+              }
             />
             <Route
               path="/games"
               element={
                 me ? (
-                  <SavedGames
-                    api={s.api}
-                    onContinue={(runId) => navigate(`/play/${runId}`)}
-                    onEnd={(runId) => navigate(`/play/${runId}?end=1`)}
-                    onBack={() => navigate("/home")}
-                  />
+                  <Framed me={me}>
+                    <SavedGames api={s.api} onContinue={(runId) => navigate(`/play/${runId}`)} onEnd={(runId) => navigate(`/play/${runId}?end=1`)} />
+                  </Framed>
                 ) : (
                   <Navigate to="/setup" replace />
                 )
@@ -406,6 +409,16 @@ export function Shell({ services }: { services: Services }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+/** UX5: a screen that is not play, under the top bar, in the one centred column. */
+function Framed({ me, children }: { me: Me; children: ReactNode }) {
+  return (
+    <div className="framed">
+      <TopBar me={me} />
+      {children}
+    </div>
   );
 }
 

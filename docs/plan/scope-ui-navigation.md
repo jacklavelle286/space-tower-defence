@@ -175,6 +175,20 @@ chance and which needs no reading or sums.
 
 **My progress** uses the same column and a picture per subject; no data changes.
 
+**Player foundations as built (UX5, 2026-12-28).**
+- **The top bar** (`web/player/src/shell/TopBar.tsx`) on Home, My progress, Settings and Saved games, never on a
+  game's or a map's own screens: Home, My progress and Settings as big buttons with a new picture each (a house, a
+  star, a cog: `art/svg/ui-icons/icon-home.svg`, `icon-progress.svg`, `icon-settings.svg`, drawn for this phase) and
+  their names under them, the screen it is on marked, and the child's avatar and name on the right. They are buttons,
+  not links, as Home's were, so the remote and the keyboard reach them as before. Home lost its own My progress and
+  Settings buttons and its avatar; My progress, Settings and Saved games lost their own Home buttons (the bar's does
+  it). Saved games stays a button on Home until UX6's tiles.
+- **One centred column**: those four screens sit in one column, 1,100 pixels at most, under the bar.
+- **For grown-ups** (`settings/HoldButton.tsx`): Settings shows sound and the Wii Remote; the three resets and the
+  tester code open only after "For grown-ups" is held for 3 seconds (mouse, finger, or Space or Enter held down),
+  the button filling as it is held. A click or a quick Enter opens nothing. "Hide the grown-ups' settings" closes it.
+  **[ASSUMPTION]** By the Wii Remote, A is a press, not a hold, so the grown-up uses the mouse or keyboard for it.
+
 ## 6. Decisions for the owner (one recommendation each)
 
 | # | Decision | Recommendation |

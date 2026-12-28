@@ -13,6 +13,58 @@ async function escapeBackTo(page: Page, dialog: ReturnType<Page["getByRole"]>, o
   expect(await focused(page)).toMatch(opener);
 }
 
+test("the top bar reaches Home, My progress and Settings from every screen but play by keys alone; the resets need the hold (UX5)", async ({ page }) => {
+  await page.goto(`/auth/callback?devUser=bar-${Date.now()}`);
+  await page.getByRole("heading", { name: /set up your astronaut/u }).waitFor();
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Bar");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: /Hi, Bar/u }).waitFor();
+
+  const screens = [
+    { name: "Home", path: "/home", heading: /Hi, Bar/u },
+    { name: "My progress", path: "/progress", heading: /progress/iu },
+    { name: "Settings", path: "/settings", heading: /^Settings$/u },
+    { name: "Saved games", path: "/games", heading: /saved games/iu },
+  ] as const;
+  const targets = screens.slice(0, 3);
+  for (const from of screens) {
+    for (const to of targets) {
+      await page.goto(from.path);
+      await page.getByRole("heading", { name: from.heading }).first().waitFor();
+      // From the top of the page, Tab (at most 8 presses) to the top bar's button, then Enter.
+      let reached = false;
+      for (let k = 0; k < 8 && !reached; k += 1) {
+        await page.keyboard.press("Tab");
+        reached = new RegExp(`^BUTTON ${to.name}`, "u").test(await focused(page));
+      }
+      expect(reached, `${from.name}: Tab reaches the top bar's ${to.name}`).toBe(true);
+      expect(await missingRing(page)).toBeNull();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${to.path}$`, "u"));
+      await page.getByRole("heading", { name: to.heading }).first().waitFor();
+      await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: to.name })).toHaveAttribute("aria-current", "page");
+    }
+  }
+  await axe(page, "Home with the top bar");
+
+  // Settings: a Tab walk never reaches a reset; a quick Enter on "For grown-ups" opens nothing.
+  await page.goto("/settings");
+  await page.getByRole("heading", { name: /^Settings$/u }).waitFor();
+  const stops = await tabWalk(page, "Settings without the hold", 60);
+  expect(stops.some((s) => /Clear|Start my profile again|Tester code/u.test(s))).toBe(false);
+  await page.getByRole("button", { name: /^For grown-ups/u }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("button", { name: "Clear learning stars" })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/ux5-settings.png", fullPage: true });
+});
+
 test("a new player sets up, plays two waves and answers an activity with the keyboard only", async ({ page }) => {
   await page.goto(`/auth/callback?devUser=keys-${Date.now()}`); // the dev server's fake sign-in (managed login is AWS's)
   await page.getByRole("heading", { name: /set up your astronaut/u }).waitFor();
@@ -31,8 +83,13 @@ test("a new player sets up, plays two waves and answers an activity with the key
 
   await page.getByRole("heading", { name: /Hi, Keys/u }).waitFor();
   await axe(page, "Home");
+  // UX5: the top bar's Home, My progress and Settings come first, then (YG1) the school year's Change button.
+  for (const stop of [/^BUTTON Home/u, /^BUTTON My progress/u, /^BUTTON Settings/u]) {
+    await page.keyboard.press("Tab");
+    expect(await focused(page)).toMatch(stop);
+  }
   await page.keyboard.press("Tab");
-  expect(await focused(page)).toMatch(/Change/u); // YG1: the school year's Change button comes first
+  expect(await focused(page)).toMatch(/Change/u);
 
   // The school year dialog: the chosen year has the focus; Esc closes it, back on Change.
   await page.keyboard.press("Enter");
@@ -140,12 +197,21 @@ test("a new player sets up, plays two waves and answers an activity with the key
   // Saved games, My progress and Settings, by Tab and Enter: scanned and walked.
   for (const [name, heading] of [["Saved games", /saved games/iu], ["My progress", /progress/iu], ["Settings", /settings/iu]] as const) {
     await page.getByRole("heading", { name: /Hi, Keys/u }).waitFor();
-    for (let k = 0; k < 12 && !(await focused(page)).includes(name); k += 1) await page.keyboard.press("Tab");
+    // UX5: past the top bar; a button by its name (the page's own text, on the body, names them all).
+    for (let k = 0; k < 60 && !(await focused(page)).startsWith(`BUTTON ${name}`); k += 1) await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: heading }).first().waitFor();
     await axe(page, name);
     await tabWalk(page, name);
     if (name === "Settings") {
+      // UX5: the resets are behind "For grown-ups", held for 3 seconds (here by Space).
+      await expect(page.getByRole("button", { name: "Clear learning stars" })).toHaveCount(0);
+      await page.getByRole("button", { name: /^For grown-ups/u }).focus();
+      await page.keyboard.down(" ");
+      await page.waitForTimeout(3300);
+      await page.keyboard.up(" ");
+      await page.getByRole("heading", { name: "For grown-ups" }).waitFor();
+      await axe(page, "Settings, for grown-ups");
       // A reset asks for its word first (the field has the focus); Esc closes it, back on its button.
       await page.getByRole("button", { name: "Clear learning stars" }).focus();
       await page.keyboard.press("Enter");

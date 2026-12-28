@@ -292,14 +292,22 @@ test("Colony Run's moves and hearts by keyboard: sprint, double jump, spin, zoom
   await page.keyboard.up("ArrowRight");
   await page.keyboard.up("ShiftLeft");
 
-  // Double jump: Space held into a jump, let go near its top, then Space again.
-  await page.keyboard.down("Space");
-  await expect.poll(() => saw("jumped"), { timeout: 20_000 }).toBe(true);
-  await page.waitForTimeout(250);
-  await page.keyboard.up("Space");
-  await page.waitForTimeout(100);
-  await keyUntil(page, "Space", saw, "doubleJumped");
-  await expect.poll(() => saw("landed"), { timeout: 20_000 }).toBe(true);
+  // Double jump: Space held into a jump, let go near its top, then Space again. (On a slow browser the astronaut can
+  // land before the second press, which can then never double jump: tried again from the ground, up to 4 times.)
+  let doubled = false;
+  for (let attempt = 0; attempt < 4 && !doubled; attempt += 1) {
+    await page.keyboard.down("Space");
+    await expect.poll(() => saw("jumped"), { timeout: 20_000 }).toBe(true);
+    await page.waitForTimeout(250);
+    await page.keyboard.up("Space");
+    await page.waitForTimeout(100);
+    await page.keyboard.down("Space");
+    doubled = await expect.poll(() => saw("doubleJumped"), { timeout: 3_000 }).toBe(true).then(() => true, () => false);
+    await page.keyboard.up("Space");
+    await expect.poll(() => saw("landed"), { timeout: 20_000 }).toBe(true);
+    await page.waitForTimeout(300);
+  }
+  expect(doubled, "a double jump").toBe(true);
 
   // Spin: X.
   await keyUntil(page, "KeyX", saw, "spun");

@@ -48,6 +48,13 @@ export const COPY = {
     saving: "Saving…",
     failed: "We couldn't save that. Please try again.", // [PROPOSAL]
   },
+  // UX5 (UD6): the top bar on every screen but play.
+  topBar: {
+    label: "Main",
+    home: "Home",
+    progress: "My progress",
+    settings: "Settings",
+  },
   home: {
     greeting: (name: string) => `Hi, ${name}!`, // D4 P4
     continueHeading: "Continue",
@@ -143,6 +150,11 @@ export const COPY = {
     testerHint: "To play new levels before anyone else, give this tester code to the grown-up who makes them.",
     testerCode: "Tester code",
     resetsHeading: "Start again",
+    // UX5 (UD7): the resets and the tester code are behind a 3-second press-and-hold.
+    grownUps: "For grown-ups",
+    grownUpsHint: "Press and hold for 3 seconds.",
+    grownUpsHolding: "Keep holding…",
+    grownUpsHide: "Hide the grown-ups' settings",
     changes: "What changes",
     stays: "What stays",
     typeWord: (word: string) => `Type ${word} to confirm`,

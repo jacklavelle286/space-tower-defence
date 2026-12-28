@@ -109,7 +109,9 @@ for (const motion of MOTIONS) {
     // Home shows the best; My progress has the game's card.
     await page.getByRole("heading", { name: /Hi, Cards/u }).waitFor();
     await expect(page.getByText("Best: 6 right")).toBeVisible();
-    await tabTo(page, /My progress/u, 30);
+    // My progress is in the top bar now (UX5), above the page: back up to it.
+    for (let k = 0; k < 40 && !/^BUTTON My progress/u.test(await focused(page)); k += 1) await page.keyboard.press("Shift+Tab");
+    expect(await focused(page)).toMatch(/^BUTTON My progress/u);
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: "Mission Flashcards" }).waitFor();
     await expect(page.getByText("Played 1 time · Best: 6 right")).toBeVisible();
